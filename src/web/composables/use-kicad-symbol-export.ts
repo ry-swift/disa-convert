@@ -3,9 +3,11 @@ import type { KicadSymbolLibrary, SymbolLibraryIR } from '../../kicad/index.js';
 import {
   downloadKicadSymbolJson,
   downloadKicadSymbolLibrary,
+  downloadKicadSymbolSvg,
   type KicadSymbolJsonExportOptions,
   type KicadSymbolExportOptions,
-  type KicadSymbolExportPayload
+  type KicadSymbolExportPayload,
+  type KicadSymbolSvgExportOptions
 } from '../export/kicad-symbol-export.js';
 
 export interface UseKicadSymbolExportResult {
@@ -19,6 +21,11 @@ export interface UseKicadSymbolExportResult {
   readonly exportJson: (
     library: SymbolLibraryIR,
     options?: KicadSymbolJsonExportOptions
+  ) => KicadSymbolExportPayload | undefined;
+  // 导出当前编辑态 IR 的确定性 SVG 投影，用于 Phase 2 的 Web 端渲染回归。
+  readonly exportSvg: (
+    library: SymbolLibraryIR,
+    options?: KicadSymbolSvgExportOptions
   ) => KicadSymbolExportPayload | undefined;
 }
 
@@ -58,9 +65,26 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  const exportSvg = (
+    library: SymbolLibraryIR,
+    options: KicadSymbolSvgExportOptions = {}
+  ): KicadSymbolExportPayload | undefined => {
+    try {
+      const payload = downloadKicadSymbolSvg(library, options);
+      exportStatus.value = `${payload.filename} 已生成`;
+      return payload;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      exportStatus.value = `导出失败：${message}`;
+      console.error('[KiCad Symbol SVG Export] failed', error);
+      return undefined;
+    }
+  };
+
   return {
     exportStatus: readonly(exportStatus),
     exportLibrary,
-    exportJson
+    exportJson,
+    exportSvg
   };
 }

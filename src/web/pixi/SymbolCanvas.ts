@@ -676,7 +676,7 @@ function drawPinNumber(
   const textColor = options.hiddenPinsGrey && pin.hidden ? HIDDEN_GREY : KICAD_PIN_TEXT;
   const fontSize = kicadTextPx(pin.numberEffects?.font?.size?.y, scale);
   const alpha = options.hiddenPinsGrey && pin.hidden ? 0.78 : 1;
-  const placement = pinNumberPlacement(start, end, scale);
+  const placement = pinNumberPlacement(start, end, scale, pin.numberEffects?.font?.size?.y);
   drawStrokeText(stage, {
     text: pin.number,
     x: placement.x,

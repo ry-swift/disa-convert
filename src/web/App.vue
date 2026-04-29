@@ -12,11 +12,12 @@ import {
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
 import { SymbolCanvas, type SymbolCanvasMode, type SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
+import { renderSymbolLibraryToSvg } from './render/svg-symbol-renderer.js';
 import { tlp250IR, tlp250Library } from './sample/tlp250.js';
 
 const CANVAS_MODES: readonly { key: SymbolCanvasMode; label: string }[] = [
   { key: 'editor', label: 'KiCad 编辑器' },
-  { key: 'kicad-svg', label: 'SVG 导出' }
+  { key: 'kicad-svg', label: 'SVG 预览' }
 ];
 
 const PIN_ELECTRICAL_TYPES = [
@@ -54,9 +55,11 @@ type TextGraphicIR = GraphicItemIR & {
 const canvasMode = ref<SymbolCanvasMode>('editor');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const selectedElement = ref<EditableSymbolElementRef>();
-const { exportStatus, exportLibrary, exportJson } = useKicadSymbolExport();
+const { exportStatus, exportLibrary, exportJson, exportSvg } = useKicadSymbolExport();
 const symbol = computed(() => editableIR.value.symbols[0]);
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
+const svgPreviewMarkup = computed(() => renderSymbolLibraryToSvg(editableIR.value));
+const renderProjectionLabel = computed(() => (canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影'));
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
 const graphicCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.graphics.length, 0) ?? 0);
@@ -85,6 +88,15 @@ function exportCurrentLibrary(): void {
 // JSON 导出不经过 KiCad AST 物化，确保文件内容反映当前 Web 编辑态 IR。
 function exportCurrentJson(): void {
   exportJson(editableIR.value);
+}
+
+function exportCurrentSvg(): void {
+  exportSvg(editableIR.value);
+}
+
+function setCanvasMode(mode: SymbolCanvasMode): void {
+  canvasMode.value = mode;
+  selectedElement.value = undefined;
 }
 
 function selectElement(ref: EditableSymbolElementRef): void {
@@ -211,7 +223,7 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
         <div class="status-strip">
           <span>KiCad {{ tlp250Library.generatorVersion ?? 'unknown' }}</span>
           <span>IR 符号 {{ editableIR.symbols.length }}</span>
-          <span>PixiJS 投影</span>
+          <span>{{ renderProjectionLabel }}</span>
         </div>
 
         <div class="toolbar-actions">
@@ -221,7 +233,7 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
               :key="mode.key"
               type="button"
               :class="{ active: canvasMode === mode.key }"
-              @click="canvasMode = mode.key"
+              @click="setCanvasMode(mode.key)"
             >
               {{ mode.label }}
             </button>
@@ -235,13 +247,25 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
             导出 JSON
           </button>
 
+          <button type="button" class="export-button" @click="exportCurrentSvg">
+            导出 SVG
+          </button>
+
           <span v-if="exportStatus" class="export-status" aria-live="polite">
             {{ exportStatus }}
           </span>
         </div>
       </header>
 
+      <div
+        v-if="canvasMode === 'kicad-svg'"
+        class="svg-preview"
+        aria-label="SVG KiCad symbol preview"
+        v-html="svgPreviewMarkup"
+      />
+
       <SymbolCanvas
+        v-else
         :ir="editableIR"
         :mode="canvasMode"
         :selected-element-id="selectedElementId"

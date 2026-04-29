@@ -49,7 +49,8 @@ export interface PinNumberPlacement {
   };
 }
 
-const PIN_NUMBER_LINE_CLEARANCE_MM = 0.45;
+const DEFAULT_PIN_NUMBER_TEXT_SIZE_MM = 1.27;
+const KICAD_PIN_NUMBER_VISUAL_CLEARANCE_RATIO = 0.3287401575;
 
 // IR -> renderer layout：
 // 这一层只整理渲染输入，把当前 symbol 的 unit 图元、pin 和可显示属性汇总出来，
@@ -160,28 +161,41 @@ export function pinEndPoint(at: KicadAt, length: number): KicadPoint {
 export function pinNumberPlacement(
   start: KicadPoint,
   end: KicadPoint,
-  scale: number
+  scale: number,
+  textSizeMm = DEFAULT_PIN_NUMBER_TEXT_SIZE_MM
 ): PinNumberPlacement {
   const midpoint = {
     x: (start.x + end.x) / 2,
     y: (start.y + end.y) / 2
   };
+  const lineClearance = pinNumberLineClearanceMm(textSizeMm) * scale;
 
   const horizontalPin = Math.abs(start.x - end.x) >= Math.abs(start.y - end.y);
   if (horizontalPin) {
     return {
       x: midpoint.x,
-      y: midpoint.y - PIN_NUMBER_LINE_CLEARANCE_MM * scale,
+      y: midpoint.y - lineClearance,
       anchor: { x: 0.5, y: 1 }
     };
   }
 
   const rightSide = end.x >= start.x;
   return {
-    x: midpoint.x + (rightSide ? -PIN_NUMBER_LINE_CLEARANCE_MM : PIN_NUMBER_LINE_CLEARANCE_MM) * scale,
+    x: midpoint.x + (rightSide ? -lineClearance : lineClearance),
     y: midpoint.y,
     anchor: { x: rightSide ? 1 : 0, y: 0.5 }
   };
+}
+
+export function pinNumberLineClearanceMm(textSizeMm = DEFAULT_PIN_NUMBER_TEXT_SIZE_MM): number {
+  const normalizedTextSize = Number.isFinite(textSizeMm) && textSizeMm > 0
+    ? textSizeMm
+    : DEFAULT_PIN_NUMBER_TEXT_SIZE_MM;
+
+  // `.kicad_sym` 没有独立的 pin number offset 字段，KiCad 10 会根据 number effects 的字号
+  // 推导编号到 pin 线的可视距离。该比例来自本项目样例源文件用 KiCad CLI 10.0.1 导出的
+  // `TLP250_unit1.svg`：1.27mm 编号字号对应约 0.4175mm 的编号下边缘到 pin 线距离。
+  return normalizedTextSize * KICAD_PIN_NUMBER_VISUAL_CLEARANCE_RATIO;
 }
 
 function collectCircleBounds(points: KicadPoint[], circle: CircleAst): void {
