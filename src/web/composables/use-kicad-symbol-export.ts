@@ -1,16 +1,24 @@
 import { readonly, ref, type DeepReadonly, type Ref } from 'vue';
-import type { KicadSymbolLibrary } from '../../kicad/index.js';
+import type { KicadSymbolLibrary, SymbolLibraryIR } from '../../kicad/index.js';
 import {
+  downloadKicadSymbolJson,
   downloadKicadSymbolLibrary,
+  type KicadSymbolJsonExportOptions,
   type KicadSymbolExportOptions,
   type KicadSymbolExportPayload
 } from '../export/kicad-symbol-export.js';
 
 export interface UseKicadSymbolExportResult {
   readonly exportStatus: DeepReadonly<Ref<string>>;
+  // 导出 KiCad 官方 `.kicad_sym` 文件，输入是物化后的 KiCad AST/library。
   readonly exportLibrary: (
     library: KicadSymbolLibrary,
     options?: KicadSymbolExportOptions
+  ) => KicadSymbolExportPayload | undefined;
+  // 导出 Web 编辑态 IR JSON 快照，输入必须保持为当前 SymbolLibraryIR。
+  readonly exportJson: (
+    library: SymbolLibraryIR,
+    options?: KicadSymbolJsonExportOptions
   ) => KicadSymbolExportPayload | undefined;
 }
 
@@ -34,8 +42,25 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  const exportJson = (
+    library: SymbolLibraryIR,
+    options: KicadSymbolJsonExportOptions = {}
+  ): KicadSymbolExportPayload | undefined => {
+    try {
+      const payload = downloadKicadSymbolJson(library, options);
+      exportStatus.value = `${payload.filename} 已生成`;
+      return payload;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      exportStatus.value = `导出失败：${message}`;
+      console.error('[KiCad Symbol JSON Export] failed', error);
+      return undefined;
+    }
+  };
+
   return {
     exportStatus: readonly(exportStatus),
-    exportLibrary
+    exportLibrary,
+    exportJson
   };
 }

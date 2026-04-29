@@ -54,7 +54,7 @@ type TextGraphicIR = GraphicItemIR & {
 const canvasMode = ref<SymbolCanvasMode>('editor');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const selectedElement = ref<EditableSymbolElementRef>();
-const { exportStatus, exportLibrary } = useKicadSymbolExport();
+const { exportStatus, exportLibrary, exportJson } = useKicadSymbolExport();
 const symbol = computed(() => editableIR.value.symbols[0]);
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
@@ -80,6 +80,11 @@ const selectedPin = computed(() => {
 
 function exportCurrentLibrary(): void {
   exportLibrary(materializeKicadSymbolLibraryFromIR(tlp250Library, editableIR.value));
+}
+
+// JSON 导出不经过 KiCad AST 物化，确保文件内容反映当前 Web 编辑态 IR。
+function exportCurrentJson(): void {
+  exportJson(editableIR.value);
 }
 
 function selectElement(ref: EditableSymbolElementRef): void {
@@ -224,6 +229,10 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
 
           <button type="button" class="export-button" @click="exportCurrentLibrary">
             导出 .kicad_sym
+          </button>
+
+          <button type="button" class="export-button" @click="exportCurrentJson">
+            导出 JSON
           </button>
 
           <span v-if="exportStatus" class="export-status" aria-live="polite">
