@@ -1,6 +1,6 @@
 import type { SExprList } from '../sexpr/index.js';
 import type { KicadAt, UnknownKiCadEntry } from './document-types.js';
-import type { KicadPropertyAst, KicadSymbolAst } from './types.js';
+import type { KicadPropertyAst, KicadSymbolAst, PropertyIR, SymbolIR } from './types.js';
 
 export interface KicadSchematic {
   readonly version?: number;
@@ -24,7 +24,10 @@ export interface SchematicMetadataIR {
   readonly embeddedFonts?: boolean;
 }
 
-export interface SchematicIR extends SchematicMetadataIR {}
+export interface SchematicIR extends SchematicMetadataIR {
+  readonly libSymbols: readonly SymbolIR[];
+  readonly symbols: readonly SchematicSymbolInstanceIR[];
+}
 
 export interface SchematicLibrarySymbolsAst {
   readonly symbols: readonly KicadSymbolAst[];
@@ -77,4 +80,36 @@ export interface SchematicPathInstanceAst {
   readonly unit?: number;
   readonly unknownEntries: readonly UnknownKiCadEntry[];
   readonly source: SExprList;
+}
+
+export interface SchematicSymbolInstanceIR {
+  readonly id: string;
+  readonly libId: string;
+  readonly at?: KicadAt;
+  readonly unit?: number;
+  readonly bodyStyle?: number;
+  readonly uuid?: string;
+  readonly properties: readonly PropertyIR[];
+  readonly pins: readonly SchematicSymbolPinIR[];
+  readonly instances?: SchematicInstancesIR;
+}
+
+export interface SchematicSymbolPinIR {
+  readonly number: string;
+  readonly uuid?: string;
+}
+
+export interface SchematicInstancesIR {
+  readonly projects: readonly SchematicProjectInstanceIR[];
+}
+
+export interface SchematicProjectInstanceIR {
+  readonly name: string;
+  readonly paths: readonly SchematicPathInstanceIR[];
+}
+
+export interface SchematicPathInstanceIR {
+  readonly path: string;
+  readonly reference?: string;
+  readonly unit?: number;
 }
