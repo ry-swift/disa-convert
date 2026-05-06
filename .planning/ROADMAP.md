@@ -18,7 +18,7 @@
 - 每个阶段完成后再使用 `$gsd-plan-phase <N>` 生成可执行 PLAN.md。
 
 - [x] **Phase 8: KiCad Document Core Unification** - 抽象同时服务 `.kicad_sym` 与 `.kicad_sch` 的 KiCad S-expression 文档核心。 (completed 2026-05-06)
-- [ ] **Phase 9: Schematic Parser And Lossless Round Trip** - 建立 `.kicad_sch` Typed AST、Schematic IR 和保真回写闭环。
+- [x] **Phase 9: Schematic Parser And Lossless Round Trip** - 建立 `.kicad_sch` Typed AST、Schematic IR 和保真回写闭环。 (completed 2026-05-06)
 - [ ] **Phase 10: Schematic Rendering Pipeline** - 复用 Symbol IR 渲染原理图符号实例，并渲染 wire、labels、junction 和 sheets。
 - [ ] **Phase 11: Schematic Editing Commands** - 支持原理图元件、属性、连线、标签和结点的 IR-backed 编辑与导出物化。
 - [ ] **Phase 12: NetGraph Connectivity Semantics** - 建立并验证 pin-to-net、wire、label、sheet pin 和层级连接语义。
@@ -58,7 +58,7 @@ Plans:
 - [x] 09-01: Implement `.kicad_sch` root parser and metadata AST.
 - [x] 09-02: Parse embedded `lib_symbols` and schematic symbol instances.
 - [x] 09-03: Parse connectivity and hierarchy nodes including wires, labels and sheets.
-- [ ] 09-04: Add schematic serializer and lossless round-trip tests.
+- [x] 09-04: Add schematic serializer and lossless round-trip tests.
 
 ### Phase 10: Schematic Rendering Pipeline
 **Goal**: Schematic IR 可以通过 SVG 和 PixiJS 在 Web 端渲染，并复用 Symbol IR 投影原理图中的元件实例。

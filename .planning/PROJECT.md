@@ -32,10 +32,10 @@
 - ✓ Web 端可以基于 Symbol IR 生成 SVG/PixiJS 投影，并支持样例 TLP250 的基础查看、编辑和导出 — v1.0 symbol foundation
 - ✓ 编辑后的 `.kicad_sym` 可以通过当前 TypeScript parser 重新解析，并保留目标属性、pin 和图元修改 — v1.0 symbol export loop
 - ✓ 建立同时服务 `.kicad_sym` 和 `.kicad_sch` 的 KiCad Document Core，包含共享 primitive、CST helper 和 root kind contract — Phase 8
+- ✓ 支持 `.kicad_sch` 的导入、Typed AST、Schematic IR 和不编辑时的保真回写 — Phase 9
 
 ### Active
 
-- [ ] 支持 `.kicad_sch` 的导入、Typed AST、Schematic IR 和不编辑时的保真回写。
 - [ ] 支持原理图符号实例渲染，实例必须复用 `lib_symbols` 中的 Symbol IR，并正确处理位置、旋转、unit、body_style、属性覆盖和 pin UUID。
 - [ ] 支持原理图连线、标签、结点、无连接标记、总线和层级页图元的 Web 端高保真渲染。
 - [ ] 支持 Web 端对原理图元件、属性、连线和标签进行受控编辑，并把修改物化回 `.kicad_sch`。
@@ -77,7 +77,7 @@
 |----------|-----------|---------|
 | KiCad S-expression CST 作为所有 KiCad 文档的最低保真层 | `.kicad_sym` 和 `.kicad_sch` 都是 S-expression，CST 是未知字段无损保留的基础 | ✓ Good |
 | Symbol IR 与 Schematic IR 分离，但共享 KiCad Document Core | 符号定义和原理图实例语义不同，强行合并会混淆 source of truth | ✓ Good |
-| `.kicad_sch` 中的 `lib_symbols` 复用现有 symbol parser/renderer | 避免重复实现符号图元，确保 symbol 与 schematic 使用同一渲染基准 | — Pending |
+| `.kicad_sch` 中的 `lib_symbols` 复用现有 symbol parser/renderer | 避免重复实现符号图元，确保 symbol 与 schematic 使用同一渲染基准 | ✓ Good |
 | 原理图编辑必须引入 NetGraph，不允许只做视觉拖拽 | KiCad 原理图的核心是连接语义，视觉正确但 net 错误不可接受 | — Pending |
 | KiCad CLI 是黄金渲染源，kicad-happy 是语义分析辅助 | CLI 验证 KiCad 可读可渲染，kicad-happy 辅助检查 components/nets/pins | — Pending |
 | Web-only 构造默认禁止导出到 KiCad 文件 | KiCad 文件表达不了的内容不能静默丢失或伪装成合法电路 | — Pending |
@@ -100,4 +100,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-06 after completing Phase 8 KiCad Document Core Unification*
+*Last updated: 2026-05-06 after completing Phase 9 Schematic Parser And Lossless Round Trip*
