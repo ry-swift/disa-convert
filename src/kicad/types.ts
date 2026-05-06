@@ -1,14 +1,7 @@
 import type { SExprList } from '../sexpr/index.js';
+import type { FillStyle, KicadAt, KicadPoint, StrokeStyle, TextEffects, UnknownKiCadEntry } from './document-types.js';
 
-export interface UnknownKiCadEntry {
-  readonly head: string;
-  readonly source: SExprList;
-}
-
-export interface KicadPoint {
-  readonly x: number;
-  readonly y: number;
-}
+export type { FillStyle, KicadAt, KicadPoint, StrokeStyle, TextEffects, UnknownKiCadEntry } from './document-types.js';
 
 export type EditableSymbolElementRef =
   | { readonly kind: 'graphic'; readonly id: string }
@@ -24,35 +17,6 @@ export interface EditableSymbolElementPatch {
   readonly pinLength?: number;
   readonly strokeWidth?: number;
   readonly hidden?: boolean;
-}
-
-export interface KicadAt extends KicadPoint {
-  readonly rotation: number;
-}
-
-export interface TextEffects {
-  readonly font?: {
-    readonly size?: KicadPoint;
-    readonly bold?: boolean;
-    readonly italic?: boolean;
-    readonly face?: string;
-  };
-  readonly justify?: readonly string[];
-  readonly hidden?: boolean;
-  readonly unknownEntries: readonly UnknownKiCadEntry[];
-}
-
-export interface StrokeStyle {
-  readonly width?: number;
-  readonly type?: string;
-  readonly color?: readonly number[];
-  readonly unknownEntries: readonly UnknownKiCadEntry[];
-}
-
-export interface FillStyle {
-  readonly type?: string;
-  readonly color?: readonly number[];
-  readonly unknownEntries: readonly UnknownKiCadEntry[];
 }
 
 export interface KicadPropertyAst {
