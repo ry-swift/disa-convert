@@ -53,8 +53,15 @@ export interface SchematicSheetLayoutItem {
   readonly item: SchematicSheetIR;
 }
 
+export interface SchematicPageLayout {
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface SchematicRenderLayout {
   readonly ir: SchematicIR;
+  readonly page: SchematicPageLayout | undefined;
   readonly symbols: readonly SchematicSymbolLayoutItem[];
   readonly wires: readonly SchematicPolylineLayoutItem[];
   readonly buses: readonly SchematicPolylineLayoutItem[];
@@ -90,11 +97,23 @@ export interface SchematicViewportOptions {
 
 const DEFAULT_BOUNDS: SchematicBounds = { minX: -10, minY: -10, maxX: 10, maxY: 10 };
 const DEFAULT_PADDING_MM = 2.54;
+const PAPER_SIZES_MM: Record<string, SchematicPageLayout> = {
+  A0: { name: 'A0', width: 1189, height: 841 },
+  A1: { name: 'A1', width: 841, height: 594 },
+  A2: { name: 'A2', width: 594, height: 420 },
+  A3: { name: 'A3', width: 420, height: 297 },
+  A4: { name: 'A4', width: 297, height: 210 },
+  A5: { name: 'A5', width: 210, height: 148 },
+  LETTER: { name: 'Letter', width: 279.4, height: 215.9 },
+  LEGAL: { name: 'Legal', width: 355.6, height: 215.9 },
+  LEDGER: { name: 'Ledger', width: 431.8, height: 279.4 }
+};
 
 // Schematic IR -> renderer-neutral layout:
 // 这一层只收集 renderer 需要的稳定节点、库符号引用和 KiCad mm bounds，
 // 不创建 SVG/PixiJS 对象，也不把屏幕坐标写回业务 IR。
 export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
+  const page = createSchematicPageLayout(ir.paper);
   const symbolByName = new Map(ir.libSymbols.map((symbol) => [symbol.name, symbol]));
   const symbols = ir.symbols.map((instance): SchematicSymbolLayoutItem => ({
     id: instance.id,
@@ -126,10 +145,18 @@ export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
 
   return {
     ir,
+    page,
     ...partial,
     sheetInstances: ir.sheetInstances,
-    bounds: createSchematicBounds(partial)
+    bounds: createSchematicBounds(partial, page)
   };
+}
+
+export function createSchematicPageLayout(paper: string | undefined): SchematicPageLayout | undefined {
+  if (!paper) {
+    return undefined;
+  }
+  return PAPER_SIZES_MM[paper.trim().toUpperCase()];
 }
 
 export function createSchematicBounds(layoutInput: {
@@ -143,8 +170,13 @@ export function createSchematicBounds(layoutInput: {
   readonly globalLabels?: readonly SchematicLabelLayoutItem[];
   readonly hierarchicalLabels?: readonly SchematicLabelLayoutItem[];
   readonly sheets?: readonly SchematicSheetLayoutItem[];
-}): SchematicBounds {
+}, page?: SchematicPageLayout | undefined): SchematicBounds {
   const points: KicadPoint[] = [];
+
+  if (page) {
+    addPoint(points, { x: 0, y: 0 });
+    addPoint(points, { x: page.width, y: page.height });
+  }
 
   for (const item of layoutInput.symbols ?? []) {
     addPoint(points, item.instance.at);
@@ -201,7 +233,7 @@ export function createSchematicViewport(
   const contentWidth = Math.max(bounds.maxX - bounds.minX, 1);
   const contentHeight = Math.max(bounds.maxY - bounds.minY, 1);
   const minX = bounds.minX - paddingMm;
-  const minY = -bounds.maxY - paddingMm;
+  const minY = bounds.minY - paddingMm;
   const width = contentWidth + paddingMm * 2;
   const height = contentHeight + paddingMm * 2;
   const fitScale = options.widthPx && options.heightPx
@@ -222,7 +254,7 @@ export function createSchematicViewport(
 export function schematicPointToSvgPoint(point: KicadPoint, _viewport?: SchematicViewport): KicadPoint {
   return {
     x: point.x,
-    y: -point.y
+    y: point.y
   };
 }
 
@@ -238,12 +270,18 @@ export function transformSchematicLocalPoint(point: KicadPoint, at: KicadAt | un
   if (!at) {
     return point;
   }
+  // `.kicad_sch` 的页面坐标 Y 轴向下，而 embedded `.kicad_sym` 的局部符号坐标仍按
+  // KiCad 符号坐标理解为 Y 轴向上。实例投影时先把局部 Y 转成页面方向，再按实例旋转放置。
   const radians = (at.rotation * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
+  const pageLocal = {
+    x: point.x,
+    y: -point.y
+  };
   return {
-    x: at.x + point.x * cos - point.y * sin,
-    y: at.y + point.x * sin + point.y * cos
+    x: at.x + pageLocal.x * cos - pageLocal.y * sin,
+    y: at.y + pageLocal.x * sin + pageLocal.y * cos
   };
 }
 

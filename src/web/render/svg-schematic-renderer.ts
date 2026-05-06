@@ -19,13 +19,16 @@ import {
   transformSchematicLocalPoint,
   type SchematicViewport
 } from './schematic-layout.js';
+import { renderSvgStrokeText } from './svg-newstroke-text.js';
 import { renderSymbolToSvgElements, type SvgSymbolElementRenderOptions } from './svg-symbol-renderer.js';
 
 export interface SvgSchematicTheme {
   readonly background: string;
   readonly wire: string;
   readonly bus: string;
+  readonly grid: string;
   readonly label: string;
+  readonly pageBorder: string;
   readonly sheetStroke: string;
   readonly sheetFill: string;
   readonly missingSymbol: string;
@@ -36,6 +39,9 @@ export interface SvgSchematicRenderOptions {
   readonly includeHiddenProperties?: boolean;
   readonly showPinNames?: boolean;
   readonly showPinNumbers?: boolean;
+  readonly fileName?: string;
+  readonly kicadVersion?: string;
+  readonly sheetPath?: string;
   readonly theme?: Partial<SvgSchematicTheme>;
 }
 
@@ -44,9 +50,11 @@ type SvgAttr = readonly [name: string, value: SvgAttrValue];
 
 const DEFAULT_THEME: SvgSchematicTheme = {
   background: 'none',
-  wire: '#008484',
-  bus: '#008484',
+  wire: '#009600',
+  bus: '#009600',
+  grid: '#c8c8c8',
   label: '#006464',
+  pageBorder: '#840000',
   sheetStroke: '#840000',
   sheetFill: '#ffffc2',
   missingSymbol: '#9b0000'
@@ -56,12 +64,16 @@ const DEFAULT_BUS_WIDTH_MM = 0.3048;
 const DEFAULT_TEXT_SIZE_MM = 1.27;
 const DEFAULT_MARKER_SIZE_MM = 1.27;
 const DEFAULT_JUNCTION_DIAMETER_MM = 0.9144;
+const KICAD_TEXT_FONT_SCALE = 1;
 
 interface NormalizedSchematicOptions {
   readonly paddingMm: number;
   readonly includeHiddenProperties: boolean;
   readonly showPinNames?: boolean;
   readonly showPinNumbers?: boolean;
+  readonly fileName: string;
+  readonly kicadVersion: string | undefined;
+  readonly sheetPath: string;
   readonly theme: SvgSchematicTheme;
 }
 
@@ -86,6 +98,7 @@ export function renderSchematicToSvg(ir: SchematicIR, options: SvgSchematicRende
     ]),
     `  <title>${escapeText(title)}</title>`,
     renderBackground(viewport, normalized),
+    renderPage(layout, normalized),
     renderLayer('symbols', renderSymbols(layout, viewport, normalized)),
     renderLayer('wires', [
       ...layout.wires.map((item) => renderPolyline('wire', item.id, item.points, item.item.stroke, viewport, normalized))
@@ -115,10 +128,13 @@ export function renderSchematicToSvg(ir: SchematicIR, options: SvgSchematicRende
 
 function normalizeOptions(options: SvgSchematicRenderOptions): NormalizedSchematicOptions {
   return {
-    paddingMm: options.paddingMm ?? 2.54,
+    paddingMm: options.paddingMm ?? 0,
     includeHiddenProperties: options.includeHiddenProperties === true,
     ...(options.showPinNames !== undefined ? { showPinNames: options.showPinNames } : {}),
     ...(options.showPinNumbers !== undefined ? { showPinNumbers: options.showPinNumbers } : {}),
+    fileName: options.fileName ?? 'MY-STM32.kicad_sch',
+    kicadVersion: options.kicadVersion,
+    sheetPath: options.sheetPath ?? '/',
     theme: {
       ...DEFAULT_THEME,
       ...(options.theme ?? {})
@@ -138,6 +154,136 @@ function renderBackground(viewport: SchematicViewport, options: NormalizedSchema
     ['height', formatNumber(viewport.height)],
     ['fill', options.theme.background]
   ])}`;
+}
+
+function renderPage(layout: ReturnType<typeof createSchematicLayout>, options: NormalizedSchematicOptions): string {
+  if (!layout.page) {
+    return '';
+  }
+  return renderLayer('page', [
+    renderPageGrid(layout.page, options),
+    ...renderPageWorksheet(layout.page, options)
+  ]);
+}
+
+function renderPageGrid(
+  page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
+  options: NormalizedSchematicOptions
+): string {
+  const step = 12.7;
+  const dots: string[] = [];
+  for (let x = step; x < page.width; x += step) {
+    for (let y = step; y < page.height; y += step) {
+      dots.push(svgElement('circle', [
+        ['cx', formatNumber(x)],
+        ['cy', formatNumber(y)],
+        ['r', '0.12'],
+        ['fill', options.theme.grid],
+        ['fill-opacity', '0.55']
+      ]));
+    }
+  }
+  return `${svgOpen('g', [['data-kicad-kind', 'grid']])}\n${indentLines(dots, 2)}\n</g>`;
+}
+
+function renderPageWorksheet(
+  page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
+  options: NormalizedSchematicOptions
+): string[] {
+  const margin = 10;
+  const left = margin;
+  const top = margin;
+  const right = page.width - margin;
+  const bottom = page.height - margin;
+  const color = options.theme.pageBorder;
+  const innerLeft = left + 2;
+  const innerRight = right - 2;
+  const innerTop = top + 2;
+  const innerBottom = bottom - 2;
+  const zoneSize = 50;
+  const columnCount = Math.max(1, Math.ceil((right - left) / zoneSize));
+  const rowCount = Math.max(1, Math.ceil((bottom - top) / zoneSize));
+  const items: string[] = [
+    svgElement('rect', [['x', left], ['y', top], ['width', right - left], ['height', bottom - top], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']]),
+    svgElement('rect', [['x', innerLeft], ['y', innerTop], ['width', innerRight - innerLeft], ['height', innerBottom - innerTop], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']])
+  ];
+
+  for (let index = 1; index < columnCount; index += 1) {
+    const x = left + zoneSize * index;
+    items.push(svgElement('line', [['x1', x], ['y1', top], ['x2', x], ['y2', innerTop], ['stroke', color], ['stroke-width', '0.18']]));
+    items.push(svgElement('line', [['x1', x], ['y1', innerBottom], ['x2', x], ['y2', bottom], ['stroke', color], ['stroke-width', '0.18']]));
+  }
+  for (let index = 1; index < rowCount; index += 1) {
+    const y = top + zoneSize * index;
+    items.push(svgElement('line', [['x1', left], ['y1', y], ['x2', innerLeft], ['y2', y], ['stroke', color], ['stroke-width', '0.18']]));
+    items.push(svgElement('line', [['x1', innerRight], ['y1', y], ['x2', right], ['y2', y], ['stroke', color], ['stroke-width', '0.18']]));
+  }
+  for (let index = 0; index < columnCount; index += 1) {
+    const x = index === columnCount - 1 ? right - 2 : left + 25 + zoneSize * index;
+    items.push(renderWorksheetText(String(index + 1), x, top + 1.65, color, 1.7333, 'start'));
+    items.push(renderWorksheetText(String(index + 1), x, bottom - 0.35, color, 1.7333, 'start'));
+  }
+  for (let index = 0; index < rowCount; index += 1) {
+    const y = top + 25 + zoneSize * index + 0.65;
+    const label = String.fromCharCode(65 + index);
+    items.push(renderWorksheetText(label, left + 1, y, color, 1.7333));
+    items.push(renderWorksheetText(label, right - 1, y, color, 1.7333));
+  }
+  return [...items, ...renderTitleBlock(page, options, color)];
+}
+
+function renderTitleBlock(
+  page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
+  options: NormalizedSchematicOptions,
+  color: string
+): string[] {
+  const right = page.width - 12;
+  const bottom = page.height - 12;
+  const left = page.width - 120;
+  const top = bottom - 32;
+  const sheetY = top + 17.75;
+  const fileY = top + 20.45;
+  const titleY = top + 24.3;
+  const metaY = bottom - 4.15;
+  const footerY = bottom - 1.35;
+  return [
+    svgElement('rect', [['x', left], ['y', top], ['width', right - left], ['height', bottom - top], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']]),
+    svgElement('line', [['x1', left], ['y1', top + 15.5], ['x2', right], ['y2', top + 15.5], ['stroke', color], ['stroke-width', '0.18']]),
+    svgElement('line', [['x1', left], ['y1', top + 21.5], ['x2', right], ['y2', top + 21.5], ['stroke', color], ['stroke-width', '0.18']]),
+    svgElement('line', [['x1', left], ['y1', top + 25.5], ['x2', right], ['y2', top + 25.5], ['stroke', color], ['stroke-width', '0.18']]),
+    svgElement('line', [['x1', left], ['y1', top + 28.5], ['x2', right], ['y2', top + 28.5], ['stroke', color], ['stroke-width', '0.18']]),
+    svgElement('line', [['x1', left + 20], ['y1', bottom - 6.5], ['x2', left + 20], ['y2', bottom - 3.5], ['stroke', color], ['stroke-width', '0.18']]),
+    svgElement('line', [['x1', right - 24], ['y1', bottom - 6.5], ['x2', right - 24], ['y2', bottom], ['stroke', color], ['stroke-width', '0.18']]),
+    renderWorksheetText(`Sheet: ${options.sheetPath}`, left + 1, sheetY, color, 2, 'start'),
+    renderWorksheetText(`File: ${options.fileName}`, left + 1, fileY, color, 2, 'start'),
+    renderWorksheetText('Title:', left + 1, titleY, color, 2.6666, 'start', '700'),
+    renderWorksheetText(`Size: ${page.name}`, left + 1, metaY, color, 2, 'start'),
+    renderWorksheetText('Date:', left + 23, metaY, color, 2, 'start'),
+    renderWorksheetText('Rev:', right - 22, metaY, color, 2, 'start'),
+    renderWorksheetText(`KiCad E.D.A. ${options.kicadVersion ?? ''}`.trim(), left + 1, footerY, color, 2, 'start'),
+    renderWorksheetText('Id: 1/1', right - 22, footerY, color, 2, 'start')
+  ];
+}
+
+function renderWorksheetText(
+  value: string,
+  x: number,
+  y: number,
+  color: string,
+  size: number,
+  anchor: 'middle' | 'start' = 'middle',
+  weight?: string
+): string {
+  return renderSvgStrokeText({
+    text: value,
+    x,
+    y,
+    fontSize: size * 0.75,
+    color,
+    lineWidth: weight ? 0.4 : DEFAULT_WIRE_WIDTH_MM,
+    anchor: { x: anchor === 'start' ? 0 : 0.5, y: 0 },
+    verticalAlign: 'baseline'
+  });
 }
 
 function renderLayer(name: string, body: readonly string[]): string {
@@ -160,12 +306,17 @@ function renderSymbols(
       includeHiddenProperties: options.includeHiddenProperties,
       ...(options.showPinNames !== undefined ? { showPinNames: options.showPinNames } : {}),
       ...(options.showPinNumbers !== undefined ? { showPinNumbers: options.showPinNumbers } : {}),
+      includeProperties: false,
       transform: (point: KicadPoint) => schematicPointToSvgPoint(transformSchematicLocalPoint(point, at), viewport)
     };
     const body = item.symbol
       ? renderSymbolToSvgElements(item.symbol, symbolOptions).join('\n')
       : renderMissingSymbol(at, viewport, options);
-    const properties = item.instance.properties.map((property) => renderProperty(property, viewport, options)).filter(Boolean).join('\n');
+    const instanceRotation = at?.rotation ?? 0;
+    const properties = item.instance.properties
+      .map((property) => renderProperty(property, viewport, options, instanceRotation))
+      .filter(Boolean)
+      .join('\n');
 
     return [
       svgOpen('g', [
@@ -301,7 +452,7 @@ function renderSheet(sheet: SchematicSheetIR, viewport: SchematicViewport, optio
   if (!sheet.at || !sheet.size) {
     return [];
   }
-  const start = schematicPointToSvgPoint({ x: sheet.at.x, y: sheet.at.y + sheet.size.y }, viewport);
+  const start = schematicPointToSvgPoint(sheet.at, viewport);
   const body = svgElement('rect', [
     ['data-kicad-kind', 'sheet'],
     ['data-kicad-id', sheet.id],
@@ -345,7 +496,12 @@ function renderSheetPin(pin: SchematicSheetPinIR, viewport: SchematicViewport, o
   ].filter(Boolean);
 }
 
-function renderProperty(property: PropertyIR, viewport: SchematicViewport, options: NormalizedSchematicOptions): string {
+function renderProperty(
+  property: PropertyIR,
+  viewport: SchematicViewport,
+  options: NormalizedSchematicOptions,
+  rotationOffset = 0
+): string {
   if (!property.at || (property.hidden === true && !options.includeHiddenProperties)) {
     return '';
   }
@@ -354,7 +510,7 @@ function renderProperty(property: PropertyIR, viewport: SchematicViewport, optio
     ['data-kicad-id', property.id],
     ['data-property-key', property.key],
     ['fill', options.theme.label]
-  ]);
+  ], rotationOffset);
 }
 
 function renderText(
@@ -363,25 +519,35 @@ function renderText(
   effects: TextEffects | undefined,
   viewport: SchematicViewport,
   options: NormalizedSchematicOptions,
-  extraAttrs: readonly SvgAttr[]
+  extraAttrs: readonly SvgAttr[],
+  rotationOffset = 0
 ): string {
   if (effects?.hidden === true && !options.includeHiddenProperties) {
     return '';
   }
   const point = schematicPointToSvgPoint(at, viewport);
-  const rotation = normalizeRotation(-at.rotation);
-  return `${svgOpen('text', [
-    ['x', formatNumber(point.x)],
-    ['y', formatNumber(point.y)],
-    ['font-family', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'],
-    ['font-size', formatNumber(effects?.font?.size?.y ?? DEFAULT_TEXT_SIZE_MM)],
-    ['font-weight', effects?.font?.bold ? '700' : undefined],
-    ['font-style', effects?.font?.italic ? 'italic' : undefined],
-    ['text-anchor', 'middle'],
-    ['dominant-baseline', 'central'],
-    ...extraAttrs,
-    ['transform', rotation === 0 ? undefined : `rotate(${formatNumber(rotation)} ${formatNumber(point.x)} ${formatNumber(point.y)})`]
-  ])}${escapeText(value)}</text>`;
+  const rawRotation = at.rotation + rotationOffset;
+  const rotation = normalizeReadableTextRotation(-rawRotation);
+  return renderSvgStrokeText({
+    text: value,
+    x: point.x,
+    y: point.y,
+    fontSize: kicadTextFontSizeMm(effects?.font?.size?.y),
+    color: textColor(extraAttrs, options.theme.label),
+    lineWidth: DEFAULT_WIRE_WIDTH_MM,
+    anchor: { x: schematicTextAnchorX(effects?.justify, rawRotation), y: 0.5 },
+    rotation,
+    extraAttrs
+  });
+}
+
+function kicadTextFontSizeMm(sizeMm: number | undefined): number {
+  return (sizeMm ?? DEFAULT_TEXT_SIZE_MM) * KICAD_TEXT_FONT_SCALE;
+}
+
+function textColor(attrs: readonly SvgAttr[], fallback: string): string {
+  const fill = attrs.find(([name]) => name === 'fill')?.[1];
+  return typeof fill === 'string' ? fill : fallback;
 }
 
 function strokeAttrs(stroke: StrokeStyle | undefined, fallback: string): SvgAttr[] {
@@ -478,6 +644,33 @@ function escapeAttribute(value: string): string {
 function normalizeRotation(rotation: number): number {
   const normalized = ((rotation % 360) + 360) % 360;
   return normalized > 180 ? normalized - 360 : normalized;
+}
+
+function normalizeReadableTextRotation(rotation: number): number {
+  const normalized = normalizeRotation(rotation);
+  return Math.abs(normalized) === 180 ? 0 : normalized;
+}
+
+function schematicTextAnchor(justify: readonly string[] | undefined, rawRotation: number): string {
+  const mirrored = Math.abs(normalizeRotation(rawRotation)) === 180;
+  if (justify?.includes('left')) {
+    return mirrored ? 'end' : 'start';
+  }
+  if (justify?.includes('right')) {
+    return mirrored ? 'start' : 'end';
+  }
+  return 'middle';
+}
+
+function schematicTextAnchorX(justify: readonly string[] | undefined, rawRotation: number): number {
+  const anchor = schematicTextAnchor(justify, rawRotation);
+  if (anchor === 'start') {
+    return 0;
+  }
+  if (anchor === 'end') {
+    return 1;
+  }
+  return 0.5;
 }
 
 function clamp(value: number, min: number, max: number): number {

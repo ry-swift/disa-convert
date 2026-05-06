@@ -10,6 +10,7 @@ import type {
   SymbolLibraryIR,
   TextEffects
 } from '../../kicad/index.js';
+import { renderSvgStrokeText } from './svg-newstroke-text.js';
 import { createSymbolLayout, pinEndPoint, pinNumberPlacement, rectangleCorners } from './symbol-layout.js';
 
 export interface SvgSymbolTheme {
@@ -51,6 +52,7 @@ export type SvgPointTransform = (point: KicadPoint) => SvgPoint;
 export interface SvgSymbolElementRenderOptions extends SvgSymbolRenderOptions {
   readonly idPrefix?: string;
   readonly transform?: SvgPointTransform;
+  readonly includeProperties?: boolean;
 }
 
 interface SvgViewport {
@@ -76,6 +78,7 @@ const DEFAULT_PADDING_MM = 2.54;
 const DEFAULT_STROKE_WIDTH_MM = 0.1524;
 const DEFAULT_TEXT_SIZE_MM = 1.27;
 const DEFAULT_PIN_NAME_OFFSET_MM = 0.508;
+const KICAD_TEXT_FONT_SCALE = 1;
 const TWO_PI = Math.PI * 2;
 
 // Symbol IR -> SVG 字符串：
@@ -147,9 +150,11 @@ export function renderSymbolToSvgElements(
     .flatMap((unit) => unit.pins)
     .flatMap((pin) => renderPin(pin, symbol, viewport, normalized))
     .filter(Boolean);
-  const properties = symbol.properties
-    .map((property) => renderProperty(property, viewport, normalized))
-    .filter(Boolean);
+  const properties = options.includeProperties === false
+    ? []
+    : symbol.properties
+      .map((property) => renderProperty(property, viewport, normalized))
+      .filter(Boolean);
 
   return [...graphics, ...pins, ...properties];
 }
@@ -581,23 +586,27 @@ function renderTextAtSvgPoint(
   }
 
   const rotation = normalizeRotation(-kicadRotation);
-  const baseAttrs: SvgAttr[] = [
-    ['x', formatNumber(point.x)],
-    ['y', formatNumber(point.y)],
-    ['font-family', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'],
-    ['font-size', formatNumber(effects?.font?.size?.y ?? DEFAULT_TEXT_SIZE_MM)],
-    ['font-weight', effects?.font?.bold ? '700' : undefined],
-    ['font-style', effects?.font?.italic ? 'italic' : undefined],
-    ['dominant-baseline', dominantBaseline(effects?.justify)],
-    ['text-anchor', textAnchor(effects?.justify)]
-  ];
   const mergedAttrs = mergeTextAttrs([
-    ...baseAttrs,
-    ...extraAttrs,
-    ['transform', rotation === 0 ? undefined : `rotate(${formatNumber(rotation)} ${formatNumber(point.x)} ${formatNumber(point.y)})`]
+    ['dominant-baseline', dominantBaseline(effects?.justify)],
+    ['text-anchor', textAnchor(effects?.justify)],
+    ...extraAttrs
   ]);
+  const color = textColor(mergedAttrs, options.theme.propertyText);
 
-  return `${svgOpen('text', mergedAttrs)}${escapeText(value)}</text>`;
+  return renderSvgStrokeText({
+    text: value,
+    x: point.x,
+    y: point.y,
+    fontSize: kicadTextFontSizeMm(effects?.font?.size?.y),
+    color,
+    lineWidth: effects?.font?.bold ? 0.3 : DEFAULT_STROKE_WIDTH_MM,
+    anchor: {
+      x: anchorXFromTextAnchor(attrString(mergedAttrs, 'text-anchor')),
+      y: anchorYFromDominantBaseline(attrString(mergedAttrs, 'dominant-baseline'))
+    },
+    rotation,
+    extraAttrs: semanticTextAttrs(mergedAttrs)
+  });
 }
 
 function mergeTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
@@ -606,6 +615,35 @@ function mergeTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
     entries.set(name, value);
   }
   return Array.from(entries.entries());
+}
+
+function kicadTextFontSizeMm(sizeMm: number | undefined): number {
+  return (sizeMm ?? DEFAULT_TEXT_SIZE_MM) * KICAD_TEXT_FONT_SCALE;
+}
+
+function textColor(attrs: readonly SvgAttr[], fallback: string): string {
+  const fill = attrs.find(([name]) => name === 'fill')?.[1];
+  return typeof fill === 'string' ? fill : fallback;
+}
+
+function attrString(attrs: readonly SvgAttr[], name: string): string | undefined {
+  const value = attrs.find(([attrName]) => attrName === name)?.[1];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function semanticTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
+  const rendererOwnedAttrs = new Set([
+    'dominant-baseline',
+    'font-family',
+    'font-size',
+    'font-style',
+    'font-weight',
+    'text-anchor',
+    'transform',
+    'x',
+    'y'
+  ]);
+  return attrs.filter(([name]) => !rendererOwnedAttrs.has(name));
 }
 
 function shouldShowPinNames(symbol: SymbolIR, options: NormalizedSvgOptions): boolean {
@@ -756,6 +794,16 @@ function textAnchorFromAnchorX(anchorX: number): string {
   return 'middle';
 }
 
+function anchorXFromTextAnchor(anchor: string | undefined): number {
+  if (anchor === 'start') {
+    return 0;
+  }
+  if (anchor === 'end') {
+    return 1;
+  }
+  return 0.5;
+}
+
 function dominantBaseline(justify: readonly string[] | undefined): string {
   if (justify?.includes('top')) {
     return 'hanging';
@@ -764,6 +812,16 @@ function dominantBaseline(justify: readonly string[] | undefined): string {
     return 'text-after-edge';
   }
   return 'central';
+}
+
+function anchorYFromDominantBaseline(baseline: string | undefined): number {
+  if (baseline === 'hanging') {
+    return 0;
+  }
+  if (baseline === 'text-after-edge') {
+    return 1;
+  }
+  return 0.5;
 }
 
 function dominantBaselineFromAnchorY(anchorY: number): string {

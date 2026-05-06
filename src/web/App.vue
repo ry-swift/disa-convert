@@ -25,6 +25,8 @@ const CANVAS_MODES: readonly { key: SymbolCanvasMode; label: string }[] = [
   { key: 'editor', label: 'KiCad 编辑器' },
   { key: 'kicad-svg', label: 'SVG 预览' }
 ];
+const SCHEMATIC_FILE_NAME = 'MY-STM32.kicad_sch';
+const KICAD_WORKSHEET_VERSION = '10.0.1';
 const WORKBENCH_MODES = [
   { key: 'symbol', label: '符号' },
   { key: 'schematic', label: '原理图' }
@@ -80,7 +82,10 @@ const schematicIR = computed<SchematicIR>(() => toSchematicIR(parseKicadSchemati
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
 const selectedSchematicElementId = computed(() => selectedSchematicElement.value?.id ?? '');
 const svgPreviewMarkup = computed(() => renderSymbolLibraryToSvg(editableIR.value));
-const schematicSvgPreviewMarkup = computed(() => renderSchematicToSvg(schematicIR.value));
+const schematicSvgPreviewMarkup = computed(() => renderSchematicToSvg(schematicIR.value, {
+  fileName: SCHEMATIC_FILE_NAME,
+  kicadVersion: KICAD_WORKSHEET_VERSION
+}));
 const renderProjectionLabel = computed(() => {
   if (workbenchMode.value === 'schematic') {
     return schematicRenderMode.value === 'svg' ? 'SVG 投影' : 'PixiJS 画布';
@@ -262,7 +267,7 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
       <header class="topbar">
         <div class="brand-block">
           <span class="eyebrow">KiCad Symbol Web Renderer</span>
-          <h1>{{ workbenchMode === 'symbol' ? (symbol?.name ?? '未知符号') : 'MY-STM32.kicad_sch' }}</h1>
+          <h1>{{ workbenchMode === 'symbol' ? (symbol?.name ?? '未知符号') : SCHEMATIC_FILE_NAME }}</h1>
         </div>
 
         <div class="status-strip">
@@ -354,6 +359,8 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
       <SchematicCanvas
         v-else
         :ir="schematicIR"
+        :file-name="SCHEMATIC_FILE_NAME"
+        :kicad-version="KICAD_WORKSHEET_VERSION"
         :selected-element-id="selectedSchematicElementId"
         @select-element="selectSchematicElement"
       />

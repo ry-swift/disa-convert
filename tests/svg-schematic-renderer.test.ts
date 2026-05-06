@@ -9,7 +9,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const schematicSource = readFileSync(resolve(__dirname, '../MY-STM32/MY-STM32.kicad_sch'), 'utf8');
 
 function renderFixture(): string {
-  return renderSchematicToSvg(toSchematicIR(parseKicadSchematic(schematicSource)));
+  return renderSchematicToSvg(toSchematicIR(parseKicadSchematic(schematicSource)), {
+    fileName: 'MY-STM32.kicad_sch',
+    kicadVersion: '10.0.1'
+  });
 }
 
 describe('renderSchematicToSvg', () => {
@@ -24,6 +27,17 @@ describe('renderSchematicToSvg', () => {
     expect(first).toContain('data-kicad-kind="symbol-instance"');
     expect(first).toContain('data-lib-id="Device:R"');
     expect(first).toContain('schematic-symbol:042e2a9c-0b1a-4b7e-8d47-55df32abe202');
+  });
+
+  it('renders KiCad-like page worksheet and grid chrome', () => {
+    const svg = renderFixture();
+
+    expect(svg).toContain('data-layer="page"');
+    expect(svg).toContain('data-kicad-kind="grid"');
+    expect(svg).toContain('x="177" y="166" width="108" height="32"');
+    expect(svg).toContain('Sheet: /');
+    expect(svg).toContain('File: MY-STM32.kicad_sch');
+    expect(svg).toContain('KiCad E.D.A. 10.0.1');
   });
 
   it('renders fixture connectivity layers', () => {
@@ -73,5 +87,42 @@ describe('renderSchematicToSvg', () => {
     expect(svg).not.toContain('<sheet&name>');
     expect(svg).toContain('data-kicad-kind="no-connect"');
     expect(svg).toContain('data-kicad-kind="sheet"');
+  });
+
+  it('keeps auto-placed symbol properties readable after instance rotation', () => {
+    const source = `
+      (kicad_sch
+        (version 20260306)
+        (generator "eeschema")
+        (paper "A4")
+        (lib_symbols
+          (symbol "Device:R"
+            (property "Reference" "R" (at 0 0 0) (effects (font (size 1.27 1.27))))
+            (property "Value" "R" (at 0 0 0) (effects (font (size 1.27 1.27))))
+            (symbol "R_0_1"
+              (rectangle (start -1 -1) (end 1 1)
+                (stroke (width 0.1524) (type default))
+                (fill (type none))))))
+        (symbol
+          (lib_id "Device:R")
+          (at 10 10 270)
+          (unit 1)
+          (property "Reference" "R1"
+            (at 10 5 90)
+            (effects (font (size 1.27 1.27))))
+          (property "Value" "330"
+            (at 10 7 90)
+            (effects (font (size 1.27 1.27))))
+          (uuid "00000000-0000-0000-0000-000000000101"))
+        (sheet_instances (path "/" (page "1")))
+        (embedded_fonts no))
+    `;
+
+    const svg = renderSchematicToSvg(toSchematicIR(parseKicadSchematic(source)));
+
+    expect(svg).toContain('>R1</text>');
+    expect(svg).toContain('>330</text>');
+    expect(svg).not.toContain('rotate(-90 10 5)');
+    expect(svg).not.toContain('rotate(-90 10 7)');
   });
 });
