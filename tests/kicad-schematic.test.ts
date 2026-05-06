@@ -74,4 +74,89 @@ describe('KiCad schematic root AST and IR mapping', () => {
     expect(firstSymbol?.pins).toHaveLength(2);
     expect(firstSymbol?.instances?.projects[0]?.paths[0]?.reference).toBe('R1');
   });
+
+  it('parses fixture connectivity and root sheet instance metadata', () => {
+    const schematic = parseKicadSchematic(schematicSource);
+    const ir = toSchematicIR(schematic);
+
+    expect(schematic.wires).toHaveLength(28);
+    expect(schematic.junctions).toHaveLength(6);
+    expect(schematic.wires[0]?.points).toHaveLength(2);
+    expect(schematic.wires[0]?.uuid).toBeDefined();
+    expect(schematic.junctions[0]?.diameter).toBe(0);
+    expect(schematic.sheetInstances.paths[0]?.path).toBe('/');
+    expect(schematic.sheetInstances.paths[0]?.page).toBe('1');
+    expect(ir.wires).toHaveLength(28);
+    expect(ir.junctions).toHaveLength(6);
+  });
+
+  it('parses synthetic bus, labels and sheet hierarchy coverage gaps', () => {
+    const source = `
+      (kicad_sch
+        (version 20260306)
+        (generator "eeschema")
+        (paper "A4")
+        (bus
+          (pts (xy 0 0) (xy 10 0))
+          (stroke (width 0) (type default))
+          (uuid "00000000-0000-0000-0000-000000000001"))
+        (bus_entry
+          (at 10 0)
+          (size 2.54 2.54)
+          (stroke (width 0) (type default))
+          (uuid "00000000-0000-0000-0000-000000000002"))
+        (no_connect
+          (at 20 0)
+          (uuid "00000000-0000-0000-0000-000000000003"))
+        (label "LOCAL"
+          (at 0 5 0)
+          (effects (font (size 1.27 1.27)))
+          (uuid "00000000-0000-0000-0000-000000000004"))
+        (global_label "GLOBAL"
+          (shape input)
+          (at 0 10 0)
+          (effects (font (size 1.27 1.27)))
+          (uuid "00000000-0000-0000-0000-000000000005"))
+        (hierarchical_label "HIER"
+          (shape input)
+          (at 0 15 0)
+          (effects (font (size 1.27 1.27)))
+          (uuid "00000000-0000-0000-0000-000000000006"))
+        (sheet
+          (at 30 30)
+          (size 20 10)
+          (fields_autoplaced yes)
+          (stroke (width 0.1524) (type default))
+          (fill (color 0 0 0 0.0000))
+          (uuid "00000000-0000-0000-0000-000000000007")
+          (property "Sheetname" "Child"
+            (at 30 29 0)
+            (effects (font (size 1.27 1.27))))
+          (pin "IN" input
+            (at 30 35 180)
+            (effects (font (size 1.27 1.27)))
+            (uuid "00000000-0000-0000-0000-000000000008"))
+          (instances
+            (project "synthetic"
+              (path "/child"
+                (page "2")))))
+        (sheet_instances
+          (path "/"
+            (page "1")))
+        (embedded_fonts no))
+    `;
+
+    const schematic = parseKicadSchematic(source);
+
+    expect(schematic.buses).toHaveLength(1);
+    expect(schematic.busEntries).toHaveLength(1);
+    expect(schematic.noConnects).toHaveLength(1);
+    expect(schematic.labels).toHaveLength(1);
+    expect(schematic.globalLabels).toHaveLength(1);
+    expect(schematic.hierarchicalLabels).toHaveLength(1);
+    expect(schematic.sheets).toHaveLength(1);
+    expect(schematic.sheets[0]?.pins).toHaveLength(1);
+    expect(schematic.sheets[0]?.pins[0]?.electricalType).toBe('input');
+    expect(schematic.sheetInstances.paths[0]?.path).toBe('/');
+  });
 });
