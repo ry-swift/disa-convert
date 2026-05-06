@@ -41,7 +41,7 @@
 Plans:
 - [x] 08-01: Extract shared KiCad AST utilities from current symbol parser.
 - [x] 08-02: Add document-level parse/serialize contracts and unknown-node preservation tests.
-- [ ] 08-03: Refactor symbol pipeline to use shared document core without behavior changes.
+- [x] 08-03: Refactor symbol pipeline to use shared document core without behavior changes.
 
 ### Phase 9: Schematic Parser And Lossless Round Trip
 **Goal**: `.kicad_sch` 可以被解析为 typed schematic AST 和 Schematic IR，并在不编辑时安全序列化回 KiCad 文件。
