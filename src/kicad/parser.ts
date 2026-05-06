@@ -8,6 +8,7 @@ import {
   isList,
   listHead,
   numberValue,
+  optionalBooleanChild,
   parseAt,
   parseFill,
   parsePinDisplayOptions,
@@ -355,11 +356,6 @@ function parsePinText(list: SExprList | undefined): { value: string; effects?: T
     value: atomValue(list.items[1]) ?? '',
     effects: effects ? parseTextEffects(effects) : undefined
   });
-}
-
-function optionalBooleanChild(list: SExprList, head: string): boolean | undefined {
-  const child = firstChildList(list, head);
-  return child ? booleanListValue(child) : undefined;
 }
 
 function maybePointChild(list: SExprList, head: string) {

@@ -6,7 +6,7 @@ import type {
   StrokeStyle,
   TextEffects,
   UnknownKiCadEntry
-} from './types.js';
+} from './document-types.js';
 
 export function isList(node: SExprNode | undefined): node is SExprList {
   return node?.kind === 'list';
@@ -53,8 +53,17 @@ export function childLists(list: SExprList): SExprList[] {
   return list.items.slice(1).filter(isList);
 }
 
+export function directChildLists(list: SExprList, head: string): SExprList[] {
+  return childLists(list).filter((child) => listHead(child) === head);
+}
+
 export function firstChildList(list: SExprList, head: string): SExprList | undefined {
-  return childLists(list).find((child) => listHead(child) === head);
+  return directChildLists(list, head)[0];
+}
+
+export function optionalBooleanChild(list: SExprList, head: string): boolean | undefined {
+  const child = firstChildList(list, head);
+  return child ? booleanListValue(child) : undefined;
 }
 
 export function collectUnknownEntries(list: SExprList, knownHeads: ReadonlySet<string>): UnknownKiCadEntry[] {
@@ -99,6 +108,19 @@ export function parsePts(list: SExprList): KicadPoint[] {
     .filter((point): point is KicadPoint => Boolean(point));
 }
 
+export function parseUuid(list: SExprList): string | undefined {
+  const uuidList = listHead(list) === 'uuid' ? list : firstChildList(list, 'uuid');
+  return atomValue(uuidList?.items[1]);
+}
+
+export function parseColor(list: SExprList): number[] | undefined {
+  const colorList = listHead(list) === 'color' ? list : firstChildList(list, 'color');
+  if (!colorList) {
+    return undefined;
+  }
+  return colorList.items.slice(1).map(numberValue).filter((value): value is number => value !== undefined);
+}
+
 export function parseStroke(list: SExprList): StrokeStyle {
   let width: number | undefined;
   let type: string | undefined;
@@ -114,7 +136,7 @@ export function parseStroke(list: SExprList): StrokeStyle {
         type = atomValue(child.items[1]);
         break;
       case 'color':
-        color = child.items.slice(1).map(numberValue).filter((value): value is number => value !== undefined);
+        color = parseColor(child);
         break;
     }
   }
@@ -138,7 +160,7 @@ export function parseFill(list: SExprList): FillStyle {
         type = atomValue(child.items[1]);
         break;
       case 'color':
-        color = child.items.slice(1).map(numberValue).filter((value): value is number => value !== undefined);
+        color = parseColor(child);
         break;
     }
   }
