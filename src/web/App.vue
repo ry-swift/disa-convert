@@ -2,23 +2,37 @@
 import { computed, ref } from 'vue';
 import {
   materializeKicadSymbolLibraryFromIR,
+  parseKicadSchematic,
+  toSchematicIR,
   translateSymbolElementIR,
   updateSymbolElementIR,
   type EditableSymbolElementPatch,
   type EditableSymbolElementRef,
   type GraphicItemIR,
   type KicadGraphicItemAst,
+  type SchematicIR,
   type SymbolLibraryIR
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
+import { SchematicCanvas, type SchematicElementSelectEvent } from './pixi/SchematicCanvas.js';
 import { SymbolCanvas, type SymbolCanvasMode, type SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
+import { renderSchematicToSvg } from './render/svg-schematic-renderer.js';
 import { renderSymbolLibraryToSvg } from './render/svg-symbol-renderer.js';
 import { tlp250IR, tlp250Library } from './sample/tlp250.js';
+import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
 
 const CANVAS_MODES: readonly { key: SymbolCanvasMode; label: string }[] = [
   { key: 'editor', label: 'KiCad 编辑器' },
   { key: 'kicad-svg', label: 'SVG 预览' }
 ];
+const WORKBENCH_MODES = [
+  { key: 'symbol', label: '符号' },
+  { key: 'schematic', label: '原理图' }
+] as const;
+const SCHEMATIC_RENDER_MODES = [
+  { key: 'pixi', label: 'PixiJS 画布' },
+  { key: 'svg', label: 'SVG 投影' }
+] as const;
 
 const PIN_ELECTRICAL_TYPES = [
   { value: 'input', label: '输入' },
@@ -51,18 +65,34 @@ type TextGraphicIR = GraphicItemIR & {
   readonly kind: 'text';
   readonly ast: Extract<KicadGraphicItemAst, { readonly kind: 'text' }>;
 };
+type WorkbenchMode = (typeof WORKBENCH_MODES)[number]['key'];
+type SchematicRenderMode = (typeof SCHEMATIC_RENDER_MODES)[number]['key'];
 
+const workbenchMode = ref<WorkbenchMode>('symbol');
 const canvasMode = ref<SymbolCanvasMode>('editor');
+const schematicRenderMode = ref<SchematicRenderMode>('pixi');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const selectedElement = ref<EditableSymbolElementRef>();
+const selectedSchematicElement = ref<SchematicElementSelectEvent>();
 const { exportStatus, exportLibrary, exportJson, exportSvg } = useKicadSymbolExport();
 const symbol = computed(() => editableIR.value.symbols[0]);
+const schematicIR = computed<SchematicIR>(() => toSchematicIR(parseKicadSchematic(myStm32SchematicSource)));
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
+const selectedSchematicElementId = computed(() => selectedSchematicElement.value?.id ?? '');
 const svgPreviewMarkup = computed(() => renderSymbolLibraryToSvg(editableIR.value));
-const renderProjectionLabel = computed(() => (canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影'));
+const schematicSvgPreviewMarkup = computed(() => renderSchematicToSvg(schematicIR.value));
+const renderProjectionLabel = computed(() => {
+  if (workbenchMode.value === 'schematic') {
+    return schematicRenderMode.value === 'svg' ? 'SVG 投影' : 'PixiJS 画布';
+  }
+  return canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
+});
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
 const graphicCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.graphics.length, 0) ?? 0);
+const schematicSymbolCount = computed(() => schematicIR.value.symbols.length);
+const schematicWireCount = computed(() => schematicIR.value.wires.length);
+const schematicJunctionCount = computed(() => schematicIR.value.junctions.length);
 const visibleProperties = computed(() => symbol.value?.properties.filter((property) => !property.hidden) ?? []);
 const selectedProperty = computed(() => {
   const ref = selectedElement.value;
@@ -99,8 +129,23 @@ function setCanvasMode(mode: SymbolCanvasMode): void {
   selectedElement.value = undefined;
 }
 
+function setWorkbenchMode(mode: WorkbenchMode): void {
+  workbenchMode.value = mode;
+  selectedElement.value = undefined;
+  selectedSchematicElement.value = undefined;
+}
+
+function setSchematicRenderMode(mode: SchematicRenderMode): void {
+  schematicRenderMode.value = mode;
+  selectedSchematicElement.value = undefined;
+}
+
 function selectElement(ref: EditableSymbolElementRef): void {
   selectedElement.value = ref;
+}
+
+function selectSchematicElement(event: SchematicElementSelectEvent): void {
+  selectedSchematicElement.value = event;
 }
 
 function translateElement(event: SymbolElementTranslateEvent): void {
@@ -217,17 +262,31 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
       <header class="topbar">
         <div class="brand-block">
           <span class="eyebrow">KiCad Symbol Web Renderer</span>
-          <h1>{{ symbol?.name ?? '未知符号' }}</h1>
+          <h1>{{ workbenchMode === 'symbol' ? (symbol?.name ?? '未知符号') : 'MY-STM32.kicad_sch' }}</h1>
         </div>
 
         <div class="status-strip">
-          <span>KiCad {{ tlp250Library.generatorVersion ?? 'unknown' }}</span>
-          <span>IR 符号 {{ editableIR.symbols.length }}</span>
+          <span v-if="workbenchMode === 'symbol'">KiCad {{ tlp250Library.generatorVersion ?? 'unknown' }}</span>
+          <span v-else>KiCad {{ schematicIR.generatorVersion ?? schematicIR.version ?? 'unknown' }}</span>
+          <span v-if="workbenchMode === 'symbol'">IR 符号 {{ editableIR.symbols.length }}</span>
+          <span v-else>原理图器件 {{ schematicSymbolCount }}</span>
           <span>{{ renderProjectionLabel }}</span>
         </div>
 
         <div class="toolbar-actions">
-          <div class="mode-switch" role="group" aria-label="渲染模式">
+          <div class="mode-switch" role="group" aria-label="工作台模式">
+            <button
+              v-for="mode in WORKBENCH_MODES"
+              :key="mode.key"
+              type="button"
+              :class="{ active: workbenchMode === mode.key }"
+              @click="setWorkbenchMode(mode.key)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+
+          <div v-if="workbenchMode === 'symbol'" class="mode-switch" role="group" aria-label="符号渲染模式">
             <button
               v-for="mode in CANVAS_MODES"
               :key="mode.key"
@@ -239,42 +298,68 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
             </button>
           </div>
 
-          <button type="button" class="export-button" @click="exportCurrentLibrary">
+          <div v-else class="mode-switch" role="group" aria-label="原理图渲染模式">
+            <button
+              v-for="mode in SCHEMATIC_RENDER_MODES"
+              :key="mode.key"
+              type="button"
+              :class="{ active: schematicRenderMode === mode.key }"
+              @click="setSchematicRenderMode(mode.key)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+
+          <button v-if="workbenchMode === 'symbol'" type="button" class="export-button" @click="exportCurrentLibrary">
             导出 .kicad_sym
           </button>
 
-          <button type="button" class="export-button" @click="exportCurrentJson">
+          <button v-if="workbenchMode === 'symbol'" type="button" class="export-button" @click="exportCurrentJson">
             导出 JSON
           </button>
 
-          <button type="button" class="export-button" @click="exportCurrentSvg">
+          <button v-if="workbenchMode === 'symbol'" type="button" class="export-button" @click="exportCurrentSvg">
             导出 SVG
           </button>
 
-          <span v-if="exportStatus" class="export-status" aria-live="polite">
+          <span v-if="workbenchMode === 'symbol' && exportStatus" class="export-status" aria-live="polite">
             {{ exportStatus }}
           </span>
         </div>
       </header>
 
       <div
-        v-if="canvasMode === 'kicad-svg'"
+        v-if="workbenchMode === 'symbol' && canvasMode === 'kicad-svg'"
         class="svg-preview"
         aria-label="SVG KiCad symbol preview"
         v-html="svgPreviewMarkup"
       />
 
       <SymbolCanvas
-        v-else
+        v-else-if="workbenchMode === 'symbol'"
         :ir="editableIR"
         :mode="canvasMode"
         :selected-element-id="selectedElementId"
         @select-element="selectElement"
         @translate-element="translateElement"
       />
+
+      <div
+        v-else-if="schematicRenderMode === 'svg'"
+        class="schematic-svg-preview"
+        aria-label="SVG KiCad schematic preview"
+        v-html="schematicSvgPreviewMarkup"
+      />
+
+      <SchematicCanvas
+        v-else
+        :ir="schematicIR"
+        :selected-element-id="selectedSchematicElementId"
+        @select-element="selectSchematicElement"
+      />
     </section>
 
-    <aside class="inspector">
+    <aside v-if="workbenchMode === 'symbol'" class="inspector">
       <div class="panel-title">符号数据</div>
       <dl class="metric-grid">
         <dt>单元</dt>
@@ -374,6 +459,46 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
       <div class="panel-title">架构</div>
       <p class="note">
         Vue 3 管理工作台界面，PixiJS 只消费 Symbol IR 进行画布投影。解析、语义和导出仍以 TypeScript IR 为唯一真相。
+      </p>
+    </aside>
+
+    <aside v-else class="inspector">
+      <div class="panel-title">原理图数据</div>
+      <dl class="metric-grid">
+        <dt>器件</dt>
+        <dd>{{ schematicSymbolCount }}</dd>
+        <dt>导线</dt>
+        <dd>{{ schematicWireCount }}</dd>
+        <dt>结点</dt>
+        <dd>{{ schematicJunctionCount }}</dd>
+        <dt>库符号</dt>
+        <dd>{{ schematicIR.libSymbols.length }}</dd>
+      </dl>
+
+      <div class="panel-title">当前选择</div>
+      <p class="selected-element">{{ selectedSchematicElement?.id ?? '未选中元素' }}</p>
+      <dl v-if="selectedSchematicElement" class="selection-grid">
+        <dt>类型</dt>
+        <dd>{{ selectedSchematicElement.kind }}</dd>
+        <dt>投影</dt>
+        <dd>{{ renderProjectionLabel }}</dd>
+      </dl>
+
+      <div class="panel-title">渲染范围</div>
+      <dl class="selection-grid">
+        <dt>总线</dt>
+        <dd>{{ schematicIR.buses.length }}</dd>
+        <dt>网络标签</dt>
+        <dd>{{ schematicIR.labels.length + schematicIR.globalLabels.length + schematicIR.hierarchicalLabels.length }}</dd>
+        <dt>层级图纸</dt>
+        <dd>{{ schematicIR.sheets.length }}</dd>
+        <dt>未连接标记</dt>
+        <dd>{{ schematicIR.noConnects.length }}</dd>
+      </dl>
+
+      <div class="panel-title">架构</div>
+      <p class="note">
+        原理图预览只消费 Schematic IR。PixiJS 和 SVG 共用布局坐标，选择态仅记录稳定元素 id，不反向修改 KiCad 数据。
       </p>
     </aside>
   </main>
