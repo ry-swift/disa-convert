@@ -1,11 +1,10 @@
-import { parseSExprDocument, SExprParseError, type SExprList } from '../sexpr/index.js';
+import { SExprParseError, type SExprList } from '../sexpr/index.js';
 import {
   atomValue,
   booleanListValue,
   childLists,
   collectUnknownEntries,
   firstChildList,
-  isList,
   listHead,
   numberValue,
   optionalBooleanChild,
@@ -18,6 +17,7 @@ import {
   parseTextEffects,
   withOptional
 } from './cst-utils.js';
+import { parseKicadDocumentRoot } from './document.js';
 import type {
   KicadGraphicItemAst,
   KicadPinAst,
@@ -57,11 +57,11 @@ const PIN_KNOWN = new Set(['at', 'length', 'hide', 'name', 'number']);
 // 文件级转换入口：原始 `.kicad_sym` 文本先进入通用 S-expression parser，
 // 得到只理解括号/atom/字符串的 CST；随后再交给 KiCad 语义层校验根节点和字段含义。
 export function parseKicadSymbolLibrary(input: string): KicadSymbolLibrary {
-  const document = parseSExprDocument(input);
-  if (document.expressions.length !== 1 || !isList(document.expressions[0])) {
-    throw new SExprParseError('KiCad symbol library must contain one root list');
+  const document = parseKicadDocumentRoot(input);
+  if (document.kind !== 'symbol-library') {
+    throw new SExprParseError('Root list must be kicad_symbol_lib', document.root.span.start);
   }
-  return parseKicadSymbolLibraryCst(document.expressions[0]);
+  return parseKicadSymbolLibraryCst(document.root);
 }
 
 // CST -> KiCad Symbol AST：
