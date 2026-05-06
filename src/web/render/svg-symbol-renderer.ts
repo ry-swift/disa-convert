@@ -46,6 +46,13 @@ interface SvgPoint {
   readonly y: number;
 }
 
+export type SvgPointTransform = (point: KicadPoint) => SvgPoint;
+
+export interface SvgSymbolElementRenderOptions extends SvgSymbolRenderOptions {
+  readonly idPrefix?: string;
+  readonly transform?: SvgPointTransform;
+}
+
 interface SvgViewport {
   readonly minX: number;
   readonly minY: number;
@@ -116,6 +123,35 @@ export function renderSymbolLibraryToSvg(
     '  </g>',
     '</svg>'
   ].filter((line) => line !== '').join('\n');
+}
+
+// Schematic renderer 需要把 embedded SymbolIR 放入原理图 instance transform 中。
+// 这个窄 helper 复用当前 symbol SVG 的图元、pin 和属性绘制逻辑，但不生成独立 <svg> 根。
+export function renderSymbolToSvgElements(
+  symbol: SymbolIR,
+  options: SvgSymbolElementRenderOptions = {}
+): readonly string[] {
+  const normalized = normalizeOptions(options);
+  const viewport: SvgViewport = {
+    minX: 0,
+    minY: 0,
+    width: 1,
+    height: 1,
+    transform: options.transform ?? ((point) => ({ x: point.x, y: -point.y }))
+  };
+  const graphics = symbol.units
+    .flatMap((unit) => unit.graphics)
+    .map((item) => renderGraphic(item.ast, viewport, normalized))
+    .filter(Boolean);
+  const pins = symbol.units
+    .flatMap((unit) => unit.pins)
+    .flatMap((pin) => renderPin(pin, symbol, viewport, normalized))
+    .filter(Boolean);
+  const properties = symbol.properties
+    .map((property) => renderProperty(property, viewport, normalized))
+    .filter(Boolean);
+
+  return [...graphics, ...pins, ...properties];
 }
 
 function normalizeOptions(options: SvgSymbolRenderOptions): NormalizedSvgOptions {
