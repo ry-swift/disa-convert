@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseKicadSchematic, SExprParseError, toSchematicIR } from '../src/index.js';
+import {
+  parseKicadSchematic,
+  parseSExprDocument,
+  serializeKicadSchematic,
+  SExprParseError,
+  toSchematicIR,
+  type SExprNode
+} from '../src/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const schematicSource = readFileSync(resolve(__dirname, '../MY-STM32/MY-STM32.kicad_sch'), 'utf8');
@@ -159,4 +166,57 @@ describe('KiCad schematic root AST and IR mapping', () => {
     expect(schematic.sheets[0]?.pins[0]?.electricalType).toBe('input');
     expect(schematic.sheetInstances.paths[0]?.path).toBe('/');
   });
+
+  it('serializes unedited schematics back to the original source by default', () => {
+    const schematic = parseKicadSchematic(schematicSource);
+
+    expect(serializeKicadSchematic(schematic)).toBe(schematicSource);
+  });
+
+  it('formats schematic CST without changing S-expression tokens', () => {
+    const schematic = parseKicadSchematic(schematicSource);
+    const formatted = serializeKicadSchematic(schematic, { format: 'kicad' });
+    const reparsed = parseKicadSchematic(formatted);
+
+    expect(flattenSExpr(formatted)).toEqual(flattenSExpr(schematicSource));
+    expect(reparsed.version).toBe(schematic.version);
+    expect(reparsed.libSymbols.symbols).toHaveLength(schematic.libSymbols.symbols.length);
+    expect(reparsed.symbols).toHaveLength(schematic.symbols.length);
+    expect(reparsed.wires).toHaveLength(schematic.wires.length);
+    expect(reparsed.junctions).toHaveLength(schematic.junctions.length);
+    expect(reparsed.sheetInstances.paths[0]?.path).toBe('/');
+  });
+
+  it('preserves unknown schematic root nodes during serialization', () => {
+    const sourceWithFutureToken = schematicSource.replace(
+      /\n\t\(embedded_fonts no\)\n\)\n$/,
+      '\n\t(future_schematic_token (nested yes))\n\t(embedded_fonts no)\n)\n'
+    );
+    const schematic = parseKicadSchematic(sourceWithFutureToken);
+
+    expect(schematic.unknownEntries.map((entry) => entry.head)).toContain('future_schematic_token');
+    expect(serializeKicadSchematic(schematic)).toContain('future_schematic_token');
+  });
 });
+
+function flattenSExpr(source: string): readonly string[] {
+  const document = parseSExprDocument(source);
+  const tokens: string[] = [];
+  for (const expression of document.expressions) {
+    appendNodeTokens(expression, tokens);
+  }
+  return tokens;
+}
+
+function appendNodeTokens(node: SExprNode, tokens: string[]): void {
+  if (node.kind === 'atom') {
+    tokens.push(`${node.atomType}:${node.raw}`);
+    return;
+  }
+
+  tokens.push('(');
+  for (const item of node.items) {
+    appendNodeTokens(item, tokens);
+  }
+  tokens.push(')');
+}
