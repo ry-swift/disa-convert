@@ -8,7 +8,14 @@ import {
   firstChildList,
   listHead,
   numberValue,
+  parseColor,
   parseAt,
+  parseFill,
+  parsePoint,
+  parsePts,
+  parseStroke,
+  parseTextEffects,
+  parseUuid,
   withOptional
 } from './cst-utils.js';
 import { parseKicadDocumentRoot } from './document.js';
@@ -19,8 +26,21 @@ import type {
   SchematicLibrarySymbolsAst,
   SchematicPathInstanceAst,
   SchematicProjectInstanceAst,
+  SchematicBusAst,
+  SchematicBusEntryAst,
+  SchematicGlobalLabelAst,
+  SchematicHierarchicalLabelAst,
+  SchematicJunctionAst,
+  SchematicLabelAst,
+  SchematicNoConnectAst,
+  SchematicSheetAst,
+  SchematicSheetInstancesAst,
+  SchematicSheetPathInstanceAst,
+  SchematicSheetPinAst,
+  SchematicSheetProjectInstanceAst,
   SchematicSymbolInstanceAst,
-  SchematicSymbolPinAst
+  SchematicSymbolPinAst,
+  SchematicWireAst
 } from './schematic-types.js';
 
 const SCHEMATIC_ROOT_KNOWN = new Set([
@@ -64,6 +84,17 @@ const SYMBOL_PIN_KNOWN = new Set(['uuid']);
 const INSTANCES_KNOWN = new Set(['project']);
 const PROJECT_INSTANCE_KNOWN = new Set(['path']);
 const PATH_INSTANCE_KNOWN = new Set(['reference', 'unit']);
+const POLYLINE_NODE_KNOWN = new Set(['pts', 'stroke', 'uuid']);
+const BUS_ENTRY_KNOWN = new Set(['at', 'size', 'stroke', 'uuid']);
+const JUNCTION_KNOWN = new Set(['at', 'diameter', 'color', 'uuid']);
+const NO_CONNECT_KNOWN = new Set(['at', 'uuid']);
+const LABEL_KNOWN = new Set(['at', 'fields_autoplaced', 'effects', 'property', 'uuid']);
+const DIRECTIVE_LABEL_KNOWN = new Set([...LABEL_KNOWN, 'shape']);
+const SHEET_KNOWN = new Set(['at', 'size', 'fields_autoplaced', 'stroke', 'fill', 'uuid', 'property', 'pin', 'instances']);
+const SHEET_PIN_KNOWN = new Set(['at', 'effects', 'uuid']);
+const SHEET_INSTANCES_KNOWN = new Set(['path', 'project']);
+const SHEET_PROJECT_INSTANCE_KNOWN = new Set(['path']);
+const SHEET_PATH_INSTANCE_KNOWN = new Set(['page']);
 
 // 文件级入口必须先经过共享 KiCad document root 识别，避免 schematic parser 接收错误根节点。
 export function parseKicadSchematic(input: string): KicadSchematic {
@@ -91,6 +122,20 @@ export function parseKicadSchematicCst(root: SExprList): KicadSchematic {
     unknownEntries: []
   };
   const symbols: SchematicSymbolInstanceAst[] = [];
+  const wires: SchematicWireAst[] = [];
+  const buses: SchematicBusAst[] = [];
+  const busEntries: SchematicBusEntryAst[] = [];
+  const junctions: SchematicJunctionAst[] = [];
+  const noConnects: SchematicNoConnectAst[] = [];
+  const labels: SchematicLabelAst[] = [];
+  const globalLabels: SchematicGlobalLabelAst[] = [];
+  const hierarchicalLabels: SchematicHierarchicalLabelAst[] = [];
+  const sheets: SchematicSheetAst[] = [];
+  let sheetInstances: SchematicSheetInstancesAst = {
+    paths: [],
+    projects: [],
+    unknownEntries: []
+  };
 
   for (const child of childLists(root)) {
     switch (listHead(child)) {
@@ -118,6 +163,36 @@ export function parseKicadSchematicCst(root: SExprList): KicadSchematic {
       case 'symbol':
         symbols.push(parseSchematicSymbolInstance(child));
         break;
+      case 'wire':
+        wires.push(parseSchematicWire(child));
+        break;
+      case 'bus':
+        buses.push(parseSchematicBus(child));
+        break;
+      case 'bus_entry':
+        busEntries.push(parseSchematicBusEntry(child));
+        break;
+      case 'junction':
+        junctions.push(parseSchematicJunction(child));
+        break;
+      case 'no_connect':
+        noConnects.push(parseSchematicNoConnect(child));
+        break;
+      case 'label':
+        labels.push(parseSchematicLabel(child));
+        break;
+      case 'global_label':
+        globalLabels.push(parseSchematicGlobalLabel(child));
+        break;
+      case 'hierarchical_label':
+        hierarchicalLabels.push(parseSchematicHierarchicalLabel(child));
+        break;
+      case 'sheet':
+        sheets.push(parseSchematicSheet(child));
+        break;
+      case 'sheet_instances':
+        sheetInstances = parseSchematicSheetInstances(child);
+        break;
     }
   }
 
@@ -130,6 +205,16 @@ export function parseKicadSchematicCst(root: SExprList): KicadSchematic {
     embeddedFonts,
     libSymbols,
     symbols,
+    wires,
+    buses,
+    busEntries,
+    junctions,
+    noConnects,
+    labels,
+    globalLabels,
+    hierarchicalLabels,
+    sheets,
+    sheetInstances,
     unknownEntries: collectUnknownEntries(root, SCHEMATIC_ROOT_KNOWN),
     source: root
   });
@@ -218,4 +303,163 @@ function parseSchematicPathInstance(list: SExprList): SchematicPathInstanceAst {
 function booleanChildValue(list: SExprList, head: string): boolean | undefined {
   const child = firstChildList(list, head);
   return child ? booleanListValue(child) : undefined;
+}
+
+function parseSchematicWire(list: SExprList): SchematicWireAst {
+  return parsePolylineNode(list, POLYLINE_NODE_KNOWN);
+}
+
+function parseSchematicBus(list: SExprList): SchematicBusAst {
+  return parsePolylineNode(list, POLYLINE_NODE_KNOWN);
+}
+
+function parsePolylineNode(list: SExprList, known: ReadonlySet<string>): SchematicWireAst {
+  const ptsList = firstChildList(list, 'pts');
+  const strokeList = firstChildList(list, 'stroke');
+
+  return withOptional({
+    points: ptsList ? parsePts(ptsList) : [],
+    stroke: strokeList ? parseStroke(strokeList) : undefined,
+    uuid: parseUuid(list),
+    unknownEntries: collectUnknownEntries(list, known),
+    source: list
+  });
+}
+
+function parseSchematicBusEntry(list: SExprList): SchematicBusEntryAst {
+  const atList = firstChildList(list, 'at');
+  const sizeList = firstChildList(list, 'size');
+  const strokeList = firstChildList(list, 'stroke');
+
+  return withOptional({
+    at: atList ? parseAt(atList) : undefined,
+    size: sizeList ? parsePoint(sizeList) : undefined,
+    stroke: strokeList ? parseStroke(strokeList) : undefined,
+    uuid: parseUuid(list),
+    unknownEntries: collectUnknownEntries(list, BUS_ENTRY_KNOWN),
+    source: list
+  });
+}
+
+function parseSchematicJunction(list: SExprList): SchematicJunctionAst {
+  const atList = firstChildList(list, 'at');
+  const diameterList = firstChildList(list, 'diameter');
+
+  return withOptional({
+    at: atList ? parseAt(atList) : undefined,
+    diameter: diameterList ? numberValue(diameterList.items[1]) : undefined,
+    color: parseColor(list),
+    uuid: parseUuid(list),
+    unknownEntries: collectUnknownEntries(list, JUNCTION_KNOWN),
+    source: list
+  });
+}
+
+function parseSchematicNoConnect(list: SExprList): SchematicNoConnectAst {
+  const atList = firstChildList(list, 'at');
+
+  return withOptional({
+    at: atList ? parseAt(atList) : undefined,
+    uuid: parseUuid(list),
+    unknownEntries: collectUnknownEntries(list, NO_CONNECT_KNOWN),
+    source: list
+  });
+}
+
+function parseSchematicLabel(list: SExprList): SchematicLabelAst {
+  return parseLabelBase(list, LABEL_KNOWN);
+}
+
+function parseSchematicGlobalLabel(list: SExprList): SchematicGlobalLabelAst {
+  return withOptional({
+    ...parseLabelBase(list, DIRECTIVE_LABEL_KNOWN),
+    shape: atomValue(firstChildList(list, 'shape')?.items[1])
+  });
+}
+
+function parseSchematicHierarchicalLabel(list: SExprList): SchematicHierarchicalLabelAst {
+  return withOptional({
+    ...parseLabelBase(list, DIRECTIVE_LABEL_KNOWN),
+    shape: atomValue(firstChildList(list, 'shape')?.items[1])
+  });
+}
+
+function parseLabelBase(list: SExprList, known: ReadonlySet<string>): SchematicLabelAst {
+  const atList = firstChildList(list, 'at');
+  const effectsList = firstChildList(list, 'effects');
+
+  return withOptional({
+    text: atomValue(list.items[1]) ?? '',
+    at: atList ? parseAt(atList) : undefined,
+    fieldsAutoplaced: booleanChildValue(list, 'fields_autoplaced'),
+    effects: effectsList ? parseTextEffects(effectsList) : undefined,
+    properties: directChildLists(list, 'property').map(parseKicadPropertyCst),
+    uuid: parseUuid(list),
+    unknownEntries: collectUnknownEntries(list, known),
+    source: list
+  });
+}
+
+function parseSchematicSheet(list: SExprList): SchematicSheetAst {
+  const atList = firstChildList(list, 'at');
+  const sizeList = firstChildList(list, 'size');
+  const strokeList = firstChildList(list, 'stroke');
+  const fillList = firstChildList(list, 'fill');
+  const instancesList = firstChildList(list, 'instances');
+
+  return withOptional({
+    at: atList ? parseAt(atList) : undefined,
+    size: sizeList ? parsePoint(sizeList) : undefined,
+    fieldsAutoplaced: booleanChildValue(list, 'fields_autoplaced'),
+    stroke: strokeList ? parseStroke(strokeList) : undefined,
+    fill: fillList ? parseFill(fillList) : undefined,
+    uuid: parseUuid(list),
+    properties: directChildLists(list, 'property').map(parseKicadPropertyCst),
+    pins: directChildLists(list, 'pin').map(parseSchematicSheetPin),
+    instances: instancesList ? parseSchematicSheetInstances(instancesList) : undefined,
+    unknownEntries: collectUnknownEntries(list, SHEET_KNOWN),
+    source: list
+  });
+}
+
+function parseSchematicSheetPin(list: SExprList): SchematicSheetPinAst {
+  const atList = firstChildList(list, 'at');
+  const effectsList = firstChildList(list, 'effects');
+
+  return withOptional({
+    name: atomValue(list.items[1]) ?? '',
+    electricalType: atomValue(list.items[2]) ?? '',
+    at: atList ? parseAt(atList) : undefined,
+    effects: effectsList ? parseTextEffects(effectsList) : undefined,
+    uuid: parseUuid(list),
+    unknownEntries: collectUnknownEntries(list, SHEET_PIN_KNOWN),
+    source: list
+  });
+}
+
+function parseSchematicSheetInstances(list: SExprList): SchematicSheetInstancesAst {
+  return withOptional({
+    paths: directChildLists(list, 'path').map(parseSchematicSheetPathInstance),
+    projects: directChildLists(list, 'project').map(parseSchematicSheetProjectInstance),
+    unknownEntries: collectUnknownEntries(list, SHEET_INSTANCES_KNOWN),
+    source: list
+  });
+}
+
+function parseSchematicSheetProjectInstance(list: SExprList): SchematicSheetProjectInstanceAst {
+  return {
+    name: atomValue(list.items[1]) ?? '',
+    paths: directChildLists(list, 'path').map(parseSchematicSheetPathInstance),
+    unknownEntries: collectUnknownEntries(list, SHEET_PROJECT_INSTANCE_KNOWN),
+    source: list
+  };
+}
+
+function parseSchematicSheetPathInstance(list: SExprList): SchematicSheetPathInstanceAst {
+  return withOptional({
+    path: atomValue(list.items[1]) ?? '',
+    page: atomValue(firstChildList(list, 'page')?.items[1]),
+    unknownEntries: collectUnknownEntries(list, SHEET_PATH_INSTANCE_KNOWN),
+    source: list
+  });
 }
