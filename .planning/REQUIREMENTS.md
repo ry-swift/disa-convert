@@ -29,8 +29,8 @@ Requirements for the KiCad schematic interoperability milestone. Each maps to ro
 - [x] **SCH-01**: User can import a KiCad 6+ `.kicad_sch` file with `kicad_sch` root metadata, paper settings and embedded fonts.
 - [x] **SCH-02**: System parses `.kicad_sch` `lib_symbols` by reusing the existing KiCad symbol parser and Symbol IR mapping.
 - [x] **SCH-03**: System represents schematic symbol instances with `lib_id`, `at`, `unit`, `body_style`, inclusion flags, `dnp`, fields_autoplaced, UUID, properties, pin UUIDs and project instances.
-- [ ] **SCH-04**: System represents schematic connectivity/drawing nodes including wire, bus, junction, no_connect, labels, global labels, hierarchical labels and bus entries.
-- [ ] **SCH-05**: System represents hierarchical sheets, sheet pins, sheet instances and project/path/page metadata without losing hierarchy identity.
+- [x] **SCH-04**: System represents schematic connectivity/drawing nodes including wire, bus, junction, no_connect, labels, global labels, hierarchical labels and bus entries.
+- [x] **SCH-05**: System represents hierarchical sheets, sheet pins, sheet instances and project/path/page metadata without losing hierarchy identity.
 
 ### Schematic Rendering
 
@@ -114,8 +114,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCH-01 | Phase 9 | Complete |
 | SCH-02 | Phase 9 | Complete |
 | SCH-03 | Phase 9 | Complete |
-| SCH-04 | Phase 9 | Pending |
-| SCH-05 | Phase 9 | Pending |
+| SCH-04 | Phase 9 | Complete |
+| SCH-05 | Phase 9 | Complete |
 | SRND-01 | Phase 10 | Pending |
 | SRND-02 | Phase 10 | Pending |
 | SRND-03 | Phase 10 | Pending |
