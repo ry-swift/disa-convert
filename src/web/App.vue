@@ -1,5 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import type { Component } from 'vue';
+import { computed, h, ref } from 'vue';
+import {
+  AppstoreOutlined,
+  BranchesOutlined,
+  DesktopOutlined,
+  DownloadOutlined,
+  DownOutlined,
+  EditOutlined,
+  EyeOutlined,
+  FileImageOutlined,
+  FileTextOutlined
+} from '@ant-design/icons-vue';
 import {
   materializeKicadSymbolLibraryFromIR,
   parseKicadSchematic,
@@ -10,6 +22,7 @@ import {
   type EditableSymbolElementRef,
   type GraphicItemIR,
   type KicadGraphicItemAst,
+  type KicadSchematic,
   type SchematicIR,
   type SymbolLibraryIR
 } from '../kicad/index.js';
@@ -21,19 +34,21 @@ import { renderSymbolLibraryToSvg } from './render/svg-symbol-renderer.js';
 import { tlp250IR, tlp250Library } from './sample/tlp250.js';
 import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
 
-const CANVAS_MODES: readonly { key: SymbolCanvasMode; label: string }[] = [
-  { key: 'editor', label: 'KiCad 编辑器' },
-  { key: 'kicad-svg', label: 'SVG 预览' }
-];
 const SCHEMATIC_FILE_NAME = 'MY-STM32.kicad_sch';
 const KICAD_WORKSHEET_VERSION = '10.0.1';
 const WORKBENCH_MODES = [
   { key: 'symbol', label: '符号' },
   { key: 'schematic', label: '原理图' }
 ] as const;
-const SCHEMATIC_RENDER_MODES = [
-  { key: 'pixi', label: 'PixiJS 画布' },
-  { key: 'svg', label: 'SVG 投影' }
+const SYMBOL_EXPORT_TARGETS = [
+  { key: 'symbol-kicad', label: '.kicad_sym' },
+  { key: 'symbol-json', label: 'JSON' },
+  { key: 'symbol-svg', label: 'SVG' }
+] as const;
+const SCHEMATIC_EXPORT_TARGETS = [
+  { key: 'schematic-kicad', label: '.kicad_sch' },
+  { key: 'schematic-json', label: 'JSON' },
+  { key: 'schematic-svg', label: 'SVG' }
 ] as const;
 
 const PIN_ELECTRICAL_TYPES = [
@@ -68,17 +83,53 @@ type TextGraphicIR = GraphicItemIR & {
   readonly ast: Extract<KicadGraphicItemAst, { readonly kind: 'text' }>;
 };
 type WorkbenchMode = (typeof WORKBENCH_MODES)[number]['key'];
-type SchematicRenderMode = (typeof SCHEMATIC_RENDER_MODES)[number]['key'];
+type SchematicRenderMode = 'pixi' | 'svg';
+type ExportTarget = (typeof SYMBOL_EXPORT_TARGETS)[number]['key'] | (typeof SCHEMATIC_EXPORT_TARGETS)[number]['key'];
+type SegmentedControlOption<TValue extends string> = {
+  readonly value: TValue;
+  readonly label: ReturnType<typeof h>;
+  readonly title: string;
+};
+
+function segmentedLabel(icon: Component, label: string): ReturnType<typeof h> {
+  return h('span', { class: 'segmented-label' }, [
+    h(icon, { class: 'segmented-label__icon' }),
+    h('span', { class: 'segmented-label__text' }, label)
+  ]);
+}
+
+const WORKBENCH_MODE_OPTIONS: readonly SegmentedControlOption<WorkbenchMode>[] = [
+  { value: 'symbol', label: segmentedLabel(AppstoreOutlined, '符号库'), title: '符号库工作台' },
+  { value: 'schematic', label: segmentedLabel(BranchesOutlined, '原理图'), title: '原理图工作台' }
+];
+const SYMBOL_VIEW_MODE_OPTIONS: readonly SegmentedControlOption<SymbolCanvasMode>[] = [
+  { value: 'editor', label: segmentedLabel(EditOutlined, '编辑'), title: 'PixiJS 可编辑画布' },
+  { value: 'kicad-svg', label: segmentedLabel(FileImageOutlined, 'SVG'), title: 'KiCad SVG 投影' }
+];
+const SCHEMATIC_VIEW_MODE_OPTIONS: readonly SegmentedControlOption<SchematicRenderMode>[] = [
+  { value: 'pixi', label: segmentedLabel(DesktopOutlined, '画布'), title: 'PixiJS 原理图画布' },
+  { value: 'svg', label: segmentedLabel(EyeOutlined, 'SVG'), title: 'SVG 原理图投影' }
+];
 
 const workbenchMode = ref<WorkbenchMode>('symbol');
 const canvasMode = ref<SymbolCanvasMode>('editor');
 const schematicRenderMode = ref<SchematicRenderMode>('pixi');
+const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const selectedElement = ref<EditableSymbolElementRef>();
 const selectedSchematicElement = ref<SchematicElementSelectEvent>();
-const { exportStatus, exportLibrary, exportJson, exportSvg } = useKicadSymbolExport();
+const {
+  exportStatus,
+  exportLibrary,
+  exportJson,
+  exportSvg,
+  exportSchematic,
+  exportSchematicJson,
+  exportSchematicSvg
+} = useKicadSymbolExport();
 const symbol = computed(() => editableIR.value.symbols[0]);
-const schematicIR = computed<SchematicIR>(() => toSchematicIR(parseKicadSchematic(myStm32SchematicSource)));
+const schematicDocument = computed<KicadSchematic>(() => parseKicadSchematic(myStm32SchematicSource));
+const schematicIR = computed<SchematicIR>(() => toSchematicIR(schematicDocument.value));
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
 const selectedSchematicElementId = computed(() => selectedSchematicElement.value?.id ?? '');
 const svgPreviewMarkup = computed(() => renderSymbolLibraryToSvg(editableIR.value));
@@ -92,6 +143,7 @@ const renderProjectionLabel = computed(() => {
   }
   return canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
 });
+const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
 const graphicCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.graphics.length, 0) ?? 0);
@@ -115,6 +167,22 @@ const selectedPin = computed(() => {
   const ref = selectedElement.value;
   return ref?.kind === 'pin' ? symbol.value?.units.flatMap((unit) => unit.pins).find((pin) => pin.id === ref.id) : undefined;
 });
+const activeWorkbenchMode = computed<WorkbenchMode>({
+  get: () => workbenchMode.value,
+  set: (mode) => setWorkbenchMode(mode)
+});
+const activeSymbolCanvasMode = computed<SymbolCanvasMode>({
+  get: () => canvasMode.value,
+  set: (mode) => setCanvasMode(mode)
+});
+const activeSchematicRenderMode = computed<SchematicRenderMode>({
+  get: () => schematicRenderMode.value,
+  set: (mode) => setSchematicRenderMode(mode)
+});
+const exportTargetOptions = computed(() => exportTargets.value.map((target) => ({
+  value: target.key,
+  label: target.label
+})));
 
 function exportCurrentLibrary(): void {
   exportLibrary(materializeKicadSymbolLibraryFromIR(tlp250Library, editableIR.value));
@@ -129,6 +197,33 @@ function exportCurrentSvg(): void {
   exportSvg(editableIR.value);
 }
 
+function exportCurrentTarget(): void {
+  switch (exportTarget.value) {
+    case 'symbol-kicad':
+      exportCurrentLibrary();
+      break;
+    case 'symbol-json':
+      exportCurrentJson();
+      break;
+    case 'symbol-svg':
+      exportCurrentSvg();
+      break;
+    case 'schematic-kicad':
+      exportSchematic(schematicDocument.value, { filename: SCHEMATIC_FILE_NAME });
+      break;
+    case 'schematic-json':
+      exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
+      break;
+    case 'schematic-svg':
+      exportSchematicSvg(schematicIR.value, {
+        filename: SCHEMATIC_FILE_NAME,
+        fileName: SCHEMATIC_FILE_NAME,
+        kicadVersion: KICAD_WORKSHEET_VERSION
+      });
+      break;
+  }
+}
+
 function setCanvasMode(mode: SymbolCanvasMode): void {
   canvasMode.value = mode;
   selectedElement.value = undefined;
@@ -136,6 +231,16 @@ function setCanvasMode(mode: SymbolCanvasMode): void {
 
 function setWorkbenchMode(mode: WorkbenchMode): void {
   workbenchMode.value = mode;
+  // 工作台按钮承担“回到该工作台可交互默认视图”的语义：
+  // 否则在“符号 + SVG 预览”或“原理图 + SVG 投影”下再次点击当前工作台按钮时，
+  // 只会重复写入相同 workbenchMode，用户会看到页面没有任何变化。
+  if (mode === 'symbol') {
+    canvasMode.value = 'editor';
+    exportTarget.value = 'symbol-kicad';
+  } else {
+    schematicRenderMode.value = 'pixi';
+    exportTarget.value = 'schematic-kicad';
+  }
   selectedElement.value = undefined;
   selectedSchematicElement.value = undefined;
 }
@@ -270,66 +375,67 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
           <h1>{{ workbenchMode === 'symbol' ? (symbol?.name ?? '未知符号') : SCHEMATIC_FILE_NAME }}</h1>
         </div>
 
-        <div class="status-strip">
-          <span v-if="workbenchMode === 'symbol'">KiCad {{ tlp250Library.generatorVersion ?? 'unknown' }}</span>
-          <span v-else>KiCad {{ schematicIR.generatorVersion ?? schematicIR.version ?? 'unknown' }}</span>
-          <span v-if="workbenchMode === 'symbol'">IR 符号 {{ editableIR.symbols.length }}</span>
-          <span v-else>原理图器件 {{ schematicSymbolCount }}</span>
-          <span>{{ renderProjectionLabel }}</span>
-        </div>
+        <div class="topbar-controls">
+          <div class="command-bar" role="toolbar" aria-label="工作台操作">
+            <div class="mode-cluster" aria-label="工作台与视图模式">
+              <a-tooltip title="切换符号库与原理图工作台">
+                <a-segmented
+                  v-model:value="activeWorkbenchMode"
+                  class="toolbar-segmented workbench-segmented"
+                  :options="WORKBENCH_MODE_OPTIONS"
+                  size="small"
+                />
+              </a-tooltip>
 
-        <div class="toolbar-actions">
-          <div class="mode-switch" role="group" aria-label="工作台模式">
-            <button
-              v-for="mode in WORKBENCH_MODES"
-              :key="mode.key"
-              type="button"
-              :class="{ active: workbenchMode === mode.key }"
-              @click="setWorkbenchMode(mode.key)"
-            >
-              {{ mode.label }}
-            </button>
+              <div class="view-mode-control" aria-label="当前工作台视图">
+                <span class="view-mode-prefix">视图</span>
+                <a-tooltip title="切换当前工作台的画布和 SVG 投影">
+                  <a-segmented
+                    v-if="workbenchMode === 'symbol'"
+                    v-model:value="activeSymbolCanvasMode"
+                    class="toolbar-segmented view-segmented"
+                    :options="SYMBOL_VIEW_MODE_OPTIONS"
+                    size="small"
+                  />
+                  <a-segmented
+                    v-else
+                    v-model:value="activeSchematicRenderMode"
+                    class="toolbar-segmented view-segmented"
+                    :options="SCHEMATIC_VIEW_MODE_OPTIONS"
+                    size="small"
+                  />
+                </a-tooltip>
+              </div>
+            </div>
+
+            <span class="toolbar-divider" aria-hidden="true" />
+
+            <div class="export-control" aria-label="导出当前工作台">
+              <span class="export-format-label">格式</span>
+              <a-select
+                v-model:value="exportTarget"
+                class="export-select"
+                :options="exportTargetOptions"
+                size="small"
+                aria-label="导出格式"
+              >
+                <template #suffixIcon>
+                  <DownOutlined />
+                </template>
+              </a-select>
+              <a-button type="primary" class="export-button" size="small" @click="exportCurrentTarget">
+                <template #icon>
+                  <DownloadOutlined />
+                </template>
+                导出
+              </a-button>
+            </div>
+
+            <span v-if="exportStatus" class="export-status" aria-live="polite">
+              <FileTextOutlined />
+              {{ exportStatus }}
+            </span>
           </div>
-
-          <div v-if="workbenchMode === 'symbol'" class="mode-switch" role="group" aria-label="符号渲染模式">
-            <button
-              v-for="mode in CANVAS_MODES"
-              :key="mode.key"
-              type="button"
-              :class="{ active: canvasMode === mode.key }"
-              @click="setCanvasMode(mode.key)"
-            >
-              {{ mode.label }}
-            </button>
-          </div>
-
-          <div v-else class="mode-switch" role="group" aria-label="原理图渲染模式">
-            <button
-              v-for="mode in SCHEMATIC_RENDER_MODES"
-              :key="mode.key"
-              type="button"
-              :class="{ active: schematicRenderMode === mode.key }"
-              @click="setSchematicRenderMode(mode.key)"
-            >
-              {{ mode.label }}
-            </button>
-          </div>
-
-          <button v-if="workbenchMode === 'symbol'" type="button" class="export-button" @click="exportCurrentLibrary">
-            导出 .kicad_sym
-          </button>
-
-          <button v-if="workbenchMode === 'symbol'" type="button" class="export-button" @click="exportCurrentJson">
-            导出 JSON
-          </button>
-
-          <button v-if="workbenchMode === 'symbol'" type="button" class="export-button" @click="exportCurrentSvg">
-            导出 SVG
-          </button>
-
-          <span v-if="workbenchMode === 'symbol' && exportStatus" class="export-status" aria-live="polite">
-            {{ exportStatus }}
-          </span>
         </div>
       </header>
 

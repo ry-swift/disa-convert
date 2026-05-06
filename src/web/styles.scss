@@ -43,7 +43,7 @@ select {
 .topbar {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, auto);
   gap: 18px;
   padding: 18px 22px 14px;
   border-bottom: 1px solid #23303b;
@@ -63,79 +63,201 @@ h1 {
   color: #10212a;
   font-size: 26px;
   line-height: 1.05;
+  overflow-wrap: anywhere;
 }
 
-.status-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  color: #42525d;
-  font: 600 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+.topbar-controls {
+  align-items: flex-end;
+  display: grid;
+  justify-items: end;
+  min-width: 0;
 }
 
-.status-strip span {
-  border: 1px solid #2f3d49;
-  padding: 8px 10px;
-  background: #f9faf4;
-}
-
-.mode-switch {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid #2f3d49;
-  background: #d9dcd5;
-}
-
-.mode-switch button {
-  appearance: none;
-  border: 0;
-  border-right: 1px solid #2f3d49;
-  background: #f9faf4;
-  color: #263238;
-  cursor: pointer;
-  font: 700 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
-  padding: 8px 12px;
-}
-
-.mode-switch button:last-child {
-  border-right: 0;
-}
-
-.mode-switch button.active {
-  background: #263238;
-  color: #f9faf4;
-}
-
-.toolbar-actions {
+.command-bar {
   align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
   justify-content: flex-end;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
 }
 
-.export-button {
-  appearance: none;
-  border: 1px solid #2f3d49;
+.toolbar-divider {
+  background: #b9c5c0;
+  display: block;
+  flex: 0 0 1px;
+  height: 28px;
+}
+
+.mode-cluster {
+  align-items: center;
+  background: #e7ebe5;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgb(96 113 119 / 10%);
+  display: inline-flex;
+  min-width: 0;
+  padding: 4px;
+}
+
+.view-mode-control {
+  align-items: center;
+  border-left: 1px solid #bdc7c3;
+  display: inline-flex;
+  gap: 8px;
+  margin-left: 8px;
+  min-width: 0;
+  padding-left: 10px;
+}
+
+.view-mode-prefix {
+  color: #607177;
+  font: 800 11px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.toolbar-segmented {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 2px;
+
+  .ant-segmented-group {
+    gap: 2px;
+  }
+
+  .ant-segmented-item {
+    color: #263238;
+    border-radius: 7px;
+    font: 800 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+    min-height: 30px;
+    transition: background 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+  }
+
+  .ant-segmented-item:hover,
+  .ant-segmented-item:focus-visible {
+    color: #006f6a;
+    transform: translateY(-1px);
+  }
+
+  .ant-segmented-item-selected {
+    background: #f9faf4;
+    color: #006f6a;
+    box-shadow: 0 4px 12px rgb(33 48 59 / 14%), inset 0 -3px 0 #006f6a;
+  }
+}
+
+.view-segmented {
+  background: #dbe2dd;
+  box-shadow: inset 0 0 0 1px rgb(96 113 119 / 9%);
+
+  .ant-segmented-item {
+    color: #40505a;
+    font-weight: 800;
+    min-height: 28px;
+  }
+
+  .ant-segmented-item-selected {
+    box-shadow: 0 3px 8px rgb(33 48 59 / 11%);
+  }
+}
+
+.segmented-label {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 5px;
+}
+
+.segmented-label__icon {
+  font-size: 13px;
+}
+
+.export-control {
+  align-items: center;
+  background: #e8ece7;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(96 113 119 / 12%);
+  display: inline-flex;
+  gap: 4px;
+  min-height: 36px;
+  padding: 3px 3px 3px 9px;
+}
+
+.export-format-label {
+  color: #64757b;
+  font: 800 11px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.export-select.ant-select {
+  width: 122px;
+
+  .ant-select-selector {
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    box-shadow: none;
+    color: #263238;
+    font: 800 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+    padding-inline: 6px 24px;
+  }
+
+  .ant-select-selection-item {
+    padding-inline-end: 0;
+  }
+
+  &.ant-select-focused .ant-select-selector,
+  &:hover .ant-select-selector {
+    background: #f4f6f1;
+    box-shadow: none;
+  }
+
+  .ant-select-arrow {
+    color: #68797d;
+    inset-inline-end: 7px;
+  }
+}
+
+.export-button.ant-btn {
+  align-items: center;
   background: #006f6a;
+  border-color: #006f6a;
+  border-radius: 6px;
   color: #f9faf4;
-  cursor: pointer;
-  font: 800 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
-  min-height: 31px;
-  padding: 8px 12px;
-}
+  display: inline-flex;
+  font: 900 12px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  gap: 5px;
+  min-width: 76px;
+  box-shadow: 0 5px 12px rgb(0 111 106 / 16%);
 
-.export-button:hover,
-.export-button:focus-visible {
-  background: #005954;
+  &:hover,
+  &:focus-visible {
+    background: #005954;
+    border-color: #005954;
+    color: #f9faf4;
+    box-shadow: 0 7px 16px rgb(0 111 106 / 20%);
+  }
 }
 
 .export-status {
+  align-items: center;
+  background: #eef1ec;
+  border-radius: 6px;
   color: #42525d;
-  flex-basis: 100%;
+  display: inline-flex;
+  flex: 1 1 100%;
+  gap: 6px;
   font: 600 11px/1.3 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  justify-content: flex-end;
+  min-width: 180px;
   overflow-wrap: anywhere;
+  padding: 6px 8px;
   text-align: right;
 }
 
@@ -179,14 +301,17 @@ h1 {
 }
 
 .schematic-svg-preview {
-  align-items: start;
-  justify-items: start;
+  align-items: center;
+  justify-items: center;
 
   svg {
     border: 0;
-    max-height: none;
-    max-width: none;
-    min-width: 960px;
+    // 原理图 SVG 根节点已经按 KiCad paper 输出完整 viewBox；
+    // 这里必须按面板宽高等比收敛，避免 A4 页面按固定最小宽度撑出可视区。
+    max-height: 100%;
+    max-width: 100%;
+    min-width: 0;
+    width: auto;
   }
 }
 
@@ -384,12 +509,41 @@ h1 {
     grid-template-columns: 1fr;
   }
 
-  .status-strip {
-    justify-content: flex-start;
+  .topbar-controls {
+    align-items: flex-start;
+    justify-items: start;
+    width: 100%;
   }
 
-  .toolbar-actions {
+  .command-bar {
     justify-content: flex-start;
+    width: 100%;
+  }
+
+  .toolbar-divider {
+    display: none;
+  }
+
+  .mode-cluster {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .view-mode-control {
+    border: 0;
+    margin-left: 0;
+    padding: 6px 8px;
+    width: 100%;
+  }
+
+  .export-control {
+    width: 100%;
+  }
+
+  .export-select.ant-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
   }
 
   .export-status {

@@ -21,6 +21,8 @@
     "vitest": "^2.1.9"
   },
   "dependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
+    "ant-design-vue": "^4.2.6",
     "pixi.js": "^8.18.1",
     "vue": "^3.5.33"
   }

@@ -9,6 +9,12 @@ import type {
   SymbolLibraryIR
 } from '../../kicad/index.js';
 import { createSymbolLayout, pinEndPoint, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
+import {
+  createInitialCanvasViewport,
+  panCanvasViewport,
+  zoomCanvasViewport,
+  type CanvasViewportState
+} from './canvas-viewport.js';
 import { drawStrokeText, measureStrokeText } from './newstroke-font.js';
 
 const MAX_MM_TO_PX = 46;
@@ -55,6 +61,23 @@ export const SymbolCanvas = defineComponent({
     let app: Application | undefined;
     let resizeObserver: ResizeObserver | undefined;
     let dragState: { ref: EditableSymbolElementRef; lastGlobal: KicadPoint } | undefined;
+    let viewportState: CanvasViewportState | undefined;
+    let lastPanPoint: KicadPoint | undefined;
+    let currentScale = 1;
+    let wheelTarget: HTMLDivElement | undefined;
+    let wheelHandler: ((event: WheelEvent) => void) | undefined;
+
+    const render = () => {
+      if (!app) {
+        return;
+      }
+      const layout = createSymbolLayout(props.ir);
+      if (!viewportState) {
+        viewportState = createInitialCanvasViewport(layout.bounds, app.screen, { maxScale: MAX_MM_TO_PX });
+      }
+      currentScale = viewportState.scale;
+      renderScene(app, layout, props.mode, props.selectedElementId, viewportState, handlers);
+    };
 
     const handlers: InteractionHandlers = {
       pointerDown: (ref, event) => {
@@ -65,9 +88,9 @@ export const SymbolCanvas = defineComponent({
         };
         emit('select-element', ref);
       },
-      pointerMove: (event, scale) => {
+      pointerMove: (event) => {
         if (!dragState) {
-          return;
+          return false;
         }
 
         const nextGlobal = { x: event.global.x, y: event.global.y };
@@ -76,17 +99,18 @@ export const SymbolCanvas = defineComponent({
           y: nextGlobal.y - dragState.lastGlobal.y
         };
         if (deltaPx.x === 0 && deltaPx.y === 0) {
-          return;
+          return true;
         }
 
         dragState.lastGlobal = nextGlobal;
         emit('translate-element', {
           ref: dragState.ref,
           deltaMm: {
-            x: deltaPx.x / scale,
-            y: -deltaPx.y / scale
+            x: deltaPx.x / currentScale,
+            y: -deltaPx.y / currentScale
           }
         });
+        return true;
       },
       pointerUp: () => {
         dragState = undefined;
@@ -109,11 +133,66 @@ export const SymbolCanvas = defineComponent({
         resizeTo: host.value
       });
 
+      wheelHandler = (event: WheelEvent) => {
+        if (!viewportState) {
+          return;
+        }
+        event.preventDefault();
+        const rect = host.value?.getBoundingClientRect();
+        const anchor = rect
+          ? { x: event.clientX - rect.left, y: event.clientY - rect.top }
+          : { x: 0, y: 0 };
+        viewportState = zoomCanvasViewport(
+          viewportState,
+          anchor,
+          event.deltaY < 0 ? 1.1 : 0.9,
+          {
+            maxScale: MAX_MM_TO_PX,
+            originPx: {
+              x: app?.screen.width ? app.screen.width / 2 : 0,
+              y: app?.screen.height ? app.screen.height / 2 : 0
+            }
+          }
+        );
+        render();
+      };
+      wheelTarget = host.value;
+
       host.value.appendChild(app.canvas);
-      renderScene(app, props.ir, props.mode, props.selectedElementId, handlers);
+      wheelTarget.addEventListener('wheel', wheelHandler, { passive: false });
+
+      app.stage.on('pointerdown', (event: FederatedPointerEvent) => {
+        lastPanPoint = { x: event.global.x, y: event.global.y };
+      });
+      app.stage.on('globalpointermove', (event: FederatedPointerEvent) => {
+        if (handlers.pointerMove(event)) {
+          return;
+        }
+        if (!lastPanPoint || !viewportState) {
+          return;
+        }
+        const next = { x: event.global.x, y: event.global.y };
+        viewportState = panCanvasViewport(viewportState, {
+          x: next.x - lastPanPoint.x,
+          y: next.y - lastPanPoint.y
+        });
+        lastPanPoint = next;
+        render();
+      });
+      app.stage.on('pointerup', () => {
+        lastPanPoint = undefined;
+        handlers.pointerUp();
+      });
+      app.stage.on('pointerupoutside', () => {
+        lastPanPoint = undefined;
+        handlers.pointerUp();
+      });
+
+      render();
       resizeObserver = new ResizeObserver(() => {
         if (app) {
-          renderScene(app, props.ir, props.mode, props.selectedElementId, handlers);
+          viewportState = undefined;
+          render();
         }
       });
       resizeObserver.observe(host.value);
@@ -123,13 +202,16 @@ export const SymbolCanvas = defineComponent({
       () => [props.ir, props.mode, props.selectedElementId] as const,
       () => {
         if (app) {
-          renderScene(app, props.ir, props.mode, props.selectedElementId, handlers);
+          render();
         }
       }
     );
 
     onBeforeUnmount(() => {
       resizeObserver?.disconnect();
+      if (wheelTarget && wheelHandler) {
+        wheelTarget.removeEventListener('wheel', wheelHandler);
+      }
       app?.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
       app = undefined;
     });
@@ -150,7 +232,7 @@ interface RenderOptions {
 
 interface InteractionHandlers {
   readonly pointerDown: (ref: EditableSymbolElementRef, event: FederatedPointerEvent) => void;
-  readonly pointerMove: (event: FederatedPointerEvent, scale: number) => void;
+  readonly pointerMove: (event: FederatedPointerEvent) => boolean;
   readonly pointerUp: () => void;
 }
 
@@ -166,41 +248,34 @@ interface ScreenBounds {
 // 最后按图元、pin、属性的绘制顺序创建 PixiJS Graphics/Container。业务真相仍然只在 IR 中。
 function renderScene(
   app: Application,
-  ir: SymbolLibraryIR,
+  layout: ReturnType<typeof createSymbolLayout>,
   mode: SymbolCanvasMode,
   selectedElementId: string,
+  viewport: CanvasViewportState,
   handlers: InteractionHandlers
 ): void {
-  app.stage.removeAllListeners();
   app.stage.removeChildren();
 
   const options = renderOptions(mode);
-  const layout = createSymbolLayout(ir);
   const world = new Container();
-  const padding = 72;
   const width = app.screen.width;
   const height = app.screen.height;
-  const boundsWidth = Math.max(layout.bounds.maxX - layout.bounds.minX, 1);
-  const boundsHeight = Math.max(layout.bounds.maxY - layout.bounds.minY, 1);
-  const scale = Math.min((width - padding * 2) / boundsWidth, (height - padding * 2) / boundsHeight, MAX_MM_TO_PX);
+  const scale = viewport.scale;
   const centerX = (layout.bounds.minX + layout.bounds.maxX) / 2;
   const centerY = (layout.bounds.minY + layout.bounds.maxY) / 2;
   // KiCad 使用 mm 世界坐标，Canvas/PixiJS 使用屏幕像素坐标：
   // X 轴保持向右，Y 轴在屏幕空间翻转，并按 bounds 居中后统一缩放。
   const transform = (point: { x: number; y: number }) => ({
-    x: width / 2 + (point.x - centerX) * scale,
-    y: height / 2 - (point.y - centerY) * scale
+    x: width / 2 + (point.x - centerX) * scale + viewport.offsetX,
+    y: height / 2 - (point.y - centerY) * scale + viewport.offsetY
   });
 
-  app.stage.eventMode = options.mode === 'editor' ? 'static' : 'none';
+  app.stage.eventMode = 'static';
   app.stage.hitArea = new Rectangle(0, 0, width, height);
-  app.stage.on('globalpointermove', (event) => handlers.pointerMove(event, scale));
-  app.stage.on('pointerup', handlers.pointerUp);
-  app.stage.on('pointerupoutside', handlers.pointerUp);
   world.eventMode = options.mode === 'editor' ? 'passive' : 'none';
 
   if (options.showGrid) {
-    drawGrid(world, width, height, transform({ x: 0, y: 0 }), scale);
+    drawGrid(world, width, height, transform, scale);
   }
   for (const graphic of layout.graphics) {
     drawGraphic(world, graphic.graphic.ast, transform, scale);
@@ -238,17 +313,30 @@ function renderOptions(mode: SymbolCanvasMode): RenderOptions {
   };
 }
 
-function drawGrid(stage: Container, width: number, height: number, origin: { x: number; y: number }, scale: number): void {
+function drawGrid(
+  stage: Container,
+  width: number,
+  height: number,
+  transform: (point: { x: number; y: number }) => { x: number; y: number },
+  scale: number
+): void {
   const grid = new Graphics();
   const step = Math.max(8, 2.54 * scale);
-  for (let x = 0; x <= width; x += step) {
-    for (let y = 0; y <= height; y += step) {
+  const origin = transform({ x: 0, y: 0 });
+  const startX = positiveModulo(origin.x, step);
+  const startY = positiveModulo(origin.y, step);
+  for (let x = startX; x <= width; x += step) {
+    for (let y = startY; y <= height; y += step) {
       grid.circle(x, y, 1).fill({ color: GRID_COLOR, alpha: 0.55 });
     }
   }
   grid.moveTo(origin.x, 0).lineTo(origin.x, height).moveTo(0, origin.y).lineTo(width, origin.y);
   grid.stroke({ color: AXIS_COLOR, width: 1.5, alpha: 0.85 });
   stage.addChild(grid);
+}
+
+function positiveModulo(value: number, divisor: number): number {
+  return ((value % divisor) + divisor) % divisor;
 }
 
 function registerGraphicInteraction(

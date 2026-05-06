@@ -240,12 +240,17 @@ function renderRectangle(
     return '';
   }
 
-  const start = viewport.transform({ x: rect.x, y: rect.y + rect.height });
-  const width = rect.width;
-  const height = rect.height;
-  const commonAttrs = graphicStyleAttrs(graphic.stroke, graphic.fill, options);
-  if (width === 0 || height === 0) {
-    const end = viewport.transform({ x: rect.x + rect.width, y: rect.y });
+  const corners = [
+    viewport.transform({ x: rect.x, y: rect.y }),
+    viewport.transform({ x: rect.x + rect.width, y: rect.y }),
+    viewport.transform({ x: rect.x + rect.width, y: rect.y + rect.height }),
+    viewport.transform({ x: rect.x, y: rect.y + rect.height })
+  ];
+  if (rect.width === 0 || rect.height === 0) {
+    const [start, , end] = corners;
+    if (!start || !end) {
+      return '';
+    }
     return svgElement('path', [
       ['data-kicad-kind', 'rectangle'],
       ['d', `M ${formatPoint(start)} L ${formatPoint(end)}`],
@@ -254,13 +259,10 @@ function renderRectangle(
     ]);
   }
 
-  return svgElement('rect', [
+  return svgElement('polygon', [
     ['data-kicad-kind', 'rectangle'],
-    ['x', formatNumber(start.x)],
-    ['y', formatNumber(start.y)],
-    ['width', formatNumber(width)],
-    ['height', formatNumber(height)],
-    ...commonAttrs
+    ['points', corners.map(formatPoint).join(' ')],
+    ...graphicStyleAttrs(graphic.stroke, graphic.fill, options)
   ]);
 }
 
