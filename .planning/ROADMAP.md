@@ -40,7 +40,7 @@
 
 Plans:
 - [x] 08-01: Extract shared KiCad AST utilities from current symbol parser.
-- [ ] 08-02: Add document-level parse/serialize contracts and unknown-node preservation tests.
+- [x] 08-02: Add document-level parse/serialize contracts and unknown-node preservation tests.
 - [ ] 08-03: Refactor symbol pipeline to use shared document core without behavior changes.
 
 ### Phase 9: Schematic Parser And Lossless Round Trip

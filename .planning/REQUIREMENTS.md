@@ -21,8 +21,8 @@ Requirements for the KiCad schematic interoperability milestone. Each maps to ro
 
 - [x] **KDOC-01**: System has a shared KiCad S-expression document core used by both `.kicad_sym` and `.kicad_sch`.
 - [x] **KDOC-02**: System represents common KiCad constructs including `at`, `pts`, `stroke`, `fill`, `effects`, `property`, `uuid`, text effects and boolean flags through reusable typed helpers.
-- [ ] **KDOC-03**: System can preserve unsupported or future KiCad nodes through CST-backed unknown entries without dropping them during export.
-- [ ] **KDOC-04**: System serializes edited KiCad documents with stable numeric formatting and safe string escaping.
+- [x] **KDOC-03**: System can preserve unsupported or future KiCad nodes through CST-backed unknown entries without dropping them during export.
+- [x] **KDOC-04**: System serializes edited KiCad documents with stable numeric formatting and safe string escaping.
 
 ### Schematic Format
 
@@ -109,8 +109,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | KDOC-01 | Phase 8 | Complete |
 | KDOC-02 | Phase 8 | Complete |
-| KDOC-03 | Phase 8 | Pending |
-| KDOC-04 | Phase 8 | Pending |
+| KDOC-03 | Phase 8 | Complete |
+| KDOC-04 | Phase 8 | Complete |
 | SCH-01 | Phase 9 | Pending |
 | SCH-02 | Phase 9 | Pending |
 | SCH-03 | Phase 9 | Pending |
