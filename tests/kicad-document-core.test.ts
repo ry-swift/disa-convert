@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   collectUnknownEntries,
@@ -7,7 +10,7 @@ import {
   parseColor,
   parseUuid
 } from '../src/kicad/cst-utils.js';
-import { parseSExprDocument } from '../src/index.js';
+import { parseKicadDocumentRoot, parseSExprDocument, SExprParseError } from '../src/index.js';
 import type {
   FillStyle,
   KicadAt,
@@ -17,6 +20,10 @@ import type {
   TextEffects,
   UnknownKiCadEntry
 } from '../src/index.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const tlp250Source = readFileSync(resolve(__dirname, '../tlp250.kicad_sym'), 'utf8');
+const schematicSource = readFileSync(resolve(__dirname, '../MY-STM32/MY-STM32.kicad_sch'), 'utf8');
 
 describe('KiCad document core shared types', () => {
   it('keeps shared coordinate and style types importable from the public entrypoint', () => {
@@ -90,6 +97,28 @@ describe('KiCad document core CST helpers', () => {
     expect(parseUuid(root)).toBeUndefined();
     expect(parseColor(root)).toEqual([]);
     expect(optionalBooleanChild(root, 'enabled')).toBeUndefined();
+  });
+});
+
+describe('KiCad document root contract', () => {
+  it('detects the TLP250 symbol fixture as a symbol-library root', () => {
+    const document = parseKicadDocumentRoot(tlp250Source);
+
+    expect(document.kind).toBe('symbol-library');
+  });
+
+  it('detects MY-STM32.kicad_sch as a schematic root without parsing schematic children', () => {
+    const document = parseKicadDocumentRoot(schematicSource);
+
+    expect(document.kind).toBe('schematic');
+  });
+
+  it('rejects unsupported KiCad roots with typed parse errors', () => {
+    expect(() => parseKicadDocumentRoot('(kicad_pcb (version 20260306))')).toThrow(SExprParseError);
+  });
+
+  it('rejects multiple root expressions', () => {
+    expect(() => parseKicadDocumentRoot('(kicad_symbol_lib)\n(kicad_sch)')).toThrow(SExprParseError);
   });
 });
 
