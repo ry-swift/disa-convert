@@ -55,7 +55,7 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 09-01: Implement `.kicad_sch` root parser and metadata AST.
+- [x] 09-01: Implement `.kicad_sch` root parser and metadata AST.
 - [ ] 09-02: Parse embedded `lib_symbols` and schematic symbol instances.
 - [ ] 09-03: Parse connectivity and hierarchy nodes including wires, labels and sheets.
 - [ ] 09-04: Add schematic serializer and lossless round-trip tests.
