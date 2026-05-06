@@ -1,10 +1,10 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: Baseline
-status: verifying
-stopped_at: Completed 08-03-PLAN.md; Phase 8 complete
-last_updated: "2026-05-06T08:34:11.235Z"
+milestone: v2.0
+milestone_name: KiCad Schematic Web Interop
+status: planned
+stopped_at: Phase 8 verified and complete; ready to plan Phase 9
+last_updated: "2026-05-06T08:38:14.585Z"
 last_activity: 2026-05-06
 progress:
   total_phases: 9
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-06)
 
 **Core value:** 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
-**Current focus:** Phase 08 — kicad-document-core-unification
+**Current focus:** Phase 09 — schematic-parser-and-lossless-round-trip
 
 ## Current Position
 
-Phase: 08 (kicad-document-core-unification) — EXECUTING
-Plan: 3 of 3
-Status: Phase complete — ready for verification
+Phase: 09
+Plan: Not started
+Status: Ready to plan Phase 9
 Last activity: 2026-05-06
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███████░░░] 70%
 
 ## Milestone v2.0 Scope
 
@@ -75,6 +75,7 @@ Recent decisions affecting current work:
 - 2026-05-06: Milestone v2.0 added for KiCad schematic Web interoperability.
 - 2026-05-06: Phase numbering continues from the prior roadmap; v2.0 starts at Phase 8.
 - 2026-05-06: Phase 8 planned with context, research and three executable plans.
+- 2026-05-06: Phase 8 completed and verified, establishing shared KiCad document core primitives, CST helpers and root contract.
 
 ### Pending Todos
 
@@ -99,5 +100,5 @@ Recent decisions affecting current work:
 ## Session Continuity
 
 Last session: 2026-05-06T08:34:11.202Z
-Stopped at: Completed 08-03-PLAN.md; Phase 8 complete
+Stopped at: Phase 8 verified and complete; ready to plan Phase 9
 Resume file: None

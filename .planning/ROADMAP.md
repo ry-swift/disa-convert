@@ -17,7 +17,7 @@
 - v2.0 延续既有路线编号，从 Phase 8 开始。
 - 每个阶段完成后再使用 `$gsd-plan-phase <N>` 生成可执行 PLAN.md。
 
-- [ ] **Phase 8: KiCad Document Core Unification** - 抽象同时服务 `.kicad_sym` 与 `.kicad_sch` 的 KiCad S-expression 文档核心。
+- [x] **Phase 8: KiCad Document Core Unification** - 抽象同时服务 `.kicad_sym` 与 `.kicad_sch` 的 KiCad S-expression 文档核心。 (completed 2026-05-06)
 - [ ] **Phase 9: Schematic Parser And Lossless Round Trip** - 建立 `.kicad_sch` Typed AST、Schematic IR 和保真回写闭环。
 - [ ] **Phase 10: Schematic Rendering Pipeline** - 复用 Symbol IR 渲染原理图符号实例，并渲染 wire、labels、junction 和 sheets。
 - [ ] **Phase 11: Schematic Editing Commands** - 支持原理图元件、属性、连线、标签和结点的 IR-backed 编辑与导出物化。
@@ -150,7 +150,7 @@ v2.0 phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 13 → 14
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Parser And Symbol IR Foundation | 4/4 | Complete | 2026-04-28 |
-| 8. KiCad Document Core Unification | 0/3 | Planned | - |
+| 8. KiCad Document Core Unification | 3/3 | Complete | 2026-05-06 |
 | 9. Schematic Parser And Lossless Round Trip | 0/4 | Not started | - |
 | 10. Schematic Rendering Pipeline | 0/4 | Not started | - |
 | 11. Schematic Editing Commands | 0/4 | Not started | - |
