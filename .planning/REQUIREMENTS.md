@@ -34,10 +34,10 @@ Requirements for the KiCad schematic interoperability milestone. Each maps to ro
 
 ### Schematic Rendering
 
-- [ ] **SRND-01**: User can render a `.kicad_sch` sheet in Web SVG using the same Symbol IR renderer for embedded library symbols.
-- [ ] **SRND-02**: User can render schematic symbol instances at the correct schematic coordinates, rotation, unit/body style and property override positions.
-- [ ] **SRND-03**: User can view wires, buses, junctions, no-connect markers, labels and hierarchical sheets with KiCad-like styling.
-- [ ] **SRND-04**: User can render the same Schematic IR through PixiJS for pan, zoom, selection, hover and large-canvas interaction.
+- [x] **SRND-01**: User can render a `.kicad_sch` sheet in Web SVG using the same Symbol IR renderer for embedded library symbols.
+- [x] **SRND-02**: User can render schematic symbol instances at the correct schematic coordinates, rotation, unit/body style and property override positions.
+- [x] **SRND-03**: User can view wires, buses, junctions, no-connect markers, labels and hierarchical sheets with KiCad-like styling.
+- [x] **SRND-04**: User can render the same Schematic IR through PixiJS for pan, zoom, selection, hover and large-canvas interaction.
 
 ### Schematic Editing
 
@@ -116,10 +116,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SCH-03 | Phase 9 | Complete |
 | SCH-04 | Phase 9 | Complete |
 | SCH-05 | Phase 9 | Complete |
-| SRND-01 | Phase 10 | Pending |
-| SRND-02 | Phase 10 | Pending |
-| SRND-03 | Phase 10 | Pending |
-| SRND-04 | Phase 10 | Pending |
+| SRND-01 | Phase 10 | Complete |
+| SRND-02 | Phase 10 | Complete |
+| SRND-03 | Phase 10 | Complete |
+| SRND-04 | Phase 10 | Complete |
 | SEDT-01 | Phase 11 | Pending |
 | SEDT-02 | Phase 11 | Pending |
 | SEDT-03 | Phase 11 | Pending |

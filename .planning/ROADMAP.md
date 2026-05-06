@@ -19,7 +19,7 @@
 
 - [x] **Phase 8: KiCad Document Core Unification** - 抽象同时服务 `.kicad_sym` 与 `.kicad_sch` 的 KiCad S-expression 文档核心。 (completed 2026-05-06)
 - [x] **Phase 9: Schematic Parser And Lossless Round Trip** - 建立 `.kicad_sch` Typed AST、Schematic IR 和保真回写闭环。 (completed 2026-05-06)
-- [ ] **Phase 10: Schematic Rendering Pipeline** - 复用 Symbol IR 渲染原理图符号实例，并渲染 wire、labels、junction 和 sheets。
+- [x] **Phase 10: Schematic Rendering Pipeline** - 复用 Symbol IR 渲染原理图符号实例，并渲染 wire、labels、junction 和 sheets。 (completed 2026-05-06)
 - [ ] **Phase 11: Schematic Editing Commands** - 支持原理图元件、属性、连线、标签和结点的 IR-backed 编辑与导出物化。
 - [ ] **Phase 12: NetGraph Connectivity Semantics** - 建立并验证 pin-to-net、wire、label、sheet pin 和层级连接语义。
 - [ ] **Phase 13: KiCad Round Trip Validation Harness** - 用 TypeScript、KiCad CLI 和 kicad-happy 建立 `.kicad_sch` 回归验证体系。
@@ -72,10 +72,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 10-01: Build schematic layout and coordinate transform model.
-- [ ] 10-02: Render schematic symbol instances from embedded Symbol IR.
-- [ ] 10-03: Render wires, buses, labels, junctions, no-connects and sheets.
-- [ ] 10-04: Add PixiJS pan/zoom/selection projection for schematic sheets.
+- [x] 10-01: Build schematic layout and coordinate transform model.
+- [x] 10-02: Render schematic symbol instances from embedded Symbol IR.
+- [x] 10-03: Render wires, buses, labels, junctions, no-connects and sheets.
+- [x] 10-04: Add PixiJS pan/zoom/selection projection for schematic sheets.
 
 ### Phase 11: Schematic Editing Commands
 **Goal**: Web 端原理图编辑通过 Schematic IR 命令完成，并可物化回 `.kicad_sch`。
@@ -151,8 +151,8 @@ v2.0 phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 13 → 14
 |-------|----------------|--------|-----------|
 | 1. Parser And Symbol IR Foundation | 4/4 | Complete | 2026-04-28 |
 | 8. KiCad Document Core Unification | 3/3 | Complete | 2026-05-06 |
-| 9. Schematic Parser And Lossless Round Trip | 0/4 | Not started | - |
-| 10. Schematic Rendering Pipeline | 0/4 | Not started | - |
+| 9. Schematic Parser And Lossless Round Trip | 4/4 | Complete | 2026-05-06 |
+| 10. Schematic Rendering Pipeline | 4/4 | Complete | 2026-05-06 |
 | 11. Schematic Editing Commands | 0/4 | Not started | - |
 | 12. NetGraph Connectivity Semantics | 0/3 | Not started | - |
 | 13. KiCad Round Trip Validation Harness | 0/3 | Not started | - |
