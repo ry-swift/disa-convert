@@ -104,6 +104,14 @@ export function parseKicadSymbolLibraryCst(root: SExprList): KicadSymbolLibrary 
   });
 }
 
+export function parseKicadSymbolDefinitionCst(list: SExprList): KicadSymbolAst {
+  return parseSymbol(list);
+}
+
+export function parseKicadPropertyCst(list: SExprList): KicadPropertyAst {
+  return parseProperty(list);
+}
+
 // symbol 是 KiCad 符号库的核心业务实体：
 // 顶层字段描述器件属性和显示策略，嵌套的 `symbol` 节点通常承载具体 unit 的图元和引脚。
 function parseSymbol(list: SExprList): KicadSymbolAst {
