@@ -59,6 +59,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-07 | `260507-du3-kicad` | 增加 KiCad CLI 原理图 SVG 黄金基准，统一 NewStroke 字号缩放并支持 `~{...}` 上划线渲染。 |
 | 2026-05-07 | `260507-ebh-kicad-pixi-pin-pin-kicad-newstroke` | 对齐 Pixi 原理图 pin 文本黄金标准，跳过 hidden pin 并保留 KiCad NewStroke 字号换算。 |
 | 2026-05-07 | `260507-eo1-web-pin` | 修正 Web 原理图 NewStroke 可见笔画缩放和垂直 pin number 线外侧锚点，锁定 U5 密集 pin number 到 pin 线的间距并更新 `dist-web`。 |
+| 2026-05-07 | `260507-d6e-docs-kicad-symbol-web-rendering-implemen` | 更新 Xpeedic 版 PPT，使其从旧版符号渲染专题升级为 v2.0 KiCad Web Interop 与原理图渲染/编辑演进叙事。 |
 
 ## Accumulated Context
 
