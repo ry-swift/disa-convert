@@ -11,7 +11,8 @@ import type {
   SchematicNoConnectIR,
   SchematicSheetIR,
   SchematicWireIR,
-  SymbolIR
+  SymbolIR,
+  SymbolUnitIR
 } from '../../kicad/index.js';
 
 export interface SchematicBounds {
@@ -25,6 +26,7 @@ export interface SchematicSymbolLayoutItem {
   readonly id: string;
   readonly instance: SchematicIR['symbols'][number];
   readonly symbol: SymbolIR | undefined;
+  readonly units: readonly SymbolUnitIR[];
 }
 
 export interface SchematicPolylineLayoutItem {
@@ -115,11 +117,15 @@ const PAPER_SIZES_MM: Record<string, SchematicPageLayout> = {
 export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
   const page = createSchematicPageLayout(ir.paper);
   const symbolByName = new Map(ir.libSymbols.map((symbol) => [symbol.name, symbol]));
-  const symbols = ir.symbols.map((instance): SchematicSymbolLayoutItem => ({
-    id: instance.id,
-    instance,
-    symbol: symbolByName.get(instance.libId)
-  }));
+  const symbols = ir.symbols.map((instance): SchematicSymbolLayoutItem => {
+    const symbol = symbolByName.get(instance.libId);
+    return {
+      id: instance.id,
+      instance,
+      symbol,
+      units: symbol ? selectSchematicSymbolUnits(symbol, instance) : []
+    };
+  });
   const wires = ir.wires.map((item): SchematicPolylineLayoutItem => ({ id: item.id, points: item.points, item }));
   const buses = ir.buses.map((item): SchematicPolylineLayoutItem => ({ id: item.id, points: item.points, item }));
   const busEntries = ir.busEntries.map((item): SchematicNodeLayoutItem => ({ id: item.id, at: item.at, item }));
@@ -157,6 +163,63 @@ export function createSchematicPageLayout(paper: string | undefined): SchematicP
     return undefined;
   }
   return PAPER_SIZES_MM[paper.trim().toUpperCase()];
+}
+
+export function selectSchematicSymbolUnits(
+  symbol: SymbolIR,
+  instance: SchematicIR['symbols'][number]
+): readonly SymbolUnitIR[] {
+  const targetUnit = normalizedSelector(instance.unit);
+  const targetBodyStyle = normalizedSelector(instance.bodyStyle);
+  const selectedUnits = symbol.units.filter((unit) => {
+    if (unit.name === symbol.name) {
+      return true;
+    }
+
+    const selector = parseSchematicSymbolUnitSelector(symbol.name, unit.name);
+    if (!selector) {
+      return true;
+    }
+
+    const unitMatches = targetUnit === undefined || selector.unit === 0 || selector.unit === targetUnit;
+    const bodyStyleMatches = targetBodyStyle === undefined || selector.bodyStyle === 0 || selector.bodyStyle === targetBodyStyle;
+    return unitMatches && bodyStyleMatches;
+  });
+
+  return selectedUnits.length > 0 ? selectedUnits : symbol.units;
+}
+
+function parseSchematicSymbolUnitSelector(
+  symbolName: string,
+  unitName: string
+): { readonly unit: number; readonly bodyStyle: number } | undefined {
+  const match = /^(.*)_([0-9]+)_([0-9]+)$/u.exec(unitName);
+  if (!match) {
+    return undefined;
+  }
+
+  const [, unitBaseName, unitRaw, bodyStyleRaw] = match;
+  if (!unitBaseName || !matchesSymbolUnitBaseName(symbolName, unitBaseName)) {
+    return undefined;
+  }
+
+  return {
+    unit: Number(unitRaw),
+    bodyStyle: Number(bodyStyleRaw)
+  };
+}
+
+function matchesSymbolUnitBaseName(symbolName: string, unitBaseName: string): boolean {
+  const librarySeparatorIndex = symbolName.lastIndexOf(':');
+  const localSymbolName = librarySeparatorIndex >= 0
+    ? symbolName.slice(librarySeparatorIndex + 1)
+    : symbolName;
+
+  return unitBaseName === symbolName || unitBaseName === localSymbolName;
+}
+
+function normalizedSelector(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isInteger(value) && value >= 0 ? value : undefined;
 }
 
 export function createSchematicBounds(layoutInput: {

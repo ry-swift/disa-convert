@@ -8,6 +8,7 @@ import type {
   StrokeStyle,
   SymbolIR,
   SymbolLibraryIR,
+  SymbolUnitIR,
   TextEffects
 } from '../../kicad/index.js';
 import { renderSvgStrokeText } from './svg-newstroke-text.js';
@@ -53,6 +54,7 @@ export interface SvgSymbolElementRenderOptions extends SvgSymbolRenderOptions {
   readonly idPrefix?: string;
   readonly transform?: SvgPointTransform;
   readonly includeProperties?: boolean;
+  readonly units?: readonly SymbolUnitIR[];
 }
 
 interface SvgViewport {
@@ -142,11 +144,12 @@ export function renderSymbolToSvgElements(
     height: 1,
     transform: options.transform ?? ((point) => ({ x: point.x, y: -point.y }))
   };
-  const graphics = symbol.units
+  const units = options.units ?? symbol.units;
+  const graphics = units
     .flatMap((unit) => unit.graphics)
     .map((item) => renderGraphic(item.ast, viewport, normalized))
     .filter(Boolean);
-  const pins = symbol.units
+  const pins = units
     .flatMap((unit) => unit.pins)
     .flatMap((pin) => renderPin(pin, symbol, viewport, normalized))
     .filter(Boolean);

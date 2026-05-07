@@ -1,6 +1,6 @@
 import { Application, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
-import type { KicadAt, KicadGraphicItemAst, KicadPoint, PinIR, PropertyIR, SchematicIR, StrokeStyle, SymbolIR } from '../../kicad/index.js';
+import type { KicadAt, KicadGraphicItemAst, KicadPoint, PinIR, PropertyIR, SchematicIR, StrokeStyle, SymbolIR, SymbolUnitIR } from '../../kicad/index.js';
 import { pinEndPoint, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
 import {
   createSchematicLayout,
@@ -287,7 +287,7 @@ function renderScene(
     if (symbol.instance.at) {
       const point = schematicPointToScreenPoint(symbol.instance.at, viewport);
       const bounds = symbol.symbol
-        ? drawSymbolInstance(world, symbol.symbol, symbol.instance.at, viewport)
+        ? drawSymbolInstance(world, symbol.symbol, symbol.units, symbol.instance.at, viewport)
         : drawMissingSymbol(world, point);
       for (const property of symbol.instance.properties) {
         drawSchematicProperty(world, property, viewport, symbol.instance.at.rotation);
@@ -502,6 +502,7 @@ function drawWorksheetText(
 function drawSymbolInstance(
   stage: Container,
   symbol: SymbolIR,
+  units: readonly SymbolUnitIR[],
   at: KicadAt,
   viewport: ReturnType<typeof createSchematicViewport>
 ): ScreenBounds {
@@ -512,10 +513,10 @@ function drawSymbolInstance(
     return screenPoint;
   };
 
-  for (const graphic of symbol.units.flatMap((unit) => unit.graphics)) {
+  for (const graphic of units.flatMap((unit) => unit.graphics)) {
     drawSymbolGraphic(stage, graphic.ast, transform, viewport.scale, at.rotation, screenPoints);
   }
-  for (const pin of symbol.units.flatMap((unit) => unit.pins)) {
+  for (const pin of units.flatMap((unit) => unit.pins)) {
     drawSymbolPin(stage, symbol, pin, transform, viewport.scale, screenPoints);
   }
 

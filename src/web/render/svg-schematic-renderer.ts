@@ -307,6 +307,7 @@ function renderSymbols(
       ...(options.showPinNames !== undefined ? { showPinNames: options.showPinNames } : {}),
       ...(options.showPinNumbers !== undefined ? { showPinNumbers: options.showPinNumbers } : {}),
       includeProperties: false,
+      units: item.units,
       transform: (point: KicadPoint) => schematicPointToSvgPoint(transformSchematicLocalPoint(point, at), viewport)
     };
     const body = item.symbol
