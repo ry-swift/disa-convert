@@ -1,6 +1,12 @@
 import { NEWSTROKE_GLYPHS } from '../pixi/newstroke-glyphs.js';
 
-const STROKE_FONT_SCALE = 1 / 21;
+export const DEFAULT_KICAD_TEXT_SIZE_MM = 1.27;
+export const KICAD_NEWSTROKE_FONT_SCALE = 4 / 3;
+
+// KiCad 10 导出的 SVG 会把透明 <text> 的 font-size 从 1.27mm 标成 1.6933mm，
+// 但可见 NewStroke path 仍落在 1.27mm 的笔画盒内；这里把 glyph 坐标反向缩回
+// 可见笔画尺寸，避免密集 pin number 按透明字体盒放大后压到相邻 pin 线。
+const STROKE_FONT_SCALE = 1 / (21 * KICAD_NEWSTROKE_FONT_SCALE);
 const FONT_OFFSET = -8;
 const BASIC_LATIN_START = 0x20;
 const FALLBACK_CODEPOINT = 0x3f;
@@ -12,6 +18,7 @@ export interface StrokeTextPoint {
 
 export interface StrokeTextStroke {
   readonly points: readonly StrokeTextPoint[];
+  readonly markup?: 'overline';
 }
 
 export interface StrokeTextMetrics {
@@ -35,6 +42,11 @@ interface Glyph {
   readonly maxY: number;
 }
 
+interface TextSegment {
+  readonly text: string;
+  readonly overline: boolean;
+}
+
 const ENCODED_GLYPHS = new Map<number, string>(NEWSTROKE_GLYPHS);
 const DECODED_GLYPHS = new Map<number, Glyph>();
 
@@ -44,7 +56,8 @@ export function layoutStrokeText(options: StrokeTextLayoutOptions): {
   readonly metrics: StrokeTextMetrics;
   readonly strokes: readonly StrokeTextStroke[];
 } {
-  const metrics = measureStrokeText(options.text, options.size);
+  const segments = parseKiCadTextSegments(options.text);
+  const metrics = measureStrokeTextSegments(segments, options.size);
   const anchor = options.anchor ?? { x: 0.5, y: 0.5 };
   const originX = -metrics.width * anchor.x;
   const originY = options.verticalAlign === 'baseline'
@@ -53,32 +66,57 @@ export function layoutStrokeText(options: StrokeTextLayoutOptions): {
   const strokes: StrokeTextStroke[] = [];
   let cursor = originX;
 
-  for (const char of options.text) {
-    const glyph = glyphFor(char);
-    for (const stroke of glyph.strokes) {
+  for (const segment of segments) {
+    const segmentStartX = cursor;
+    for (const char of segment.text) {
+      const glyph = glyphFor(char);
+      for (const stroke of glyph.strokes) {
+        strokes.push({
+          points: stroke.points.map((point) => ({
+            x: cursor + point.x * options.size,
+            y: originY + point.y * options.size
+          }))
+        });
+      }
+      cursor += glyph.width * options.size;
+    }
+
+    if (segment.overline && cursor > segmentStartX) {
+      const y = originY + metrics.minY - options.size * 0.2;
       strokes.push({
-        points: stroke.points.map((point) => ({
-          x: cursor + point.x * options.size,
-          y: originY + point.y * options.size
-        }))
+        markup: 'overline',
+        points: [
+          { x: segmentStartX, y },
+          { x: cursor, y }
+        ]
       });
     }
-    cursor += glyph.width * options.size;
   }
 
   return { metrics, strokes };
 }
 
 export function measureStrokeText(text: string, size: number): StrokeTextMetrics {
+  return measureStrokeTextSegments(parseKiCadTextSegments(text), size);
+}
+
+export function kicadStrokeTextSizeMm(sizeMm: number | undefined, fallbackMm = DEFAULT_KICAD_TEXT_SIZE_MM): number {
+  const base = typeof sizeMm === 'number' && Number.isFinite(sizeMm) && sizeMm > 0 ? sizeMm : fallbackMm;
+  return base * KICAD_NEWSTROKE_FONT_SCALE;
+}
+
+function measureStrokeTextSegments(segments: readonly TextSegment[], size: number): StrokeTextMetrics {
   let width = 0;
   let minY = Number.POSITIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
 
-  for (const char of text) {
-    const glyph = glyphFor(char);
-    width += glyph.width * size;
-    minY = Math.min(minY, glyph.minY);
-    maxY = Math.max(maxY, glyph.maxY);
+  for (const segment of segments) {
+    for (const char of segment.text) {
+      const glyph = glyphFor(char);
+      width += glyph.width * size;
+      minY = Math.min(minY, glyph.minY);
+      maxY = Math.max(maxY, glyph.maxY);
+    }
   }
 
   if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
@@ -95,10 +133,52 @@ export function measureStrokeText(text: string, size: number): StrokeTextMetrics
 }
 
 export function canRenderStrokeText(text: string): boolean {
-  return [...text].every((char) => {
+  return parseKiCadTextSegments(text).flatMap((segment) => [...segment.text]).every((char) => {
     const code = char.codePointAt(0);
     return code !== undefined && ENCODED_GLYPHS.has(code);
   });
+}
+
+function parseKiCadTextSegments(text: string): TextSegment[] {
+  const segments: TextSegment[] = [];
+  let index = 0;
+  let plain = '';
+
+  const flushPlain = (): void => {
+    if (plain !== '') {
+      segments.push({ text: plain, overline: false });
+      plain = '';
+    }
+  };
+
+  while (index < text.length) {
+    if (text.startsWith('~{', index)) {
+      const end = text.indexOf('}', index + 2);
+      if (end === -1) {
+        plain += text.slice(index);
+        break;
+      }
+
+      flushPlain();
+      const markedText = text.slice(index + 2, end);
+      if (markedText !== '') {
+        segments.push({ text: markedText, overline: true });
+      }
+      index = end + 1;
+      continue;
+    }
+
+    const codePoint = text.codePointAt(index);
+    if (codePoint === undefined) {
+      break;
+    }
+    const char = String.fromCodePoint(codePoint);
+    plain += char;
+    index += char.length;
+  }
+
+  flushPlain();
+  return segments.length > 0 ? segments : [{ text: '', overline: false }];
 }
 
 function glyphFor(char: string): Glyph {

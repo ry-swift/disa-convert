@@ -47,9 +47,21 @@ export interface PinNumberPlacement {
     readonly x: number;
     readonly y: number;
   };
+  readonly rotation: number;
+}
+
+export interface PinNamePlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly anchor: {
+    readonly x: number;
+    readonly y: number;
+  };
+  readonly rotation: number;
 }
 
 const DEFAULT_PIN_NUMBER_TEXT_SIZE_MM = 1.27;
+export const DEFAULT_PIN_NAME_OFFSET_MM = 0.508;
 const KICAD_PIN_NUMBER_VISUAL_CLEARANCE_RATIO = 0.3287401575;
 
 // IR -> renderer layout：
@@ -175,15 +187,16 @@ export function pinNumberPlacement(
     return {
       x: midpoint.x,
       y: midpoint.y - lineClearance,
-      anchor: { x: 0.5, y: 1 }
+      anchor: { x: 0.5, y: 1 },
+      rotation: 0
     };
   }
 
-  const rightSide = end.x >= start.x;
   return {
-    x: midpoint.x + (rightSide ? -lineClearance : lineClearance),
+    x: midpoint.x - lineClearance,
     y: midpoint.y,
-    anchor: { x: rightSide ? 1 : 0, y: 0.5 }
+    anchor: { x: 0.5, y: 1 },
+    rotation: -90
   };
 }
 
@@ -196,6 +209,55 @@ export function pinNumberLineClearanceMm(textSizeMm = DEFAULT_PIN_NUMBER_TEXT_SI
   // 推导编号到 pin 线的可视距离。该比例来自本项目样例源文件用 KiCad CLI 10.0.1 导出的
   // `TLP250_unit1.svg`：1.27mm 编号字号对应约 0.4175mm 的编号下边缘到 pin 线距离。
   return normalizedTextSize * KICAD_PIN_NUMBER_VISUAL_CLEARANCE_RATIO;
+}
+
+export function pinNamePlacement(
+  start: KicadPoint,
+  end: KicadPoint,
+  scale: number,
+  offsetMm = DEFAULT_PIN_NAME_OFFSET_MM
+): PinNamePlacement {
+  const vector = normalizeVector({
+    x: end.x - start.x,
+    y: end.y - start.y
+  });
+  const offset = normalizedPositiveNumber(offsetMm, DEFAULT_PIN_NAME_OFFSET_MM) * scale;
+  const x = end.x + vector.x * offset;
+  const y = end.y + vector.y * offset;
+  const horizontalPin = Math.abs(vector.x) >= Math.abs(vector.y);
+
+  if (horizontalPin) {
+    return {
+      x,
+      y,
+      anchor: { x: vector.x >= 0 ? 0 : 1, y: 0.5 },
+      rotation: 0
+    };
+  }
+
+  // KiCad 对垂直 pin 的名称使用 -90 度可读方向；向上延伸的 pin 从锚点开始排版，
+  // 向下延伸的 pin 以锚点结束排版，避免文字压到符号外侧。
+  return {
+    x,
+    y,
+    anchor: { x: vector.y < 0 ? 0 : 1, y: 0.5 },
+    rotation: -90
+  };
+}
+
+function normalizedPositiveNumber(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function normalizeVector(vector: KicadPoint): KicadPoint {
+  const length = Math.hypot(vector.x, vector.y);
+  if (length === 0) {
+    return { x: 1, y: 0 };
+  }
+  return {
+    x: vector.x / length,
+    y: vector.y / length
+  };
 }
 
 function collectCircleBounds(points: KicadPoint[], circle: CircleAst): void {

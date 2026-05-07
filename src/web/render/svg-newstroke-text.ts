@@ -37,7 +37,8 @@ export function renderSvgStrokeText(options: SvgStrokeTextOptions): string {
     ...(options.extraAttrs ?? [])
   ])}${escapeText(options.text)}</text>`;
   const paths = layout.strokes.map((stroke) => svgElement('path', [
-    ['d', strokePathData(stroke.points, options.x, options.y)]
+    ['d', strokePathData(stroke.points, options.x, options.y)],
+    ['data-kicad-text-markup', stroke.markup]
   ]));
   const strokedText = [
     svgOpen('g', [

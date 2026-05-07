@@ -19,6 +19,7 @@ import {
   transformSchematicLocalPoint,
   type SchematicViewport
 } from './schematic-layout.js';
+import { kicadStrokeTextSizeMm } from './newstroke-text.js';
 import { renderSvgStrokeText } from './svg-newstroke-text.js';
 import { renderSymbolToSvgElements, type SvgSymbolElementRenderOptions } from './svg-symbol-renderer.js';
 
@@ -64,7 +65,6 @@ const DEFAULT_BUS_WIDTH_MM = 0.3048;
 const DEFAULT_TEXT_SIZE_MM = 1.27;
 const DEFAULT_MARKER_SIZE_MM = 1.27;
 const DEFAULT_JUNCTION_DIAMETER_MM = 0.9144;
-const KICAD_TEXT_FONT_SCALE = 1;
 
 interface NormalizedSchematicOptions {
   readonly paddingMm: number;
@@ -543,7 +543,7 @@ function renderText(
 }
 
 function kicadTextFontSizeMm(sizeMm: number | undefined): number {
-  return (sizeMm ?? DEFAULT_TEXT_SIZE_MM) * KICAD_TEXT_FONT_SCALE;
+  return kicadStrokeTextSizeMm(sizeMm, DEFAULT_TEXT_SIZE_MM);
 }
 
 function textColor(attrs: readonly SvgAttr[], fallback: string): string {

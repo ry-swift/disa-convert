@@ -11,8 +11,16 @@ import type {
   SymbolUnitIR,
   TextEffects
 } from '../../kicad/index.js';
+import { kicadStrokeTextSizeMm } from './newstroke-text.js';
 import { renderSvgStrokeText } from './svg-newstroke-text.js';
-import { createSymbolLayout, pinEndPoint, pinNumberPlacement, rectangleCorners } from './symbol-layout.js';
+import {
+  DEFAULT_PIN_NAME_OFFSET_MM,
+  createSymbolLayout,
+  pinEndPoint,
+  pinNamePlacement,
+  pinNumberPlacement,
+  rectangleCorners
+} from './symbol-layout.js';
 
 export interface SvgSymbolTheme {
   readonly symbolStroke: string;
@@ -79,8 +87,6 @@ const DEFAULT_THEME: SvgSymbolTheme = {
 const DEFAULT_PADDING_MM = 2.54;
 const DEFAULT_STROKE_WIDTH_MM = 0.1524;
 const DEFAULT_TEXT_SIZE_MM = 1.27;
-const DEFAULT_PIN_NAME_OFFSET_MM = 0.508;
-const KICAD_TEXT_FONT_SCALE = 1;
 const TWO_PI = Math.PI * 2;
 
 // Symbol IR -> SVG 字符串：
@@ -535,7 +541,7 @@ function renderPinNumber(
     ['fill', pin.hidden === true ? options.theme.hidden : options.theme.pinText],
     ['dominant-baseline', dominantBaselineFromAnchorY(placement.anchor.y)],
     ['text-anchor', textAnchorFromAnchorX(placement.anchor.x)]
-  ]);
+  ], placement.rotation);
 }
 
 function renderPinName(
@@ -545,21 +551,15 @@ function renderPinName(
   end: SvgPoint,
   options: NormalizedSvgOptions
 ): string {
-  const offset = symbol.pinNames?.offset ?? DEFAULT_PIN_NAME_OFFSET_MM;
-  const vector = normalizeVector({ x: end.x - start.x, y: end.y - start.y });
-  const position = {
-    x: end.x + vector.x * offset,
-    y: end.y + vector.y * offset
-  };
-  const horizontalPin = Math.abs(vector.x) >= Math.abs(vector.y);
-  const anchor = horizontalPin ? (vector.x >= 0 ? 'start' : 'end') : 'middle';
+  const placement = pinNamePlacement(start, end, 1, symbol.pinNames?.offset ?? DEFAULT_PIN_NAME_OFFSET_MM);
 
-  return renderTextAtSvgPoint(pin.name ?? '', position, 0, pin.nameEffects, options, [
+  return renderTextAtSvgPoint(pin.name ?? '', { x: placement.x, y: placement.y }, 0, pin.nameEffects, options, [
     ['data-kicad-kind', 'pin-name'],
     ['data-pin-name', pin.name],
-    ['fill', pin.hidden === true ? options.theme.hidden : options.theme.pinText],
-    ['text-anchor', anchor]
-  ]);
+    ['fill', pin.hidden === true ? options.theme.hidden : options.theme.propertyText],
+    ['dominant-baseline', dominantBaselineFromAnchorY(placement.anchor.y)],
+    ['text-anchor', textAnchorFromAnchorX(placement.anchor.x)]
+  ], placement.rotation);
 }
 
 function renderText(
@@ -584,13 +584,14 @@ function renderTextAtSvgPoint(
   kicadRotation: number,
   effects: TextEffects | undefined,
   options: NormalizedSvgOptions,
-  extraAttrs: readonly SvgAttr[]
+  extraAttrs: readonly SvgAttr[],
+  rotationOverride?: number
 ): string {
   if (isHiddenText(effects, options)) {
     return '';
   }
 
-  const rotation = normalizeRotation(-kicadRotation);
+  const rotation = rotationOverride ?? normalizeRotation(-kicadRotation);
   const mergedAttrs = mergeTextAttrs([
     ['dominant-baseline', dominantBaseline(effects?.justify)],
     ['text-anchor', textAnchor(effects?.justify)],
@@ -623,7 +624,7 @@ function mergeTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
 }
 
 function kicadTextFontSizeMm(sizeMm: number | undefined): number {
-  return (sizeMm ?? DEFAULT_TEXT_SIZE_MM) * KICAD_TEXT_FONT_SCALE;
+  return kicadStrokeTextSizeMm(sizeMm, DEFAULT_TEXT_SIZE_MM);
 }
 
 function textColor(attrs: readonly SvgAttr[], fallback: string): string {

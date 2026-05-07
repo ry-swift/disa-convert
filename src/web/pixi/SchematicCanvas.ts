@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
 import type { KicadAt, KicadGraphicItemAst, KicadPoint, PinIR, PropertyIR, SchematicIR, StrokeStyle, SymbolIR, SymbolUnitIR } from '../../kicad/index.js';
-import { pinEndPoint, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
+import { DEFAULT_PIN_NAME_OFFSET_MM, pinEndPoint, pinNamePlacement, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
 import {
   createSchematicLayout,
   createSchematicViewport,
@@ -15,7 +15,7 @@ import {
   zoomSchematicViewport,
   type SchematicViewportState
 } from './schematic-viewport.js';
-import { drawStrokeText } from './newstroke-font.js';
+import { drawStrokeText, kicadStrokeTextSizeMm } from './newstroke-font.js';
 
 const CANVAS_BACKGROUND = '#f4f3ed';
 const WIRE_COLOR = 0x009600;
@@ -725,7 +725,7 @@ function drawSymbolPin(
   scale: number,
   screenPoints: KicadPoint[]
 ): void {
-  if (!pin.at || pin.length === undefined) {
+  if (!pin.at || pin.length === undefined || pin.hidden === true) {
     return;
   }
   const start = transform(pin.at);
@@ -747,33 +747,33 @@ function drawSymbolPin(
       size: fontSize,
       color: PIN_TEXT_COLOR,
       anchor: placement.anchor,
+      rotation: (placement.rotation * Math.PI) / 180,
       lineWidth: strokeTextWidth(scale)
     });
   }
   if (shouldDrawPinName(symbol, pin)) {
     const pinName = pin.name ?? '';
     const fontSize = kicadTextPx(pin.nameEffects?.font?.size?.y, scale);
-    const horizontalPin = Math.abs(start.x - end.x) >= Math.abs(start.y - end.y);
-    const nameX = horizontalPin ? end.x + (end.x >= start.x ? 0.45 : -0.45) * scale : end.x;
-    const nameY = horizontalPin ? end.y : end.y + (end.y >= start.y ? 0.45 : -0.45) * scale;
+    const placement = pinNamePlacement(start, end, scale, symbol.pinNames?.offset ?? DEFAULT_PIN_NAME_OFFSET_MM);
     drawStrokeText(stage, {
       text: pinName,
-      x: nameX,
-      y: nameY,
+      x: placement.x,
+      y: placement.y,
       size: fontSize,
       color: LABEL_COLOR,
-      anchor: { x: horizontalPin ? (end.x >= start.x ? 0 : 1) : 0.5, y: horizontalPin ? 0.5 : (end.y >= start.y ? 0 : 1) },
+      anchor: placement.anchor,
+      rotation: (placement.rotation * Math.PI) / 180,
       lineWidth: strokeTextWidth(scale)
     });
   }
 }
 
 function shouldDrawPinNumber(symbol: SymbolIR, pin: PinIR): boolean {
-  return symbol.pinNumbers?.hidden !== true && pin.number !== undefined && pin.number !== '' && pin.numberEffects?.hidden !== true;
+  return symbol.pinNumbers?.hidden !== true && pin.hidden !== true && pin.number !== undefined && pin.number !== '' && pin.numberEffects?.hidden !== true;
 }
 
 function shouldDrawPinName(symbol: SymbolIR, pin: PinIR): boolean {
-  return symbol.pinNames?.hidden !== true && pin.name !== undefined && pin.name !== '' && pin.nameEffects?.hidden !== true;
+  return symbol.pinNames?.hidden !== true && pin.hidden !== true && pin.name !== undefined && pin.name !== '' && pin.nameEffects?.hidden !== true;
 }
 
 function drawPinNoConnectMarker(stage: Container, point: KicadPoint, scale: number, color: number): void {
@@ -960,8 +960,7 @@ function clampColor(value: number): number {
 }
 
 function kicadTextPx(sizeMm: number | undefined, scale: number): number {
-  const base = sizeMm ?? DEFAULT_TEXT_SIZE_MM;
-  return base * scale;
+  return kicadStrokeTextSizeMm(sizeMm, DEFAULT_TEXT_SIZE_MM) * scale;
 }
 
 function strokeTextWidth(scale: number): number {

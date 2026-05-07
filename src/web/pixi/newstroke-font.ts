@@ -1,12 +1,13 @@
 import { Container, Graphics } from 'pixi.js';
 import {
   canRenderStrokeText,
+  kicadStrokeTextSizeMm,
   layoutStrokeText,
   measureStrokeText,
   type StrokeTextLayoutOptions
 } from '../render/newstroke-text.js';
 
-export { canRenderStrokeText, measureStrokeText };
+export { canRenderStrokeText, kicadStrokeTextSizeMm, measureStrokeText };
 
 export interface StrokeTextOptions {
   readonly text: string;

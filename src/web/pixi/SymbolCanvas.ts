@@ -15,7 +15,7 @@ import {
   zoomCanvasViewport,
   type CanvasViewportState
 } from './canvas-viewport.js';
-import { drawStrokeText, measureStrokeText } from './newstroke-font.js';
+import { drawStrokeText, kicadStrokeTextSizeMm, measureStrokeText } from './newstroke-font.js';
 
 const MAX_MM_TO_PX = 46;
 const CANVAS_BACKGROUND = '#f4f3ed';
@@ -773,6 +773,7 @@ function drawPinNumber(
     color: textColor,
     alpha,
     anchor: placement.anchor,
+    rotation: (placement.rotation * Math.PI) / 180,
     lineWidth: strokeTextWidth(fontSize, scale)
   });
 }
@@ -917,8 +918,7 @@ function textSize(property: PropertyIR, scale: number): number {
 }
 
 function kicadTextPx(sizeMm: number | undefined, scale: number): number {
-  const base = sizeMm ?? 1.27;
-  return Math.max(12, Math.min(96, base * scale * (4 / 3)));
+  return kicadStrokeTextSizeMm(sizeMm, 1.27) * scale;
 }
 
 function strokeTextWidth(fontSize: number, scale: number): number {

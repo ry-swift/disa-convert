@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "build:web": "vite build",
     "dev": "vite --host 127.0.0.1",
+    "golden:schematic": "node scripts/generate-kicad-schematic-golden.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
