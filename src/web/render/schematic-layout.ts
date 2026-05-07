@@ -114,6 +114,12 @@ const PAPER_SIZES_MM: Record<string, SchematicPageLayout> = {
 // Schematic IR -> renderer-neutral layout:
 // 这一层只收集 renderer 需要的稳定节点、库符号引用和 KiCad mm bounds，
 // 不创建 SVG/PixiJS 对象，也不把屏幕坐标写回业务 IR。
+/**
+ * 从 schematic IR 创建 renderer 无关布局。
+ *
+ * @param ir 原理图业务 IR。
+ * @returns 按渲染类型分组的节点、纸张信息、实例化符号 unit 和世界坐标边界。
+ */
 export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
   const page = createSchematicPageLayout(ir.paper);
   const symbolByName = new Map(ir.libSymbols.map((symbol) => [symbol.name, symbol]));
@@ -158,6 +164,9 @@ export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
   };
 }
 
+/**
+ * 根据 KiCad paper 名称解析纸张尺寸，未知纸张返回 undefined 交由内容 bounds 兜底。
+ */
 export function createSchematicPageLayout(paper: string | undefined): SchematicPageLayout | undefined {
   if (!paper) {
     return undefined;
@@ -165,6 +174,9 @@ export function createSchematicPageLayout(paper: string | undefined): SchematicP
   return PAPER_SIZES_MM[paper.trim().toUpperCase()];
 }
 
+/**
+ * 根据 schematic symbol 实例的 unit/body_style 选择需要渲染的库符号 unit。
+ */
 export function selectSchematicSymbolUnits(
   symbol: SymbolIR,
   instance: SchematicIR['symbols'][number]
@@ -189,6 +201,9 @@ export function selectSchematicSymbolUnits(
   return selectedUnits.length > 0 ? selectedUnits : symbol.units;
 }
 
+/**
+ * 从 KiCad 常见的 `symbol_1_1` unit 名称中解析 unit 和 body style 选择器。
+ */
 function parseSchematicSymbolUnitSelector(
   symbolName: string,
   unitName: string
@@ -209,6 +224,9 @@ function parseSchematicSymbolUnitSelector(
   };
 }
 
+/**
+ * 判断 unit 名称前缀是否匹配完整 lib_id 或去库名前缀后的本地符号名。
+ */
 function matchesSymbolUnitBaseName(symbolName: string, unitBaseName: string): boolean {
   const librarySeparatorIndex = symbolName.lastIndexOf(':');
   const localSymbolName = librarySeparatorIndex >= 0
@@ -218,10 +236,16 @@ function matchesSymbolUnitBaseName(symbolName: string, unitBaseName: string): bo
   return unitBaseName === symbolName || unitBaseName === localSymbolName;
 }
 
+/**
+ * 规范化 unit/body_style 选择器，非法值视为未指定。
+ */
 function normalizedSelector(value: number | undefined): number | undefined {
   return value !== undefined && Number.isInteger(value) && value >= 0 ? value : undefined;
 }
 
+/**
+ * 计算 schematic 视口内容边界；有纸张时优先覆盖整张页面。
+ */
 export function createSchematicBounds(layoutInput: {
   readonly symbols?: readonly SchematicSymbolLayoutItem[];
   readonly wires?: readonly SchematicPolylineLayoutItem[];
@@ -288,6 +312,9 @@ export function createSchematicBounds(layoutInput: {
   };
 }
 
+/**
+ * 根据内容 bounds 和输出尺寸创建 mm 到屏幕坐标的视口参数。
+ */
 export function createSchematicViewport(
   bounds: SchematicBounds,
   options: SchematicViewportOptions = {}
@@ -314,6 +341,9 @@ export function createSchematicViewport(
   };
 }
 
+/**
+ * 将 schematic 世界点转成 SVG 点；当前 schematic SVG 使用同向页面坐标。
+ */
 export function schematicPointToSvgPoint(point: KicadPoint, _viewport?: SchematicViewport): KicadPoint {
   return {
     x: point.x,
@@ -321,6 +351,9 @@ export function schematicPointToSvgPoint(point: KicadPoint, _viewport?: Schemati
   };
 }
 
+/**
+ * 将 schematic 世界点转换为屏幕像素点，应用视口缩放和平移。
+ */
 export function schematicPointToScreenPoint(point: KicadPoint, viewport: SchematicViewport): KicadPoint {
   const svgPoint = schematicPointToSvgPoint(point, viewport);
   return {
@@ -329,6 +362,9 @@ export function schematicPointToScreenPoint(point: KicadPoint, viewport: Schemat
   };
 }
 
+/**
+ * 将库符号局部点投影到 schematic 页面坐标，处理符号 Y 轴方向和实例旋转。
+ */
 export function transformSchematicLocalPoint(point: KicadPoint, at: KicadAt | undefined): KicadPoint {
   if (!at) {
     return point;
@@ -348,6 +384,9 @@ export function transformSchematicLocalPoint(point: KicadPoint, at: KicadAt | un
   };
 }
 
+/**
+ * 向 bounds 点集加入有限二维点，过滤缺失和非法坐标。
+ */
 function addPoint(points: KicadPoint[], point: KicadPoint | undefined): void {
   if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
     points.push(point);

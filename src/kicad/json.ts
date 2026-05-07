@@ -164,6 +164,12 @@ export interface SymbolLibraryJsonSerializeOptions {
 
 // 将 SymbolLibraryIR 转成稳定 JSON 投影：只保留 Web 编辑和渲染需要的业务字段，
 // 明确剔除 CST/AST 的 source、sourceText、span、unknownEntries 等解析内部细节。
+/**
+ * 将 Symbol IR 转为可下载的 JSON 对象投影。
+ *
+ * @param ir 符号库业务 IR。
+ * @returns 不包含 CST/source/unknownEntries 的安全 JSON 结构。
+ */
 export function toSymbolLibraryJson(ir: SymbolLibraryIR): SymbolLibraryJson {
   return withOptional({
     version: ir.version,
@@ -174,6 +180,9 @@ export function toSymbolLibraryJson(ir: SymbolLibraryIR): SymbolLibraryJson {
 }
 
 // 生成可直接下载的 JSON 文本，默认保留末尾换行，便于版本管理和人工 diff。
+/**
+ * 序列化 Symbol IR JSON 快照。
+ */
 export function serializeSymbolLibraryJson(
   ir: SymbolLibraryIR,
   options: SymbolLibraryJsonSerializeOptions = {}
@@ -182,6 +191,9 @@ export function serializeSymbolLibraryJson(
   return options.trailingNewline === false ? content : `${content}\n`;
 }
 
+/**
+ * 转换单个 symbol，保留稳定 ID、属性、unit 和 pin 显示策略。
+ */
 function symbolToJson(symbol: SymbolIR): SymbolJson {
   return withOptional({
     id: symbol.id,
@@ -194,6 +206,9 @@ function symbolToJson(symbol: SymbolIR): SymbolJson {
   });
 }
 
+/**
+ * 转换 pin name/number 显示选项，空对象会被省略。
+ */
 function pinDisplayOptionsToJson(options: PinDisplayOptions | undefined): PinDisplayOptionsJson | undefined {
   if (!options) {
     return undefined;
@@ -205,6 +220,9 @@ function pinDisplayOptionsToJson(options: PinDisplayOptions | undefined): PinDis
   }));
 }
 
+/**
+ * 转换 property 的 Inspector 可编辑字段和文本效果。
+ */
 function propertyToJson(property: PropertyIR): PropertyJson {
   return withOptional({
     id: property.id,
@@ -216,6 +234,9 @@ function propertyToJson(property: PropertyIR): PropertyJson {
   });
 }
 
+/**
+ * 转换 unit 及其图元、pin 列表。
+ */
 function unitToJson(unit: SymbolUnitIR): SymbolUnitJson {
   return {
     id: unit.id,
@@ -225,6 +246,9 @@ function unitToJson(unit: SymbolUnitIR): SymbolUnitJson {
   };
 }
 
+/**
+ * 按图元 kind 白名单转换几何字段，避免把 AST 内部字段泄漏到 JSON。
+ */
 function graphicToJson(graphic: GraphicItemIR): GraphicJson {
   // 图元 IR 当前仍持有 KiCad AST；这里必须按白名单字段重建 JSON，不能扩展复制 ast。
   const base = withOptional({
@@ -279,6 +303,9 @@ function graphicToJson(graphic: GraphicItemIR): GraphicJson {
   }
 }
 
+/**
+ * 转换 pin 的电气、几何和文本字段。
+ */
 function pinToJson(pin: PinIR): PinJson {
   return withOptional({
     id: pin.id,
@@ -294,6 +321,9 @@ function pinToJson(pin: PinIR): PinJson {
   });
 }
 
+/**
+ * 转换线型样式，颜色数组复制后输出以避免外部修改源 IR。
+ */
 function strokeToJson(stroke: StrokeStyle | undefined): StrokeStyleJson | undefined {
   if (!stroke) {
     return undefined;
@@ -306,6 +336,9 @@ function strokeToJson(stroke: StrokeStyle | undefined): StrokeStyleJson | undefi
   }));
 }
 
+/**
+ * 转换填充样式，空样式会被省略。
+ */
 function fillToJson(fill: FillStyle | undefined): FillStyleJson | undefined {
   if (!fill) {
     return undefined;
@@ -317,6 +350,9 @@ function fillToJson(fill: FillStyle | undefined): FillStyleJson | undefined {
   }));
 }
 
+/**
+ * 转换文本效果，剥离仅用于 KiCad round-trip 的未知 CST 字段。
+ */
 function textEffectsToJson(effects: TextEffects | undefined): TextEffectsJson | undefined {
   if (!effects) {
     return undefined;
@@ -330,6 +366,9 @@ function textEffectsToJson(effects: TextEffects | undefined): TextEffectsJson | 
   }));
 }
 
+/**
+ * 转换字体设置，坐标尺寸继续使用 mm 并做四位小数规整。
+ */
 function fontToJson(font: TextEffects['font']): TextEffectsJson['font'] | undefined {
   if (!font) {
     return undefined;
@@ -343,6 +382,9 @@ function fontToJson(font: TextEffects['font']): TextEffectsJson['font'] | undefi
   }));
 }
 
+/**
+ * 转换带旋转的 KiCad 放置点。
+ */
 function atToJson(at: KicadAt | undefined): KicadAtJson | undefined {
   if (!at) {
     return undefined;
@@ -355,6 +397,9 @@ function atToJson(at: KicadAt | undefined): KicadAtJson | undefined {
   };
 }
 
+/**
+ * 转换可选二维点，缺失点保持 undefined。
+ */
 function pointToJson(point: KicadPoint | undefined): KicadPointJson | undefined {
   if (!point) {
     return undefined;
@@ -363,6 +408,9 @@ function pointToJson(point: KicadPoint | undefined): KicadPointJson | undefined 
   return requiredPointToJson(point);
 }
 
+/**
+ * 转换必需二维点并统一数值精度。
+ */
 function requiredPointToJson(point: KicadPoint): KicadPointJson {
   return {
     x: roundJsonNumber(point.x),
@@ -370,12 +418,18 @@ function requiredPointToJson(point: KicadPoint): KicadPointJson {
   };
 }
 
+/**
+ * 将 JSON 数值规整到四位小数，并消除负零。
+ */
 function roundJsonNumber(value: number): number {
   const rounded = Number(value.toFixed(4));
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 // exactOptionalPropertyTypes 下避免把空对象或 undefined 字段写入最终 JSON。
+/**
+ * 空对象转为 undefined，减少导出 JSON 中无语义的空配置块。
+ */
 function omitEmpty<T extends Record<string, unknown>>(value: T): T | undefined {
   return Object.keys(value).length > 0 ? value : undefined;
 }

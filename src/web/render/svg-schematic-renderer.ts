@@ -79,6 +79,13 @@ interface NormalizedSchematicOptions {
 
 // Schematic IR -> SVG 字符串：
 // SVG 是只读投影，所有业务身份来自 SchematicIR stable id，所有坐标变换来自 shared layout。
+/**
+ * 将 Schematic IR 渲染为独立 SVG 文本。
+ *
+ * @param ir 原理图业务 IR，包含稳定 ID 和已投影的库符号。
+ * @param options 控制隐藏属性、pin 文本显示、worksheet 元信息和主题。
+ * @returns 可预览或下载的原理图 SVG 字符串。
+ */
 export function renderSchematicToSvg(ir: SchematicIR, options: SvgSchematicRenderOptions = {}): string {
   const normalized = normalizeOptions(options);
   const layout = createSchematicLayout(ir);
@@ -126,6 +133,9 @@ export function renderSchematicToSvg(ir: SchematicIR, options: SvgSchematicRende
   ].filter((line) => line !== '').join('\n');
 }
 
+/**
+ * 合并原理图 SVG renderer 选项与默认主题。
+ */
 function normalizeOptions(options: SvgSchematicRenderOptions): NormalizedSchematicOptions {
   return {
     paddingMm: options.paddingMm ?? 0,
@@ -142,6 +152,9 @@ function normalizeOptions(options: SvgSchematicRenderOptions): NormalizedSchemat
   };
 }
 
+/**
+ * 按主题渲染背景；背景为 none 时返回空片段。
+ */
 function renderBackground(viewport: SchematicViewport, options: NormalizedSchematicOptions): string {
   if (options.theme.background === 'none') {
     return '';
@@ -156,6 +169,9 @@ function renderBackground(viewport: SchematicViewport, options: NormalizedSchema
   ])}`;
 }
 
+/**
+ * 渲染纸张页面、网格、worksheet 和标题栏。
+ */
 function renderPage(layout: ReturnType<typeof createSchematicLayout>, options: NormalizedSchematicOptions): string {
   if (!layout.page) {
     return '';
@@ -166,6 +182,9 @@ function renderPage(layout: ReturnType<typeof createSchematicLayout>, options: N
   ]);
 }
 
+/**
+ * 按 KiCad 页面网格习惯绘制 12.7mm 点阵。
+ */
 function renderPageGrid(
   page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
   options: NormalizedSchematicOptions
@@ -186,6 +205,9 @@ function renderPageGrid(
   return `${svgOpen('g', [['data-kicad-kind', 'grid']])}\n${indentLines(dots, 2)}\n</g>`;
 }
 
+/**
+ * 近似渲染 KiCad worksheet 外框、内框和分区标签。
+ */
 function renderPageWorksheet(
   page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
   options: NormalizedSchematicOptions
@@ -232,6 +254,9 @@ function renderPageWorksheet(
   return [...items, ...renderTitleBlock(page, options, color)];
 }
 
+/**
+ * 渲染页面右下角标题栏和文件元信息。
+ */
 function renderTitleBlock(
   page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
   options: NormalizedSchematicOptions,
@@ -265,6 +290,9 @@ function renderTitleBlock(
   ];
 }
 
+/**
+ * 使用 NewStroke 渲染 worksheet 文本。
+ */
 function renderWorksheetText(
   value: string,
   x: number,
@@ -286,6 +314,9 @@ function renderWorksheetText(
   });
 }
 
+/**
+ * 用 `<g data-layer>` 包装一组 SVG 片段。
+ */
 function renderLayer(name: string, body: readonly string[]): string {
   const filtered = body.filter(Boolean);
   return [
@@ -295,6 +326,9 @@ function renderLayer(name: string, body: readonly string[]): string {
   ].join('\n');
 }
 
+/**
+ * 渲染所有 symbol instance，并把库符号局部坐标投影到 schematic 页面坐标。
+ */
 function renderSymbols(
   layout: ReturnType<typeof createSchematicLayout>,
   viewport: SchematicViewport,
@@ -331,6 +365,9 @@ function renderSymbols(
   });
 }
 
+/**
+ * 当 lib_id 找不到对应库符号时渲染可见占位框。
+ */
 function renderMissingSymbol(at: KicadAt | undefined, viewport: SchematicViewport, options: NormalizedSchematicOptions): string {
   if (!at) {
     return '';
@@ -349,6 +386,9 @@ function renderMissingSymbol(at: KicadAt | undefined, viewport: SchematicViewpor
   ]);
 }
 
+/**
+ * 渲染 wire 或 bus polyline，点坐标沿用 schematic 页面坐标。
+ */
 function renderPolyline(
   kind: 'wire' | 'bus',
   id: string,
@@ -372,6 +412,9 @@ function renderPolyline(
   ]);
 }
 
+/**
+ * 渲染 bus entry，KiCad 以 at + size 表达短斜线。
+ */
 function renderBusEntry(
   id: string,
   at: KicadAt | undefined,
@@ -386,6 +429,9 @@ function renderBusEntry(
   return renderPolyline('bus', id, [at, { x: at.x + size.x, y: at.y + size.y }], stroke, viewport, options);
 }
 
+/**
+ * 渲染 junction 圆点，缺失直径时使用项目默认值。
+ */
 function renderJunction(
   id: string,
   at: KicadAt | undefined,
@@ -407,6 +453,9 @@ function renderJunction(
   ]);
 }
 
+/**
+ * 渲染 no-connect 叉号标记。
+ */
 function renderNoConnect(
   id: string,
   at: KicadAt | undefined,
@@ -433,6 +482,9 @@ function renderNoConnect(
   ]);
 }
 
+/**
+ * 渲染普通、全局和层级 label 的共享文本外观。
+ */
 function renderLabel(
   kind: 'label' | 'global-label' | 'hierarchical-label',
   label: SchematicLabelIR | SchematicGlobalLabelIR | SchematicHierarchicalLabelIR,
@@ -449,6 +501,9 @@ function renderLabel(
   ]);
 }
 
+/**
+ * 渲染 hierarchical sheet 的矩形、属性和 sheet pin。
+ */
 function renderSheet(sheet: SchematicSheetIR, viewport: SchematicViewport, options: NormalizedSchematicOptions): string[] {
   if (!sheet.at || !sheet.size) {
     return [];
@@ -471,6 +526,9 @@ function renderSheet(sheet: SchematicSheetIR, viewport: SchematicViewport, optio
   ];
 }
 
+/**
+ * 渲染 sheet pin 的短线和名称文本。
+ */
 function renderSheetPin(pin: SchematicSheetPinIR, viewport: SchematicViewport, options: NormalizedSchematicOptions): string[] {
   if (!pin.at) {
     return [];
@@ -497,6 +555,9 @@ function renderSheetPin(pin: SchematicSheetPinIR, viewport: SchematicViewport, o
   ].filter(Boolean);
 }
 
+/**
+ * 渲染 schematic property，默认跳过隐藏属性。
+ */
 function renderProperty(
   property: PropertyIR,
   viewport: SchematicViewport,
@@ -514,6 +575,9 @@ function renderProperty(
   ], rotationOffset);
 }
 
+/**
+ * 渲染 schematic 文本，并根据实例旋转修正可读方向。
+ */
 function renderText(
   value: string,
   at: KicadAt,
@@ -542,15 +606,24 @@ function renderText(
   });
 }
 
+/**
+ * 将 KiCad 文本字号转换为 NewStroke SVG 绘制字号。
+ */
 function kicadTextFontSizeMm(sizeMm: number | undefined): number {
   return kicadStrokeTextSizeMm(sizeMm, DEFAULT_TEXT_SIZE_MM);
 }
 
+/**
+ * 从属性列表中读取 fill 作为文本颜色，缺失时使用 fallback。
+ */
 function textColor(attrs: readonly SvgAttr[], fallback: string): string {
   const fill = attrs.find(([name]) => name === 'fill')?.[1];
   return typeof fill === 'string' ? fill : fallback;
 }
 
+/**
+ * 将 KiCad stroke 样式转换为 SVG stroke 属性。
+ */
 function strokeAttrs(stroke: StrokeStyle | undefined, fallback: string): SvgAttr[] {
   if (stroke?.type === 'none') {
     return [['stroke', 'none']];
@@ -563,6 +636,9 @@ function strokeAttrs(stroke: StrokeStyle | undefined, fallback: string): SvgAttr
   ];
 }
 
+/**
+ * 将 KiCad fill 样式转换为 SVG fill 属性。
+ */
 function fillAttrs(fill: FillStyle | undefined, fallback: string): SvgAttr[] {
   if ((fill?.type ?? 'background') === 'none') {
     return [['fill', 'none']];
@@ -574,6 +650,9 @@ function fillAttrs(fill: FillStyle | undefined, fallback: string): SvgAttr[] {
   ];
 }
 
+/**
+ * 规范化线宽，KiCad 0/default 时使用调用方 fallback。
+ */
 function strokeWidthMm(width: number | undefined, fallback: number): number {
   if (width === undefined || width === 0) {
     return fallback;
@@ -581,6 +660,9 @@ function strokeWidthMm(width: number | undefined, fallback: number): number {
   return Math.max(0, width);
 }
 
+/**
+ * 将 KiCad RGBA 数组转换为 SVG 十六进制颜色和 alpha。
+ */
 function colorFromKiCad(color: readonly number[] | undefined, fallback: string): { readonly color: string; readonly alpha: number } {
   if (!color || color.length < 3) {
     return { color: fallback, alpha: 1 };
@@ -593,14 +675,23 @@ function colorFromKiCad(color: readonly number[] | undefined, fallback: string):
   };
 }
 
+/**
+ * 生成带属性的 SVG 起始标签。
+ */
 function svgOpen(name: string, attrs: readonly SvgAttr[]): string {
   return `<${name}${renderAttrs(attrs)}>`;
 }
 
+/**
+ * 生成自闭合 SVG 元素。
+ */
 function svgElement(name: string, attrs: readonly SvgAttr[]): string {
   return `<${name}${renderAttrs(attrs)}/>`;
 }
 
+/**
+ * 渲染 SVG 属性并过滤 undefined/false，属性值会被转义。
+ */
 function renderAttrs(attrs: readonly SvgAttr[]): string {
   const rendered = attrs
     .filter(([, value]) => value !== undefined && value !== false)
@@ -608,6 +699,9 @@ function renderAttrs(attrs: readonly SvgAttr[]): string {
   return rendered.length > 0 ? ` ${rendered.join(' ')}` : '';
 }
 
+/**
+ * 为多行 SVG 片段增加缩进。
+ */
 function indentLines(lines: readonly string[], spaces: number): string {
   const padding = ' '.repeat(spaces);
   return lines
@@ -617,10 +711,16 @@ function indentLines(lines: readonly string[], spaces: number): string {
     .join('\n');
 }
 
+/**
+ * 格式化 SVG 点坐标。
+ */
 function formatPoint(point: KicadPoint): string {
   return `${formatNumber(point.x)},${formatNumber(point.y)}`;
 }
 
+/**
+ * 以最多四位小数格式化 SVG 数值，并消除负零。
+ */
 function formatNumber(value: number): string {
   const normalized = Object.is(value, -0) ? 0 : Math.round(value * 10000) / 10000;
   if (Number.isInteger(normalized)) {
@@ -629,6 +729,9 @@ function formatNumber(value: number): string {
   return normalized.toFixed(4).replace(/0+$/u, '').replace(/\.$/u, '');
 }
 
+/**
+ * 转义 SVG 文本节点内容。
+ */
 function escapeText(value: string): string {
   return value
     .replace(/&/gu, '&amp;')
@@ -636,22 +739,34 @@ function escapeText(value: string): string {
     .replace(/>/gu, '&gt;');
 }
 
+/**
+ * 转义 SVG 属性值，覆盖文本转义之外的引号字符。
+ */
 function escapeAttribute(value: string): string {
   return escapeText(value)
     .replace(/"/gu, '&quot;')
     .replace(/'/gu, '&apos;');
 }
 
+/**
+ * 将角度规整到 [-180, 180]。
+ */
 function normalizeRotation(rotation: number): number {
   const normalized = ((rotation % 360) + 360) % 360;
   return normalized > 180 ? normalized - 360 : normalized;
 }
 
+/**
+ * 将倒置文本旋转归零，保持原理图文字可读。
+ */
 function normalizeReadableTextRotation(rotation: number): number {
   const normalized = normalizeRotation(rotation);
   return Math.abs(normalized) === 180 ? 0 : normalized;
 }
 
+/**
+ * 根据 KiCad justify 和原始旋转计算 schematic 文本水平锚点。
+ */
 function schematicTextAnchor(justify: readonly string[] | undefined, rawRotation: number): string {
   const mirrored = Math.abs(normalizeRotation(rawRotation)) === 180;
   if (justify?.includes('left')) {
@@ -663,6 +778,9 @@ function schematicTextAnchor(justify: readonly string[] | undefined, rawRotation
   return 'middle';
 }
 
+/**
+ * 将 schematic 文本锚点转换为 NewStroke 0..1 锚点。
+ */
 function schematicTextAnchorX(justify: readonly string[] | undefined, rawRotation: number): number {
   const anchor = schematicTextAnchor(justify, rawRotation);
   if (anchor === 'start') {
@@ -674,6 +792,9 @@ function schematicTextAnchorX(justify: readonly string[] | undefined, rawRotatio
   return 0.5;
 }
 
+/**
+ * 将数值限制在闭区间内。
+ */
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }

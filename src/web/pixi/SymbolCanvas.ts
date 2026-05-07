@@ -53,9 +53,14 @@ export const SymbolCanvas = defineComponent({
     }
   },
   emits: {
+    // 选择事件只传递 IR 元素引用，避免把 PixiJS DisplayObject 暴露给上层业务。
     'select-element': (_ref: EditableSymbolElementRef) => true,
+    // 平移事件以 mm 增量表达，调用方负责更新 SymbolLibraryIR。
     'translate-element': (_event: SymbolElementTranslateEvent) => true
   },
+  /**
+   * 初始化 PixiJS 符号画布，并把 Vue props 投影为只读渲染场景。
+   */
   setup(props, { emit }) {
     const host = ref<HTMLDivElement | null>(null);
     let app: Application | undefined;
@@ -67,6 +72,9 @@ export const SymbolCanvas = defineComponent({
     let wheelTarget: HTMLDivElement | undefined;
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
 
+    /**
+     * 从当前 IR 和视口状态重建 PixiJS 舞台。
+     */
     const render = () => {
       if (!app) {
         return;
@@ -80,6 +88,9 @@ export const SymbolCanvas = defineComponent({
     };
 
     const handlers: InteractionHandlers = {
+      /**
+       * 开始拖拽可编辑元素，并同步当前选择。
+       */
       pointerDown: (ref, event) => {
         event.stopPropagation();
         dragState = {
@@ -88,6 +99,9 @@ export const SymbolCanvas = defineComponent({
         };
         emit('select-element', ref);
       },
+      /**
+       * 将屏幕拖拽增量换算为 KiCad mm 增量并上抛给 IR 更新层。
+       */
       pointerMove: (event) => {
         if (!dragState) {
           return false;
@@ -112,6 +126,9 @@ export const SymbolCanvas = defineComponent({
         });
         return true;
       },
+      /**
+       * 结束当前拖拽事务。
+       */
       pointerUp: () => {
         dragState = undefined;
       }
@@ -246,6 +263,9 @@ interface ScreenBounds {
 // Symbol IR -> layout -> PixiJS scene：
 // 这里是 Web 端当前的最终投影层。它先清空旧舞台，再从 IR 重新生成 layout、计算缩放和坐标变换，
 // 最后按图元、pin、属性的绘制顺序创建 PixiJS Graphics/Container。业务真相仍然只在 IR 中。
+/**
+ * 将符号 layout 渲染为 PixiJS 场景，所有舞台对象都是 IR 的临时投影。
+ */
 function renderScene(
   app: Application,
   layout: ReturnType<typeof createSymbolLayout>,
@@ -301,6 +321,9 @@ function renderScene(
 
 // 两种显示模式只影响投影细节：
 // `kicad-svg` 尽量接近 KiCad 导出外观，`editor` 增加网格、隐藏项和电气类型等编辑辅助信息。
+/**
+ * 根据画布模式生成渲染开关。
+ */
 function renderOptions(mode: SymbolCanvasMode): RenderOptions {
   return {
     mode,
@@ -313,6 +336,9 @@ function renderOptions(mode: SymbolCanvasMode): RenderOptions {
   };
 }
 
+/**
+ * 绘制编辑模式网格和 X/Y 轴辅助线。
+ */
 function drawGrid(
   stage: Container,
   width: number,
@@ -335,10 +361,16 @@ function drawGrid(
   stage.addChild(grid);
 }
 
+/**
+ * 返回正模结果，用于让网格原点在平移后仍稳定对齐。
+ */
 function positiveModulo(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor;
 }
 
+/**
+ * 为图元注册编辑模式命中区域和选择框。
+ */
 function registerGraphicInteraction(
   stage: Container,
   ref: EditableSymbolElementRef,
@@ -359,6 +391,9 @@ function registerGraphicInteraction(
   }
 }
 
+/**
+ * 为 pin 注册编辑模式命中区域和选择框。
+ */
 function registerPinInteraction(
   stage: Container,
   ref: EditableSymbolElementRef,
@@ -377,6 +412,9 @@ function registerPinInteraction(
   addInteractionOverlay(stage, bounds, ref, ref.id === selectedElementId, handlers);
 }
 
+/**
+ * 为属性文本注册编辑模式命中区域和选择框。
+ */
 function registerLabelInteraction(
   stage: Container,
   ref: EditableSymbolElementRef,
@@ -397,6 +435,9 @@ function registerLabelInteraction(
   addInteractionOverlay(stage, bounds, ref, ref.id === selectedElementId, handlers);
 }
 
+/**
+ * 添加透明交互覆盖层；选中时额外绘制边框和拖拽手柄。
+ */
 function addInteractionOverlay(
   stage: Container,
   bounds: ScreenBounds,
@@ -426,6 +467,9 @@ function addInteractionOverlay(
   stage.addChild(overlay);
 }
 
+/**
+ * 估算图元在屏幕空间的交互边界。
+ */
 function graphicScreenBounds(
   graphic: KicadGraphicItemAst,
   transform: (point: { x: number; y: number }) => { x: number; y: number },
@@ -472,6 +516,9 @@ function graphicScreenBounds(
   }
 }
 
+/**
+ * 根据点集计算屏幕 bounds 并加入 padding。
+ */
 function boundsFromPoints(points: readonly { x: number; y: number }[], padding: number): ScreenBounds {
   if (points.length === 0) {
     return { x: 0, y: 0, width: 0, height: 0 };
@@ -489,6 +536,9 @@ function boundsFromPoints(points: readonly { x: number; y: number }[], padding: 
   };
 }
 
+/**
+ * 估算 NewStroke 文本在屏幕空间的交互边界。
+ */
 function textScreenBounds(text: string, point: { x: number; y: number }, fontSize: number, padding: number): ScreenBounds {
   const metrics = measureStrokeText(text, fontSize);
   return {
@@ -499,6 +549,9 @@ function textScreenBounds(text: string, point: { x: number; y: number }, fontSiz
   };
 }
 
+/**
+ * 归一化交互 bounds，确保很小对象仍有可点击区域。
+ */
 function normalizeScreenBounds(bounds: ScreenBounds): ScreenBounds {
   const minSize = 10;
   const width = Math.max(bounds.width, minSize);
@@ -513,6 +566,9 @@ function normalizeScreenBounds(bounds: ScreenBounds): ScreenBounds {
 
 // 分派不同 KiCad 图元到对应绘制函数。
 // 注意这里消费的是 AST/IR 派生出的几何语义，不反向修改 symbol 数据。
+/**
+ * 按 KiCad 图元类型绘制 PixiJS 图形。
+ */
 function drawGraphic(
   stage: Container,
   graphic: KicadGraphicItemAst,
@@ -549,6 +605,9 @@ function drawGraphic(
   }
 }
 
+/**
+ * 绘制 rectangle，退化矩形按线段显示。
+ */
 function drawRectangle(
   stage: Container,
   graphic: Extract<KicadGraphicItemAst, { kind: 'rectangle' }>,
@@ -580,6 +639,9 @@ function drawRectangle(
   stage.addChild(shape);
 }
 
+/**
+ * 绘制 polyline 或闭合填充多段线。
+ */
 function drawPolyline(
   stage: Container,
   points: readonly { x: number; y: number }[],
@@ -611,6 +673,9 @@ function drawPolyline(
   stage.addChild(line);
 }
 
+/**
+ * 绘制 bezier 曲线，控制点不足时降级为 polyline。
+ */
 function drawBezier(
   stage: Container,
   points: readonly KicadPoint[],
@@ -644,6 +709,9 @@ function drawBezier(
 
 // KiCad arc 用 start/mid/end 三点表达；PixiJS arc 需要圆心、半径和起止角。
 // 三点共线时无法稳定求圆，降级为折线以保证画面可解释且不中断渲染。
+/**
+ * 绘制 KiCad 三点弧，必要时降级为折线。
+ */
 function drawArc(
   stage: Container,
   graphic: Extract<KicadGraphicItemAst, { kind: 'arc' }>,
@@ -675,6 +743,9 @@ function drawArc(
   stage.addChild(arc);
 }
 
+/**
+ * 绘制图元文本，隐藏文本不进入 Pixi 投影。
+ */
 function drawGraphicText(
   stage: Container,
   graphic: Extract<KicadGraphicItemAst, { kind: 'text' }>,
@@ -701,6 +772,9 @@ function drawGraphicText(
 
 // pin 从连接点画到 pinEndPoint。不同模式下可以额外显示端点圆、电气类型和隐藏 pin 灰显，
 // 但这些都只是编辑器可视化辅助，不会写回 IR。
+/**
+ * 绘制 pin 主线、no-connect 标记、编号和编辑辅助标签。
+ */
 function drawPin(
   stage: Container,
   pin: PinIR,
@@ -738,6 +812,9 @@ function drawPin(
   }
 }
 
+/**
+ * 绘制 pin 的 no-connect 叉号。
+ */
 function drawNoConnectMarker(stage: Container, point: { x: number; y: number }, scale: number, color: number, alpha: number): void {
   const markerSize = Math.max(8, Math.min(20, 0.381 * scale));
   const marker = new Graphics()
@@ -749,6 +826,9 @@ function drawNoConnectMarker(stage: Container, point: { x: number; y: number }, 
   stage.addChild(marker);
 }
 
+/**
+ * 绘制 pin number，位置由共享 layout 规则计算。
+ */
 function drawPinNumber(
   stage: Container,
   pin: PinIR,
@@ -778,6 +858,9 @@ function drawPinNumber(
   });
 }
 
+/**
+ * 绘制编辑模式下的 pin 电气类型中文辅助标签。
+ */
 function drawPinTypeLabel(stage: Container, pin: PinIR, start: { x: number; y: number }, scale: number): void {
   const leftFacing = pin.at?.rotation === 180;
   const value = electricalTypeLabel(pin.electricalType);
@@ -798,6 +881,9 @@ function drawPinTypeLabel(stage: Container, pin: PinIR, start: { x: number; y: n
   });
 }
 
+/**
+ * 绘制属性文本，KiCad SVG 模式下会为 Reference 追加 `?` 以贴近当前样例显示。
+ */
 function drawLabel(
   stage: Container,
   property: PropertyIR,
@@ -829,11 +915,17 @@ function drawLabel(
   });
 }
 
+/**
+ * 将 KiCad mm 线宽转换为屏幕像素线宽。
+ */
 function strokeWidth(width: number | undefined, scale: number): number {
   const kicadWidth = width === undefined || width === 0 ? 0.1524 : width;
   return Math.max(kicadWidth * scale, 1.2);
 }
 
+/**
+ * 创建 PixiJS 线条样式对象。
+ */
 function strokeStyle(color: number, width: number, alpha = 1) {
   return {
     color,
@@ -844,6 +936,9 @@ function strokeStyle(color: number, width: number, alpha = 1) {
   };
 }
 
+/**
+ * 创建 PixiJS 填充样式，兼容 KiCad none/outline/background 语义。
+ */
 function fillStyle(type: string | undefined, color: readonly number[] | undefined) {
   if (type === 'none') {
     return { color: BODY_FILL, alpha: 0 };
@@ -854,10 +949,16 @@ function fillStyle(type: string | undefined, color: readonly number[] | undefine
   return { color: colorFromKiCad(color, BODY_FILL), alpha: alphaFromKiCad(color, 1) };
 }
 
+/**
+ * 获取图元 stroke 颜色，缺失或透明时使用 KiCad 红色。
+ */
 function strokeColor(graphic: KicadGraphicItemAst): number {
   return colorFromKiCad(graphic.stroke?.color, KICAD_RED);
 }
 
+/**
+ * 将 KiCad RGB(A) 数组转换为 PixiJS 数值颜色。
+ */
 function colorFromKiCad(color: readonly number[] | undefined, fallback: number): number {
   if (!color || color.length < 3 || alphaFromKiCad(color, 1) === 0) {
     return fallback;
@@ -866,6 +967,9 @@ function colorFromKiCad(color: readonly number[] | undefined, fallback: number):
   return (clampColor(red) << 16) + (clampColor(green) << 8) + clampColor(blue);
 }
 
+/**
+ * 解析 KiCad alpha，兼容 0..1 与 0..255 两种范围。
+ */
 function alphaFromKiCad(color: readonly number[] | undefined, fallback: number): number {
   const alpha = color?.[3];
   if (alpha === undefined) {
@@ -877,10 +981,16 @@ function alphaFromKiCad(color: readonly number[] | undefined, fallback: number):
   return Math.max(0, Math.min(1, alpha));
 }
 
+/**
+ * 将 RGB 通道限制到 0..255 整数。
+ */
 function clampColor(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
 
+/**
+ * 将 KiCad pin 电气类型映射为编辑器中文显示标签。
+ */
 function electricalTypeLabel(type: string): string {
   switch (type) {
     case 'input':
@@ -912,19 +1022,31 @@ function electricalTypeLabel(type: string): string {
   }
 }
 
+/**
+ * 计算属性文本的屏幕字号。
+ */
 function textSize(property: PropertyIR, scale: number): number {
   const base = property.effects?.font?.size?.y ?? 1.27;
   return kicadTextPx(base, scale);
 }
 
+/**
+ * 将 KiCad 文本字号转换为 PixiJS 屏幕像素字号。
+ */
 function kicadTextPx(sizeMm: number | undefined, scale: number): number {
   return kicadStrokeTextSizeMm(sizeMm, 1.27) * scale;
 }
 
+/**
+ * 根据文本字号和画布缩放计算 NewStroke 线宽。
+ */
 function strokeTextWidth(fontSize: number, scale: number): number {
   return Math.max(strokeWidth(0, scale), fontSize * 0.13);
 }
 
+/**
+ * 生成属性显示文本，KiCad SVG 模式下对 Reference 使用样例兼容后缀。
+ */
 function propertyText(property: PropertyIR, options: RenderOptions): string {
   if (options.referenceSuffix && property.key === 'Reference' && property.value && !property.value.endsWith('?')) {
     return `${property.value}?`;
@@ -932,6 +1054,9 @@ function propertyText(property: PropertyIR, options: RenderOptions): string {
   return property.value;
 }
 
+/**
+ * 通过三点计算圆心和半径，三点近似共线时返回 undefined。
+ */
 function circleFromThreePoints(
   first: { x: number; y: number },
   second: { x: number; y: number },
@@ -966,10 +1091,16 @@ function circleFromThreePoints(
   };
 }
 
+/**
+ * 判断 middle 是否位于 start 到 end 的逆时针角度区间内。
+ */
 function angleBetweenCounterclockwise(start: number, middle: number, end: number): boolean {
   return normalizeAngle(middle - start) <= normalizeAngle(end - start);
 }
 
+/**
+ * 将弧度角规整到 [0, 2π)。
+ */
 function normalizeAngle(angle: number): number {
   return ((angle % TWO_PI) + TWO_PI) % TWO_PI;
 }

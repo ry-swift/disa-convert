@@ -49,6 +49,12 @@ export const DEFAULT_SEXPR_PARSE_OPTIONS = {
 export class SExprParseError extends Error {
   readonly position?: SourcePosition;
 
+  /**
+   * 创建带源码位置的 S-expression 解析错误。
+   *
+   * @param message 面向调用方的错误说明。
+   * @param position 可选源码位置；存在时会拼接为 `line:column`，便于定位损坏的 KiCad 文件片段。
+   */
   constructor(message: string, position?: SourcePosition) {
     super(position ? `${message} at ${position.line}:${position.column}` : message);
     this.name = 'SExprParseError';

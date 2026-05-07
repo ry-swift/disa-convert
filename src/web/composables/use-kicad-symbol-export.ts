@@ -54,9 +54,17 @@ export interface UseKicadSymbolExportResult {
 }
 
 // 组合式导出状态管理：组件只消费状态和动作，具体 Blob 下载与错误收敛放在 composable 中。
+/**
+ * 提供符号库和原理图导出的 Vue composable。
+ *
+ * @returns 只读导出状态与一组安全下载动作；错误会收敛到中文状态文本。
+ */
 export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   const exportStatus = ref('');
 
+  /**
+   * 导出 `.kicad_sym`，失败时更新 UI 状态并吞掉异常以免中断页面交互。
+   */
   const exportLibrary = (
     library: KicadSymbolLibrary,
     options: KicadSymbolExportOptions = {}
@@ -73,6 +81,9 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  /**
+   * 导出 Symbol IR JSON 快照，并把下载结果同步到状态栏。
+   */
   const exportJson = (
     library: SymbolLibraryIR,
     options: KicadSymbolJsonExportOptions = {}
@@ -89,6 +100,9 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  /**
+   * 导出 Symbol IR SVG 投影，保持与页面 SVG 预览同源。
+   */
   const exportSvg = (
     library: SymbolLibraryIR,
     options: KicadSymbolSvgExportOptions = {}
@@ -105,6 +119,9 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  /**
+   * 导出 `.kicad_sch`，当前阶段保持导入源文件的 round-trip 安全。
+   */
   const exportSchematic = (
     schematic: KicadSchematic,
     options: KicadSchematicExportOptions = {}
@@ -121,6 +138,9 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  /**
+   * 导出 Schematic IR JSON 快照，供调试和互操作使用。
+   */
   const exportSchematicJson = (
     ir: SchematicIR,
     options: KicadSchematicJsonExportOptions = {}
@@ -137,6 +157,9 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     }
   };
 
+  /**
+   * 导出 Schematic IR SVG 投影，使用与预览一致的 renderer 选项。
+   */
   const exportSchematicSvg = (
     ir: SchematicIR,
     options: KicadSchematicSvgExportOptions = {}

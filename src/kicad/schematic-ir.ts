@@ -40,6 +40,12 @@ import type {
 } from './schematic-types.js';
 import type { KicadPropertyAst, PropertyIR } from './types.js';
 
+/**
+ * 将 schematic AST 投影为 Web 渲染使用的 IR。
+ *
+ * @param schematic 已解析的 KiCad schematic AST。
+ * @returns 以稳定 ID、mm 坐标和渲染友好集合组织的 schematic IR。
+ */
 export function toSchematicIR(schematic: KicadSchematic): SchematicIR {
   return withOptional({
     version: schematic.version,
@@ -67,6 +73,9 @@ export function toSchematicIR(schematic: KicadSchematic): SchematicIR {
   });
 }
 
+/**
+ * 转换单个 schematic symbol instance，并把属性和 pin 引用挂到稳定实例 ID 下。
+ */
 function schematicSymbolToIR(symbol: SchematicSymbolInstanceAst, index: number): SchematicSymbolInstanceIR {
   const id = symbol.uuid ? `schematic-symbol:${symbol.uuid}` : `schematic-symbol:${index}`;
 
@@ -86,6 +95,9 @@ function schematicSymbolToIR(symbol: SchematicSymbolInstanceAst, index: number):
   });
 }
 
+/**
+ * 把 schematic property 转成 renderer 可直接定位的属性 IR。
+ */
 function schematicPropertyToIR(property: KicadPropertyAst, symbolId: string): PropertyIR {
   return withOptional({
     id: `${symbolId}/property:${property.key}`,
@@ -97,12 +109,18 @@ function schematicPropertyToIR(property: KicadPropertyAst, symbolId: string): Pr
   });
 }
 
+/**
+ * 转换 symbol instances 容器，仅保留渲染和导出需要的 project 路径信息。
+ */
 function schematicInstancesToIR(instances: SchematicInstancesAst): SchematicInstancesIR {
   return {
     projects: instances.projects.map(schematicProjectInstanceToIR)
   };
 }
 
+/**
+ * 转换单个 project instance。
+ */
 function schematicProjectInstanceToIR(project: SchematicProjectInstanceAst): SchematicProjectInstanceIR {
   return {
     name: project.name,
@@ -110,6 +128,9 @@ function schematicProjectInstanceToIR(project: SchematicProjectInstanceAst): Sch
   };
 }
 
+/**
+ * 转换 symbol path instance，保留 reference 与 unit 以支持层级实例标识。
+ */
 function schematicPathInstanceToIR(path: SchematicPathInstanceAst): SchematicPathInstanceIR {
   return withOptional({
     path: path.path,
@@ -118,6 +139,9 @@ function schematicPathInstanceToIR(path: SchematicPathInstanceAst): SchematicPat
   });
 }
 
+/**
+ * 转换 wire 节点并生成可选择的稳定 ID。
+ */
 function schematicWireToIR(wire: SchematicWireAst, index: number): SchematicWireIR {
   return withOptional({
     id: stableNodeId('wire', wire.uuid, index),
@@ -127,6 +151,9 @@ function schematicWireToIR(wire: SchematicWireAst, index: number): SchematicWire
   });
 }
 
+/**
+ * 转换 bus 节点，保持与 wire 相同的点列结构。
+ */
 function schematicBusToIR(bus: SchematicBusAst, index: number): SchematicBusIR {
   return withOptional({
     id: stableNodeId('bus', bus.uuid, index),
@@ -136,6 +163,9 @@ function schematicBusToIR(bus: SchematicBusAst, index: number): SchematicBusIR {
   });
 }
 
+/**
+ * 转换 bus entry，并保留 KiCad 的 at/size 几何语义。
+ */
 function schematicBusEntryToIR(entry: SchematicBusEntryAst, index: number): SchematicBusEntryIR {
   return withOptional({
     id: stableNodeId('bus-entry', entry.uuid, index),
@@ -146,6 +176,9 @@ function schematicBusEntryToIR(entry: SchematicBusEntryAst, index: number): Sche
   });
 }
 
+/**
+ * 转换 junction；颜色和直径仍按 KiCad 原始单位交给渲染层处理。
+ */
 function schematicJunctionToIR(junction: SchematicJunctionAst, index: number): SchematicJunctionIR {
   return withOptional({
     id: stableNodeId('junction', junction.uuid, index),
@@ -156,6 +189,9 @@ function schematicJunctionToIR(junction: SchematicJunctionAst, index: number): S
   });
 }
 
+/**
+ * 转换 no-connect 标记。
+ */
 function schematicNoConnectToIR(noConnect: SchematicNoConnectAst, index: number): SchematicNoConnectIR {
   return withOptional({
     id: stableNodeId('no-connect', noConnect.uuid, index),
@@ -164,6 +200,9 @@ function schematicNoConnectToIR(noConnect: SchematicNoConnectAst, index: number)
   });
 }
 
+/**
+ * 转换普通 label，并把其 property 关联到 label ID 下。
+ */
 function schematicLabelToIR(label: SchematicLabelAst, index: number): SchematicLabelIR {
   const id = stableNodeId('label', label.uuid, index);
   return withOptional({
@@ -177,6 +216,9 @@ function schematicLabelToIR(label: SchematicLabelAst, index: number): SchematicL
   });
 }
 
+/**
+ * 转换 global label，保留 shape 以支持不同 directive 外观。
+ */
 function schematicGlobalLabelToIR(label: SchematicGlobalLabelAst, index: number): SchematicGlobalLabelIR {
   const id = stableNodeId('global-label', label.uuid, index);
   return withOptional({
@@ -191,6 +233,9 @@ function schematicGlobalLabelToIR(label: SchematicGlobalLabelAst, index: number)
   });
 }
 
+/**
+ * 转换 hierarchical label，保留 shape 以便 renderer 区分层级端口外观。
+ */
 function schematicHierarchicalLabelToIR(
   label: SchematicHierarchicalLabelAst,
   index: number
@@ -208,6 +253,9 @@ function schematicHierarchicalLabelToIR(
   });
 }
 
+/**
+ * 转换 hierarchical sheet 及其 pins、properties 和实例路径。
+ */
 function schematicSheetToIR(sheet: SchematicSheetAst, index: number): SchematicSheetIR {
   const id = stableNodeId('sheet', sheet.uuid, index);
   return withOptional({
@@ -224,6 +272,9 @@ function schematicSheetToIR(sheet: SchematicSheetAst, index: number): SchematicS
   });
 }
 
+/**
+ * 转换 sheet pin，并用 sheet ID 参与生成局部稳定 ID。
+ */
 function schematicSheetPinToIR(pin: SchematicSheetPinAst, sheetId: string, index: number): SchematicSheetPinIR {
   return withOptional({
     id: stableNodeId(`${sheetId}/pin`, pin.uuid, index),
@@ -235,6 +286,9 @@ function schematicSheetPinToIR(pin: SchematicSheetPinAst, sheetId: string, index
   });
 }
 
+/**
+ * 转换 sheet instances 容器，调用方提供 ID 前缀区分顶层与 sheet 内部实例。
+ */
 function schematicSheetInstancesToIR(
   instances: SchematicSheetInstancesAst,
   idPrefix: string
@@ -245,6 +299,9 @@ function schematicSheetInstancesToIR(
   };
 }
 
+/**
+ * 转换 sheet project instance，并把 project 名称纳入子路径 ID 前缀。
+ */
 function schematicSheetProjectInstanceToIR(
   project: SchematicSheetProjectInstanceAst,
   idPrefix: string
@@ -255,6 +312,9 @@ function schematicSheetProjectInstanceToIR(
   };
 }
 
+/**
+ * 转换 sheet path instance，路径为空时用索引兜底保证 ID 稳定。
+ */
 function schematicSheetPathInstanceToIR(
   path: SchematicSheetPathInstanceAst,
   idPrefix: string,
@@ -267,6 +327,9 @@ function schematicSheetPathInstanceToIR(
   });
 }
 
+/**
+ * 优先使用 KiCad UUID 生成稳定节点 ID，缺失 UUID 时退回到列表索引。
+ */
 function stableNodeId(prefix: string, uuid: string | undefined, index: number): string {
   return uuid ? `${prefix}:${uuid}` : `${prefix}:${index}`;
 }

@@ -16,6 +16,9 @@ export interface SvgStrokeTextOptions {
   readonly extraAttrs?: readonly SvgStrokeTextAttr[];
 }
 
+/**
+ * 将 KiCad NewStroke 文本渲染为 SVG 透明 text 加可见 path 的组合。
+ */
 export function renderSvgStrokeText(options: SvgStrokeTextOptions): string {
   const anchor = options.anchor ?? { x: 0.5, y: 0.5 };
   const metrics = measureStrokeText(options.text, options.fontSize);
@@ -67,6 +70,9 @@ export function renderSvgStrokeText(options: SvgStrokeTextOptions): string {
   ].join('\n');
 }
 
+/**
+ * 将一条笔画点列转换为 SVG path `d` 属性。
+ */
 function strokePathData(points: readonly { readonly x: number; readonly y: number }[], x: number, y: number): string {
   const [first, ...rest] = points;
   if (!first) {
@@ -78,6 +84,9 @@ function strokePathData(points: readonly { readonly x: number; readonly y: numbe
   ].join(' ');
 }
 
+/**
+ * 将 0..1 水平锚点映射为 SVG text-anchor。
+ */
 function textAnchorFromAnchor(anchorX: number): string {
   if (anchorX <= 0) {
     return 'start';
@@ -88,14 +97,23 @@ function textAnchorFromAnchor(anchorX: number): string {
   return 'middle';
 }
 
+/**
+ * 生成带属性的 SVG 起始标签。
+ */
 function svgOpen(name: string, attrs: readonly SvgStrokeTextAttr[]): string {
   return `<${name}${renderAttrs(attrs)}>`;
 }
 
+/**
+ * 生成自闭合 SVG 元素。
+ */
 function svgElement(name: string, attrs: readonly SvgStrokeTextAttr[]): string {
   return `<${name}${renderAttrs(attrs)}/>`;
 }
 
+/**
+ * 渲染 SVG 属性并过滤 undefined/false，属性值会转义。
+ */
 function renderAttrs(attrs: readonly SvgStrokeTextAttr[]): string {
   const rendered = attrs
     .filter(([, value]) => value !== undefined && value !== false)
@@ -103,6 +121,9 @@ function renderAttrs(attrs: readonly SvgStrokeTextAttr[]): string {
   return rendered.length > 0 ? ` ${rendered.join(' ')}` : '';
 }
 
+/**
+ * 为多行 SVG 片段增加缩进。
+ */
 function indentLines(lines: readonly string[], spaces: number): string {
   const padding = ' '.repeat(spaces);
   return lines
@@ -112,6 +133,9 @@ function indentLines(lines: readonly string[], spaces: number): string {
     .join('\n');
 }
 
+/**
+ * 以四位小数以内格式化 SVG 数值，并消除负零。
+ */
 function formatNumber(value: number): string {
   const normalized = Object.is(value, -0) ? 0 : Math.round(value * 10000) / 10000;
   if (Number.isInteger(normalized)) {
@@ -120,6 +144,9 @@ function formatNumber(value: number): string {
   return normalized.toFixed(4).replace(/0+$/u, '').replace(/\.$/u, '');
 }
 
+/**
+ * 转义 SVG 文本节点内容。
+ */
 function escapeText(value: string): string {
   return value
     .replace(/&/gu, '&amp;')
@@ -127,12 +154,18 @@ function escapeText(value: string): string {
     .replace(/>/gu, '&gt;');
 }
 
+/**
+ * 转义 SVG 属性值，覆盖文本转义之外的引号字符。
+ */
 function escapeAttribute(value: string): string {
   return escapeText(value)
     .replace(/"/gu, '&quot;')
     .replace(/'/gu, '&apos;');
 }
 
+/**
+ * 将旋转角规整到 [-180, 180]，减少 SVG transform 冗余。
+ */
 function normalizeRotation(rotation: number): number {
   const normalized = ((rotation % 360) + 360) % 360;
   return normalized > 180 ? normalized - 360 : normalized;

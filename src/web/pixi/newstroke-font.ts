@@ -22,6 +22,12 @@ export interface StrokeTextOptions {
   readonly verticalAlign?: StrokeTextLayoutOptions['verticalAlign'];
 }
 
+/**
+ * 在 PixiJS stage 上绘制 KiCad NewStroke 单线字体文本。
+ *
+ * @param stage 接收 Graphics/Container 的 Pixi 容器。
+ * @param options 文本内容、屏幕坐标、字号、颜色和锚点配置。
+ */
 export function drawStrokeText(stage: Container, options: StrokeTextOptions): void {
   const layout = layoutStrokeText({
     text: options.text,

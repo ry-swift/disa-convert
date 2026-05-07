@@ -15,6 +15,9 @@ if (import.meta.env.DEV) {
   printSamplePipelineDebug();
 }
 
+/**
+ * 校验样例 CST 根节点必须是列表，避免后续 KiCad parser 接收非法输入。
+ */
 function rootList(node: SExprNode | undefined): SExprList {
   if (!node || node.kind !== 'list') {
     throw new Error('TLP250 sample must contain one root S-expression list');
@@ -24,6 +27,9 @@ function rootList(node: SExprNode | undefined): SExprList {
 
 // 仅在开发环境打印样例转换链路：
 // 控制台先给出精简摘要，完整对象放在 collapsed group 中，便于按需展开查看。
+/**
+ * 打印 TLP250 样例从 CST 到 AST 再到 IR 的调试摘要。
+ */
 function printSamplePipelineDebug(): void {
   const symbol = tlp250Library.symbols[0];
   const irSymbol = tlp250IR.symbols[0];
@@ -78,6 +84,9 @@ function printSamplePipelineDebug(): void {
   console.groupEnd();
 }
 
+/**
+ * 递归生成 CST 节点摘要，深层节点折叠以避免开发控制台输出过大。
+ */
 function summarizeCstNode(node: SExprNode | undefined, depth = 0): unknown {
   if (!node) {
     return undefined;
@@ -102,6 +111,9 @@ function summarizeCstNode(node: SExprNode | undefined, depth = 0): unknown {
   };
 }
 
+/**
+ * 读取 CST 列表头部，非列表节点返回可读占位符。
+ */
 function cstHead(node: SExprNode | undefined): string {
   if (!node || node.kind !== 'list') {
     return '<not-list>';

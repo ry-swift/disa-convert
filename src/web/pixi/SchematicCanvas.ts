@@ -69,8 +69,12 @@ export const SchematicCanvas = defineComponent({
     }
   },
   emits: {
+    // 只向上层暴露 schematic IR 元素身份，不泄漏 PixiJS 舞台对象。
     'select-element': (_event: SchematicElementSelectEvent) => true
   },
+  /**
+   * 初始化原理图 PixiJS 画布，并把 Vue props 投影为可缩放/平移的只读视图。
+   */
   setup(props, { emit }) {
     const host = ref<HTMLDivElement | null>(null);
     let app: Application | undefined;
@@ -81,6 +85,9 @@ export const SchematicCanvas = defineComponent({
     let wheelTarget: HTMLDivElement | undefined;
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
 
+    /**
+     * 从当前 SchematicIR 和视口状态重建 PixiJS 舞台。
+     */
     const render = () => {
       if (!app) {
         return;
@@ -197,6 +204,9 @@ export const SchematicCanvas = defineComponent({
   }
 });
 
+/**
+ * 将 schematic layout 渲染为 PixiJS 场景，舞台对象仅作为当前 IR 的投影缓存。
+ */
 function renderScene(
   app: Application,
   layout: SchematicRenderLayout,
@@ -336,6 +346,9 @@ interface ScreenBounds {
   readonly height: number;
 }
 
+/**
+ * 绘制纸张页面相关辅助层；无 paper 信息时跳过。
+ */
 function drawPage(
   stage: Container,
   layout: SchematicRenderLayout,
@@ -349,6 +362,9 @@ function drawPage(
   drawPageWorksheet(stage, layout.page, viewport, options);
 }
 
+/**
+ * 绘制 KiCad 页面点阵网格。
+ */
 function drawPageGrid(
   stage: Container,
   page: NonNullable<SchematicRenderLayout['page']>,
@@ -365,6 +381,9 @@ function drawPageGrid(
   stage.addChild(dots);
 }
 
+/**
+ * 近似绘制 KiCad worksheet 外框、分区和标题栏。
+ */
 function drawPageWorksheet(
   stage: Container,
   page: NonNullable<SchematicRenderLayout['page']>,
@@ -415,6 +434,9 @@ function drawPageWorksheet(
   drawTitleBlock(stage, page, viewport, options, lineWidth);
 }
 
+/**
+ * 绘制页面右下角标题栏内容。
+ */
 function drawTitleBlock(
   stage: Container,
   page: NonNullable<SchematicRenderLayout['page']>,
@@ -451,6 +473,9 @@ function drawTitleBlock(
   drawWorksheetText(stage, 'Id: 1/1', { x: right - 22, y: footerY }, viewport, 2, { x: 0, y: 1 });
 }
 
+/**
+ * 绘制 worksheet 矩形框。
+ */
 function drawPageRect(
   graphic: Graphics,
   viewport: ReturnType<typeof createSchematicViewport>,
@@ -464,6 +489,9 @@ function drawPageRect(
   graphic.rect(topLeft.x, topLeft.y, width * viewport.scale, height * viewport.scale).stroke(strokeStyle(SYMBOL_COLOR, lineWidth));
 }
 
+/**
+ * 绘制 worksheet 线段。
+ */
 function drawPageLine(
   graphic: Graphics,
   viewport: ReturnType<typeof createSchematicViewport>,
@@ -476,6 +504,9 @@ function drawPageLine(
   graphic.moveTo(screenStart.x, screenStart.y).lineTo(screenEnd.x, screenEnd.y).stroke(strokeStyle(SYMBOL_COLOR, lineWidth));
 }
 
+/**
+ * 使用 NewStroke 在页面坐标上绘制 worksheet 文本。
+ */
 function drawWorksheetText(
   stage: Container,
   text: string,
@@ -499,6 +530,9 @@ function drawWorksheetText(
   });
 }
 
+/**
+ * 渲染一个 schematic symbol instance，并返回其屏幕 bounds 供选择命中使用。
+ */
 function drawSymbolInstance(
   stage: Container,
   symbol: SymbolIR,
@@ -523,6 +557,9 @@ function drawSymbolInstance(
   return boundsFromScreenPoints(screenPoints, Math.max(10, viewport.scale * 1.27));
 }
 
+/**
+ * 绘制缺失库符号的占位图形。
+ */
 function drawMissingSymbol(stage: Container, point: KicadPoint): ScreenBounds {
   const size = 20;
   const graphic = new Graphics()
@@ -536,6 +573,9 @@ function drawMissingSymbol(stage: Container, point: KicadPoint): ScreenBounds {
   return { x: point.x - size / 2, y: point.y - size / 2, width: size, height: size };
 }
 
+/**
+ * 按 KiCad 图元类型绘制嵌入符号图形。
+ */
 function drawSymbolGraphic(
   stage: Container,
   graphic: KicadGraphicItemAst,
@@ -579,6 +619,9 @@ function drawSymbolGraphic(
   }
 }
 
+/**
+ * 绘制嵌入符号 rectangle。
+ */
 function drawSymbolRectangle(
   stage: Container,
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'rectangle' }>,
@@ -608,6 +651,9 @@ function drawSymbolRectangle(
   stage.addChild(shape);
 }
 
+/**
+ * 绘制嵌入符号 polyline 或闭合填充线。
+ */
 function drawSymbolPolyline(
   stage: Container,
   points: readonly KicadPoint[],
@@ -636,6 +682,9 @@ function drawSymbolPolyline(
   stage.addChild(line);
 }
 
+/**
+ * 绘制嵌入符号 bezier；控制点不足时降级为 polyline。
+ */
 function drawSymbolBezier(
   stage: Container,
   points: readonly KicadPoint[],
@@ -664,6 +713,9 @@ function drawSymbolBezier(
   stage.addChild(curve);
 }
 
+/**
+ * 绘制嵌入符号三点弧，无法构圆时降级为折线。
+ */
 function drawSymbolArc(
   stage: Container,
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'arc' }>,
@@ -693,6 +745,9 @@ function drawSymbolArc(
   stage.addChild(arc);
 }
 
+/**
+ * 绘制嵌入符号文本，并叠加实例旋转。
+ */
 function drawSymbolGraphicText(
   stage: Container,
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'text' }>,
@@ -717,6 +772,9 @@ function drawSymbolGraphicText(
   });
 }
 
+/**
+ * 绘制嵌入符号 pin 主线、编号和名称。
+ */
 function drawSymbolPin(
   stage: Container,
   symbol: SymbolIR,
@@ -768,14 +826,23 @@ function drawSymbolPin(
   }
 }
 
+/**
+ * 判断当前设置下是否绘制 pin number。
+ */
 function shouldDrawPinNumber(symbol: SymbolIR, pin: PinIR): boolean {
   return symbol.pinNumbers?.hidden !== true && pin.hidden !== true && pin.number !== undefined && pin.number !== '' && pin.numberEffects?.hidden !== true;
 }
 
+/**
+ * 判断当前设置下是否绘制 pin name。
+ */
 function shouldDrawPinName(symbol: SymbolIR, pin: PinIR): boolean {
   return symbol.pinNames?.hidden !== true && pin.hidden !== true && pin.name !== undefined && pin.name !== '' && pin.nameEffects?.hidden !== true;
 }
 
+/**
+ * 绘制 pin no-connect 叉号。
+ */
 function drawPinNoConnectMarker(stage: Container, point: KicadPoint, scale: number, color: number): void {
   const markerSize = PIN_NO_CONNECT_MARKER_HALF_SIZE_MM * scale;
   stage.addChild(new Graphics()
@@ -786,6 +853,9 @@ function drawPinNoConnectMarker(stage: Container, point: KicadPoint, scale: numb
     .stroke(strokeStyle(color, strokeWidth(0, scale))));
 }
 
+/**
+ * 绘制 schematic symbol/property 文本。
+ */
 function drawSchematicProperty(
   stage: Container,
   property: PropertyIR,
@@ -810,6 +880,9 @@ function drawSchematicProperty(
   });
 }
 
+/**
+ * 绘制 wire、bus 或 bus_entry polyline，并注册选择命中区域。
+ */
 function drawPolyline(
   stage: Container,
   id: string,
@@ -857,6 +930,9 @@ function drawPolyline(
   );
 }
 
+/**
+ * 添加透明选择覆盖层，用于 click/hover 事件分发。
+ */
 function addSelectionOverlay(
   stage: Container,
   id: string,
@@ -890,6 +966,9 @@ function addSelectionOverlay(
   void hoveredElementId;
 }
 
+/**
+ * 根据屏幕点集计算 bounds 并加入 padding。
+ */
 function boundsFromScreenPoints(points: readonly KicadPoint[], padding: number): ScreenBounds {
   if (points.length === 0) {
     return { x: 0, y: 0, width: 1, height: 1 };
@@ -906,16 +985,25 @@ function boundsFromScreenPoints(points: readonly KicadPoint[], padding: number):
   };
 }
 
+/**
+ * 将 junction 直径 mm 转换为屏幕半径 px。
+ */
 function junctionRadiusPx(diameterMm: number | undefined, scale: number): number {
   const diameter = Math.max(diameterMm ?? DEFAULT_JUNCTION_DIAMETER_MM, DEFAULT_JUNCTION_DIAMETER_MM);
   return (diameter / 2) * scale;
 }
 
+/**
+ * 将 KiCad mm 线宽转换为屏幕像素线宽。
+ */
 function strokeWidth(width: number | undefined, scale: number, fallbackMm = DEFAULT_WIRE_WIDTH_MM): number {
   const kicadWidth = width === undefined || width === 0 ? fallbackMm : width;
   return Math.max(0, kicadWidth) * scale;
 }
 
+/**
+ * 创建 PixiJS 线条样式对象。
+ */
 function strokeStyle(color: number, width: number, alpha = 1) {
   return {
     color,
@@ -926,6 +1014,9 @@ function strokeStyle(color: number, width: number, alpha = 1) {
   };
 }
 
+/**
+ * 创建 PixiJS 填充样式，兼容 KiCad none/outline/background 语义。
+ */
 function fillStyle(type: string | undefined, color: readonly number[] | undefined) {
   if (type === 'none') {
     return { color: BODY_FILL, alpha: 0 };
@@ -936,6 +1027,9 @@ function fillStyle(type: string | undefined, color: readonly number[] | undefine
   return { color: colorFromKiCad(color, BODY_FILL), alpha: alphaFromKiCad(color, 1) };
 }
 
+/**
+ * 将 KiCad RGB(A) 数组转换为 PixiJS 数值颜色。
+ */
 function colorFromKiCad(color: readonly number[] | undefined, fallback: number): number {
   if (!color || color.length < 3 || alphaFromKiCad(color, 1) === 0) {
     return fallback;
@@ -944,6 +1038,9 @@ function colorFromKiCad(color: readonly number[] | undefined, fallback: number):
   return (clampColor(red) << 16) + (clampColor(green) << 8) + clampColor(blue);
 }
 
+/**
+ * 解析 KiCad alpha，兼容 0..1 与 0..255 两种范围。
+ */
 function alphaFromKiCad(color: readonly number[] | undefined, fallback: number): number {
   const alpha = color?.[3];
   if (alpha === undefined) {
@@ -955,18 +1052,30 @@ function alphaFromKiCad(color: readonly number[] | undefined, fallback: number):
   return Math.max(0, Math.min(1, alpha));
 }
 
+/**
+ * 将 RGB 通道限制到 0..255 整数。
+ */
 function clampColor(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
 
+/**
+ * 将 KiCad 文本字号转换为 PixiJS 屏幕字号。
+ */
 function kicadTextPx(sizeMm: number | undefined, scale: number): number {
   return kicadStrokeTextSizeMm(sizeMm, DEFAULT_TEXT_SIZE_MM) * scale;
 }
 
+/**
+ * 计算 schematic NewStroke 文本线宽。
+ */
 function strokeTextWidth(scale: number): number {
   return DEFAULT_WIRE_WIDTH_MM * scale;
 }
 
+/**
+ * 通过三点计算圆心和半径，三点近似共线时返回 undefined。
+ */
 function circleFromThreePoints(
   first: KicadPoint,
   second: KicadPoint,
@@ -1001,23 +1110,38 @@ function circleFromThreePoints(
   };
 }
 
+/**
+ * 判断 middle 是否位于 start 到 end 的逆时针角度区间内。
+ */
 function angleBetweenCounterclockwise(start: number, middle: number, end: number): boolean {
   return normalizeAngle(middle - start) <= normalizeAngle(end - start);
 }
 
+/**
+ * 将弧度角规整到 [0, 2π)。
+ */
 function normalizeAngle(angle: number): number {
   return ((angle % TWO_PI) + TWO_PI) % TWO_PI;
 }
 
+/**
+ * 计算 schematic 文本最终旋转弧度，并保持倒置文本可读。
+ */
 function schematicTextRotationRadians(rawRotation: number): number {
   return (normalizeReadableTextRotation(-rawRotation) * Math.PI) / 180;
 }
 
+/**
+ * 将 180 度倒置文本归零，贴近 KiCad 可读文本策略。
+ */
 function normalizeReadableTextRotation(rotation: number): number {
   const normalized = normalizeRotationDegrees(rotation);
   return Math.abs(normalized) === 180 ? 0 : normalized;
 }
 
+/**
+ * 根据 justify 和原始旋转计算 NewStroke 水平锚点。
+ */
 function schematicTextAnchorX(justify: readonly string[] | undefined, rawRotation: number): number {
   const mirrored = Math.abs(normalizeRotationDegrees(rawRotation)) === 180;
   if (justify?.includes('left')) {
@@ -1029,6 +1153,9 @@ function schematicTextAnchorX(justify: readonly string[] | undefined, rawRotatio
   return 0.5;
 }
 
+/**
+ * 将角度规整到 [-180, 180]。
+ */
 function normalizeRotationDegrees(rotation: number): number {
   const normalized = ((rotation % 360) + 360) % 360;
   return normalized > 180 ? normalized - 360 : normalized;

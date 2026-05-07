@@ -91,6 +91,9 @@ type SegmentedControlOption<TValue extends string> = {
   readonly title: string;
 };
 
+/**
+ * 构造 Ant Design segmented control 的图标+文字标签。
+ */
 function segmentedLabel(icon: Component, label: string): ReturnType<typeof h> {
   return h('span', { class: 'segmented-label' }, [
     h(icon, { class: 'segmented-label__icon' }),
@@ -184,19 +187,31 @@ const exportTargetOptions = computed(() => exportTargets.value.map((target) => (
   label: target.label
 })));
 
+/**
+ * 导出当前编辑态物化后的 KiCad 符号库文件。
+ */
 function exportCurrentLibrary(): void {
   exportLibrary(materializeKicadSymbolLibraryFromIR(tlp250Library, editableIR.value));
 }
 
 // JSON 导出不经过 KiCad AST 物化，确保文件内容反映当前 Web 编辑态 IR。
+/**
+ * 导出当前 SymbolLibraryIR JSON 快照。
+ */
 function exportCurrentJson(): void {
   exportJson(editableIR.value);
 }
 
+/**
+ * 导出当前 SymbolLibraryIR 的 SVG 投影。
+ */
 function exportCurrentSvg(): void {
   exportSvg(editableIR.value);
 }
 
+/**
+ * 根据当前工作台和选择的目标分派到对应导出动作。
+ */
 function exportCurrentTarget(): void {
   switch (exportTarget.value) {
     case 'symbol-kicad':
@@ -224,11 +239,17 @@ function exportCurrentTarget(): void {
   }
 }
 
+/**
+ * 切换符号画布模式，并清除当前符号选择态。
+ */
 function setCanvasMode(mode: SymbolCanvasMode): void {
   canvasMode.value = mode;
   selectedElement.value = undefined;
 }
 
+/**
+ * 切换符号/原理图工作台，并恢复该工作台的默认可交互视图。
+ */
 function setWorkbenchMode(mode: WorkbenchMode): void {
   workbenchMode.value = mode;
   // 工作台按钮承担“回到该工作台可交互默认视图”的语义：
@@ -245,24 +266,39 @@ function setWorkbenchMode(mode: WorkbenchMode): void {
   selectedSchematicElement.value = undefined;
 }
 
+/**
+ * 切换原理图渲染模式，并清除原理图选择态。
+ */
 function setSchematicRenderMode(mode: SchematicRenderMode): void {
   schematicRenderMode.value = mode;
   selectedSchematicElement.value = undefined;
 }
 
+/**
+ * 记录当前选中的符号元素引用。
+ */
 function selectElement(ref: EditableSymbolElementRef): void {
   selectedElement.value = ref;
 }
 
+/**
+ * 记录当前选中的原理图元素。
+ */
 function selectSchematicElement(event: SchematicElementSelectEvent): void {
   selectedSchematicElement.value = event;
 }
 
+/**
+ * 将 PixiJS 拖拽事件转换为 IR 平移命令。
+ */
 function translateElement(event: SymbolElementTranslateEvent): void {
   editableIR.value = translateSymbolElementIR(editableIR.value, event.ref, event.deltaMm);
   selectedElement.value = event.ref;
 }
 
+/**
+ * 对当前选中元素应用 Inspector 表单补丁。
+ */
 function updateSelectedElement(patch: EditableSymbolElementPatch): void {
   if (!selectedElement.value) {
     return;
@@ -270,26 +306,44 @@ function updateSelectedElement(patch: EditableSymbolElementPatch): void {
   editableIR.value = updateSymbolElementIR(editableIR.value, selectedElement.value, patch);
 }
 
+/**
+ * 从输入事件读取字符串值并更新选中元素 value。
+ */
 function updateSelectedValue(event: Event): void {
   updateSelectedElement({ value: formValue(event) });
 }
 
+/**
+ * 更新选中 pin 的名称。
+ */
 function updatePinName(event: Event): void {
   updateSelectedElement({ pinName: formValue(event) });
 }
 
+/**
+ * 更新选中 pin 的编号。
+ */
 function updatePinNumber(event: Event): void {
   updateSelectedElement({ pinNumber: formValue(event) });
 }
 
+/**
+ * 更新选中 pin 的电气类型。
+ */
 function updatePinElectricalType(event: Event): void {
   updateSelectedElement({ electricalType: formValue(event) });
 }
 
+/**
+ * 更新选中 pin 的图形样式。
+ */
 function updatePinGraphicStyle(event: Event): void {
   updateSelectedElement({ graphicStyle: formValue(event) });
 }
 
+/**
+ * 更新选中 pin 的长度，忽略非有限数值。
+ */
 function updatePinLength(event: Event): void {
   const value = Number(formValue(event));
   if (Number.isFinite(value)) {
@@ -297,10 +351,16 @@ function updatePinLength(event: Event): void {
   }
 }
 
+/**
+ * 更新选中 pin 的隐藏状态。
+ */
 function updatePinHidden(event: Event): void {
   updateSelectedElement({ hidden: checkedValue(event) });
 }
 
+/**
+ * 更新选中图元的 stroke 宽度，忽略非有限数值。
+ */
 function updateGraphicStrokeWidth(event: Event): void {
   const value = Number(formValue(event));
   if (Number.isFinite(value)) {
@@ -308,6 +368,9 @@ function updateGraphicStrokeWidth(event: Event): void {
   }
 }
 
+/**
+ * 从原生表单事件中安全读取字符串值。
+ */
 function formValue(event: Event): string {
   const target = event.target;
   if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) {
@@ -316,11 +379,17 @@ function formValue(event: Event): string {
   return '';
 }
 
+/**
+ * 从原生 checkbox 事件中安全读取 checked 状态。
+ */
 function checkedValue(event: Event): boolean {
   const target = event.target;
   return target instanceof HTMLInputElement ? target.checked : false;
 }
 
+/**
+ * 将 KiCad property key 映射为界面中文标签。
+ */
 function displayPropertyKey(key: string): string {
   switch (key) {
     case 'Reference':
@@ -342,6 +411,9 @@ function displayPropertyKey(key: string): string {
   }
 }
 
+/**
+ * 将 KiCad 图元 kind 映射为界面中文标签。
+ */
 function displayGraphicKind(kind: string): string {
   switch (kind) {
     case 'rectangle':
@@ -361,6 +433,9 @@ function displayGraphicKind(kind: string): string {
   }
 }
 
+/**
+ * 判断当前图元是否为文本图元，并收窄其 AST 类型。
+ */
 function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGraphicIR {
   return graphic?.kind === 'text' && graphic.ast.kind === 'text';
 }

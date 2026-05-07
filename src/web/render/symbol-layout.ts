@@ -67,6 +67,13 @@ const KICAD_PIN_NUMBER_VISUAL_CLEARANCE_RATIO = 0.3287401575;
 // IR -> renderer layout：
 // 这一层只整理渲染输入，把当前 symbol 的 unit 图元、pin 和可显示属性汇总出来，
 // 并计算后续 viewport 变换所需的 KiCad 世界坐标边界；它不修改 IR，也不创建 PixiJS 对象。
+/**
+ * 从符号库 IR 创建 renderer 无关的符号布局。
+ *
+ * @param library 当前 Web 端符号库 IR，至少需要包含一个 symbol。
+ * @returns 当前符号的图元、pin、属性 label 和 KiCad mm 边界。
+ * @throws Error 当符号库为空时抛出，避免 renderer 继续绘制空业务模型。
+ */
 export function createSymbolLayout(library: SymbolLibraryIR): SymbolRenderLayout {
   const symbol = library.symbols[0];
   if (!symbol) {
@@ -106,6 +113,9 @@ export function createSymbolLayout(library: SymbolLibraryIR): SymbolRenderLayout
 
 // bounds 仍然使用 KiCad 的 mm 世界坐标。
 // PixiJS/SVG 渲染器可以基于同一份 bounds 分别做 mm -> px、Y 轴翻转和居中缩放。
+/**
+ * 汇总图元、pin 和属性位置形成符号世界坐标边界。
+ */
 function collectBounds(
   graphics: readonly KicadGraphicItemAst[],
   pins: readonly PinIR[],
@@ -162,6 +172,9 @@ function collectBounds(
 
 // KiCad pin 的 `at` 是连接点，`length` 沿旋转方向延伸；这里统一计算 pin 的另一端，
 // 避免各个 renderer 自己重复实现而产生细微差异。
+/**
+ * 计算 pin 线段末端，输入输出都保持 KiCad 符号 mm 坐标。
+ */
 export function pinEndPoint(at: KicadAt, length: number): KicadPoint {
   const radians = (at.rotation * Math.PI) / 180;
   return {
@@ -170,6 +183,9 @@ export function pinEndPoint(at: KicadAt, length: number): KicadPoint {
   };
 }
 
+/**
+ * 计算 pin number 相对 pin 线的 KiCad 视觉位置和锚点。
+ */
 export function pinNumberPlacement(
   start: KicadPoint,
   end: KicadPoint,
@@ -200,6 +216,9 @@ export function pinNumberPlacement(
   };
 }
 
+/**
+ * 根据 pin number 字号推导其到 pin 线的可视间距。
+ */
 export function pinNumberLineClearanceMm(textSizeMm = DEFAULT_PIN_NUMBER_TEXT_SIZE_MM): number {
   const normalizedTextSize = Number.isFinite(textSizeMm) && textSizeMm > 0
     ? textSizeMm
@@ -211,6 +230,9 @@ export function pinNumberLineClearanceMm(textSizeMm = DEFAULT_PIN_NUMBER_TEXT_SI
   return normalizedTextSize * KICAD_PIN_NUMBER_VISUAL_CLEARANCE_RATIO;
 }
 
+/**
+ * 计算 pin name 位于 pin 外端的放置点、锚点和文字旋转。
+ */
 export function pinNamePlacement(
   start: KicadPoint,
   end: KicadPoint,
@@ -245,10 +267,16 @@ export function pinNamePlacement(
   };
 }
 
+/**
+ * 规范化正数配置，非法值退回到调用方给出的默认值。
+ */
 function normalizedPositiveNumber(value: number | undefined, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+/**
+ * 将二维向量归一化，零向量按向右方向兜底。
+ */
 function normalizeVector(vector: KicadPoint): KicadPoint {
   const length = Math.hypot(vector.x, vector.y);
   if (length === 0) {
@@ -260,6 +288,9 @@ function normalizeVector(vector: KicadPoint): KicadPoint {
   };
 }
 
+/**
+ * 将圆形的外接边界点加入 bounds 点集。
+ */
 function collectCircleBounds(points: KicadPoint[], circle: CircleAst): void {
   if (!circle.center || circle.radius === undefined) {
     return;
@@ -270,12 +301,18 @@ function collectCircleBounds(points: KicadPoint[], circle: CircleAst): void {
   );
 }
 
+/**
+ * 在点存在时加入点集，供 bounds 计算复用。
+ */
 function addPoint(points: KicadPoint[], point: KicadPoint | undefined): void {
   if (point) {
     points.push(point);
   }
 }
 
+/**
+ * 将 KiCad rectangle 的 start/end 规整为 x/y/width/height。
+ */
 export function rectangleCorners(rectangle: RectangleAst): { x: number; y: number; width: number; height: number } | undefined {
   if (!rectangle.start || !rectangle.end) {
     return undefined;

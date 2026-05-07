@@ -92,6 +92,13 @@ const TWO_PI = Math.PI * 2;
 // Symbol IR -> SVG 字符串：
 // SVG 只是只读投影，所有 KiCad 业务语义仍然来自 SymbolLibraryIR。
 // 坐标在这里统一从 KiCad mm 世界坐标转换到 SVG viewBox 坐标，保证输出可快照测试。
+/**
+ * 将符号库 IR 渲染为独立 SVG 文本。
+ *
+ * @param library SymbolLibraryIR 是唯一业务输入，renderer 不读取 CST 或 DOM 状态。
+ * @param options 控制隐藏项、pin 文本显示、主题和边距。
+ * @returns 可直接预览或下载的 SVG 字符串。
+ */
 export function renderSymbolLibraryToSvg(
   library: SymbolLibraryIR,
   options: SvgSymbolRenderOptions = {}
@@ -138,6 +145,9 @@ export function renderSymbolLibraryToSvg(
 
 // Schematic renderer 需要把 embedded SymbolIR 放入原理图 instance transform 中。
 // 这个窄 helper 复用当前 symbol SVG 的图元、pin 和属性绘制逻辑，但不生成独立 <svg> 根。
+/**
+ * 渲染单个 symbol 的 SVG 元素片段，供 schematic 实例嵌入复用。
+ */
 export function renderSymbolToSvgElements(
   symbol: SymbolIR,
   options: SvgSymbolElementRenderOptions = {}
@@ -168,6 +178,9 @@ export function renderSymbolToSvgElements(
   return [...graphics, ...pins, ...properties];
 }
 
+/**
+ * 合并 SVG renderer 选项并填充默认主题。
+ */
 function normalizeOptions(options: SvgSymbolRenderOptions): NormalizedSvgOptions {
   return {
     paddingMm: options.paddingMm ?? DEFAULT_PADDING_MM,
@@ -183,6 +196,9 @@ function normalizeOptions(options: SvgSymbolRenderOptions): NormalizedSvgOptions
   };
 }
 
+/**
+ * 根据 KiCad mm bounds 创建 SVG viewBox，并统一执行符号坐标 Y 轴翻转。
+ */
 function createViewport(bounds: { minX: number; minY: number; maxX: number; maxY: number }, paddingMm: number): SvgViewport {
   const contentWidth = Math.max(bounds.maxX - bounds.minX, 1);
   const contentHeight = Math.max(bounds.maxY - bounds.minY, 1);
@@ -203,6 +219,9 @@ function createViewport(bounds: { minX: number; minY: number; maxX: number; maxY
   };
 }
 
+/**
+ * 按主题渲染背景；`none` 时返回空片段。
+ */
 function renderBackground(viewport: SvgViewport, options: NormalizedSvgOptions): string {
   if (options.theme.background === 'none') {
     return '';
@@ -218,6 +237,9 @@ function renderBackground(viewport: SvgViewport, options: NormalizedSvgOptions):
   ])}`;
 }
 
+/**
+ * 按 KiCad 图元 kind 分派到具体 SVG 绘制函数。
+ */
 function renderGraphic(
   graphic: KicadGraphicItemAst,
   viewport: SvgViewport,
@@ -239,6 +261,9 @@ function renderGraphic(
   }
 }
 
+/**
+ * 渲染 rectangle；零宽或零高退化为线段以匹配 KiCad 可见行为。
+ */
 function renderRectangle(
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'rectangle' }>,
   viewport: SvgViewport,
@@ -275,6 +300,9 @@ function renderRectangle(
   ]);
 }
 
+/**
+ * 渲染 polyline，存在填充时使用 polygon。
+ */
 function renderPolyline(
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'polyline' }>,
   viewport: SvgViewport,
@@ -293,6 +321,9 @@ function renderPolyline(
   ]);
 }
 
+/**
+ * 渲染 circle，缺少中心或半径时跳过。
+ */
 function renderCircle(
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'circle' }>,
   viewport: SvgViewport,
@@ -312,6 +343,9 @@ function renderCircle(
   ]);
 }
 
+/**
+ * 渲染 arc；三点无法构圆时退化为折线。
+ */
 function renderArc(
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'arc' }>,
   viewport: SvgViewport,
@@ -337,6 +371,9 @@ function renderArc(
   ]);
 }
 
+/**
+ * 渲染 bezier；多余控制点按直线段收尾。
+ */
 function renderBezier(
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'bezier' }>,
   viewport: SvgViewport,
@@ -368,6 +405,9 @@ function renderBezier(
   ]);
 }
 
+/**
+ * 渲染 text 图元，文本可见性由 effects 和 renderer 选项控制。
+ */
 function renderGraphicText(
   graphic: Extract<KicadGraphicItemAst, { readonly kind: 'text' }>,
   viewport: SvgViewport,
@@ -383,6 +423,9 @@ function renderGraphicText(
   ]);
 }
 
+/**
+ * 渲染 symbol property，默认跳过隐藏属性。
+ */
 function renderProperty(
   property: PropertyIR,
   viewport: SvgViewport,
@@ -400,6 +443,9 @@ function renderProperty(
   ]);
 }
 
+/**
+ * 渲染 pin 主线、样式标记、no-connect 标记和可选编号/名称。
+ */
 function renderPin(
   pin: PinIR,
   symbol: SymbolIR,
@@ -443,6 +489,9 @@ function renderPin(
   return elements.filter(Boolean);
 }
 
+/**
+ * 根据 KiCad pin graphicStyle 渲染反相、时钟和 non_logic 标记。
+ */
 function renderPinStyleMarkers(
   pin: PinIR,
   start: SvgPoint,
@@ -475,6 +524,9 @@ function renderPinStyleMarkers(
   return elements;
 }
 
+/**
+ * 渲染 pin clock 三角标记，方向由 pin 主线向量决定。
+ */
 function renderClockMarker(
   start: SvgPoint,
   end: SvgPoint,
@@ -507,6 +559,9 @@ function renderClockMarker(
   ]);
 }
 
+/**
+ * 渲染 no-connect 叉号标记，可用于 pin 类型或独立 no-connect。
+ */
 function renderNoConnectMarker(
   point: SvgPoint,
   color: string,
@@ -527,6 +582,9 @@ function renderNoConnectMarker(
   ]);
 }
 
+/**
+ * 渲染 pin number，并应用 KiCad 10 对编号间距的近似规则。
+ */
 function renderPinNumber(
   pin: PinIR,
   start: SvgPoint,
@@ -544,6 +602,9 @@ function renderPinNumber(
   ], placement.rotation);
 }
 
+/**
+ * 渲染 pin name，并根据 symbol 级 offset 放在 pin 外端。
+ */
 function renderPinName(
   pin: PinIR,
   symbol: SymbolIR,
@@ -562,6 +623,9 @@ function renderPinName(
   ], placement.rotation);
 }
 
+/**
+ * 渲染带 KiCad `at` 旋转语义的文本。
+ */
 function renderText(
   value: string,
   at: KicadAt,
@@ -578,6 +642,9 @@ function renderText(
   return renderTextAtSvgPoint(value, point, at.rotation, effects, options, extraAttrs);
 }
 
+/**
+ * 在已转换的 SVG 点位上渲染 NewStroke 文本。
+ */
 function renderTextAtSvgPoint(
   value: string,
   point: SvgPoint,
@@ -615,6 +682,9 @@ function renderTextAtSvgPoint(
   });
 }
 
+/**
+ * 合并文本属性，后出现的同名属性覆盖前值。
+ */
 function mergeTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
   const entries = new Map<string, SvgAttrValue>();
   for (const [name, value] of attrs) {
@@ -623,20 +693,32 @@ function mergeTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
   return Array.from(entries.entries());
 }
 
+/**
+ * 将 KiCad 文本字号转换为 SVG NewStroke 绘制字号。
+ */
 function kicadTextFontSizeMm(sizeMm: number | undefined): number {
   return kicadStrokeTextSizeMm(sizeMm, DEFAULT_TEXT_SIZE_MM);
 }
 
+/**
+ * 从属性列表中读取 fill 作为文本颜色，缺失时使用 fallback。
+ */
 function textColor(attrs: readonly SvgAttr[], fallback: string): string {
   const fill = attrs.find(([name]) => name === 'fill')?.[1];
   return typeof fill === 'string' ? fill : fallback;
 }
 
+/**
+ * 从属性列表中读取字符串属性值。
+ */
 function attrString(attrs: readonly SvgAttr[], name: string): string | undefined {
   const value = attrs.find(([attrName]) => attrName === name)?.[1];
   return typeof value === 'string' ? value : undefined;
 }
 
+/**
+ * 过滤 renderer 自己负责的文本属性，只保留语义和数据属性透传给 NewStroke SVG。
+ */
 function semanticTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
   const rendererOwnedAttrs = new Set([
     'dominant-baseline',
@@ -652,18 +734,30 @@ function semanticTextAttrs(attrs: readonly SvgAttr[]): SvgAttr[] {
   return attrs.filter(([name]) => !rendererOwnedAttrs.has(name));
 }
 
+/**
+ * 判断是否显示 pin name，显式选项优先于 KiCad symbol 级隐藏设置。
+ */
 function shouldShowPinNames(symbol: SymbolIR, options: NormalizedSvgOptions): boolean {
   return options.showPinNames ?? symbol.pinNames?.hidden !== true;
 }
 
+/**
+ * 判断是否显示 pin number，显式选项优先于 KiCad symbol 级隐藏设置。
+ */
 function shouldShowPinNumbers(symbol: SymbolIR, options: NormalizedSvgOptions): boolean {
   return options.showPinNumbers ?? symbol.pinNumbers?.hidden !== true;
 }
 
+/**
+ * 判断文本 effects 是否应隐藏，includeHiddenText 可覆盖该行为。
+ */
 function isHiddenText(effects: TextEffects | undefined, options: NormalizedSvgOptions): boolean {
   return effects?.hidden === true && !options.includeHiddenText;
 }
 
+/**
+ * 组合图元 stroke/fill SVG 属性。
+ */
 function graphicStyleAttrs(
   stroke: StrokeStyle | undefined,
   fill: FillStyle | undefined,
@@ -675,6 +769,9 @@ function graphicStyleAttrs(
   ];
 }
 
+/**
+ * 将 KiCad stroke 样式转换为 SVG stroke 属性。
+ */
 function strokeAttrs(
   stroke: StrokeStyle | undefined,
   options: NormalizedSvgOptions,
@@ -697,6 +794,9 @@ function strokeAttrs(
   ];
 }
 
+/**
+ * 将 KiCad fill 样式转换为 SVG fill 属性。
+ */
 function fillAttrs(
   stroke: StrokeStyle | undefined,
   fill: FillStyle | undefined,
@@ -722,10 +822,16 @@ function fillAttrs(
   ];
 }
 
+/**
+ * 读取填充类型，缺失时按 none 处理。
+ */
 function fillType(fill: FillStyle | undefined): string {
   return fill?.type ?? 'none';
 }
 
+/**
+ * 规范化 stroke 宽度，KiCad 的 0/default 使用项目默认线宽。
+ */
 function strokeWidthMm(width: number | undefined): number {
   if (width === undefined || width === 0) {
     return DEFAULT_STROKE_WIDTH_MM;
@@ -733,6 +839,9 @@ function strokeWidthMm(width: number | undefined): number {
   return Math.max(0, width);
 }
 
+/**
+ * 将 KiCad 线型转换为 SVG dasharray。
+ */
 function strokeDashArray(type: string): string | undefined {
   switch (type) {
     case 'dash':
@@ -748,6 +857,9 @@ function strokeDashArray(type: string): string | undefined {
   }
 }
 
+/**
+ * 将 KiCad RGBA 数组转换为 SVG 十六进制颜色和 alpha。
+ */
 function colorFromKiCad(color: readonly number[] | undefined, fallback: string): { readonly color: string; readonly alpha: number } {
   if (!color || color.length < 3) {
     return { color: fallback, alpha: 1 };
@@ -765,6 +877,9 @@ function colorFromKiCad(color: readonly number[] | undefined, fallback: string):
   };
 }
 
+/**
+ * 解析 KiCad alpha，兼容 0..1 与 0..255 两种输入。
+ */
 function alphaFromKiCad(color: readonly number[]): number {
   const alpha = color[3];
   if (alpha === undefined) {
@@ -776,10 +891,16 @@ function alphaFromKiCad(color: readonly number[]): number {
   return clamp(alpha, 0, 1);
 }
 
+/**
+ * 将 RGB 数值转换为十六进制颜色字符串。
+ */
 function rgbToHex(red: number, green: number, blue: number): string {
   return `#${[red, green, blue].map((value) => clamp(Math.round(value), 0, 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/**
+ * 将 KiCad justify 水平设置转换为 SVG text-anchor。
+ */
 function textAnchor(justify: readonly string[] | undefined): string {
   if (justify?.includes('left')) {
     return 'start';
@@ -790,6 +911,9 @@ function textAnchor(justify: readonly string[] | undefined): string {
   return 'middle';
 }
 
+/**
+ * 将 0..1 水平锚点转换为 SVG text-anchor。
+ */
 function textAnchorFromAnchorX(anchorX: number): string {
   if (anchorX <= 0) {
     return 'start';
@@ -800,6 +924,9 @@ function textAnchorFromAnchorX(anchorX: number): string {
   return 'middle';
 }
 
+/**
+ * 将 SVG text-anchor 转回 NewStroke 布局锚点。
+ */
 function anchorXFromTextAnchor(anchor: string | undefined): number {
   if (anchor === 'start') {
     return 0;
@@ -810,6 +937,9 @@ function anchorXFromTextAnchor(anchor: string | undefined): number {
   return 0.5;
 }
 
+/**
+ * 将 KiCad justify 垂直设置转换为 SVG dominant-baseline。
+ */
 function dominantBaseline(justify: readonly string[] | undefined): string {
   if (justify?.includes('top')) {
     return 'hanging';
@@ -820,6 +950,9 @@ function dominantBaseline(justify: readonly string[] | undefined): string {
   return 'central';
 }
 
+/**
+ * 将 dominant-baseline 转回 NewStroke 垂直锚点。
+ */
 function anchorYFromDominantBaseline(baseline: string | undefined): number {
   if (baseline === 'hanging') {
     return 0;
@@ -830,6 +963,9 @@ function anchorYFromDominantBaseline(baseline: string | undefined): number {
   return 0.5;
 }
 
+/**
+ * 将 NewStroke 垂直锚点转换为 SVG dominant-baseline。
+ */
 function dominantBaselineFromAnchorY(anchorY: number): string {
   if (anchorY <= 0) {
     return 'hanging';
@@ -840,6 +976,9 @@ function dominantBaselineFromAnchorY(anchorY: number): string {
   return 'central';
 }
 
+/**
+ * 归一化二维向量，零长度时使用向右方向兜底。
+ */
 function normalizeVector(vector: SvgPoint): SvgPoint {
   const length = Math.hypot(vector.x, vector.y);
   if (length === 0) {
@@ -851,6 +990,9 @@ function normalizeVector(vector: SvgPoint): SvgPoint {
   };
 }
 
+/**
+ * 通过三点计算圆心和半径，三点近似共线时返回 undefined。
+ */
 function circleFromThreePoints(
   first: SvgPoint,
   second: SvgPoint,
@@ -886,6 +1028,9 @@ function circleFromThreePoints(
   };
 }
 
+/**
+ * 根据圆参数生成 SVG arc path，保证经过 start、mid、end 三点。
+ */
 function arcPathData(
   start: SvgPoint,
   mid: SvgPoint,
@@ -903,27 +1048,45 @@ function arcPathData(
   return `M ${formatPoint(start)} A ${formatNumber(circle.radius)} ${formatNumber(circle.radius)} 0 ${largeArc} ${sweep} ${formatPoint(end)}`;
 }
 
+/**
+ * 判断 middle 是否位于 start 到 end 的逆时针角度区间内。
+ */
 function angleBetweenCounterclockwise(start: number, middle: number, end: number): boolean {
   return normalizeAngle(middle - start) <= normalizeAngle(end - start);
 }
 
+/**
+ * 将弧度角规整到 [0, 2π)。
+ */
 function normalizeAngle(angle: number): number {
   return ((angle % TWO_PI) + TWO_PI) % TWO_PI;
 }
 
+/**
+ * 将角度规整到 [-180, 180]，减少 SVG transform 冗余。
+ */
 function normalizeRotation(rotation: number): number {
   const normalized = ((rotation % 360) + 360) % 360;
   return normalized > 180 ? normalized - 360 : normalized;
 }
 
+/**
+ * 生成带属性的 SVG 起始标签。
+ */
 function svgOpen(name: string, attrs: readonly SvgAttr[]): string {
   return `<${name}${renderAttrs(attrs)}>`;
 }
 
+/**
+ * 生成自闭合 SVG 元素。
+ */
 function svgElement(name: string, attrs: readonly SvgAttr[]): string {
   return `<${name}${renderAttrs(attrs)}/>`;
 }
 
+/**
+ * 渲染 SVG 属性并过滤 undefined/false，属性值会被转义。
+ */
 function renderAttrs(attrs: readonly SvgAttr[]): string {
   const rendered = attrs
     .filter(([, value]) => value !== undefined && value !== false)
@@ -931,6 +1094,9 @@ function renderAttrs(attrs: readonly SvgAttr[]): string {
   return rendered.length > 0 ? ` ${rendered.join(' ')}` : '';
 }
 
+/**
+ * 为 SVG 片段增加固定空格缩进。
+ */
 function indentLines(lines: readonly string[], spaces: number): string {
   if (lines.length === 0) {
     return '';
@@ -939,10 +1105,16 @@ function indentLines(lines: readonly string[], spaces: number): string {
   return lines.map((line) => `${padding}${line}`).join('\n');
 }
 
+/**
+ * 格式化 SVG 点坐标。
+ */
 function formatPoint(point: SvgPoint): string {
   return `${formatNumber(point.x)},${formatNumber(point.y)}`;
 }
 
+/**
+ * 以最多四位小数格式化 SVG 数值，并消除负零。
+ */
 function formatNumber(value: number): string {
   const normalized = Object.is(value, -0) ? 0 : Math.round(value * 10000) / 10000;
   if (Number.isInteger(normalized)) {
@@ -951,6 +1123,9 @@ function formatNumber(value: number): string {
   return normalized.toFixed(4).replace(/0+$/u, '').replace(/\.$/u, '');
 }
 
+/**
+ * 转义 SVG 文本节点内容。
+ */
 function escapeText(value: string): string {
   return value
     .replace(/&/gu, '&amp;')
@@ -958,12 +1133,18 @@ function escapeText(value: string): string {
     .replace(/>/gu, '&gt;');
 }
 
+/**
+ * 转义 SVG 属性值，覆盖文本转义之外的引号字符。
+ */
 function escapeAttribute(value: string): string {
   return escapeText(value)
     .replace(/"/gu, '&quot;')
     .replace(/'/gu, '&apos;');
 }
 
+/**
+ * 将数值限制在闭区间内。
+ */
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }

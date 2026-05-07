@@ -52,6 +52,12 @@ const DECODED_GLYPHS = new Map<number, Glyph>();
 
 // KiCad CLI 在 SVG 中把文字导出为 NewStroke 单线字体路径。
 // 这里只做字体几何布局，不依赖 SVG 或 PixiJS，保证各投影共享同一套字形规则。
+/**
+ * 布局 KiCad NewStroke 文本并输出笔画路径。
+ *
+ * @param options 文本、字号、锚点和垂直对齐策略；字号单位由调用方决定。
+ * @returns 文本 metrics 与按锚点偏移后的笔画集合。
+ */
 export function layoutStrokeText(options: StrokeTextLayoutOptions): {
   readonly metrics: StrokeTextMetrics;
   readonly strokes: readonly StrokeTextStroke[];
@@ -96,15 +102,24 @@ export function layoutStrokeText(options: StrokeTextLayoutOptions): {
   return { metrics, strokes };
 }
 
+/**
+ * 测量 KiCad NewStroke 文本的可见笔画尺寸。
+ */
 export function measureStrokeText(text: string, size: number): StrokeTextMetrics {
   return measureStrokeTextSegments(parseKiCadTextSegments(text), size);
 }
 
+/**
+ * 将 KiCad 字号转换为 CLI SVG 透明 text 所使用的 NewStroke 字号。
+ */
 export function kicadStrokeTextSizeMm(sizeMm: number | undefined, fallbackMm = DEFAULT_KICAD_TEXT_SIZE_MM): number {
   const base = typeof sizeMm === 'number' && Number.isFinite(sizeMm) && sizeMm > 0 ? sizeMm : fallbackMm;
   return base * KICAD_NEWSTROKE_FONT_SCALE;
 }
 
+/**
+ * 测量已解析文本段的宽高和可见 Y 轴范围。
+ */
 function measureStrokeTextSegments(segments: readonly TextSegment[], size: number): StrokeTextMetrics {
   let width = 0;
   let minY = Number.POSITIVE_INFINITY;
@@ -132,6 +147,9 @@ function measureStrokeTextSegments(segments: readonly TextSegment[], size: numbe
   };
 }
 
+/**
+ * 判断文本是否能完全由当前内置 NewStroke 字形表渲染。
+ */
 export function canRenderStrokeText(text: string): boolean {
   return parseKiCadTextSegments(text).flatMap((segment) => [...segment.text]).every((char) => {
     const code = char.codePointAt(0);
@@ -139,6 +157,9 @@ export function canRenderStrokeText(text: string): boolean {
   });
 }
 
+/**
+ * 解析 KiCad `~{...}` 上划线标记，未闭合标记按普通文本保留。
+ */
 function parseKiCadTextSegments(text: string): TextSegment[] {
   const segments: TextSegment[] = [];
   let index = 0;
@@ -181,6 +202,9 @@ function parseKiCadTextSegments(text: string): TextSegment[] {
   return segments.length > 0 ? segments : [{ text: '', overline: false }];
 }
 
+/**
+ * 获取并缓存单个字符的解码字形，缺失字形退回到问号或空格。
+ */
 function glyphFor(char: string): Glyph {
   const code = char.codePointAt(0) ?? FALLBACK_CODEPOINT;
   const cached = DECODED_GLYPHS.get(code);
@@ -198,6 +222,9 @@ function glyphFor(char: string): Glyph {
   return glyph;
 }
 
+/**
+ * 解码 NewStroke 压缩字形为归一化笔画点集和 metrics。
+ */
 function decodeGlyph(encoded: string): Glyph {
   const glyphStartX = (encoded.charCodeAt(0) - 82) * STROKE_FONT_SCALE;
   const glyphEndX = (encoded.charCodeAt(1) - 82) * STROKE_FONT_SCALE;

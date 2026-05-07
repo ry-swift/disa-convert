@@ -15,6 +15,9 @@ export const MIN_SCHEMATIC_SCALE = 0.2;
 export const MAX_SCHEMATIC_SCALE = 96;
 const FIT_PADDING_PX = 72;
 
+/**
+ * 根据 schematic bounds 和屏幕尺寸创建初始视口。
+ */
 export function createInitialSchematicViewport(
   bounds: SchematicBounds,
   screen: SchematicScreenSize
@@ -31,6 +34,9 @@ export function createInitialSchematicViewport(
   };
 }
 
+/**
+ * 按屏幕像素增量平移 schematic 视口。
+ */
 export function panSchematicViewport(
   state: SchematicViewportState,
   deltaPx: { readonly x: number; readonly y: number }
@@ -42,6 +48,9 @@ export function panSchematicViewport(
   };
 }
 
+/**
+ * 围绕屏幕锚点缩放 schematic 视口。
+ */
 export function zoomSchematicViewport(
   state: SchematicViewportState,
   anchorPx: { readonly x: number; readonly y: number },
@@ -57,6 +66,9 @@ export function zoomSchematicViewport(
   };
 }
 
+/**
+ * 将 schematic 缩放值限制在固定交互范围内，非法输入回退为 1。
+ */
 export function clampSchematicScale(scale: number): number {
   if (!Number.isFinite(scale)) {
     return 1;

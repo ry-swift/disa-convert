@@ -56,6 +56,13 @@ const PIN_KNOWN = new Set(['at', 'length', 'hide', 'name', 'number']);
 
 // 文件级转换入口：原始 `.kicad_sym` 文本先进入通用 S-expression parser，
 // 得到只理解括号/atom/字符串的 CST；随后再交给 KiCad 语义层校验根节点和字段含义。
+/**
+ * 解析完整 KiCad 符号库文本为 Symbol AST。
+ *
+ * @param input `.kicad_sym` 文件内容。
+ * @returns 保留 source 和 unknownEntries 的符号库 AST。
+ * @throws SExprParseError 当根节点不是 `kicad_symbol_lib` 或关键字段缺失时抛出。
+ */
 export function parseKicadSymbolLibrary(input: string): KicadSymbolLibrary {
   const document = parseKicadDocumentRoot(input);
   if (document.kind !== 'symbol-library') {
@@ -67,6 +74,9 @@ export function parseKicadSymbolLibrary(input: string): KicadSymbolLibrary {
 // CST -> KiCad Symbol AST：
 // 这里开始识别 KiCad 文件格式本身的业务语义，例如库版本、生成器和多个 symbol。
 // `source` 和 `unknownEntries` 会被保留下来，保证暂未理解的新字段不会在回写时被静默丢弃。
+/**
+ * 从已经解析好的根 CST 构建 KiCad 符号库 AST。
+ */
 export function parseKicadSymbolLibraryCst(root: SExprList): KicadSymbolLibrary {
   if (listHead(root) !== 'kicad_symbol_lib') {
     throw new SExprParseError('Root list must be kicad_symbol_lib', root.span.start);
@@ -104,16 +114,25 @@ export function parseKicadSymbolLibraryCst(root: SExprList): KicadSymbolLibrary 
   });
 }
 
+/**
+ * 解析单个 `symbol` 列表，供库解析和局部测试复用。
+ */
 export function parseKicadSymbolDefinitionCst(list: SExprList): KicadSymbolAst {
   return parseSymbol(list);
 }
 
+/**
+ * 解析单个 KiCad `property` 列表。
+ */
 export function parseKicadPropertyCst(list: SExprList): KicadPropertyAst {
   return parseProperty(list);
 }
 
 // symbol 是 KiCad 符号库的核心业务实体：
 // 顶层字段描述器件属性和显示策略，嵌套的 `symbol` 节点通常承载具体 unit 的图元和引脚。
+/**
+ * 解析符号定义，保留顶层图元、嵌套 unit 和显示策略。
+ */
 function parseSymbol(list: SExprList): KicadSymbolAst {
   const name = atomValue(list.items[1]);
   if (!name) {
@@ -205,6 +224,9 @@ function parseSymbol(list: SExprList): KicadSymbolAst {
 
 // unit 层只收集可绘制图元和 pin，不重复承载库级/符号级配置。
 // 后续 IR 会把顶层图元也规范化成 unit，方便 renderer 使用统一路径遍历。
+/**
+ * 解析嵌套 unit `symbol` 节点，专注收集可绘制图元与引脚。
+ */
 function parseSymbolUnit(list: SExprList): KicadSymbolUnitAst {
   const name = atomValue(list.items[1]);
   if (!name) {
@@ -239,6 +261,9 @@ function parseSymbolUnit(list: SExprList): KicadSymbolUnitAst {
   };
 }
 
+/**
+ * 解析 KiCad property 的键值、位置、可见性和文本效果。
+ */
 function parseProperty(list: SExprList): KicadPropertyAst {
   const key = atomValue(list.items[1]);
   const value = atomValue(list.items[2]);
@@ -264,6 +289,9 @@ function parseProperty(list: SExprList): KicadPropertyAst {
 
 // 图元解析只把 KiCad 几何和样式字段转成强类型 AST。
 // 坐标换算、视口缩放、Y 轴翻转属于 renderer/layout 层，不能在 parser 中提前混入。
+/**
+ * 解析 KiCad 图元列表为 AST，并把几何字段保持在原始 mm 坐标系。
+ */
 function parseGraphic(list: SExprList): KicadGraphicItemAst {
   const kind = listHead(list);
   const strokeList = firstChildList(list, 'stroke');
@@ -328,6 +356,9 @@ function parseGraphic(list: SExprList): KicadGraphicItemAst {
 
 // pin 的 KiCad 语义由连接点 `at`、长度、旋转角、电气类型和编号/名称共同决定。
 // 这里保留原始 mm 坐标；实际 pin 终点由布局层通过 `pinEndPoint` 统一计算。
+/**
+ * 解析 KiCad pin 的电气类型、图形样式、位置、长度和显示文本。
+ */
 function parsePin(list: SExprList): KicadPinAst {
   const electricalType = atomValue(list.items[1]);
   const graphicStyle = atomValue(list.items[2]);
@@ -355,6 +386,9 @@ function parsePin(list: SExprList): KicadPinAst {
   });
 }
 
+/**
+ * 解析 pin 的 name/number 子节点，文本效果缺失时只返回值本身。
+ */
 function parsePinText(list: SExprList | undefined): { value: string; effects?: TextEffects } | undefined {
   if (!list) {
     return undefined;
@@ -366,6 +400,9 @@ function parsePinText(list: SExprList | undefined): { value: string; effects?: T
   });
 }
 
+/**
+ * 读取可选点子字段，缺失时返回 undefined 以保留 KiCad 宽松输入。
+ */
 function maybePointChild(list: SExprList, head: string) {
   const child = firstChildList(list, head);
   return child ? parsePoint(child) : undefined;

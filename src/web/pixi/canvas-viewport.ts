@@ -35,6 +35,14 @@ const DEFAULT_FIT_PADDING_PX = 72;
 
 // 通用 PixiJS 视口状态只描述屏幕投影层的缩放和平移，不携带任何 KiCad 业务语义。
 // 符号和原理图可以共享这套交互规则，但仍由各自 IR/layout 负责真实坐标。
+/**
+ * 根据内容 bounds 和屏幕尺寸创建初始 PixiJS 视口。
+ *
+ * @param bounds KiCad mm 世界坐标边界。
+ * @param screen 当前 canvas 屏幕尺寸。
+ * @param options 缩放上下限、padding 和缩放原点配置。
+ * @returns 只包含缩放和平移的视口状态。
+ */
 export function createInitialCanvasViewport(
   bounds: CanvasViewportBounds,
   screen: CanvasScreenSize,
@@ -53,6 +61,9 @@ export function createInitialCanvasViewport(
   };
 }
 
+/**
+ * 按屏幕像素增量平移视口，不改变业务坐标。
+ */
 export function panCanvasViewport(
   state: CanvasViewportState,
   deltaPx: { readonly x: number; readonly y: number }
@@ -64,6 +75,9 @@ export function panCanvasViewport(
   };
 }
 
+/**
+ * 围绕屏幕锚点缩放视口，并调整 offset 让锚点下的内容保持稳定。
+ */
 export function zoomCanvasViewport(
   state: CanvasViewportState,
   anchorPx: { readonly x: number; readonly y: number },
@@ -81,6 +95,9 @@ export function zoomCanvasViewport(
   };
 }
 
+/**
+ * 将缩放值限制在可交互范围内，非法输入回退为 1。
+ */
 export function clampCanvasScale(scale: number, options: CanvasViewportScaleOptions = {}): number {
   if (!Number.isFinite(scale)) {
     return 1;

@@ -10,6 +10,13 @@ export interface KicadDocumentRoot {
 }
 
 // KiCad 文件级入口只负责根节点种类识别；具体业务字段由 symbol/schematic parser 分层处理。
+/**
+ * 解析 KiCad 文档根节点并识别文件类型。
+ *
+ * @param input `.kicad_sym` 或 `.kicad_sch` 的原始 S-expression 文本。
+ * @returns 根列表、原始文本和文档类型；具体字段解析留给对应 parser。
+ * @throws SExprParseError 当文档没有唯一根列表或根节点类型不受支持时抛出。
+ */
 export function parseKicadDocumentRoot(input: string): KicadDocumentRoot {
   const document = parseSExprDocument(input);
   const expression = document.expressions[0];
