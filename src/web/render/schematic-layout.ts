@@ -14,6 +14,13 @@ import type {
   SymbolIR,
   SymbolUnitIR
 } from '../../kicad/index.js';
+import {
+  addBoundsPoint,
+  addBoundsPoints,
+  createBoundsAccumulator,
+  finalizeBounds,
+  type BoundsAccumulator
+} from './bounds.js';
 
 export interface SchematicBounds {
   readonly minX: number;
@@ -123,8 +130,13 @@ const PAPER_SIZES_MM: Record<string, SchematicPageLayout> = {
 export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
   const page = createSchematicPageLayout(ir.paper);
   const symbolByName = new Map(ir.libSymbols.map((symbol) => [symbol.name, symbol]));
+  const bounds = createBoundsAccumulator();
+
+  collectPageBounds(bounds, page);
+
   const symbols = ir.symbols.map((instance): SchematicSymbolLayoutItem => {
     const symbol = symbolByName.get(instance.libId);
+    addBoundsPoint(bounds, instance.at);
     return {
       id: instance.id,
       instance,
@@ -132,15 +144,42 @@ export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
       units: symbol ? selectSchematicSymbolUnits(symbol, instance) : []
     };
   });
-  const wires = ir.wires.map((item): SchematicPolylineLayoutItem => ({ id: item.id, points: item.points, item }));
-  const buses = ir.buses.map((item): SchematicPolylineLayoutItem => ({ id: item.id, points: item.points, item }));
-  const busEntries = ir.busEntries.map((item): SchematicNodeLayoutItem => ({ id: item.id, at: item.at, item }));
-  const junctions = ir.junctions.map((item): SchematicNodeLayoutItem => ({ id: item.id, at: item.at, item }));
-  const noConnects = ir.noConnects.map((item): SchematicNodeLayoutItem => ({ id: item.id, at: item.at, item }));
-  const labels = ir.labels.map((item): SchematicLabelLayoutItem => ({ id: item.id, at: item.at, text: item.text, item }));
-  const globalLabels = ir.globalLabels.map((item): SchematicLabelLayoutItem => ({ id: item.id, at: item.at, text: item.text, item }));
-  const hierarchicalLabels = ir.hierarchicalLabels.map((item): SchematicLabelLayoutItem => ({ id: item.id, at: item.at, text: item.text, item }));
-  const sheets = ir.sheets.map((item): SchematicSheetLayoutItem => ({ id: item.id, at: item.at, size: item.size, item }));
+  const wires = ir.wires.map((item): SchematicPolylineLayoutItem => {
+    addBoundsPoints(bounds, item.points);
+    return { id: item.id, points: item.points, item };
+  });
+  const buses = ir.buses.map((item): SchematicPolylineLayoutItem => {
+    addBoundsPoints(bounds, item.points);
+    return { id: item.id, points: item.points, item };
+  });
+  const busEntries = ir.busEntries.map((item): SchematicNodeLayoutItem => {
+    collectNodeBounds(bounds, item);
+    return { id: item.id, at: item.at, item };
+  });
+  const junctions = ir.junctions.map((item): SchematicNodeLayoutItem => {
+    collectNodeBounds(bounds, item);
+    return { id: item.id, at: item.at, item };
+  });
+  const noConnects = ir.noConnects.map((item): SchematicNodeLayoutItem => {
+    collectNodeBounds(bounds, item);
+    return { id: item.id, at: item.at, item };
+  });
+  const labels = ir.labels.map((item): SchematicLabelLayoutItem => {
+    addBoundsPoint(bounds, item.at);
+    return { id: item.id, at: item.at, text: item.text, item };
+  });
+  const globalLabels = ir.globalLabels.map((item): SchematicLabelLayoutItem => {
+    addBoundsPoint(bounds, item.at);
+    return { id: item.id, at: item.at, text: item.text, item };
+  });
+  const hierarchicalLabels = ir.hierarchicalLabels.map((item): SchematicLabelLayoutItem => {
+    addBoundsPoint(bounds, item.at);
+    return { id: item.id, at: item.at, text: item.text, item };
+  });
+  const sheets = ir.sheets.map((item): SchematicSheetLayoutItem => {
+    collectSheetBounds(bounds, item);
+    return { id: item.id, at: item.at, size: item.size, item };
+  });
 
   const partial = {
     symbols,
@@ -160,7 +199,7 @@ export function createSchematicLayout(ir: SchematicIR): SchematicRenderLayout {
     page,
     ...partial,
     sheetInstances: ir.sheetInstances,
-    bounds: createSchematicBounds(partial, page)
+    bounds: finalizeBounds(bounds, DEFAULT_BOUNDS)
   };
 }
 
@@ -258,77 +297,42 @@ export function createSchematicBounds(layoutInput: {
   readonly hierarchicalLabels?: readonly SchematicLabelLayoutItem[];
   readonly sheets?: readonly SchematicSheetLayoutItem[];
 }, page?: SchematicPageLayout | undefined): SchematicBounds {
-  const points: KicadPoint[] = [];
+  const bounds = createBoundsAccumulator();
 
-  if (page) {
-    addPoint(points, { x: 0, y: 0 });
-    addPoint(points, { x: page.width, y: page.height });
-  }
+  collectPageBounds(bounds, page);
 
   for (const item of layoutInput.symbols ?? []) {
-    addPoint(points, item.instance.at);
+    addBoundsPoint(bounds, item.instance.at);
   }
-  for (const item of [...(layoutInput.wires ?? []), ...(layoutInput.buses ?? [])]) {
-    for (const point of item.points) {
-      addPoint(points, point);
-    }
+  for (const item of layoutInput.wires ?? []) {
+    addBoundsPoints(bounds, item.points);
   }
-  for (const item of [
-    ...(layoutInput.busEntries ?? []),
-    ...(layoutInput.junctions ?? []),
-    ...(layoutInput.noConnects ?? [])
-  ]) {
-    addPoint(points, item.at);
-    if ('size' in item.item && item.at && item.item.size) {
-      addPoint(points, { x: item.at.x + item.item.size.x, y: item.at.y + item.item.size.y });
-    }
+  for (const item of layoutInput.buses ?? []) {
+    addBoundsPoints(bounds, item.points);
   }
-  for (const item of [
-    ...(layoutInput.labels ?? []),
-    ...(layoutInput.globalLabels ?? []),
-    ...(layoutInput.hierarchicalLabels ?? [])
-  ]) {
-    addPoint(points, item.at);
+  for (const item of layoutInput.busEntries ?? []) {
+    collectNodeBounds(bounds, item.item);
+  }
+  for (const item of layoutInput.junctions ?? []) {
+    collectNodeBounds(bounds, item.item);
+  }
+  for (const item of layoutInput.noConnects ?? []) {
+    collectNodeBounds(bounds, item.item);
+  }
+  for (const item of layoutInput.labels ?? []) {
+    addBoundsPoint(bounds, item.at);
+  }
+  for (const item of layoutInput.globalLabels ?? []) {
+    addBoundsPoint(bounds, item.at);
+  }
+  for (const item of layoutInput.hierarchicalLabels ?? []) {
+    addBoundsPoint(bounds, item.at);
   }
   for (const item of layoutInput.sheets ?? []) {
-    addPoint(points, item.at);
-    if (item.at && item.size) {
-      addPoint(points, { x: item.at.x + item.size.x, y: item.at.y + item.size.y });
-    }
-    for (const pin of item.item.pins) {
-      addPoint(points, pin.at);
-    }
+    collectSheetBounds(bounds, item.item);
   }
 
-  if (points.length === 0) {
-    return DEFAULT_BOUNDS;
-  }
-
-  const first = points[0];
-  if (!first) {
-    return DEFAULT_BOUNDS;
-  }
-  let minX = first.x;
-  let minY = first.y;
-  let maxX = first.x;
-  let maxY = first.y;
-  for (let index = 1; index < points.length; index += 1) {
-    const point = points[index];
-    if (!point) {
-      continue;
-    }
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-  }
-
-  return {
-    minX,
-    minY,
-    maxX,
-    maxY
-  };
+  return finalizeBounds(bounds, DEFAULT_BOUNDS);
 }
 
 /**
@@ -404,10 +408,38 @@ export function transformSchematicLocalPoint(point: KicadPoint, at: KicadAt | un
 }
 
 /**
- * 向 bounds 点集加入有限二维点，过滤缺失和非法坐标。
+ * 将纸张范围纳入 schematic bounds，有纸张时优先保证整页可见。
  */
-function addPoint(points: KicadPoint[], point: KicadPoint | undefined): void {
-  if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
-    points.push(point);
+function collectPageBounds(bounds: BoundsAccumulator, page: SchematicPageLayout | undefined): void {
+  if (!page) {
+    return;
+  }
+  addBoundsPoint(bounds, { x: 0, y: 0 });
+  addBoundsPoint(bounds, { x: page.width, y: page.height });
+}
+
+/**
+ * 将 junction、no_connect、bus_entry 等点状节点纳入 bounds。
+ */
+function collectNodeBounds(
+  bounds: BoundsAccumulator,
+  item: SchematicBusEntryIR | SchematicJunctionIR | SchematicNoConnectIR
+): void {
+  addBoundsPoint(bounds, item.at);
+  if ('size' in item && item.at && item.size) {
+    addBoundsPoint(bounds, { x: item.at.x + item.size.x, y: item.at.y + item.size.y });
+  }
+}
+
+/**
+ * 将 sheet 外框和 sheet pin 位置纳入 bounds。
+ */
+function collectSheetBounds(bounds: BoundsAccumulator, item: SchematicSheetIR): void {
+  addBoundsPoint(bounds, item.at);
+  if (item.at && item.size) {
+    addBoundsPoint(bounds, { x: item.at.x + item.size.x, y: item.at.y + item.size.y });
+  }
+  for (const pin of item.pins) {
+    addBoundsPoint(bounds, pin.at);
   }
 }

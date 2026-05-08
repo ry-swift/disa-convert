@@ -76,6 +76,30 @@ export interface UseKicadSymbolExportResult {
  */
 export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   const exportStatus = ref('');
+  const loadSymbolExportModule = () => import('../export/kicad-symbol-export.js');
+  const loadSchematicExportModule = () => import('../export/kicad-schematic-export.js');
+
+  /**
+   * 执行单个导出动作，统一处理动态 import、状态栏成功文案和异常收敛。
+   */
+  const runExport = async <TModule, TPayload>(
+    consoleScope: string,
+    loadModule: () => Promise<TModule>,
+    createPayload: (module: TModule) => TPayload,
+    successMessage: (payload: TPayload) => string
+  ): Promise<TPayload | undefined> => {
+    try {
+      const module = await loadModule();
+      const payload = createPayload(module);
+      exportStatus.value = successMessage(payload);
+      return payload;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      exportStatus.value = `导出失败：${message}`;
+      console.error(`[${consoleScope}] failed`, error);
+      return undefined;
+    }
+  };
 
   /**
    * 导出 `.kicad_sym`，失败时更新 UI 状态并吞掉异常以免中断页面交互。
@@ -84,17 +108,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     library: KicadSymbolLibrary,
     options: KicadSymbolExportOptions = {}
   ): Promise<KicadSymbolExportPayload | undefined> => {
-    try {
-      const { downloadKicadSymbolLibrary } = await import('../export/kicad-symbol-export.js');
-      const payload = downloadKicadSymbolLibrary(library, options);
-      exportStatus.value = `${payload.filename} 已生成`;
-      return payload;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[KiCad Symbol Export] failed', error);
-      return undefined;
-    }
+    return runExport(
+      'KiCad Symbol Export',
+      loadSymbolExportModule,
+      ({ downloadKicadSymbolLibrary }) => downloadKicadSymbolLibrary(library, options),
+      (payload) => `${payload.filename} 已生成`
+    );
   };
 
   /**
@@ -104,17 +123,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options: KicadSymbolJsonExportOptions = {}
   ): Promise<KicadSymbolExportPayload | undefined> => {
-    try {
-      const { downloadKicadSymbolJson } = await import('../export/kicad-symbol-export.js');
-      const payload = downloadKicadSymbolJson(library, options);
-      exportStatus.value = `${payload.filename} 已生成`;
-      return payload;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[KiCad Symbol JSON Export] failed', error);
-      return undefined;
-    }
+    return runExport(
+      'KiCad Symbol JSON Export',
+      loadSymbolExportModule,
+      ({ downloadKicadSymbolJson }) => downloadKicadSymbolJson(library, options),
+      (payload) => `${payload.filename} 已生成`
+    );
   };
 
   /**
@@ -124,19 +138,14 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options: DisaSymbolBundleExportOptions = {}
   ): Promise<readonly DisaSymbolBundleExportPayload[] | undefined> => {
-    try {
-      const { downloadDisaSymbolBundle } = await import('../export/kicad-symbol-export.js');
-      const payloads = downloadDisaSymbolBundle(library, options);
-      exportStatus.value = payloads.length === 2
+    return runExport(
+      'DISA SymbolPackage Bundle Export',
+      loadSymbolExportModule,
+      ({ downloadDisaSymbolBundle }) => downloadDisaSymbolBundle(library, options),
+      (payloads) => payloads.length === 2
         ? 'DISA XML + JSON 已生成'
-        : `${payloads.length} 个 DISA XML/JSON 文件已生成`;
-      return payloads;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[DISA SymbolPackage Bundle Export] failed', error);
-      return undefined;
-    }
+        : `${payloads.length} 个 DISA XML/JSON 文件已生成`
+    );
   };
 
   /**
@@ -146,19 +155,14 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options: DisaSymbolJsonExportOptions = {}
   ): Promise<readonly DisaSymbolJsonExportPayload[] | undefined> => {
-    try {
-      const { downloadDisaSymbolJson } = await import('../export/kicad-symbol-export.js');
-      const payloads = downloadDisaSymbolJson(library, options);
-      exportStatus.value = payloads.length === 1
+    return runExport(
+      'DISA SymbolPackage JSON Export',
+      loadSymbolExportModule,
+      ({ downloadDisaSymbolJson }) => downloadDisaSymbolJson(library, options),
+      (payloads) => payloads.length === 1
         ? `${payloads[0]?.filename ?? '.json.dsym'} 已生成`
-        : `${payloads.length} 个 .json.dsym 已生成`;
-      return payloads;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[DISA SymbolPackage JSON Export] failed', error);
-      return undefined;
-    }
+        : `${payloads.length} 个 .json.dsym 已生成`
+    );
   };
 
   /**
@@ -168,19 +172,14 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options: DisaSymbolXmlExportOptions = {}
   ): Promise<readonly DisaSymbolXmlExportPayload[] | undefined> => {
-    try {
-      const { downloadDisaSymbolXml } = await import('../export/kicad-symbol-export.js');
-      const payloads = downloadDisaSymbolXml(library, options);
-      exportStatus.value = payloads.length === 1
+    return runExport(
+      'DISA SymbolPackage XML Export',
+      loadSymbolExportModule,
+      ({ downloadDisaSymbolXml }) => downloadDisaSymbolXml(library, options),
+      (payloads) => payloads.length === 1
         ? `${payloads[0]?.filename ?? '.xml.dsym'} 已生成`
-        : `${payloads.length} 个 .xml.dsym 已生成`;
-      return payloads;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[DISA SymbolPackage XML Export] failed', error);
-      return undefined;
-    }
+        : `${payloads.length} 个 .xml.dsym 已生成`
+    );
   };
 
   /**
@@ -190,17 +189,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options: KicadSymbolSvgExportOptions = {}
   ): Promise<KicadSymbolExportPayload | undefined> => {
-    try {
-      const { downloadKicadSymbolSvg } = await import('../export/kicad-symbol-export.js');
-      const payload = downloadKicadSymbolSvg(library, options);
-      exportStatus.value = `${payload.filename} 已生成`;
-      return payload;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[KiCad Symbol SVG Export] failed', error);
-      return undefined;
-    }
+    return runExport(
+      'KiCad Symbol SVG Export',
+      loadSymbolExportModule,
+      ({ downloadKicadSymbolSvg }) => downloadKicadSymbolSvg(library, options),
+      (payload) => `${payload.filename} 已生成`
+    );
   };
 
   /**
@@ -210,17 +204,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     schematic: KicadSchematic,
     options: KicadSchematicExportOptions = {}
   ): Promise<KicadSchematicExportPayload | undefined> => {
-    try {
-      const { downloadKicadSchematic } = await import('../export/kicad-schematic-export.js');
-      const payload = downloadKicadSchematic(schematic, options);
-      exportStatus.value = `${payload.filename} 已生成`;
-      return payload;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[KiCad Schematic Export] failed', error);
-      return undefined;
-    }
+    return runExport(
+      'KiCad Schematic Export',
+      loadSchematicExportModule,
+      ({ downloadKicadSchematic }) => downloadKicadSchematic(schematic, options),
+      (payload) => `${payload.filename} 已生成`
+    );
   };
 
   /**
@@ -230,17 +219,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     ir: SchematicIR,
     options: KicadSchematicJsonExportOptions = {}
   ): Promise<KicadSchematicExportPayload | undefined> => {
-    try {
-      const { downloadKicadSchematicJson } = await import('../export/kicad-schematic-export.js');
-      const payload = downloadKicadSchematicJson(ir, options);
-      exportStatus.value = `${payload.filename} 已生成`;
-      return payload;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[KiCad Schematic JSON Export] failed', error);
-      return undefined;
-    }
+    return runExport(
+      'KiCad Schematic JSON Export',
+      loadSchematicExportModule,
+      ({ downloadKicadSchematicJson }) => downloadKicadSchematicJson(ir, options),
+      (payload) => `${payload.filename} 已生成`
+    );
   };
 
   /**
@@ -250,17 +234,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     ir: SchematicIR,
     options: KicadSchematicSvgExportOptions = {}
   ): Promise<KicadSchematicExportPayload | undefined> => {
-    try {
-      const { downloadKicadSchematicSvg } = await import('../export/kicad-schematic-export.js');
-      const payload = downloadKicadSchematicSvg(ir, options);
-      exportStatus.value = `${payload.filename} 已生成`;
-      return payload;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '未知错误';
-      exportStatus.value = `导出失败：${message}`;
-      console.error('[KiCad Schematic SVG Export] failed', error);
-      return undefined;
-    }
+    return runExport(
+      'KiCad Schematic SVG Export',
+      loadSchematicExportModule,
+      ({ downloadKicadSchematicSvg }) => downloadKicadSchematicSvg(ir, options),
+      (payload) => `${payload.filename} 已生成`
+    );
   };
 
   return {

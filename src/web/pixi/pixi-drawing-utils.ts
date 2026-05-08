@@ -57,6 +57,19 @@ export function colorFromKiCad(color: readonly number[] | undefined, fallback: n
 }
 
 /**
+ * 将 KiCad mm 线宽转换为 PixiJS 屏幕像素线宽。
+ */
+export function kicadStrokeWidthPx(
+  width: number | undefined,
+  scale: number,
+  fallbackMm: number,
+  minPx = 0
+): number {
+  const kicadWidth = width === undefined || width === 0 ? fallbackMm : width;
+  return Math.max(Math.max(kicadWidth, 0) * scale, minPx);
+}
+
+/**
  * 解析 KiCad alpha，兼容 0..1 与 0..255 两种范围。
  */
 export function alphaFromKiCad(color: readonly number[] | undefined, fallback: number): number {

@@ -32,8 +32,17 @@ import {
   circleFromThreePoints,
   colorFromKiCad,
   createKiCadFillStyle,
-  createRoundedStrokeStyle as strokeStyle
+  createRoundedStrokeStyle as strokeStyle,
+  kicadStrokeWidthPx
 } from './pixi-drawing-utils.js';
+import {
+  applyRelativeViewportTransform,
+  cacheStableLayer,
+  createPixiRenderGroup,
+  destroyStageChildren,
+  screenBoundsFromPoints,
+  type PixiScreenBounds
+} from './pixi-scene-utils.js';
 
 const CANVAS_BACKGROUND = '#f4f3ed';
 const WIRE_COLOR = 0x009600;
@@ -74,7 +83,7 @@ interface SchematicPixiRenderLayers {
 interface SchematicControlOverlay {
   readonly id: string;
   readonly kind: string;
-  readonly bounds: ScreenBounds;
+  readonly bounds: PixiScreenBounds;
 }
 
 interface SchematicPixiRenderScene extends SchematicPixiRenderLayers {
@@ -616,10 +625,10 @@ function renderScene(
  * 后续引入 `cacheAsTexture` 时也只需要缓存可证明稳定的 staticLayer。
  */
 function createSchematicPixiRenderLayers(): SchematicPixiRenderLayers {
-  const root = new Container({ label: 'schematic-world', isRenderGroup: true });
-  const staticLayer = new Container({ label: 'schematic-static-layer', isRenderGroup: true });
-  const connectivityLayer = new Container({ label: 'schematic-connectivity-layer', isRenderGroup: true });
-  const controlsLayer = new Container({ label: 'schematic-controls-layer', isRenderGroup: true });
+  const root = createPixiRenderGroup('schematic-world');
+  const staticLayer = createPixiRenderGroup('schematic-static-layer');
+  const connectivityLayer = createPixiRenderGroup('schematic-connectivity-layer');
+  const controlsLayer = createPixiRenderGroup('schematic-controls-layer');
 
   root.addChild(staticLayer, connectivityLayer, controlsLayer);
 
@@ -638,7 +647,7 @@ function addControlOverlay(
   overlays: SchematicControlOverlay[],
   id: string,
   kind: string,
-  bounds: ScreenBounds | undefined
+  bounds: PixiScreenBounds | undefined
 ): void {
   if (!bounds) {
     return;
@@ -653,13 +662,7 @@ function applySchematicSceneViewport(
   scene: SchematicPixiRenderScene,
   viewport: SchematicViewportState
 ): void {
-  const scaleRatio = viewport.scale / scene.builtViewportState.scale;
-
-  scene.root.scale.set(scaleRatio);
-  scene.root.position.set(
-    viewport.offsetX - scene.builtViewportState.offsetX * scaleRatio,
-    viewport.offsetY - scene.builtViewportState.offsetY * scaleRatio
-  );
+  applyRelativeViewportTransform(scene.root, viewport, scene.builtViewportState);
 }
 
 /**
@@ -694,37 +697,10 @@ function redrawSchematicControls(
   }
 }
 
-/**
- * 对内容稳定层启用 PixiJS v8 cacheAsTexture。内容层重建即天然失效旧 cache。
- */
-function cacheStableLayer(layer: Container, enabled: boolean): void {
-  layer.cacheAsTexture(false);
-  if (enabled && layer.children.length > 0) {
-    layer.cacheAsTexture(true);
-  }
-}
-
-/**
- * 场景重建前销毁旧 PixiJS 子树，释放 Graphics 与 cacheAsTexture 纹理，避免交互一段时间后出现资源型卡顿。
- */
-function destroyStageChildren(stage: Container): void {
-  const children = stage.removeChildren();
-  for (const child of children) {
-    child.destroy({ children: true, texture: true, textureSource: true });
-  }
-}
-
 interface PageRenderOptions {
   readonly fileName: string;
   readonly kicadVersion: string;
   readonly sheetPath: string;
-}
-
-interface ScreenBounds {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
 }
 
 /**
@@ -920,7 +896,7 @@ function drawSymbolInstance(
   units: readonly SymbolUnitIR[],
   at: KicadAt,
   viewport: ReturnType<typeof createSchematicViewport>
-): ScreenBounds {
+): PixiScreenBounds {
   const screenPoints: KicadPoint[] = [];
   const transform = (point: KicadPoint): KicadPoint => {
     const screenPoint = schematicPointToScreenPoint(transformSchematicLocalPoint(point, at), viewport);
@@ -935,13 +911,13 @@ function drawSymbolInstance(
     drawSymbolPin(stage, symbol, pin, transform, viewport.scale, screenPoints);
   }
 
-  return boundsFromScreenPoints(screenPoints, Math.max(10, viewport.scale * 1.27));
+  return screenBoundsFromPoints(screenPoints, Math.max(10, viewport.scale * 1.27), { x: 0, y: 0, width: 1, height: 1 });
 }
 
 /**
  * 绘制缺失库符号的占位图形。
  */
-function drawMissingSymbol(stage: Container, point: KicadPoint): ScreenBounds {
+function drawMissingSymbol(stage: Container, point: KicadPoint): PixiScreenBounds {
   const size = 20;
   const graphic = new Graphics()
     .rect(point.x - size / 2, point.y - size / 2, size, size)
@@ -1270,7 +1246,7 @@ function drawPolyline(
   stroke: StrokeStyle | undefined,
   viewport: ReturnType<typeof createSchematicViewport>,
   kind: 'wire' | 'bus'
-): ScreenBounds | undefined {
+): PixiScreenBounds | undefined {
   if (points.length < 2) {
     return undefined;
   }
@@ -1373,39 +1349,6 @@ function editableSchematicRef(kind: string, id: string): EditableSchematicElemen
 }
 
 /**
- * 根据屏幕点集计算 bounds 并加入 padding。
- */
-function boundsFromScreenPoints(points: readonly KicadPoint[], padding: number): ScreenBounds {
-  if (points.length === 0) {
-    return { x: 0, y: 0, width: 1, height: 1 };
-  }
-  const first = points[0];
-  if (!first) {
-    return { x: 0, y: 0, width: 1, height: 1 };
-  }
-  let minX = first.x;
-  let minY = first.y;
-  let maxX = first.x;
-  let maxY = first.y;
-  for (let index = 1; index < points.length; index += 1) {
-    const point = points[index];
-    if (!point) {
-      continue;
-    }
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-  }
-  return {
-    x: minX - padding,
-    y: minY - padding,
-    width: maxX - minX + padding * 2,
-    height: maxY - minY + padding * 2
-  };
-}
-
-/**
  * 将 junction 直径 mm 转换为屏幕半径 px。
  */
 function junctionRadiusPx(diameterMm: number | undefined, scale: number): number {
@@ -1417,8 +1360,7 @@ function junctionRadiusPx(diameterMm: number | undefined, scale: number): number
  * 将 KiCad mm 线宽转换为屏幕像素线宽。
  */
 function strokeWidth(width: number | undefined, scale: number, fallbackMm = DEFAULT_WIRE_WIDTH_MM): number {
-  const kicadWidth = width === undefined || width === 0 ? fallbackMm : width;
-  return Math.max(0, kicadWidth) * scale;
+  return kicadStrokeWidthPx(width, scale, fallbackMm);
 }
 
 /**

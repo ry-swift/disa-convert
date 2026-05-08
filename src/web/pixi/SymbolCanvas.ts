@@ -21,8 +21,18 @@ import {
   circleFromThreePoints,
   colorFromKiCad,
   createKiCadFillStyle,
-  createRoundedStrokeStyle as strokeStyle
+  createRoundedStrokeStyle as strokeStyle,
+  kicadStrokeWidthPx
 } from './pixi-drawing-utils.js';
+import {
+  applyRelativeViewportTransform,
+  cacheStableLayer,
+  createPixiRenderGroup,
+  destroyStageChildren,
+  normalizeScreenBounds,
+  screenBoundsFromPoints,
+  type PixiScreenBounds
+} from './pixi-scene-utils.js';
 
 const MAX_MM_TO_PX = 46;
 const CANVAS_BACKGROUND = '#f4f3ed';
@@ -440,13 +450,6 @@ interface SymbolPixiRenderScene {
   };
 }
 
-interface ScreenBounds {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 // Symbol IR -> layout -> PixiJS scene：
 // 这里是 Web 端当前的最终投影层。它先清空旧舞台，再从 IR 重新生成 layout、计算缩放和坐标变换，
 // 最后按图元、pin、属性的绘制顺序创建 PixiJS Graphics/Container。业务真相仍然只在 IR 中。
@@ -529,10 +532,10 @@ function createSymbolPixiRenderLayers(): {
   readonly contentLayer: Container;
   readonly controlsLayer: Container;
 } {
-  const root = new Container({ label: 'symbol-world', isRenderGroup: true });
-  const gridLayer = new Container({ label: 'symbol-grid-layer', isRenderGroup: true });
-  const contentLayer = new Container({ label: 'symbol-content-layer', isRenderGroup: true });
-  const controlsLayer = new Container({ label: 'symbol-controls-layer', isRenderGroup: true });
+  const root = createPixiRenderGroup('symbol-world');
+  const gridLayer = createPixiRenderGroup('symbol-grid-layer');
+  const contentLayer = createPixiRenderGroup('symbol-content-layer');
+  const controlsLayer = createPixiRenderGroup('symbol-controls-layer');
 
   root.addChild(gridLayer, contentLayer, controlsLayer);
 
@@ -553,15 +556,10 @@ function applySymbolSceneViewport(
   viewport: CanvasViewportState,
   screen: { readonly width: number; readonly height: number }
 ): void {
-  const scaleRatio = viewport.scale / scene.builtViewport.scale;
-  const originX = screen.width / 2;
-  const originY = screen.height / 2;
-
-  scene.root.scale.set(scaleRatio);
-  scene.root.position.set(
-    viewport.offsetX - scene.builtViewport.offsetX * scaleRatio + originX * (1 - scaleRatio),
-    viewport.offsetY - scene.builtViewport.offsetY * scaleRatio + originY * (1 - scaleRatio)
-  );
+  applyRelativeViewportTransform(scene.root, viewport, scene.builtViewport, {
+    x: screen.width / 2,
+    y: screen.height / 2
+  });
 }
 
 /**
@@ -597,27 +595,6 @@ function redrawSymbolControls(
   }
   for (const label of layout.labels.filter((item) => !item.property.hidden)) {
     registerLabelInteraction(scene.controlsLayer, label.ref, label.property, worldTransform, scale, selectedElementId, handlers, options);
-  }
-}
-
-/**
- * 对内容稳定层启用 PixiJS v8 cacheAsTexture；内容重建时会重新创建层并得到新的 cache。
- */
-function cacheStableLayer(layer: Container, enabled: boolean): void {
-  layer.cacheAsTexture(false);
-  if (enabled && layer.children.length > 0) {
-    layer.cacheAsTexture(true);
-  }
-}
-
-/**
- * PixiJS `removeChildren()` 只会脱离舞台，不会释放 Graphics 与 cacheAsTexture 产生的纹理资源。
- * 场景重建前显式销毁旧子树，避免多次切换/拖拽后 GPU 缓存持续累积导致卡顿。
- */
-function destroyStageChildren(stage: Container): void {
-  const children = stage.removeChildren();
-  for (const child of children) {
-    child.destroy({ children: true, texture: true, textureSource: true });
   }
 }
 
@@ -715,7 +692,7 @@ function registerPinInteraction(
     return;
   }
 
-  const bounds = boundsFromPoints([transform(pin.at), transform(pinEndPoint(pin.at, pin.length))], Math.max(8, 0.45 * scale));
+  const bounds = screenBoundsFromPoints([transform(pin.at), transform(pinEndPoint(pin.at, pin.length))], Math.max(8, 0.45 * scale));
   addInteractionOverlay(stage, bounds, ref, ref.id === selectedElementId, handlers);
 }
 
@@ -747,7 +724,7 @@ function registerLabelInteraction(
  */
 function addInteractionOverlay(
   stage: Container,
-  bounds: ScreenBounds,
+  bounds: PixiScreenBounds,
   ref: EditableSymbolElementRef,
   selected: boolean,
   handlers: InteractionHandlers
@@ -781,21 +758,21 @@ function graphicScreenBounds(
   graphic: KicadGraphicItemAst,
   transform: (point: { x: number; y: number }) => { x: number; y: number },
   scale: number
-): ScreenBounds | undefined {
+): PixiScreenBounds | undefined {
   switch (graphic.kind) {
     case 'rectangle': {
       const rect = rectangleCorners(graphic);
       if (!rect) {
         return undefined;
       }
-      return boundsFromPoints([
+      return screenBoundsFromPoints([
         transform({ x: rect.x, y: rect.y }),
         transform({ x: rect.x + rect.width, y: rect.y + rect.height })
       ], Math.max(6, 0.25 * scale));
     }
     case 'polyline':
     case 'bezier':
-      return boundsFromPoints(graphic.points.map(transform), Math.max(6, 0.25 * scale));
+      return screenBoundsFromPoints(graphic.points.map(transform), Math.max(6, 0.25 * scale));
     case 'circle':
       if (!graphic.center || graphic.radius === undefined) {
         return undefined;
@@ -806,7 +783,7 @@ function graphicScreenBounds(
         return { x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2 };
       }
     case 'arc':
-      return boundsFromPoints(
+      return screenBoundsFromPoints(
         [graphic.start, graphic.mid, graphic.end].filter((point): point is KicadPoint => Boolean(point)).map(transform),
         Math.max(6, 0.25 * scale)
       );
@@ -824,64 +801,15 @@ function graphicScreenBounds(
 }
 
 /**
- * 根据点集计算屏幕 bounds 并加入 padding。
- */
-function boundsFromPoints(points: readonly { x: number; y: number }[], padding: number): ScreenBounds {
-  if (points.length === 0) {
-    return { x: 0, y: 0, width: 0, height: 0 };
-  }
-
-  const first = points[0];
-  if (!first) {
-    return { x: 0, y: 0, width: 0, height: 0 };
-  }
-  let minX = first.x;
-  let minY = first.y;
-  let maxX = first.x;
-  let maxY = first.y;
-  for (let index = 1; index < points.length; index += 1) {
-    const point = points[index];
-    if (!point) {
-      continue;
-    }
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-  }
-  return {
-    x: minX - padding,
-    y: minY - padding,
-    width: maxX - minX + padding * 2,
-    height: maxY - minY + padding * 2
-  };
-}
-
-/**
  * 估算 NewStroke 文本在屏幕空间的交互边界。
  */
-function textScreenBounds(text: string, point: { x: number; y: number }, fontSize: number, padding: number): ScreenBounds {
+function textScreenBounds(text: string, point: { x: number; y: number }, fontSize: number, padding: number): PixiScreenBounds {
   const metrics = measureStrokeText(text, fontSize);
   return {
     x: point.x - metrics.width / 2 - padding,
     y: point.y - metrics.height / 2 - padding,
     width: metrics.width + padding * 2,
     height: metrics.height + padding * 2
-  };
-}
-
-/**
- * 归一化交互 bounds，确保很小对象仍有可点击区域。
- */
-function normalizeScreenBounds(bounds: ScreenBounds): ScreenBounds {
-  const minSize = 10;
-  const width = Math.max(bounds.width, minSize);
-  const height = Math.max(bounds.height, minSize);
-  return {
-    x: bounds.x - (width - bounds.width) / 2,
-    y: bounds.y - (height - bounds.height) / 2,
-    width,
-    height
   };
 }
 
@@ -1241,8 +1169,7 @@ function drawLabel(
  * 将 KiCad mm 线宽转换为屏幕像素线宽。
  */
 function strokeWidth(width: number | undefined, scale: number): number {
-  const kicadWidth = width === undefined || width === 0 ? 0.1524 : width;
-  return Math.max(kicadWidth * scale, 1.2);
+  return kicadStrokeWidthPx(width, scale, 0.1524, 1.2);
 }
 
 /**

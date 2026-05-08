@@ -4,7 +4,7 @@ milestone: v2.1
 milestone_name: Web Performance Optimization
 status: complete
 stopped_at: Phase 15 complete; ready for v2.1 verification or milestone completion
-last_updated: "2026-05-08T08:03:19.000Z"
+last_updated: "2026-05-08T10:18:00.000Z"
 last_activity: 2026-05-08
 progress:
   total_phases: 1
@@ -63,6 +63,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-08 | `260508-gih-fast-xml-parser-xmlbuilder2-zod-disa-sym` | 用 `fast-xml-parser`、`xmlbuilder2`、`zod` 工程化 DISA XML 解析、写出和 canonical 对象池运行时校验。 |
 | 2026-05-08 | `260508-h2t-code-simplification` | 抽取 SVG/download 共享工具，清理 unused 死代码，并配置 Vite manualChunks 降低 Web 主入口体积。 |
 | 2026-05-08 | `260508-ki7-disa` | 合并符号库 DISA 导出入口，一次导出生成 XML 与 JSON，并让 PixiJS 原理图初始视口居中展示。 |
+| 2026-05-08 | `260508-p1g-kicad-web` | 恢复 MY-STM32 原理图黄金基线，精简 bounds、PixiJS scene、工作台 helper 和导出 composable，并完成全量验证。 |
 
 ## Accumulated Context
 

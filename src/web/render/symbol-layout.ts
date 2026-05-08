@@ -11,6 +11,7 @@ import type {
   SymbolIR,
   SymbolLibraryIR
 } from '../../kicad/index.js';
+import { addBoundsBox, addBoundsPoint, addBoundsPoints, createBoundsAccumulator, finalizeBounds } from './bounds.js';
 
 export interface SymbolGraphicLayoutItem {
   readonly ref: Extract<EditableSymbolElementRef, { readonly kind: 'graphic' }>;
@@ -80,113 +81,83 @@ export function createSymbolLayout(library: SymbolLibraryIR): SymbolRenderLayout
     throw new Error('Symbol IR library is empty');
   }
 
-  const graphics = symbol.units.flatMap((unit) =>
-    unit.graphics.map((graphic): SymbolGraphicLayoutItem => ({
-      ref: { kind: 'graphic', id: graphic.id },
-      graphic
-    }))
-  );
-  const pins = symbol.units.flatMap((unit) =>
-    unit.pins.map((pin): SymbolPinLayoutItem => ({
-      ref: { kind: 'pin', id: pin.id },
-      pin
-    }))
-  );
-  const labels = symbol.properties.map((property): SymbolPropertyLayoutItem => ({
-    ref: { kind: 'property', id: property.id },
-    property
-  }));
-  const bounds = collectBounds(
-    graphics.map((item) => item.graphic.ast),
-    pins.map((item) => item.pin),
-    labels.map((item) => item.property)
-  );
+  const graphics: SymbolGraphicLayoutItem[] = [];
+  const pins: SymbolPinLayoutItem[] = [];
+  const labels: SymbolPropertyLayoutItem[] = [];
+  const bounds = createBoundsAccumulator();
+
+  for (const unit of symbol.units) {
+    for (const graphic of unit.graphics) {
+      graphics.push({
+        ref: { kind: 'graphic', id: graphic.id },
+        graphic
+      });
+      collectGraphicBounds(bounds, graphic.ast);
+    }
+
+    for (const pin of unit.pins) {
+      pins.push({
+        ref: { kind: 'pin', id: pin.id },
+        pin
+      });
+      collectPinBounds(bounds, pin);
+    }
+  }
+
+  for (const property of symbol.properties) {
+    labels.push({
+      ref: { kind: 'property', id: property.id },
+      property
+    });
+    addBoundsPoint(bounds, property.at);
+  }
 
   return {
     symbol,
     graphics,
     pins,
     labels,
-    bounds
+    bounds: finalizeBounds(bounds, { minX: -10, minY: -10, maxX: 10, maxY: 10 })
   };
 }
 
-// bounds 仍然使用 KiCad 的 mm 世界坐标。
-// PixiJS/SVG 渲染器可以基于同一份 bounds 分别做 mm -> px、Y 轴翻转和居中缩放。
 /**
- * 汇总图元、pin 和属性位置形成符号世界坐标边界。
+ * 将单个 KiCad 图元纳入符号世界坐标 bounds。
  */
-function collectBounds(
-  graphics: readonly KicadGraphicItemAst[],
-  pins: readonly PinIR[],
-  labels: readonly PropertyIR[]
-): SymbolRenderLayout['bounds'] {
-  const points: KicadPoint[] = [];
-
-  for (const item of graphics) {
-    switch (item.kind) {
-      case 'rectangle':
-        addPoint(points, item.start);
-        addPoint(points, item.end);
-        break;
-      case 'polyline':
-      case 'bezier':
-        points.push(...item.points);
-        break;
-      case 'circle':
-        collectCircleBounds(points, item);
-        break;
-      case 'arc':
-        addPoint(points, item.start);
-        addPoint(points, item.mid);
-        addPoint(points, item.end);
-        break;
-      case 'text':
-        addPoint(points, item.at);
-        break;
-    }
+function collectGraphicBounds(
+  bounds: ReturnType<typeof createBoundsAccumulator>,
+  item: KicadGraphicItemAst
+): void {
+  switch (item.kind) {
+    case 'rectangle':
+      addBoundsBox(bounds, item.start, item.end);
+      break;
+    case 'polyline':
+    case 'bezier':
+      addBoundsPoints(bounds, item.points);
+      break;
+    case 'circle':
+      collectCircleBounds(bounds, item);
+      break;
+    case 'arc':
+      addBoundsPoint(bounds, item.start);
+      addBoundsPoint(bounds, item.mid);
+      addBoundsPoint(bounds, item.end);
+      break;
+    case 'text':
+      addBoundsPoint(bounds, item.at);
+      break;
   }
+}
 
-  for (const pin of pins) {
-    addPoint(points, pin.at);
-    if (pin.at && pin.length !== undefined) {
-      addPoint(points, pinEndPoint(pin.at, pin.length));
-    }
+/**
+ * 将 pin 连接点和末端纳入符号世界坐标 bounds。
+ */
+function collectPinBounds(bounds: ReturnType<typeof createBoundsAccumulator>, pin: PinIR): void {
+  addBoundsPoint(bounds, pin.at);
+  if (pin.at && pin.length !== undefined) {
+    addBoundsPoint(bounds, pinEndPoint(pin.at, pin.length));
   }
-
-  for (const label of labels) {
-    addPoint(points, label.at);
-  }
-
-  if (points.length === 0) {
-    return { minX: -10, minY: -10, maxX: 10, maxY: 10 };
-  }
-
-  const first = points[0];
-  if (!first) {
-    return { minX: -10, minY: -10, maxX: 10, maxY: 10 };
-  }
-  let minX = first.x;
-  let minY = first.y;
-  let maxX = first.x;
-  let maxY = first.y;
-  for (let index = 1; index < points.length; index += 1) {
-    const point = points[index];
-    if (!point) {
-      continue;
-    }
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-  }
-
-  return {
-    minX,
-    minY,
-    maxX,
-    maxY
-  };
 }
 
 // KiCad pin 的 `at` 是连接点，`length` 沿旋转方向延伸；这里统一计算 pin 的另一端，
@@ -310,23 +281,12 @@ function normalizeVector(vector: KicadPoint): KicadPoint {
 /**
  * 将圆形的外接边界点加入 bounds 点集。
  */
-function collectCircleBounds(points: KicadPoint[], circle: CircleAst): void {
+function collectCircleBounds(bounds: ReturnType<typeof createBoundsAccumulator>, circle: CircleAst): void {
   if (!circle.center || circle.radius === undefined) {
     return;
   }
-  points.push(
-    { x: circle.center.x - circle.radius, y: circle.center.y - circle.radius },
-    { x: circle.center.x + circle.radius, y: circle.center.y + circle.radius }
-  );
-}
-
-/**
- * 在点存在时加入点集，供 bounds 计算复用。
- */
-function addPoint(points: KicadPoint[], point: KicadPoint | undefined): void {
-  if (point) {
-    points.push(point);
-  }
+  addBoundsPoint(bounds, { x: circle.center.x - circle.radius, y: circle.center.y - circle.radius });
+  addBoundsPoint(bounds, { x: circle.center.x + circle.radius, y: circle.center.y + circle.radius });
 }
 
 /**

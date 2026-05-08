@@ -39,9 +39,14 @@ import {
   WORKBENCH_MODE_OPTIONS,
   type ExportTarget,
   type SchematicRenderMode,
-  type SegmentedControlOption,
   type WorkbenchMode
 } from './workbench/options.js';
+import {
+  isSameWorkbenchRenderState,
+  scheduleDeferredWorkbenchCommit,
+  type WorkbenchRenderState
+} from './workbench/deferred-render.js';
+import { dispatchWorkbenchExport, exportButtonLabelForTarget } from './workbench/export-dispatch.js';
 import {
   checkedValue,
   displayGraphicKind,
@@ -53,14 +58,17 @@ import {
   updatePointAxis,
   type SchematicAxis
 } from './workbench/editor-helpers.js';
+import {
+  activeSegmentedOptions,
+  isPrimarySegmentPointer,
+  segmentedEventOption
+} from './workbench/segmented-control.js';
 import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
 
 const loadSymbolCanvas = () => import('./pixi/SymbolCanvas.js').then((module) => module.SymbolCanvas);
 const loadSchematicCanvas = () => import('./pixi/SchematicCanvas.js').then((module) => module.SchematicCanvas);
 const SymbolCanvas = defineAsyncComponent(loadSymbolCanvas);
 const SchematicCanvas = defineAsyncComponent(loadSchematicCanvas);
-
-const ACTIVE_SEGMENTED_OPTION_CLASS = 'segmented-option-active';
 
 const workbenchMode = ref<WorkbenchMode>('symbol');
 const renderedWorkbenchMode = ref<WorkbenchMode>('symbol');
@@ -100,12 +108,7 @@ const renderProjectionLabel = computed(() => {
   return renderedCanvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
-const exportButtonLabel = computed(() => {
-  if (exportTarget.value === 'symbol-disa') {
-    return '导出 XML+JSON';
-  }
-  return exportTarget.value.endsWith('svg') ? '导出 SVG' : '导出';
-});
+const exportButtonLabel = computed(() => exportButtonLabelForTarget(exportTarget.value));
 const commandStatus = computed(() => disaImportStatus.value || exportStatus.value);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
@@ -227,12 +230,6 @@ let schematicSvgRenderRequest = 0;
 let workbenchRenderRequest = 0;
 let pendingWorkbenchRenderState: WorkbenchRenderState | undefined;
 
-type WorkbenchRenderState = {
-  readonly workbenchMode: WorkbenchMode;
-  readonly canvasMode: SymbolCanvasMode;
-  readonly schematicRenderMode: SchematicRenderMode;
-};
-
 /**
  * 读取当前业务状态对应的重型内容渲染目标。
  */
@@ -253,15 +250,6 @@ function renderedWorkbenchRenderState(): WorkbenchRenderState {
     canvasMode: renderedCanvasMode.value,
     schematicRenderMode: renderedSchematicRenderMode.value
   };
-}
-
-/**
- * 判断两份工作台渲染状态是否完全一致。
- */
-function isSameWorkbenchRenderState(left: WorkbenchRenderState, right: WorkbenchRenderState): boolean {
-  return left.workbenchMode === right.workbenchMode
-    && left.canvasMode === right.canvasMode
-    && left.schematicRenderMode === right.schematicRenderMode;
 }
 
 /**
@@ -291,15 +279,7 @@ function deferWorkbenchRender(): void {
       pendingWorkbenchRenderState = undefined;
     }
   };
-  if (typeof window === 'undefined') {
-    commit();
-    return;
-  }
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      window.setTimeout(commit, 0);
-    });
-  });
+  scheduleDeferredWorkbenchCommit(commit);
 }
 
 /**
@@ -395,20 +375,12 @@ function exportCurrentSvg(): void {
  */
 function exportCurrentTarget(): void {
   disaImportStatus.value = '';
-  switch (exportTarget.value) {
-    case 'symbol-kicad':
-      exportCurrentLibrary();
-      break;
-    case 'symbol-disa':
-      exportCurrentDisaBundle();
-      break;
-    case 'symbol-json':
-      exportCurrentJson();
-      break;
-    case 'symbol-svg':
-      exportCurrentSvg();
-      break;
-    case 'schematic-kicad':
+  dispatchWorkbenchExport(exportTarget.value, {
+    'symbol-kicad': exportCurrentLibrary,
+    'symbol-disa': exportCurrentDisaBundle,
+    'symbol-json': exportCurrentJson,
+    'symbol-svg': exportCurrentSvg,
+    'schematic-kicad': () => {
       try {
         schematicEditDiagnostics.value = '';
         void exportSchematic(materializeKicadSchematicFromIR(schematicDocument, editableSchematicIR.value), {
@@ -417,18 +389,18 @@ function exportCurrentTarget(): void {
       } catch (error) {
         handleSchematicEditError(error);
       }
-      break;
-    case 'schematic-json':
+    },
+    'schematic-json': () => {
       void exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
-      break;
-    case 'schematic-svg':
+    },
+    'schematic-svg': () => {
       void exportSchematicSvg(schematicIR.value, {
         filename: SCHEMATIC_FILE_NAME,
         fileName: SCHEMATIC_FILE_NAME,
         kicadVersion: KICAD_WORKSHEET_VERSION
       });
-      break;
-  }
+    }
+  });
 }
 
 /**
@@ -436,53 +408,6 @@ function exportCurrentTarget(): void {
  */
 function openDisaImportDialog(): void {
   disaImportInput.value?.click();
-}
-
-/**
- * 为 Ant Design Segmented 注入本地 active class。
- *
- * 组件内置选中 class 会受滑块动画状态影响，切换瞬间可能短暂缺失；业务状态驱动的 class
- * 可以让按钮在 `workbenchMode` / `canvasMode` 更新后立即呈现明确选中态。
- */
-function activeSegmentedOptions<TValue extends string>(
-  options: readonly SegmentedControlOption<TValue>[],
-  activeValue: TValue
-): SegmentedControlOption<TValue>[] {
-  return options.map((option) => option.value === activeValue
-    ? {
-        ...option,
-        className: ACTIVE_SEGMENTED_OPTION_CLASS
-      }
-    : option);
-}
-
-/**
- * 从 Ant Design Segmented 事件中读取对应 option。
- *
- * `a-segmented` 点击已选中项时不会触发 `v-model` setter；并且其内部 radio 未设置业务 value，
- * 因此不能依赖 input.value，只能根据被点击 item 在当前 segmented 中的顺序映射回本地 options。
- */
-function segmentedEventOption<TValue extends string>(
-  event: MouseEvent | PointerEvent,
-  options: readonly SegmentedControlOption<TValue>[]
-): SegmentedControlOption<TValue> | undefined {
-  if (!(event.currentTarget instanceof HTMLElement) || !(event.target instanceof Element)) {
-    return undefined;
-  }
-  const item = event.target.closest<HTMLElement>('.ant-segmented-item');
-  if (!item || !event.currentTarget.contains(item)) {
-    return undefined;
-  }
-  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.ant-segmented-item'));
-  const index = items.indexOf(item);
-  return index >= 0 ? options[index] : undefined;
-}
-
-/**
- * 仅处理主指针按下，避免右键或非主触点提前切换工作台状态。
- */
-function isPrimarySegmentPointer(event: PointerEvent): boolean {
-  return event.isPrimary && event.button === 0;
 }
 
 /**
