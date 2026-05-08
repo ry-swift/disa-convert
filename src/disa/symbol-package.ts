@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type {
   ArcAst,
   BezierAst,
@@ -284,6 +285,144 @@ const DEFAULT_PIN_TEXT_SIZE_MM = 1.016;
 const DEFAULT_PIN_NAME_OFFSET_MM = 0.508;
 const DEFAULT_BEZIER_TOLERANCE_MM = 0.01;
 const TWO_PI = Math.PI * 2;
+const DISA_FONT_ALIGN_VALUES = [
+  'BottomCenter',
+  'BottomLeft',
+  'Center',
+  'CenterLeft',
+  'CenterRight',
+  'TopCenter'
+] as const;
+const DISA_SYMBOL_PURPOSE_VALUES = ['Component', 'Drawing', 'Netflag', 'Netport'] as const;
+const DISA_TOLERANCE_TYPE_VALUES = ['DistanceTolerance'] as const;
+const DISA_FILL_STYLE_VALUES = ['None', 'Solid'] as const;
+const DISA_LINE_STYLE_VALUES = ['Solid'] as const;
+const DISA_ELECTRICAL_TYPE_VALUES = [
+  'Input',
+  'Output',
+  'Bidirectional',
+  'ThreeState',
+  'Passive',
+  'Power',
+  'OpenCollector',
+  'Undefined'
+] as const;
+const disaFiniteNumberSchema = z.number().refine(Number.isFinite, '必须是有限数值');
+const disaPointSchema = z.object({
+  X: disaFiniteNumberSchema.optional(),
+  Y: disaFiniteNumberSchema.optional()
+}).passthrough();
+const disaSymbolPackageJsonSchema = z.object({
+  LineSegment2D: z.array(z.object({
+    ID: z.string().optional(),
+    EndPoint: disaPointSchema.optional(),
+    StartPoint: disaPointSchema.optional()
+  }).passthrough()).optional(),
+  Arc2D: z.array(z.object({
+    ID: z.string().optional(),
+    CenterPoint: disaPointSchema.optional(),
+    EndAngle: disaFiniteNumberSchema.optional(),
+    Radius: disaFiniteNumberSchema.optional(),
+    StartAngle: disaFiniteNumberSchema.optional()
+  }).passthrough()).optional(),
+  Polycurve2D: z.array(z.object({
+    ID: z.string().optional(),
+    Curve: z.array(z.string()).optional()
+  }).passthrough()).optional(),
+  Rectangle: z.array(z.object({
+    ID: z.string().optional(),
+    Height: disaFiniteNumberSchema.optional(),
+    Position: disaPointSchema.optional(),
+    Rotation: disaFiniteNumberSchema.optional(),
+    Width: disaFiniteNumberSchema.optional()
+  }).passthrough()).optional(),
+  Circle2D: z.array(z.object({
+    ID: z.string().optional(),
+    CenterPoint: disaPointSchema.optional(),
+    Radius: disaFiniteNumberSchema.optional()
+  }).passthrough()).optional(),
+  FontDefinition: z.array(z.object({
+    ID: z.string().optional(),
+    Align: z.enum(DISA_FONT_ALIGN_VALUES).optional(),
+    CharSpace: disaFiniteNumberSchema.optional(),
+    FontFamily: z.string().optional(),
+    Italic: z.boolean().optional(),
+    LineSpace: disaFiniteNumberSchema.optional(),
+    Overline: z.boolean().optional(),
+    Strikenout: z.boolean().optional(),
+    Underline: z.boolean().optional(),
+    Width: disaFiniteNumberSchema.optional(),
+    Weight: disaFiniteNumberSchema.optional()
+  }).passthrough()).optional(),
+  Text2D: z.array(z.object({
+    ID: z.string().optional(),
+    FontDefinition: z.string().optional(),
+    FontSize: disaFiniteNumberSchema.optional(),
+    Mirror: z.boolean().optional(),
+    OriginPoint: disaPointSchema.optional(),
+    Rotation: disaFiniteNumberSchema.optional(),
+    Text: z.string().optional()
+  }).passthrough()).optional(),
+  Symbol: z.array(z.object({
+    ID: z.string().optional(),
+    IsHomogeneous: z.boolean().optional(),
+    Name: z.string().optional(),
+    Purpose: z.enum(DISA_SYMBOL_PURPOSE_VALUES).optional(),
+    SubPart: z.array(z.object({
+      Name: z.string().optional(),
+      Shapes: z.array(z.string()).optional()
+    }).passthrough()).optional(),
+    Tolerance: z.array(z.object({
+      IsZero: z.boolean().optional(),
+      LimitsValue: disaFiniteNumberSchema.optional(),
+      ToleranceType: z.enum(DISA_TOLERANCE_TYPE_VALUES).optional()
+    }).passthrough()).optional()
+  }).passthrough()).optional(),
+  SymbolAttribute: z.array(z.object({
+    ID: z.string().optional(),
+    Depth: disaFiniteNumberSchema.optional(),
+    FillColor: z.string().optional(),
+    Key: z.string().optional(),
+    KeyVisible: z.boolean().optional(),
+    Text: z.string().optional(),
+    Value: z.string().optional(),
+    ValueVisible: z.boolean().optional()
+  }).passthrough()).optional(),
+  SymbolShape: z.array(z.object({
+    ID: z.string().optional(),
+    Depth: disaFiniteNumberSchema.optional(),
+    FillColor: z.string().optional(),
+    FillLineWidth: disaFiniteNumberSchema.optional(),
+    FillStyle: z.enum(DISA_FILL_STYLE_VALUES).optional(),
+    FillVisible: z.boolean().optional(),
+    LineColor: z.string().optional(),
+    LineStyle: z.enum(DISA_LINE_STYLE_VALUES).optional(),
+    LineVisible: z.boolean().optional(),
+    LineWidth: disaFiniteNumberSchema.optional(),
+    Mirror: z.boolean().optional(),
+    Shape: z.string().optional()
+  }).passthrough()).optional(),
+  SymbolText: z.array(z.object({
+    ID: z.string().optional(),
+    Depth: disaFiniteNumberSchema.optional(),
+    FillColor: z.string().optional(),
+    Text: z.string().optional()
+  }).passthrough()).optional(),
+  Pin: z.array(z.object({
+    ID: z.string().optional(),
+    Attribute: z.array(z.string()).optional(),
+    Depth: disaFiniteNumberSchema.optional(),
+    ElectricalType: z.enum(DISA_ELECTRICAL_TYPE_VALUES).optional(),
+    Location: disaPointSchema.optional(),
+    PinColor: z.string().optional(),
+    PinLength: disaFiniteNumberSchema.optional(),
+    PinName: z.string().optional(),
+    PinNumber: z.string().optional(),
+    PinShape: z.string().optional(),
+    PinVisible: z.boolean().optional(),
+    Rotation: disaFiniteNumberSchema.optional()
+  }).passthrough()).optional()
+}).passthrough();
 
 /**
  * 将单个 KiCad Symbol IR 转为 DISA SymbolPackage JSON 对象池。
@@ -337,6 +476,17 @@ export function serializeDisaSymbolPackageJson(
  */
 export function collectDisaSymbolPackageDiagnostics(packageJson: DisaSymbolPackageJson): readonly DisaSymbolPackageDiagnostic[] {
   const diagnostics: DisaSymbolPackageDiagnostic[] = [];
+  if (!isDisaRecord(packageJson)) {
+    diagnostics.push({
+      severity: 'blocking',
+      code: 'INVALID_JSON',
+      path: '$',
+      message: 'DISA SymbolPackage 必须是 JSON 对象'
+    });
+    return diagnostics;
+  }
+  collectDisaRuntimeSchemaDiagnostics(packageJson, diagnostics);
+
   const lineSegments = rootArray<DisaLineSegment2D>(packageJson, 'LineSegment2D', diagnostics);
   const arcs = rootArray<DisaArc2D>(packageJson, 'Arc2D', diagnostics);
   const polycurves = rootArray<DisaPolycurve2D>(packageJson, 'Polycurve2D', diagnostics);
@@ -1156,7 +1306,18 @@ function rootArray<T>(
     return [];
   }
   if (Array.isArray(value)) {
-    return value as readonly T[];
+    return value.filter((item, index) => {
+      if (isDisaRecord(item)) {
+        return true;
+      }
+      diagnostics.push({
+        severity: 'blocking',
+        code: 'UNKNOWN_OBJECT',
+        path: `$.${key}[${index}]`,
+        message: `${key}[${index}] 必须是对象`
+      });
+      return false;
+    }) as readonly T[];
   }
 
   diagnostics.push({
@@ -1166,6 +1327,46 @@ function rootArray<T>(
     message: `${key} 必须是对象数组`
   });
   return [];
+}
+
+function collectDisaRuntimeSchemaDiagnostics(
+  packageJson: DisaSymbolPackageJson,
+  diagnostics: DisaSymbolPackageDiagnostic[]
+): void {
+  const result = disaSymbolPackageJsonSchema.safeParse(packageJson);
+  if (result.success) {
+    return;
+  }
+
+  for (const issue of result.error.issues) {
+    diagnostics.push({
+      severity: 'blocking',
+      code: disaSchemaIssueCode(issue),
+      path: zodPathToDisaPath(issue.path),
+      message: `DISA SymbolPackage 结构非法：${issue.message}`
+    });
+  }
+}
+
+function disaSchemaIssueCode(issue: z.core.$ZodIssue): DisaSymbolPackageDiagnosticCode {
+  return issue.code === 'custom' || issue.message.includes('finite') || issue.message.includes('有限数值')
+    ? 'INVALID_NUMBER'
+    : 'INVALID_JSON';
+}
+
+function zodPathToDisaPath(path: readonly (string | number | symbol)[]): string {
+  if (path.length === 0) {
+    return '$';
+  }
+  let result = '$';
+  for (const segment of path) {
+    if (typeof segment === 'number') {
+      result += `[${segment}]`;
+      continue;
+    }
+    result += `.${String(segment)}`;
+  }
+  return result;
 }
 
 function collectUnknownRootDiagnostics(
@@ -1214,6 +1415,10 @@ function collectInvalidNumberDiagnostics(
   for (const [key, child] of Object.entries(value)) {
     collectInvalidNumberDiagnostics(child, `${path}.${key}`, diagnostics);
   }
+}
+
+function isDisaRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 function registerIdDiagnostic(
