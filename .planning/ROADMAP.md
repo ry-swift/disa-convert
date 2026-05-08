@@ -16,11 +16,11 @@
 **Goal:** 在不改变 KiCad IR、导入导出语义、视觉基准和安全边界的前提下，建立性能预算并推进首批高确定性优化。
 **Requirements**: PERF-01, PERF-02, PERF-03, PERF-04, PERF-05
 **Depends on:** Phase 14
-**Plans:** 1/3 plans complete
+**Plans:** 2/3 plans executed
 
 Plans:
 - [x] 15-01 Render Hotpath Micro Optimizations
-- [ ] 15-02 Pixi Scene Lifecycle And Layer Cache
+- [x] 15-02 Pixi Scene Lifecycle And Layer Cache
 - [ ] 15-03 Web Bundle And Performance Budget Harness
 
 ## Milestone v2.0 KiCad Schematic Web Interop
