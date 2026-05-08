@@ -1,11 +1,14 @@
 import { readonly, ref, type DeepReadonly, type Ref } from 'vue';
 import type { KicadSchematic, KicadSymbolLibrary, SchematicIR, SymbolLibraryIR } from '../../kicad/index.js';
 import {
+  downloadDisaSymbolBundle,
   downloadDisaSymbolJson,
   downloadDisaSymbolXml,
   downloadKicadSymbolJson,
   downloadKicadSymbolLibrary,
   downloadKicadSymbolSvg,
+  type DisaSymbolBundleExportOptions,
+  type DisaSymbolBundleExportPayload,
   type DisaSymbolJsonExportOptions,
   type DisaSymbolJsonExportPayload,
   type DisaSymbolXmlExportOptions,
@@ -37,6 +40,11 @@ export interface UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options?: KicadSymbolJsonExportOptions
   ) => KicadSymbolExportPayload | undefined;
+  // 导出 DISA SymbolPackage 双格式文件；一次操作同时生成 XML 与 JSON。
+  readonly exportDisaBundle: (
+    library: SymbolLibraryIR,
+    options?: DisaSymbolBundleExportOptions
+  ) => readonly DisaSymbolBundleExportPayload[] | undefined;
   // 导出 DISA SymbolPackage `.json.dsym`，每个 symbol 独立生成一个文件。
   readonly exportDisaJson: (
     library: SymbolLibraryIR,
@@ -112,6 +120,27 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
       const message = error instanceof Error ? error.message : '未知错误';
       exportStatus.value = `导出失败：${message}`;
       console.error('[KiCad Symbol JSON Export] failed', error);
+      return undefined;
+    }
+  };
+
+  /**
+   * 导出 DISA SymbolPackage XML + JSON，先构造全部 payload，避免其中一种格式失败时出现半套文件。
+   */
+  const exportDisaBundle = (
+    library: SymbolLibraryIR,
+    options: DisaSymbolBundleExportOptions = {}
+  ): readonly DisaSymbolBundleExportPayload[] | undefined => {
+    try {
+      const payloads = downloadDisaSymbolBundle(library, options);
+      exportStatus.value = payloads.length === 2
+        ? 'DISA XML + JSON 已生成'
+        : `${payloads.length} 个 DISA XML/JSON 文件已生成`;
+      return payloads;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      exportStatus.value = `导出失败：${message}`;
+      console.error('[DISA SymbolPackage Bundle Export] failed', error);
       return undefined;
     }
   };
@@ -238,6 +267,7 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     exportStatus: readonly(exportStatus),
     exportLibrary,
     exportJson,
+    exportDisaBundle,
     exportDisaJson,
     exportDisaXml,
     exportSvg,

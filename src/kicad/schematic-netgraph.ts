@@ -1,7 +1,7 @@
 import { withOptional } from './cst-utils.js';
 import type { KicadAt, KicadPoint } from './document-types.js';
 import type { SchematicIR, SchematicSymbolInstanceIR } from './schematic-types.js';
-import type { PinIR, SymbolIR, SymbolUnitIR } from './types.js';
+import type { SymbolIR, SymbolUnitIR } from './types.js';
 
 export type SchematicNetGraphNodeKind =
   | 'pin'

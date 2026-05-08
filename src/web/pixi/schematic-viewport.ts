@@ -1,36 +1,40 @@
-import type { SchematicBounds } from '../render/schematic-layout.js';
+import { createSchematicViewport, type SchematicBounds } from '../render/schematic-layout.js';
+import {
+  MAX_CANVAS_SCALE,
+  MIN_CANVAS_SCALE,
+  clampCanvasScale,
+  panCanvasViewport,
+  zoomCanvasViewport,
+  type CanvasScreenSize,
+  type CanvasViewportState
+} from './canvas-viewport.js';
 
-export interface SchematicScreenSize {
-  readonly width: number;
-  readonly height: number;
-}
+export interface SchematicScreenSize extends CanvasScreenSize {}
 
-export interface SchematicViewportState {
-  readonly scale: number;
-  readonly offsetX: number;
-  readonly offsetY: number;
-}
+export type SchematicViewportState = CanvasViewportState;
 
-export const MIN_SCHEMATIC_SCALE = 0.2;
-export const MAX_SCHEMATIC_SCALE = 96;
-const FIT_PADDING_PX = 72;
+export const MIN_SCHEMATIC_SCALE = MIN_CANVAS_SCALE;
+export const MAX_SCHEMATIC_SCALE = MAX_CANVAS_SCALE;
 
 /**
- * 根据 schematic bounds 和屏幕尺寸创建初始视口。
+ * 根据 schematic bounds 和屏幕尺寸创建初始视口，交互数学复用通用 PixiJS canvas 视口实现。
  */
 export function createInitialSchematicViewport(
   bounds: SchematicBounds,
   screen: SchematicScreenSize
 ): SchematicViewportState {
-  const widthMm = Math.max(bounds.maxX - bounds.minX, 1);
-  const heightMm = Math.max(bounds.maxY - bounds.minY, 1);
-  const availableWidth = Math.max(screen.width - FIT_PADDING_PX * 2, 1);
-  const availableHeight = Math.max(screen.height - FIT_PADDING_PX * 2, 1);
+  const viewport = createSchematicViewport(bounds, {
+    widthPx: screen.width,
+    heightPx: screen.height
+  });
+  const scale = clampCanvasScale(viewport.scale);
 
+  // 原理图投影使用左上角作为屏幕原点；这里补偿 fit 后剩余空间，
+  // 让整张图纸或内容 bounds 首次进入画布时位于可视区域中央。
   return {
-    scale: clampSchematicScale(Math.min(availableWidth / widthMm, availableHeight / heightMm)),
-    offsetX: 0,
-    offsetY: 0
+    scale,
+    offsetX: (screen.width - viewport.width * scale) / 2,
+    offsetY: (screen.height - viewport.height * scale) / 2
   };
 }
 
@@ -41,37 +45,23 @@ export function panSchematicViewport(
   state: SchematicViewportState,
   deltaPx: { readonly x: number; readonly y: number }
 ): SchematicViewportState {
-  return {
-    ...state,
-    offsetX: state.offsetX + deltaPx.x,
-    offsetY: state.offsetY + deltaPx.y
-  };
+  return panCanvasViewport(state, deltaPx);
 }
 
 /**
- * 围绕屏幕锚点缩放 schematic 视口。
+ * 围绕屏幕锚点缩放 schematic 视口；schematic 使用左上角投影原点。
  */
 export function zoomSchematicViewport(
   state: SchematicViewportState,
   anchorPx: { readonly x: number; readonly y: number },
   zoomFactor: number
 ): SchematicViewportState {
-  const nextScale = clampSchematicScale(state.scale * zoomFactor);
-  const ratio = nextScale / state.scale;
-
-  return {
-    scale: nextScale,
-    offsetX: anchorPx.x - (anchorPx.x - state.offsetX) * ratio,
-    offsetY: anchorPx.y - (anchorPx.y - state.offsetY) * ratio
-  };
+  return zoomCanvasViewport(state, anchorPx, zoomFactor);
 }
 
 /**
  * 将 schematic 缩放值限制在固定交互范围内，非法输入回退为 1。
  */
 export function clampSchematicScale(scale: number): number {
-  if (!Number.isFinite(scale)) {
-    return 1;
-  }
-  return Math.max(MIN_SCHEMATIC_SCALE, Math.min(MAX_SCHEMATIC_SCALE, scale));
+  return clampCanvasScale(scale);
 }

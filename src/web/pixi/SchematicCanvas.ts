@@ -27,6 +27,13 @@ import {
   type SchematicViewportState
 } from './schematic-viewport.js';
 import { drawStrokeText, kicadStrokeTextSizeMm } from './newstroke-font.js';
+import {
+  angleBetweenCounterclockwise,
+  circleFromThreePoints,
+  colorFromKiCad,
+  createKiCadFillStyle,
+  createRoundedStrokeStyle as strokeStyle
+} from './pixi-drawing-utils.js';
 
 const CANVAS_BACKGROUND = '#f4f3ed';
 const WIRE_COLOR = 0x009600;
@@ -36,7 +43,6 @@ const LABEL_COLOR = 0x006464;
 const SHEET_FILL = 0xffffc2;
 const BODY_FILL = 0xffffc2;
 const PIN_TEXT_COLOR = 0xa90000;
-const TWO_PI = Math.PI * 2;
 const DEFAULT_WIRE_WIDTH_MM = 0.1524;
 const DEFAULT_BUS_WIDTH_MM = 0.3048;
 const DEFAULT_TEXT_SIZE_MM = 1.27;
@@ -1117,61 +1123,14 @@ function strokeWidth(width: number | undefined, scale: number, fallbackMm = DEFA
 }
 
 /**
- * 创建 PixiJS 线条样式对象。
- */
-function strokeStyle(color: number, width: number, alpha = 1) {
-  return {
-    color,
-    width,
-    alpha,
-    cap: 'round' as const,
-    join: 'round' as const
-  };
-}
-
-/**
  * 创建 PixiJS 填充样式，兼容 KiCad none/outline/background 语义。
  */
 function fillStyle(type: string | undefined, color: readonly number[] | undefined) {
-  if (type === 'none') {
-    return { color: BODY_FILL, alpha: 0 };
-  }
-  if (type === 'outline') {
-    return { color: colorFromKiCad(color, SYMBOL_COLOR), alpha: alphaFromKiCad(color, 1) };
-  }
-  return { color: colorFromKiCad(color, BODY_FILL), alpha: alphaFromKiCad(color, 1) };
-}
-
-/**
- * 将 KiCad RGB(A) 数组转换为 PixiJS 数值颜色。
- */
-function colorFromKiCad(color: readonly number[] | undefined, fallback: number): number {
-  if (!color || color.length < 3 || alphaFromKiCad(color, 1) === 0) {
-    return fallback;
-  }
-  const [red = 0, green = 0, blue = 0] = color;
-  return (clampColor(red) << 16) + (clampColor(green) << 8) + clampColor(blue);
-}
-
-/**
- * 解析 KiCad alpha，兼容 0..1 与 0..255 两种范围。
- */
-function alphaFromKiCad(color: readonly number[] | undefined, fallback: number): number {
-  const alpha = color?.[3];
-  if (alpha === undefined) {
-    return fallback;
-  }
-  if (alpha > 1) {
-    return Math.max(0, Math.min(1, alpha / 255));
-  }
-  return Math.max(0, Math.min(1, alpha));
-}
-
-/**
- * 将 RGB 通道限制到 0..255 整数。
- */
-function clampColor(value: number): number {
-  return Math.max(0, Math.min(255, Math.round(value)));
+  return createKiCadFillStyle(type, color, {
+    transparentFallback: BODY_FILL,
+    outlineFallback: SYMBOL_COLOR,
+    fillFallback: BODY_FILL
+  });
 }
 
 /**
@@ -1186,57 +1145,6 @@ function kicadTextPx(sizeMm: number | undefined, scale: number): number {
  */
 function strokeTextWidth(scale: number): number {
   return DEFAULT_WIRE_WIDTH_MM * scale;
-}
-
-/**
- * 通过三点计算圆心和半径，三点近似共线时返回 undefined。
- */
-function circleFromThreePoints(
-  first: KicadPoint,
-  second: KicadPoint,
-  third: KicadPoint
-): { readonly x: number; readonly y: number; readonly radius: number } | undefined {
-  const determinant =
-    2 *
-    (first.x * (second.y - third.y) +
-      second.x * (third.y - first.y) +
-      third.x * (first.y - second.y));
-  if (Math.abs(determinant) < 1e-6) {
-    return undefined;
-  }
-
-  const firstSquare = first.x * first.x + first.y * first.y;
-  const secondSquare = second.x * second.x + second.y * second.y;
-  const thirdSquare = third.x * third.x + third.y * third.y;
-  const x =
-    (firstSquare * (second.y - third.y) +
-      secondSquare * (third.y - first.y) +
-      thirdSquare * (first.y - second.y)) /
-    determinant;
-  const y =
-    (firstSquare * (third.x - second.x) +
-      secondSquare * (first.x - third.x) +
-      thirdSquare * (second.x - first.x)) /
-    determinant;
-  return {
-    x,
-    y,
-    radius: Math.hypot(first.x - x, first.y - y)
-  };
-}
-
-/**
- * 判断 middle 是否位于 start 到 end 的逆时针角度区间内。
- */
-function angleBetweenCounterclockwise(start: number, middle: number, end: number): boolean {
-  return normalizeAngle(middle - start) <= normalizeAngle(end - start);
-}
-
-/**
- * 将弧度角规整到 [0, 2π)。
- */
-function normalizeAngle(angle: number): number {
-  return ((angle % TWO_PI) + TWO_PI) % TWO_PI;
 }
 
 /**

@@ -41,6 +41,7 @@ export interface KicadSymbolExportOptions {
 
 // JSON 导出沿用同一组选项，但生成扩展名和 MIME 与 `.kicad_sym` 独立。
 export type KicadSymbolJsonExportOptions = KicadSymbolExportOptions;
+export type DisaSymbolBundleExportOptions = KicadSymbolExportOptions;
 export type DisaSymbolJsonExportOptions = KicadSymbolExportOptions;
 export type DisaSymbolXmlExportOptions = KicadSymbolExportOptions;
 
@@ -52,6 +53,7 @@ export interface KicadSymbolExportPayload extends WebExportPayload {}
 
 export type KicadSymbolJsonExportPayload = KicadSymbolExportPayload;
 export type KicadSymbolSvgExportPayload = KicadSymbolExportPayload;
+export type DisaSymbolBundleExportPayload = KicadSymbolExportPayload;
 export type DisaSymbolJsonExportPayload = KicadSymbolExportPayload;
 export type DisaSymbolXmlExportPayload = KicadSymbolExportPayload;
 
@@ -124,15 +126,7 @@ export function createDisaSymbolJsonExportPayloads(
   library: SymbolLibraryIR,
   options: DisaSymbolJsonExportOptions = {}
 ): readonly DisaSymbolJsonExportPayload[] {
-  if (library.symbols.length === 0) {
-    throw new Error('Symbol IR library is empty');
-  }
-
-  const useRequestedFilename = library.symbols.length === 1;
-  const singleSymbolOptions = useRequestedFilename && options.filename !== undefined
-    ? { filename: options.filename }
-    : {};
-  return library.symbols.map((symbol) => createDisaSymbolJsonExportPayload(symbol, singleSymbolOptions));
+  return createDisaSymbolExportPayloads(library, options, createDisaSymbolJsonExportPayload);
 }
 
 /**
@@ -160,15 +154,35 @@ export function createDisaSymbolXmlExportPayloads(
   library: SymbolLibraryIR,
   options: DisaSymbolXmlExportOptions = {}
 ): readonly DisaSymbolXmlExportPayload[] {
+  return createDisaSymbolExportPayloads(library, options, createDisaSymbolXmlExportPayload);
+}
+
+/**
+ * 创建 DISA SymbolPackage 双格式下载 payload，导出前先同时完成 XML/JSON 序列化校验。
+ */
+export function createDisaSymbolBundleExportPayloads(
+  library: SymbolLibraryIR,
+  options: DisaSymbolBundleExportOptions = {}
+): readonly DisaSymbolBundleExportPayload[] {
+  return [
+    ...createDisaSymbolXmlExportPayloads(library, options),
+    ...createDisaSymbolJsonExportPayloads(library, options)
+  ];
+}
+
+function createDisaSymbolExportPayloads<TPayload extends KicadSymbolExportPayload>(
+  library: SymbolLibraryIR,
+  options: KicadSymbolExportOptions,
+  createPayload: (symbol: SymbolIR, options: KicadSymbolExportOptions) => TPayload
+): readonly TPayload[] {
   if (library.symbols.length === 0) {
     throw new Error('Symbol IR library is empty');
   }
 
-  const useRequestedFilename = library.symbols.length === 1;
-  const singleSymbolOptions = useRequestedFilename && options.filename !== undefined
+  const singleSymbolOptions: KicadSymbolExportOptions = library.symbols.length === 1 && options.filename !== undefined
     ? { filename: options.filename }
     : {};
-  return library.symbols.map((symbol) => createDisaSymbolXmlExportPayload(symbol, singleSymbolOptions));
+  return library.symbols.map((symbol) => createPayload(symbol, singleSymbolOptions));
 }
 
 /**
@@ -379,6 +393,17 @@ export function downloadDisaSymbolXml(
   options: DisaSymbolXmlExportOptions = {}
 ): readonly DisaSymbolXmlExportPayload[] {
   return downloadPayloads(createDisaSymbolXmlExportPayloads(library, options));
+}
+
+// 组合下载入口用于 UI 的 DISA 单一导出项：一次点击同时产出 XML 与 JSON。
+/**
+ * 触发浏览器下载 DISA SymbolPackage XML 与 JSON 文件。
+ */
+export function downloadDisaSymbolBundle(
+  library: SymbolLibraryIR,
+  options: DisaSymbolBundleExportOptions = {}
+): readonly DisaSymbolBundleExportPayload[] {
+  return downloadPayloads(createDisaSymbolBundleExportPayloads(library, options));
 }
 
 // SVG 下载入口复用统一 payload 和临时 Blob 链路，避免 UI 组件直接操作文件内容。

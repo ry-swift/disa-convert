@@ -313,19 +313,23 @@ function parseGraphic(list: SExprList): KicadGraphicItemAst {
         end: maybePointChild(list, 'end'),
         ...common
       });
-    case 'polyline':
+    case 'polyline': {
+      const polylinePts = firstChildList(list, 'pts');
       return withOptional({
         kind,
-        points: firstChildList(list, 'pts') ? parsePts(firstChildList(list, 'pts')!) : [],
+        points: polylinePts ? parsePts(polylinePts) : [],
         ...common
       });
-    case 'circle':
+    }
+    case 'circle': {
+      const radius = firstChildList(list, 'radius');
       return withOptional({
         kind,
         center: maybePointChild(list, 'center'),
-        radius: firstChildList(list, 'radius') ? numberValue(firstChildList(list, 'radius')!.items[1]) : undefined,
+        radius: radius ? numberValue(radius.items[1]) : undefined,
         ...common
       });
+    }
     case 'arc':
       return withOptional({
         kind,
@@ -334,12 +338,14 @@ function parseGraphic(list: SExprList): KicadGraphicItemAst {
         end: maybePointChild(list, 'end'),
         ...common
       });
-    case 'bezier':
+    case 'bezier': {
+      const bezierPts = firstChildList(list, 'pts');
       return withOptional({
         kind,
-        points: firstChildList(list, 'pts') ? parsePts(firstChildList(list, 'pts')!) : [],
+        points: bezierPts ? parsePts(bezierPts) : [],
         ...common
       });
+    }
     case 'text': {
       const at = firstChildList(list, 'at');
       return withOptional({

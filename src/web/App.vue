@@ -1,15 +1,8 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
-import { computed, h, ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
-  AppstoreOutlined,
-  BranchesOutlined,
-  DesktopOutlined,
   DownloadOutlined,
   DownOutlined,
-  EditOutlined,
-  EyeOutlined,
-  FileImageOutlined,
   FileTextOutlined,
   UploadOutlined
 } from '@ant-design/icons-vue';
@@ -25,10 +18,7 @@ import {
   type EditableSymbolElementPatch,
   type EditableSymbolElementRef,
   type EditableSchematicElementKind,
-  type GraphicItemIR,
-  type KicadGraphicItemAst,
   type KicadSchematic,
-  type KicadAt,
   type KicadPoint,
   type SchematicIR,
   type SymbolLibraryIR
@@ -40,90 +30,32 @@ import { SymbolCanvas, type SymbolCanvasMode, type SymbolElementTranslateEvent }
 import { renderSchematicToSvg } from './render/svg-schematic-renderer.js';
 import { renderSymbolLibraryToSvg } from './render/svg-symbol-renderer.js';
 import { tlp250IR, tlp250Library } from './sample/tlp250.js';
+import {
+  KICAD_WORKSHEET_VERSION,
+  PIN_ELECTRICAL_TYPES,
+  PIN_GRAPHIC_STYLES,
+  SCHEMATIC_EXPORT_TARGETS,
+  SCHEMATIC_FILE_NAME,
+  SCHEMATIC_VIEW_MODE_OPTIONS,
+  SYMBOL_EXPORT_TARGETS,
+  SYMBOL_VIEW_MODE_OPTIONS,
+  WORKBENCH_MODE_OPTIONS,
+  type ExportTarget,
+  type SchematicRenderMode,
+  type WorkbenchMode
+} from './workbench/options.js';
+import {
+  checkedValue,
+  displayGraphicKind,
+  displayPropertyKey,
+  formValue,
+  isTextGraphicIR,
+  numericFormValue,
+  updateAtAxis,
+  updatePointAxis,
+  type SchematicAxis
+} from './workbench/editor-helpers.js';
 import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
-
-const SCHEMATIC_FILE_NAME = 'MY-STM32.kicad_sch';
-const KICAD_WORKSHEET_VERSION = '10.0.1';
-const WORKBENCH_MODES = [
-  { key: 'symbol', label: '符号' },
-  { key: 'schematic', label: '原理图' }
-] as const;
-const SYMBOL_EXPORT_TARGETS = [
-  { key: 'symbol-kicad', label: '.kicad_sym' },
-  { key: 'symbol-disa-xml', label: '.xml.dsym' },
-  { key: 'symbol-json', label: 'JSON' },
-  { key: 'symbol-disa-json', label: '.json.dsym' },
-  { key: 'symbol-svg', label: 'SVG' }
-] as const;
-const SCHEMATIC_EXPORT_TARGETS = [
-  { key: 'schematic-kicad', label: '.kicad_sch' },
-  { key: 'schematic-json', label: 'JSON' },
-  { key: 'schematic-svg', label: 'SVG' }
-] as const;
-
-const PIN_ELECTRICAL_TYPES = [
-  { value: 'input', label: '输入' },
-  { value: 'output', label: '输出' },
-  { value: 'bidirectional', label: '双向' },
-  { value: 'tri_state', label: '三态' },
-  { value: 'passive', label: '无源' },
-  { value: 'free', label: '自由' },
-  { value: 'unspecified', label: '未指定' },
-  { value: 'power_in', label: '电源输入' },
-  { value: 'power_out', label: '电源输出' },
-  { value: 'open_collector', label: '开集电极' },
-  { value: 'open_emitter', label: '开射极' },
-  { value: 'no_connect', label: '未连接' }
-] as const;
-
-const PIN_GRAPHIC_STYLES = [
-  { value: 'line', label: '直线' },
-  { value: 'inverted', label: '反相' },
-  { value: 'clock', label: '时钟' },
-  { value: 'inverted_clock', label: '反相时钟' },
-  { value: 'input_low', label: '低有效输入' },
-  { value: 'clock_low', label: '低有效时钟' },
-  { value: 'output_low', label: '低有效输出' },
-  { value: 'edge_clock_high', label: '高沿时钟' },
-  { value: 'non_logic', label: '非逻辑' }
-] as const;
-
-type TextGraphicIR = GraphicItemIR & {
-  readonly kind: 'text';
-  readonly ast: Extract<KicadGraphicItemAst, { readonly kind: 'text' }>;
-};
-type WorkbenchMode = (typeof WORKBENCH_MODES)[number]['key'];
-type SchematicRenderMode = 'pixi' | 'svg';
-type ExportTarget = (typeof SYMBOL_EXPORT_TARGETS)[number]['key'] | (typeof SCHEMATIC_EXPORT_TARGETS)[number]['key'];
-type SchematicAxis = 'x' | 'y';
-type SegmentedControlOption<TValue extends string> = {
-  readonly value: TValue;
-  readonly label: ReturnType<typeof h>;
-  readonly title: string;
-};
-
-/**
- * 构造 Ant Design segmented control 的图标+文字标签。
- */
-function segmentedLabel(icon: Component, label: string): ReturnType<typeof h> {
-  return h('span', { class: 'segmented-label' }, [
-    h(icon, { class: 'segmented-label__icon' }),
-    h('span', { class: 'segmented-label__text' }, label)
-  ]);
-}
-
-const WORKBENCH_MODE_OPTIONS: readonly SegmentedControlOption<WorkbenchMode>[] = [
-  { value: 'symbol', label: segmentedLabel(AppstoreOutlined, '符号库'), title: '符号库工作台' },
-  { value: 'schematic', label: segmentedLabel(BranchesOutlined, '原理图'), title: '原理图工作台' }
-];
-const SYMBOL_VIEW_MODE_OPTIONS: readonly SegmentedControlOption<SymbolCanvasMode>[] = [
-  { value: 'editor', label: segmentedLabel(EditOutlined, '编辑'), title: 'PixiJS 可编辑画布' },
-  { value: 'kicad-svg', label: segmentedLabel(FileImageOutlined, 'SVG'), title: 'KiCad SVG 投影' }
-];
-const SCHEMATIC_VIEW_MODE_OPTIONS: readonly SegmentedControlOption<SchematicRenderMode>[] = [
-  { value: 'pixi', label: segmentedLabel(DesktopOutlined, '画布'), title: 'PixiJS 原理图画布' },
-  { value: 'svg', label: segmentedLabel(EyeOutlined, 'SVG'), title: 'SVG 原理图投影' }
-];
 
 const workbenchMode = ref<WorkbenchMode>('symbol');
 const canvasMode = ref<SymbolCanvasMode>('editor');
@@ -141,8 +73,7 @@ const {
   exportStatus,
   exportLibrary,
   exportJson,
-  exportDisaJson,
-  exportDisaXml,
+  exportDisaBundle,
   exportSvg,
   exportSchematic,
   exportSchematicJson,
@@ -164,7 +95,12 @@ const renderProjectionLabel = computed(() => {
   return canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
-const exportButtonLabel = computed(() => exportTarget.value.endsWith('svg') ? '导出 SVG' : '导出');
+const exportButtonLabel = computed(() => {
+  if (exportTarget.value === 'symbol-disa') {
+    return '导出 XML+JSON';
+  }
+  return exportTarget.value.endsWith('svg') ? '导出 SVG' : '导出';
+});
 const commandStatus = computed(() => disaImportStatus.value || exportStatus.value);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
@@ -294,17 +230,10 @@ function exportCurrentJson(): void {
 }
 
 /**
- * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage JSON DSYM。
+ * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage XML 与 JSON 双格式文件。
  */
-function exportCurrentDisaJson(): void {
-  exportDisaJson(editableIR.value);
-}
-
-/**
- * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage XML DSYM。
- */
-function exportCurrentDisaXml(): void {
-  exportDisaXml(editableIR.value);
+function exportCurrentDisaBundle(): void {
+  exportDisaBundle(editableIR.value);
 }
 
 /**
@@ -323,14 +252,11 @@ function exportCurrentTarget(): void {
     case 'symbol-kicad':
       exportCurrentLibrary();
       break;
-    case 'symbol-disa-xml':
-      exportCurrentDisaXml();
+    case 'symbol-disa':
+      exportCurrentDisaBundle();
       break;
     case 'symbol-json':
       exportCurrentJson();
-      break;
-    case 'symbol-disa-json':
-      exportCurrentDisaJson();
       break;
     case 'symbol-svg':
       exportCurrentSvg();
@@ -388,7 +314,7 @@ async function importDisaFile(event: Event): Promise<void> {
     workbenchMode.value = 'symbol';
     canvasMode.value = 'editor';
     selectedElement.value = undefined;
-    exportTarget.value = 'symbol-disa-xml';
+    exportTarget.value = 'symbol-disa';
     disaImportStatus.value = `已导入 DISA 符号库：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
   } catch (error) {
     const message = error instanceof Error ? error.message : '未知错误';
@@ -666,104 +592,6 @@ function handleSchematicEditError(error: unknown): void {
   throw error;
 }
 
-/**
- * 从原生表单事件中安全读取字符串值。
- */
-function formValue(event: Event): string {
-  const target = event.target;
-  if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) {
-    return target.value;
-  }
-  return '';
-}
-
-/**
- * 从原生输入事件中读取有限数值。
- */
-function numericFormValue(event: Event): number | undefined {
-  const value = Number(formValue(event));
-  return Number.isFinite(value) ? value : undefined;
-}
-
-/**
- * 从原生 checkbox 事件中安全读取 checked 状态。
- */
-function checkedValue(event: Event): boolean {
-  const target = event.target;
-  return target instanceof HTMLInputElement ? target.checked : false;
-}
-
-/**
- * 更新二维点某一坐标轴。
- */
-function updatePointAxis(point: KicadPoint, axis: SchematicAxis, value: number): KicadPoint {
-  return axis === 'x'
-    ? { ...point, x: value }
-    : { ...point, y: value };
-}
-
-/**
- * 更新 KiCad at 某一坐标轴，旋转角保持原值。
- */
-function updateAtAxis(at: KicadAt, axis: SchematicAxis, value: number): KicadAt {
-  return {
-    ...at,
-    ...updatePointAxis(at, axis, value)
-  };
-}
-
-/**
- * 将 KiCad property key 映射为界面中文标签。
- */
-function displayPropertyKey(key: string): string {
-  switch (key) {
-    case 'Reference':
-      return '位号';
-    case 'Value':
-      return '器件值';
-    case 'Footprint':
-      return '封装';
-    case 'Datasheet':
-      return '数据手册';
-    case 'Description':
-      return '描述';
-    case 'ki_keywords':
-      return '关键词';
-    case 'ki_fp_filters':
-      return '封装过滤';
-    default:
-      return key;
-  }
-}
-
-/**
- * 将 KiCad 图元 kind 映射为界面中文标签。
- */
-function displayGraphicKind(kind: string): string {
-  switch (kind) {
-    case 'rectangle':
-      return '矩形';
-    case 'polyline':
-      return '折线';
-    case 'circle':
-      return '圆';
-    case 'arc':
-      return '圆弧';
-    case 'bezier':
-      return '贝塞尔曲线';
-    case 'text':
-      return '文本';
-    default:
-      return kind;
-  }
-}
-
-/**
- * 判断当前图元是否为文本图元，并收窄其 AST 类型。
- */
-function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGraphicIR {
-  return graphic?.kind === 'text' && graphic.ast.kind === 'text';
-}
 </script>
 
 <template>
