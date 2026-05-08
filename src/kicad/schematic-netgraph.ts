@@ -721,7 +721,8 @@ function transformSchematicLocalPoint(point: KicadPoint, at: KicadAt | undefined
     return point;
   }
 
-  const radians = (at.rotation * Math.PI) / 180;
+  // NetGraph 必须和 schematic 渲染使用同一投影：局部 Y 轴翻到页面方向后，实例旋转取负值。
+  const radians = (-at.rotation * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   const pageLocal = {

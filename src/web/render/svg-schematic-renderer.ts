@@ -21,6 +21,7 @@ import {
 } from './schematic-layout.js';
 import { kicadStrokeTextSizeMm } from './newstroke-text.js';
 import { renderSvgStrokeText } from './svg-newstroke-text.js';
+import { visibleSchematicPropertyValue } from './schematic-symbol-display.js';
 import { renderSymbolToSvgElements, type SvgSymbolElementRenderOptions } from './svg-symbol-renderer.js';
 import {
   clamp,
@@ -179,39 +180,13 @@ function renderBackground(viewport: SchematicViewport, options: NormalizedSchema
 }
 
 /**
- * 渲染纸张页面、网格、worksheet 和标题栏。
+ * 渲染纸张页面、worksheet 和标题栏。
  */
 function renderPage(layout: ReturnType<typeof createSchematicLayout>, options: NormalizedSchematicOptions): string {
   if (!layout.page) {
     return '';
   }
-  return renderLayer('page', [
-    renderPageGrid(layout.page, options),
-    ...renderPageWorksheet(layout.page, options)
-  ]);
-}
-
-/**
- * 按 KiCad 页面网格习惯绘制 12.7mm 点阵。
- */
-function renderPageGrid(
-  page: NonNullable<ReturnType<typeof createSchematicLayout>['page']>,
-  options: NormalizedSchematicOptions
-): string {
-  const step = 12.7;
-  const dots: string[] = [];
-  for (let x = step; x < page.width; x += step) {
-    for (let y = step; y < page.height; y += step) {
-      dots.push(svgElement('circle', [
-        ['cx', formatNumber(x)],
-        ['cy', formatNumber(y)],
-        ['r', '0.12'],
-        ['fill', options.theme.grid],
-        ['fill-opacity', '0.55']
-      ]));
-    }
-  }
-  return `${svgOpen('g', [['data-kicad-kind', 'grid']])}\n${indentLines(dots, 2)}\n</g>`;
+  return renderLayer('page', renderPageWorksheet(layout.page, options));
 }
 
 /**
@@ -224,38 +199,38 @@ function renderPageWorksheet(
   const margin = 10;
   const left = margin;
   const top = margin;
-  const right = page.width - margin;
-  const bottom = page.height - margin;
+  const right = normalizeWorksheetNumber(page.width - margin);
+  const bottom = normalizeWorksheetNumber(page.height - margin);
   const color = options.theme.pageBorder;
   const innerLeft = left + 2;
-  const innerRight = right - 2;
+  const innerRight = normalizeWorksheetNumber(right - 2);
   const innerTop = top + 2;
-  const innerBottom = bottom - 2;
+  const innerBottom = normalizeWorksheetNumber(bottom - 2);
   const zoneSize = 50;
   const columnCount = Math.max(1, Math.ceil((right - left) / zoneSize));
   const rowCount = Math.max(1, Math.ceil((bottom - top) / zoneSize));
   const items: string[] = [
-    svgElement('rect', [['x', left], ['y', top], ['width', right - left], ['height', bottom - top], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']]),
-    svgElement('rect', [['x', innerLeft], ['y', innerTop], ['width', innerRight - innerLeft], ['height', innerBottom - innerTop], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']])
+    svgElement('rect', [['x', left], ['y', top], ['width', normalizeWorksheetNumber(right - left)], ['height', normalizeWorksheetNumber(bottom - top)], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']]),
+    svgElement('rect', [['x', innerLeft], ['y', innerTop], ['width', normalizeWorksheetNumber(innerRight - innerLeft)], ['height', normalizeWorksheetNumber(innerBottom - innerTop)], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']])
   ];
 
   for (let index = 1; index < columnCount; index += 1) {
-    const x = left + zoneSize * index;
+    const x = normalizeWorksheetNumber(left + zoneSize * index);
     items.push(svgElement('line', [['x1', x], ['y1', top], ['x2', x], ['y2', innerTop], ['stroke', color], ['stroke-width', '0.18']]));
     items.push(svgElement('line', [['x1', x], ['y1', innerBottom], ['x2', x], ['y2', bottom], ['stroke', color], ['stroke-width', '0.18']]));
   }
   for (let index = 1; index < rowCount; index += 1) {
-    const y = top + zoneSize * index;
+    const y = normalizeWorksheetNumber(top + zoneSize * index);
     items.push(svgElement('line', [['x1', left], ['y1', y], ['x2', innerLeft], ['y2', y], ['stroke', color], ['stroke-width', '0.18']]));
     items.push(svgElement('line', [['x1', innerRight], ['y1', y], ['x2', right], ['y2', y], ['stroke', color], ['stroke-width', '0.18']]));
   }
   for (let index = 0; index < columnCount; index += 1) {
-    const x = index === columnCount - 1 ? right - 2 : left + 25 + zoneSize * index;
+    const x = index === columnCount - 1 ? normalizeWorksheetNumber(right - 2) : normalizeWorksheetNumber(left + 25 + zoneSize * index);
     items.push(renderWorksheetText(String(index + 1), x, top + 1.65, color, 1.7333, 'start'));
     items.push(renderWorksheetText(String(index + 1), x, bottom - 0.35, color, 1.7333, 'start'));
   }
   for (let index = 0; index < rowCount; index += 1) {
-    const y = top + 25 + zoneSize * index + 0.65;
+    const y = normalizeWorksheetNumber(top + 25 + zoneSize * index + 0.65);
     const label = String.fromCharCode(65 + index);
     items.push(renderWorksheetText(label, left + 1, y, color, 1.7333));
     items.push(renderWorksheetText(label, right - 1, y, color, 1.7333));
@@ -271,17 +246,17 @@ function renderTitleBlock(
   options: NormalizedSchematicOptions,
   color: string
 ): string[] {
-  const right = page.width - 12;
-  const bottom = page.height - 12;
-  const left = page.width - 120;
-  const top = bottom - 32;
+  const right = normalizeWorksheetNumber(page.width - 12);
+  const bottom = normalizeWorksheetNumber(page.height - 12);
+  const left = normalizeWorksheetNumber(page.width - 120);
+  const top = normalizeWorksheetNumber(bottom - 32);
   const sheetY = top + 17.75;
   const fileY = top + 20.45;
   const titleY = top + 24.3;
   const metaY = bottom - 4.15;
   const footerY = bottom - 1.35;
   return [
-    svgElement('rect', [['x', left], ['y', top], ['width', right - left], ['height', bottom - top], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']]),
+    svgElement('rect', [['x', left], ['y', top], ['width', normalizeWorksheetNumber(right - left)], ['height', normalizeWorksheetNumber(bottom - top)], ['stroke', color], ['stroke-width', '0.18'], ['fill', 'none']]),
     svgElement('line', [['x1', left], ['y1', top + 15.5], ['x2', right], ['y2', top + 15.5], ['stroke', color], ['stroke-width', '0.18']]),
     svgElement('line', [['x1', left], ['y1', top + 21.5], ['x2', right], ['y2', top + 21.5], ['stroke', color], ['stroke-width', '0.18']]),
     svgElement('line', [['x1', left], ['y1', top + 25.5], ['x2', right], ['y2', top + 25.5], ['stroke', color], ['stroke-width', '0.18']]),
@@ -290,13 +265,17 @@ function renderTitleBlock(
     svgElement('line', [['x1', right - 24], ['y1', bottom - 6.5], ['x2', right - 24], ['y2', bottom], ['stroke', color], ['stroke-width', '0.18']]),
     renderWorksheetText(`Sheet: ${options.sheetPath}`, left + 1, sheetY, color, 2, 'start'),
     renderWorksheetText(`File: ${options.fileName}`, left + 1, fileY, color, 2, 'start'),
-    renderWorksheetText('Title:', left + 1, titleY, color, 2.6666, 'start', '700'),
+    renderWorksheetText('Title: ', left + 1, titleY, color, 2.6666, 'start', '700'),
     renderWorksheetText(`Size: ${page.name}`, left + 1, metaY, color, 2, 'start'),
-    renderWorksheetText('Date:', left + 23, metaY, color, 2, 'start'),
-    renderWorksheetText('Rev:', right - 22, metaY, color, 2, 'start'),
+    renderWorksheetText('Date: ', left + 23, metaY, color, 2, 'start'),
+    renderWorksheetText('Rev: ', right - 22, metaY, color, 2, 'start'),
     renderWorksheetText(`KiCad E.D.A. ${options.kicadVersion ?? ''}`.trim(), left + 1, footerY, color, 2, 'start'),
     renderWorksheetText('Id: 1/1', right - 22, footerY, color, 2, 'start')
   ];
+}
+
+function normalizeWorksheetNumber(value: number): number {
+  return Number(formatNumber(value));
 }
 
 /**
@@ -315,7 +294,7 @@ function renderWorksheetText(
     text: value,
     x,
     y,
-    fontSize: size * 0.75,
+    fontSize: size,
     color,
     lineWidth: weight ? 0.4 : DEFAULT_WIRE_WIDTH_MM,
     anchor: { x: anchor === 'start' ? 0 : 0.5, y: 0 },
@@ -358,7 +337,13 @@ function renderSymbols(
       : renderMissingSymbol(at, viewport, options);
     const instanceRotation = at?.rotation ?? 0;
     const properties = item.instance.properties
-      .map((property) => renderProperty(property, viewport, options, instanceRotation))
+      .map((property) => renderProperty(
+        property,
+        viewport,
+        options,
+        instanceRotation,
+        visibleSchematicPropertyValue(property, item.instance, item.symbol)
+      ))
       .filter(Boolean)
       .join('\n');
 
@@ -571,12 +556,13 @@ function renderProperty(
   property: PropertyIR,
   viewport: SchematicViewport,
   options: NormalizedSchematicOptions,
-  rotationOffset = 0
+  rotationOffset = 0,
+  value = property.value
 ): string {
   if (!property.at || (property.hidden === true && !options.includeHiddenProperties)) {
     return '';
   }
-  return renderText(property.value, property.at, property.effects, viewport, options, [
+  return renderText(value, property.at, property.effects, viewport, options, [
     ['data-kicad-kind', 'property'],
     ['data-kicad-id', property.id],
     ['data-property-key', property.key],

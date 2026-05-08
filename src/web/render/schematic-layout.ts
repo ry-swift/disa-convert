@@ -111,7 +111,7 @@ const PAPER_SIZES_MM: Record<string, SchematicPageLayout> = {
   A1: { name: 'A1', width: 841, height: 594 },
   A2: { name: 'A2', width: 594, height: 420 },
   A3: { name: 'A3', width: 420, height: 297 },
-  A4: { name: 'A4', width: 297, height: 210 },
+  A4: { name: 'A4', width: 297.0022, height: 210.0072 },
   A5: { name: 'A5', width: 210, height: 148 },
   LETTER: { name: 'Letter', width: 279.4, height: 215.9 },
   LEGAL: { name: 'Legal', width: 355.6, height: 215.9 },
@@ -393,8 +393,9 @@ export function transformSchematicLocalPoint(point: KicadPoint, at: KicadAt | un
     return point;
   }
   // `.kicad_sch` 的页面坐标 Y 轴向下，而 embedded `.kicad_sym` 的局部符号坐标仍按
-  // KiCad 符号坐标理解为 Y 轴向上。实例投影时先把局部 Y 转成页面方向，再按实例旋转放置。
-  const radians = (at.rotation * Math.PI) / 180;
+  // KiCad 符号坐标理解为 Y 轴向上。实例投影时先把局部 Y 转成页面方向，再使用负向实例旋转，
+  // 与 KiCad CLI 在页面坐标系下导出的 90/270 度器件方向保持一致。
+  const radians = (-at.rotation * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   const pageLocal = {

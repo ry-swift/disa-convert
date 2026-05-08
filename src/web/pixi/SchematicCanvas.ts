@@ -12,6 +12,8 @@ import type {
   SymbolIR,
   SymbolUnitIR
 } from '../../kicad/index.js';
+import { resolvePinStyleMarkers } from '../render/pin-style-markers.js';
+import { visibleSchematicPropertyValue } from '../render/schematic-symbol-display.js';
 import { DEFAULT_PIN_NAME_OFFSET_MM, pinEndPoint, pinNamePlacement, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
 import {
   createSchematicLayout,
@@ -45,7 +47,6 @@ import {
 
 const CANVAS_BACKGROUND = '#f4f3ed';
 const WIRE_COLOR = 0x009600;
-const GRID_COLOR = 0xc8c8c8;
 const SYMBOL_COLOR = 0x840000;
 const LABEL_COLOR = 0x006464;
 const SHEET_FILL = 0xffffc2;
@@ -57,7 +58,7 @@ const DEFAULT_TEXT_SIZE_MM = 1.27;
 const DEFAULT_MARKER_SIZE_MM = 1.27;
 const DEFAULT_JUNCTION_DIAMETER_MM = 0.9144;
 const DEFAULT_WORKSHEET_STROKE_WIDTH_MM = 0.18;
-const WORKSHEET_TEXT_FONT_SCALE = 0.75;
+const WORKSHEET_TEXT_FONT_SCALE = 1;
 const PIN_NO_CONNECT_MARKER_HALF_SIZE_MM = 0.762;
 
 export interface SchematicElementSelectEvent {
@@ -580,7 +581,13 @@ function renderScene(
         ? drawSymbolInstance(staticLayer, symbol.symbol, symbol.units, symbol.instance.at, viewport)
         : drawMissingSymbol(staticLayer, point);
       for (const property of symbol.instance.properties) {
-        drawSchematicProperty(staticLayer, property, viewport, symbol.instance.at.rotation);
+        drawSchematicProperty(
+          staticLayer,
+          property,
+          viewport,
+          symbol.instance.at.rotation,
+          visibleSchematicPropertyValue(property, symbol.instance, symbol.symbol)
+        );
       }
       controlOverlays.push({
         id: symbol.id,
@@ -712,27 +719,7 @@ function drawPage(
   if (!layout.page) {
     return;
   }
-  drawPageGrid(stage, layout.page, viewport);
   drawPageWorksheet(stage, layout.page, viewport, options);
-}
-
-/**
- * 绘制 KiCad 页面点阵网格。
- */
-function drawPageGrid(
-  stage: Container,
-  page: NonNullable<SchematicRenderLayout['page']>,
-  viewport: ReturnType<typeof createSchematicViewport>
-): void {
-  const step = 12.7;
-  const dots = new Graphics();
-  for (let x = step; x < page.width; x += step) {
-    for (let y = step; y < page.height; y += step) {
-      const point = schematicPointToScreenPoint({ x, y }, viewport);
-      dots.circle(point.x, point.y, viewport.scale * 0.12).fill({ color: GRID_COLOR, alpha: 0.55 });
-    }
-  }
-  stage.addChild(dots);
 }
 
 /**
@@ -819,10 +806,10 @@ function drawTitleBlock(
 
   drawWorksheetText(stage, `Sheet: ${options.sheetPath}`, { x: left + 1, y: sheetY }, viewport, 2, { x: 0, y: 1 });
   drawWorksheetText(stage, `File: ${options.fileName}`, { x: left + 1, y: fileY }, viewport, 2, { x: 0, y: 1 });
-  drawWorksheetText(stage, 'Title:', { x: left + 1, y: titleY }, viewport, 2.6666, { x: 0, y: 0 }, 0.4);
+  drawWorksheetText(stage, 'Title: ', { x: left + 1, y: titleY }, viewport, 2.6666, { x: 0, y: 0 }, 0.4);
   drawWorksheetText(stage, `Size: ${page.name}`, { x: left + 1, y: metaY }, viewport, 2, { x: 0, y: 1 });
-  drawWorksheetText(stage, 'Date:', { x: left + 23, y: metaY }, viewport, 2, { x: 0, y: 1 });
-  drawWorksheetText(stage, 'Rev:', { x: right - 22, y: metaY }, viewport, 2, { x: 0, y: 1 });
+  drawWorksheetText(stage, 'Date: ', { x: left + 23, y: metaY }, viewport, 2, { x: 0, y: 1 });
+  drawWorksheetText(stage, 'Rev: ', { x: right - 22, y: metaY }, viewport, 2, { x: 0, y: 1 });
   drawWorksheetText(stage, `KiCad E.D.A. ${options.kicadVersion}`.trim(), { x: left + 1, y: footerY }, viewport, 2, { x: 0, y: 1 });
   drawWorksheetText(stage, 'Id: 1/1', { x: right - 22, y: footerY }, viewport, 2, { x: 0, y: 1 });
 }
@@ -1144,6 +1131,7 @@ function drawSymbolPin(
   const end = transform(pinEndPoint(pin.at, pin.length));
   screenPoints.push(start, end);
   stage.addChild(new Graphics().moveTo(start.x, start.y).lineTo(end.x, end.y).stroke(strokeStyle(SYMBOL_COLOR, strokeWidth(0, scale))));
+  drawPinStyleMarkers(stage, pin.graphicStyle, start, end, scale, SYMBOL_COLOR);
 
   if (pin.electricalType === 'no_connect') {
     drawPinNoConnectMarker(stage, start, scale, SYMBOL_COLOR);
@@ -1181,6 +1169,45 @@ function drawSymbolPin(
 }
 
 /**
+ * 绘制 KiCad pin graphicStyle 标记，与 SVG renderer 共享同一套几何规则。
+ */
+function drawPinStyleMarkers(
+  stage: Container,
+  style: string,
+  start: KicadPoint,
+  end: KicadPoint,
+  scale: number,
+  color: number
+): void {
+  for (const marker of resolvePinStyleMarkers(style, start, end, scale)) {
+    if (marker.kind === 'inverted-bubble') {
+      stage.addChild(new Graphics()
+        .circle(marker.center.x, marker.center.y, marker.radius)
+        .fill({ color: BODY_FILL, alpha: 1 })
+        .stroke(strokeStyle(color, strokeWidth(0, scale))));
+    }
+
+    if (marker.kind === 'clock') {
+      const [first, tip, last] = marker.points;
+      stage.addChild(new Graphics()
+        .moveTo(first.x, first.y)
+        .lineTo(tip.x, tip.y)
+        .lineTo(last.x, last.y)
+        .stroke(strokeStyle(color, strokeWidth(0, scale))));
+    }
+
+    if (marker.kind === 'non-logic') {
+      stage.addChild(new Graphics()
+        .moveTo(marker.center.x - marker.halfSize, marker.center.y - marker.halfSize)
+        .lineTo(marker.center.x + marker.halfSize, marker.center.y + marker.halfSize)
+        .moveTo(marker.center.x + marker.halfSize, marker.center.y - marker.halfSize)
+        .lineTo(marker.center.x - marker.halfSize, marker.center.y + marker.halfSize)
+        .stroke(strokeStyle(color, strokeWidth(0, scale))));
+    }
+  }
+}
+
+/**
  * 判断当前设置下是否绘制 pin number。
  */
 function shouldDrawPinNumber(symbol: SymbolIR, pin: PinIR): boolean {
@@ -1214,7 +1241,8 @@ function drawSchematicProperty(
   stage: Container,
   property: PropertyIR,
   viewport: ReturnType<typeof createSchematicViewport>,
-  rotationOffset = 0
+  rotationOffset = 0,
+  value = property.value
 ): void {
   if (!property.at || property.hidden === true) {
     return;
@@ -1223,7 +1251,7 @@ function drawSchematicProperty(
   const fontSize = kicadTextPx(property.effects?.font?.size?.y, viewport.scale);
   const rawRotation = property.at.rotation + rotationOffset;
   drawStrokeText(stage, {
-    text: property.value,
+    text: value,
     x: point.x,
     y: point.y,
     size: fontSize,

@@ -65,6 +65,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-08 | `260508-ki7-disa` | 合并符号库 DISA 导出入口，一次导出生成 XML 与 JSON，并让 PixiJS 原理图初始视口居中展示。 |
 | 2026-05-08 | `260508-p1g-kicad-web` | 恢复 MY-STM32 原理图黄金基线，精简 bounds、PixiJS scene、工作台 helper 和导出 composable，并完成全量验证。 |
 | 2026-05-08 | `260508-rpu-pixijs-cacheastexture` | 移除原理图 PixiJS 缩放内容层的 `cacheAsTexture` 路径，保留 render group 与 viewport-only transform，修复缩放失真。 |
+| 2026-05-08 | `260508-tg8-web-kicad-svg-pixijs` | 修复 Web 原理图 KiCad SVG/PixiJS 还原差异：多单元 Reference 后缀、默认网格禁用、PixiJS pin 样式标记、A4 页面尺寸和当前 fixture 数量基线。 |
 
 ## Accumulated Context
 

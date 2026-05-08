@@ -12,6 +12,7 @@ import type {
   TextEffects
 } from '../../kicad/index.js';
 import { kicadStrokeTextSizeMm } from './newstroke-text.js';
+import { resolvePinStyleMarkers, type PinStyleMarker } from './pin-style-markers.js';
 import { renderSvgStrokeText } from './svg-newstroke-text.js';
 import {
   clamp,
@@ -508,61 +509,50 @@ function renderPinStyleMarkers(
   color: string,
   options: NormalizedSvgOptions
 ): string[] {
-  const elements: string[] = [];
-  const radius = 0.635;
-  if (pin.graphicStyle.includes('inverted')) {
-    elements.push(svgElement('circle', [
-      ['data-kicad-kind', 'pin-style-marker'],
-      ['data-pin-style', pin.graphicStyle],
-      ['cx', formatNumber(end.x)],
-      ['cy', formatNumber(end.y)],
-      ['r', formatNumber(radius)],
-      ['fill', options.theme.bodyFill],
-      ...strokeAttrs(undefined, options, color)
-    ]));
-  }
-
-  if (pin.graphicStyle.includes('clock')) {
-    elements.push(renderClockMarker(start, end, color, options, pin.graphicStyle));
-  }
-
-  if (pin.graphicStyle === 'non_logic') {
-    elements.push(renderNoConnectMarker(end, color, options, 'pin-style-marker'));
-  }
-
-  return elements;
+  return resolvePinStyleMarkers(pin.graphicStyle, start, end)
+    .map((marker) => renderPinStyleMarker(marker, color, options));
 }
 
 /**
- * 渲染 pin clock 三角标记，方向由 pin 主线向量决定。
+ * 渲染单个 pin graphicStyle 标记。
  */
-function renderClockMarker(
-  start: SvgPoint,
-  end: SvgPoint,
+function renderPinStyleMarker(
+  marker: PinStyleMarker,
   color: string,
-  options: NormalizedSvgOptions,
-  style: string
+  options: NormalizedSvgOptions
 ): string {
-  const vector = normalizeVector({ x: end.x - start.x, y: end.y - start.y });
-  const normal = { x: -vector.y, y: vector.x };
-  const size = 1.016;
-  const base = {
-    x: end.x - vector.x * size,
-    y: end.y - vector.y * size
-  };
-  const p1 = {
-    x: base.x + normal.x * size * 0.55,
-    y: base.y + normal.y * size * 0.55
-  };
-  const p2 = {
-    x: base.x - normal.x * size * 0.55,
-    y: base.y - normal.y * size * 0.55
-  };
+  if (marker.kind === 'inverted-bubble') {
+    return svgElement('circle', [
+      ['data-kicad-kind', 'pin-style-marker'],
+      ['data-pin-style', marker.style],
+      ['cx', formatNumber(marker.center.x)],
+      ['cy', formatNumber(marker.center.y)],
+      ['r', formatNumber(marker.radius)],
+      ['fill', options.theme.bodyFill],
+      ...strokeAttrs(undefined, options, color)
+    ]);
+  }
+
+  if (marker.kind === 'clock') {
+    const [p1, end, p2] = marker.points;
+    return svgElement('path', [
+      ['data-kicad-kind', 'pin-style-marker'],
+      ['data-pin-style', marker.style],
+      ['d', `M ${formatPoint(p1)} L ${formatPoint(end)} L ${formatPoint(p2)}`],
+      ...strokeAttrs(undefined, options, color),
+      ['fill', 'none']
+    ]);
+  }
 
   return svgElement('path', [
     ['data-kicad-kind', 'pin-style-marker'],
-    ['data-pin-style', style],
-    ['d', `M ${formatPoint(p1)} L ${formatPoint(end)} L ${formatPoint(p2)}`],
+    ['data-pin-style', marker.style],
+    ['d', [
+      `M ${formatNumber(marker.center.x - marker.halfSize)} ${formatNumber(marker.center.y - marker.halfSize)}`,
+      `L ${formatNumber(marker.center.x + marker.halfSize)} ${formatNumber(marker.center.y + marker.halfSize)}`,
+      `M ${formatNumber(marker.center.x + marker.halfSize)} ${formatNumber(marker.center.y - marker.halfSize)}`,
+      `L ${formatNumber(marker.center.x - marker.halfSize)} ${formatNumber(marker.center.y + marker.halfSize)}`
+    ].join(' ')],
     ...strokeAttrs(undefined, options, color),
     ['fill', 'none']
   ]);
@@ -983,20 +973,6 @@ function dominantBaselineFromAnchorY(anchorY: number): string {
     return 'text-after-edge';
   }
   return 'central';
-}
-
-/**
- * 归一化二维向量，零长度时使用向右方向兜底。
- */
-function normalizeVector(vector: SvgPoint): SvgPoint {
-  const length = Math.hypot(vector.x, vector.y);
-  if (length === 0) {
-    return { x: 1, y: 0 };
-  }
-  return {
-    x: vector.x / length,
-    y: vector.y / length
-  };
 }
 
 /**
