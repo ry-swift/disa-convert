@@ -5,13 +5,13 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "build:web": "vite build && node scripts/performance-baseline.mjs --chunks-only",
+    "build": "vue-tsc --noEmit && tsc -p tsconfig.json",
+    "build:web": "npm run typecheck && vite build && node scripts/performance-baseline.mjs --chunks-only",
     "dev": "vite --host 127.0.0.1",
     "golden:schematic": "node scripts/generate-kicad-schematic-golden.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "validate:schematic": "npm run build && node scripts/validate-kicad-schematic-roundtrip.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "perf:baseline": "npm run build && vite build && node scripts/performance-baseline.mjs"
   },
@@ -21,7 +21,8 @@
     "sass": "^1.99.0",
     "typescript": "^5.4.2",
     "vite": "^5.4.21",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "vue-tsc": "^3.2.8"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",

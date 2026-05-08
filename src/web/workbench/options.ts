@@ -66,6 +66,7 @@ export type SegmentedControlOption<TValue extends string> = {
   readonly value: TValue;
   readonly label: ReturnType<typeof h>;
   readonly title: string;
+  readonly className?: string;
 };
 
 /**

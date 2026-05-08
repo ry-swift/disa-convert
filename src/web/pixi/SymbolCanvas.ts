@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
+import { defineComponent, h, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, type PropType } from 'vue';
 import type {
   EditableSymbolElementRef,
   KicadGraphicItemAst,
@@ -78,6 +78,11 @@ export const SymbolCanvas = defineComponent({
     let currentScale = 1;
     let wheelTarget: HTMLDivElement | undefined;
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
+    let isCanvasActive = true;
+    let isUnmounted = false;
+    let pendingDragDelta: KicadPoint | undefined;
+    let dragFrame = 0;
+    let resizeFrame = 0;
 
     /**
      * 从当前 IR 和显示模式重建 PixiJS 内容层。只有 IR、模式或画布尺寸变化才走这里。
@@ -121,12 +126,120 @@ export const SymbolCanvas = defineComponent({
       redrawSymbolControls(scene, props.selectedElementId, handlers);
     };
 
+    /**
+     * 将高频拖拽增量合并到浏览器下一帧，避免每个 pointermove 都触发 IR 更新和整场景重建。
+     */
+    const queueDragDelta = (deltaMm: KicadPoint) => {
+      pendingDragDelta = pendingDragDelta
+        ? {
+            x: pendingDragDelta.x + deltaMm.x,
+            y: pendingDragDelta.y + deltaMm.y
+          }
+        : deltaMm;
+
+      if (dragFrame !== 0) {
+        return;
+      }
+      dragFrame = window.requestAnimationFrame(() => {
+        dragFrame = 0;
+        flushPendingDragDelta();
+      });
+    };
+
+    /**
+     * 在拖拽结束或组件停用前同步提交剩余增量，保证 IR 坐标不丢失。
+     */
+    const flushPendingDragDelta = () => {
+      if (dragFrame !== 0) {
+        window.cancelAnimationFrame(dragFrame);
+        dragFrame = 0;
+      }
+      const deltaMm = pendingDragDelta;
+      pendingDragDelta = undefined;
+      if (!dragState || !deltaMm || (deltaMm.x === 0 && deltaMm.y === 0)) {
+        return;
+      }
+      emit('translate-element', {
+        ref: dragState.ref,
+        deltaMm
+      });
+    };
+
+    /**
+     * 清理临时交互状态，避免 KeepAlive 停用期间保留半次拖拽事务。
+     */
+    const resetInteractionState = () => {
+      flushPendingDragDelta();
+      dragState = undefined;
+      lastPanPoint = undefined;
+    };
+
+    /**
+     * ResizeObserver 在布局稳定前可能连续触发；按帧合并后只重建一次 Pixi 场景。
+     */
+    const scheduleResizeRebuild = () => {
+      if (!app || !isCanvasActive || resizeFrame !== 0) {
+        return;
+      }
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (!app || !isCanvasActive) {
+          return;
+        }
+        viewportState = undefined;
+        rebuildScene();
+      });
+    };
+
+    const cancelResizeRebuild = () => {
+      if (resizeFrame !== 0) {
+        window.cancelAnimationFrame(resizeFrame);
+        resizeFrame = 0;
+      }
+    };
+
+    /**
+     * 当前 PixiJS 打包未挂载 Application resize 插件，激活时直接同步 renderer 尺寸。
+     */
+    const resizeCanvasToHost = () => {
+      if (!app?.renderer || !host.value) {
+        return;
+      }
+      const { width, height } = host.value.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        app.renderer.resize(width, height);
+      }
+    };
+
+    /**
+     * KeepAlive 重新激活后恢复 Pixi ticker，并按当前宿主尺寸刷新 viewport 投影。
+     */
+    const refreshActiveCanvas = () => {
+      if (!app) {
+        return;
+      }
+      app.ticker?.start();
+      void nextTick(() => {
+        if (!app || !isCanvasActive) {
+          return;
+        }
+        app.resize?.();
+        resizeCanvasToHost();
+        renderViewportOnly();
+      });
+    };
+
     const handlers: InteractionHandlers = {
       /**
        * 开始拖拽可编辑元素，并同步当前选择。
        */
       pointerDown: (ref, event) => {
         event.stopPropagation();
+        pendingDragDelta = undefined;
+        if (dragFrame !== 0) {
+          window.cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+        }
         dragState = {
           ref,
           lastGlobal: { x: event.global.x, y: event.global.y }
@@ -151,12 +264,9 @@ export const SymbolCanvas = defineComponent({
         }
 
         dragState.lastGlobal = nextGlobal;
-        emit('translate-element', {
-          ref: dragState.ref,
-          deltaMm: {
-            x: deltaPx.x / currentScale,
-            y: -deltaPx.y / currentScale
-          }
+        queueDragDelta({
+          x: deltaPx.x / currentScale,
+          y: -deltaPx.y / currentScale
         });
         return true;
       },
@@ -164,6 +274,7 @@ export const SymbolCanvas = defineComponent({
        * 结束当前拖拽事务。
        */
       pointerUp: () => {
+        flushPendingDragDelta();
         dragState = undefined;
       }
     };
@@ -241,12 +352,26 @@ export const SymbolCanvas = defineComponent({
 
       rebuildScene();
       resizeObserver = new ResizeObserver(() => {
-        if (app) {
-          viewportState = undefined;
-          rebuildScene();
-        }
+        scheduleResizeRebuild();
       });
       resizeObserver.observe(host.value);
+
+      if (!isCanvasActive || isUnmounted) {
+        app.ticker?.stop();
+      }
+    });
+
+    onActivated(() => {
+      isCanvasActive = true;
+      refreshActiveCanvas();
+    });
+
+    onDeactivated(() => {
+      isCanvasActive = false;
+      resetInteractionState();
+      cancelResizeRebuild();
+      app?.cancelResize?.();
+      app?.ticker?.stop();
     });
 
     watch(
@@ -268,6 +393,10 @@ export const SymbolCanvas = defineComponent({
     );
 
     onBeforeUnmount(() => {
+      isCanvasActive = false;
+      isUnmounted = true;
+      resetInteractionState();
+      cancelResizeRebuild();
       resizeObserver?.disconnect();
       if (wheelTarget && wheelHandler) {
         wheelTarget.removeEventListener('wheel', wheelHandler);
@@ -332,7 +461,7 @@ function renderScene(
   viewport: CanvasViewportState,
   handlers: InteractionHandlers
 ): SymbolPixiRenderScene {
-  app.stage.removeChildren();
+  destroyStageChildren(app.stage);
 
   const options = renderOptions(mode);
   const { root: world, gridLayer, contentLayer, controlsLayer } = createSymbolPixiRenderLayers();
@@ -481,8 +610,19 @@ function cacheStableLayer(layer: Container, enabled: boolean): void {
   }
 }
 
+/**
+ * PixiJS `removeChildren()` 只会脱离舞台，不会释放 Graphics 与 cacheAsTexture 产生的纹理资源。
+ * 场景重建前显式销毁旧子树，避免多次切换/拖拽后 GPU 缓存持续累积导致卡顿。
+ */
+function destroyStageChildren(stage: Container): void {
+  const children = stage.removeChildren();
+  for (const child of children) {
+    child.destroy({ children: true, texture: true, textureSource: true });
+  }
+}
+
 // 两种显示模式只影响投影细节：
-// `kicad-svg` 尽量接近 KiCad 导出外观，`editor` 增加网格、隐藏项和电气类型等编辑辅助信息。
+// `kicad-svg` 尽量接近 KiCad 导出外观，`editor` 增加网格、端点和电气类型等轻量编辑辅助信息。
 /**
  * 根据画布模式生成渲染开关。
  */
@@ -490,7 +630,7 @@ function renderOptions(mode: SymbolCanvasMode): RenderOptions {
   return {
     mode,
     showGrid: mode === 'editor',
-    showHiddenProperties: mode === 'editor',
+    showHiddenProperties: false,
     showElectricalLabels: mode === 'editor',
     showPinEndpointCircles: mode === 'editor',
     hiddenPinsGrey: mode === 'editor',
@@ -1043,11 +1183,13 @@ function drawPinNumber(
  * 绘制编辑模式下的 pin 电气类型中文辅助标签。
  */
 function drawPinTypeLabel(stage: Container, pin: PinIR, start: { x: number; y: number }, scale: number): void {
+  if (pin.hidden) {
+    return;
+  }
+
   const leftFacing = pin.at?.rotation === 180;
   const value = electricalTypeLabel(pin.electricalType);
   const fontSize = kicadTextPx(pin.nameEffects?.font?.size?.y, scale);
-  const color = pin.hidden ? HIDDEN_GREY : 0x3f50ff;
-  const alpha = pin.hidden ? 0.78 : 1;
   const x = leftFacing ? start.x + 0.635 * scale : start.x - 0.635 * scale;
 
   drawStrokeText(stage, {
@@ -1055,8 +1197,7 @@ function drawPinTypeLabel(stage: Container, pin: PinIR, start: { x: number; y: n
     x,
     y: start.y,
     size: fontSize,
-    color,
-    alpha,
+    color: 0x3f50ff,
     anchor: { x: leftFacing ? 0 : 1, y: 0.5 },
     lineWidth: strokeTextWidth(fontSize, scale)
   });

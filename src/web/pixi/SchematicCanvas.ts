@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
+import { defineComponent, h, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, type PropType } from 'vue';
 import type {
   EditableSchematicElementRef,
   KicadAt,
@@ -131,6 +131,11 @@ export const SchematicCanvas = defineComponent({
     let hoveredElementId = '';
     let wheelTarget: HTMLDivElement | undefined;
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
+    let isCanvasActive = true;
+    let isUnmounted = false;
+    let pendingSchematicDragDelta: KicadPoint | undefined;
+    let schematicDragFrame = 0;
+    let resizeFrame = 0;
 
     /**
      * 从当前 SchematicIR 和页面元数据重建 PixiJS 内容层。
@@ -162,6 +167,11 @@ export const SchematicCanvas = defineComponent({
               return;
             }
             event.stopPropagation();
+            pendingSchematicDragDelta = undefined;
+            if (schematicDragFrame !== 0) {
+              window.cancelAnimationFrame(schematicDragFrame);
+              schematicDragFrame = 0;
+            }
             schematicDragState = {
               ref,
               lastGlobal: { x: event.global.x, y: event.global.y }
@@ -205,6 +215,11 @@ export const SchematicCanvas = defineComponent({
             return;
           }
           event.stopPropagation();
+          pendingSchematicDragDelta = undefined;
+          if (schematicDragFrame !== 0) {
+            window.cancelAnimationFrame(schematicDragFrame);
+            schematicDragFrame = 0;
+          }
           schematicDragState = {
             ref,
             lastGlobal: { x: event.global.x, y: event.global.y }
@@ -214,6 +229,109 @@ export const SchematicCanvas = defineComponent({
         hover: (id) => {
           hoveredElementId = id;
         }
+      });
+    };
+
+    /**
+     * 将原理图元素拖拽增量按浏览器帧合并，避免高频 pointermove 连续触发命令层和 Pixi 重建。
+     */
+    const queueSchematicDragDelta = (deltaMm: KicadPoint) => {
+      pendingSchematicDragDelta = pendingSchematicDragDelta
+        ? {
+            x: pendingSchematicDragDelta.x + deltaMm.x,
+            y: pendingSchematicDragDelta.y + deltaMm.y
+          }
+        : deltaMm;
+
+      if (schematicDragFrame !== 0) {
+        return;
+      }
+      schematicDragFrame = window.requestAnimationFrame(() => {
+        schematicDragFrame = 0;
+        flushPendingSchematicDragDelta();
+      });
+    };
+
+    /**
+     * 在拖拽结束、停用或卸载前提交最后一帧增量，确保 SchematicIR 与画布最终位置一致。
+     */
+    const flushPendingSchematicDragDelta = () => {
+      if (schematicDragFrame !== 0) {
+        window.cancelAnimationFrame(schematicDragFrame);
+        schematicDragFrame = 0;
+      }
+      const deltaMm = pendingSchematicDragDelta;
+      pendingSchematicDragDelta = undefined;
+      if (!schematicDragState || !deltaMm || (deltaMm.x === 0 && deltaMm.y === 0)) {
+        return;
+      }
+      emit('translate-element', {
+        ref: schematicDragState.ref,
+        deltaMm
+      });
+    };
+
+    /**
+     * 清理临时交互状态，避免 KeepAlive 停用期间保留半次拖拽事务。
+     */
+    const resetInteractionState = () => {
+      flushPendingSchematicDragDelta();
+      lastDragPoint = undefined;
+      schematicDragState = undefined;
+    };
+
+    /**
+     * 合并 ResizeObserver 连续通知，避免窗口/侧栏尺寸稳定前重复重建大原理图场景。
+     */
+    const scheduleResizeRebuild = () => {
+      if (!app || !isCanvasActive || resizeFrame !== 0) {
+        return;
+      }
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (!app || !isCanvasActive) {
+          return;
+        }
+        viewportState = createInitialSchematicViewport(createSchematicLayout(props.ir).bounds, app.screen);
+        rebuildScene();
+      });
+    };
+
+    const cancelResizeRebuild = () => {
+      if (resizeFrame !== 0) {
+        window.cancelAnimationFrame(resizeFrame);
+        resizeFrame = 0;
+      }
+    };
+
+    /**
+     * 当前 PixiJS 打包未挂载 Application resize 插件，激活时直接同步 renderer 尺寸。
+     */
+    const resizeCanvasToHost = () => {
+      if (!app?.renderer || !host.value) {
+        return;
+      }
+      const { width, height } = host.value.getBoundingClientRect();
+      if (width > 0 && height > 0) {
+        app.renderer.resize(width, height);
+      }
+    };
+
+    /**
+     * KeepAlive 重新激活后恢复 Pixi ticker，并按当前宿主尺寸刷新 viewport 投影。
+     */
+    const refreshActiveCanvas = () => {
+      if (!app) {
+        return;
+      }
+      app.ticker?.start();
+      void nextTick(() => {
+        if (!app || !isCanvasActive) {
+          return;
+        }
+        app.resize?.();
+        resizeCanvasToHost();
+        renderViewportOnly();
       });
     };
 
@@ -266,12 +384,9 @@ export const SchematicCanvas = defineComponent({
           };
           schematicDragState.lastGlobal = next;
           if (deltaPx.x !== 0 || deltaPx.y !== 0) {
-            emit('translate-element', {
-              ref: schematicDragState.ref,
-              deltaMm: {
-                x: deltaPx.x / viewportState.scale,
-                y: deltaPx.y / viewportState.scale
-              }
+            queueSchematicDragDelta({
+              x: deltaPx.x / viewportState.scale,
+              y: deltaPx.y / viewportState.scale
             });
           }
           return;
@@ -288,22 +403,38 @@ export const SchematicCanvas = defineComponent({
         renderViewportOnly();
       });
       app.stage.on('pointerup', () => {
+        flushPendingSchematicDragDelta();
         lastDragPoint = undefined;
         schematicDragState = undefined;
       });
       app.stage.on('pointerupoutside', () => {
+        flushPendingSchematicDragDelta();
         lastDragPoint = undefined;
         schematicDragState = undefined;
       });
 
       rebuildScene();
       resizeObserver = new ResizeObserver(() => {
-        if (app) {
-          viewportState = createInitialSchematicViewport(createSchematicLayout(props.ir).bounds, app.screen);
-          rebuildScene();
-        }
+        scheduleResizeRebuild();
       });
       resizeObserver.observe(host.value);
+
+      if (!isCanvasActive || isUnmounted) {
+        app.ticker?.stop();
+      }
+    });
+
+    onActivated(() => {
+      isCanvasActive = true;
+      refreshActiveCanvas();
+    });
+
+    onDeactivated(() => {
+      isCanvasActive = false;
+      resetInteractionState();
+      cancelResizeRebuild();
+      app?.cancelResize?.();
+      app?.ticker?.stop();
     });
 
     watch(
@@ -317,6 +448,10 @@ export const SchematicCanvas = defineComponent({
     );
 
     onBeforeUnmount(() => {
+      isCanvasActive = false;
+      isUnmounted = true;
+      resetInteractionState();
+      cancelResizeRebuild();
       resizeObserver?.disconnect();
       if (wheelTarget && wheelHandler) {
         wheelTarget.removeEventListener('wheel', wheelHandler);
@@ -347,7 +482,7 @@ function renderScene(
     readonly hover: (id: string) => void;
   }
 ): SchematicPixiRenderScene {
-  app.stage.removeChildren();
+  destroyStageChildren(app.stage);
   app.stage.hitArea = new Rectangle(0, 0, app.screen.width, app.screen.height);
   const controlOverlays: SchematicControlOverlay[] = [];
 
@@ -566,6 +701,16 @@ function cacheStableLayer(layer: Container, enabled: boolean): void {
   layer.cacheAsTexture(false);
   if (enabled && layer.children.length > 0) {
     layer.cacheAsTexture(true);
+  }
+}
+
+/**
+ * 场景重建前销毁旧 PixiJS 子树，释放 Graphics 与 cacheAsTexture 纹理，避免交互一段时间后出现资源型卡顿。
+ */
+function destroyStageChildren(stage: Container): void {
+  const children = stage.removeChildren();
+  for (const child of children) {
+    child.destroy({ children: true, texture: true, textureSource: true });
   }
 }
 

@@ -39,6 +39,7 @@ import {
   WORKBENCH_MODE_OPTIONS,
   type ExportTarget,
   type SchematicRenderMode,
+  type SegmentedControlOption,
   type WorkbenchMode
 } from './workbench/options.js';
 import {
@@ -54,12 +55,19 @@ import {
 } from './workbench/editor-helpers.js';
 import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
 
-const SymbolCanvas = defineAsyncComponent(() => import('./pixi/SymbolCanvas.js').then((module) => module.SymbolCanvas));
-const SchematicCanvas = defineAsyncComponent(() => import('./pixi/SchematicCanvas.js').then((module) => module.SchematicCanvas));
+const loadSymbolCanvas = () => import('./pixi/SymbolCanvas.js').then((module) => module.SymbolCanvas);
+const loadSchematicCanvas = () => import('./pixi/SchematicCanvas.js').then((module) => module.SchematicCanvas);
+const SymbolCanvas = defineAsyncComponent(loadSymbolCanvas);
+const SchematicCanvas = defineAsyncComponent(loadSchematicCanvas);
+
+const ACTIVE_SEGMENTED_OPTION_CLASS = 'segmented-option-active';
 
 const workbenchMode = ref<WorkbenchMode>('symbol');
+const renderedWorkbenchMode = ref<WorkbenchMode>('symbol');
 const canvasMode = ref<SymbolCanvasMode>('editor');
+const renderedCanvasMode = ref<SymbolCanvasMode>('editor');
 const schematicRenderMode = ref<SchematicRenderMode>('pixi');
+const renderedSchematicRenderMode = ref<SchematicRenderMode>('pixi');
 const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const disaImportInput = ref<HTMLInputElement>();
@@ -86,10 +94,10 @@ const selectedSchematicElementId = computed(() => selectedSchematicElement.value
 const svgPreviewMarkup = shallowRef('');
 const schematicSvgPreviewMarkup = shallowRef('');
 const renderProjectionLabel = computed(() => {
-  if (workbenchMode.value === 'schematic') {
-    return schematicRenderMode.value === 'svg' ? 'SVG 投影' : 'PixiJS 画布';
+  if (renderedWorkbenchMode.value === 'schematic') {
+    return renderedSchematicRenderMode.value === 'svg' ? 'SVG 投影' : 'PixiJS 画布';
   }
-  return canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
+  return renderedCanvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
 const exportButtonLabel = computed(() => {
@@ -210,15 +218,115 @@ const exportTargetOptions = computed(() => exportTargets.value.map((target) => (
   value: target.key,
   label: target.label
 })));
+const workbenchModeOptions = computed(() => activeSegmentedOptions(WORKBENCH_MODE_OPTIONS, workbenchMode.value));
+const symbolViewModeOptions = computed(() => activeSegmentedOptions(SYMBOL_VIEW_MODE_OPTIONS, canvasMode.value));
+const schematicViewModeOptions = computed(() => activeSegmentedOptions(SCHEMATIC_VIEW_MODE_OPTIONS, schematicRenderMode.value));
 
 let symbolSvgRenderRequest = 0;
 let schematicSvgRenderRequest = 0;
+let workbenchRenderRequest = 0;
+let pendingWorkbenchRenderState: WorkbenchRenderState | undefined;
+
+type WorkbenchRenderState = {
+  readonly workbenchMode: WorkbenchMode;
+  readonly canvasMode: SymbolCanvasMode;
+  readonly schematicRenderMode: SchematicRenderMode;
+};
+
+/**
+ * 读取当前业务状态对应的重型内容渲染目标。
+ */
+function currentWorkbenchRenderState(): WorkbenchRenderState {
+  return {
+    workbenchMode: workbenchMode.value,
+    canvasMode: canvasMode.value,
+    schematicRenderMode: schematicRenderMode.value
+  };
+}
+
+/**
+ * 读取当前已经提交到画布/SVG 区域的渲染状态。
+ */
+function renderedWorkbenchRenderState(): WorkbenchRenderState {
+  return {
+    workbenchMode: renderedWorkbenchMode.value,
+    canvasMode: renderedCanvasMode.value,
+    schematicRenderMode: renderedSchematicRenderMode.value
+  };
+}
+
+/**
+ * 判断两份工作台渲染状态是否完全一致。
+ */
+function isSameWorkbenchRenderState(left: WorkbenchRenderState, right: WorkbenchRenderState): boolean {
+  return left.workbenchMode === right.workbenchMode
+    && left.canvasMode === right.canvasMode
+    && left.schematicRenderMode === right.schematicRenderMode;
+}
+
+/**
+ * 将重型工作台内容切换推迟到按钮状态完成至少一次绘制之后，避免 Pixi 激活阻塞 segmented 选中态反馈。
+ */
+function deferWorkbenchRender(): void {
+  const nextState = currentWorkbenchRenderState();
+  if (pendingWorkbenchRenderState && isSameWorkbenchRenderState(pendingWorkbenchRenderState, nextState)) {
+    return;
+  }
+  if (isSameWorkbenchRenderState(renderedWorkbenchRenderState(), nextState)) {
+    pendingWorkbenchRenderState = undefined;
+    return;
+  }
+
+  pendingWorkbenchRenderState = nextState;
+  const request = ++workbenchRenderRequest;
+  const commit = () => {
+    if (
+      request === workbenchRenderRequest
+      && pendingWorkbenchRenderState
+      && isSameWorkbenchRenderState(pendingWorkbenchRenderState, nextState)
+    ) {
+      renderedWorkbenchMode.value = nextState.workbenchMode;
+      renderedCanvasMode.value = nextState.canvasMode;
+      renderedSchematicRenderMode.value = nextState.schematicRenderMode;
+      pendingWorkbenchRenderState = undefined;
+    }
+  };
+  if (typeof window === 'undefined') {
+    commit();
+    return;
+  }
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      window.setTimeout(commit, 0);
+    });
+  });
+}
+
+/**
+ * 初始工作台是符号画布；空闲期预加载原理图 Pixi chunk，避免首次切换等待动态 import。
+ */
+function scheduleIdlePixiPreload(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  const preload = () => {
+    void loadSchematicCanvas();
+  };
+  const browserWindow = window as Window & { requestIdleCallback?: Window['requestIdleCallback'] };
+  if (typeof browserWindow.requestIdleCallback === 'function') {
+    browserWindow.requestIdleCallback(preload, { timeout: 2000 });
+    return;
+  }
+  window.setTimeout(preload, 200);
+}
+
+scheduleIdlePixiPreload();
 
 watch(
-  () => [workbenchMode.value, canvasMode.value, editableIR.value] as const,
+  () => [renderedWorkbenchMode.value, renderedCanvasMode.value, editableIR.value] as const,
   async () => {
     const request = ++symbolSvgRenderRequest;
-    if (workbenchMode.value !== 'symbol' || canvasMode.value !== 'kicad-svg') {
+    if (renderedWorkbenchMode.value !== 'symbol' || renderedCanvasMode.value !== 'kicad-svg') {
       svgPreviewMarkup.value = '';
       return;
     }
@@ -233,10 +341,10 @@ watch(
 );
 
 watch(
-  () => [workbenchMode.value, schematicRenderMode.value, schematicIR.value] as const,
+  () => [renderedWorkbenchMode.value, renderedSchematicRenderMode.value, schematicIR.value] as const,
   async () => {
     const request = ++schematicSvgRenderRequest;
-    if (workbenchMode.value !== 'schematic' || schematicRenderMode.value !== 'svg') {
+    if (renderedWorkbenchMode.value !== 'schematic' || renderedSchematicRenderMode.value !== 'svg') {
       schematicSvgPreviewMarkup.value = '';
       return;
     }
@@ -331,6 +439,122 @@ function openDisaImportDialog(): void {
 }
 
 /**
+ * 为 Ant Design Segmented 注入本地 active class。
+ *
+ * 组件内置选中 class 会受滑块动画状态影响，切换瞬间可能短暂缺失；业务状态驱动的 class
+ * 可以让按钮在 `workbenchMode` / `canvasMode` 更新后立即呈现明确选中态。
+ */
+function activeSegmentedOptions<TValue extends string>(
+  options: readonly SegmentedControlOption<TValue>[],
+  activeValue: TValue
+): SegmentedControlOption<TValue>[] {
+  return options.map((option) => option.value === activeValue
+    ? {
+        ...option,
+        className: ACTIVE_SEGMENTED_OPTION_CLASS
+      }
+    : option);
+}
+
+/**
+ * 从 Ant Design Segmented 事件中读取对应 option。
+ *
+ * `a-segmented` 点击已选中项时不会触发 `v-model` setter；并且其内部 radio 未设置业务 value，
+ * 因此不能依赖 input.value，只能根据被点击 item 在当前 segmented 中的顺序映射回本地 options。
+ */
+function segmentedEventOption<TValue extends string>(
+  event: MouseEvent | PointerEvent,
+  options: readonly SegmentedControlOption<TValue>[]
+): SegmentedControlOption<TValue> | undefined {
+  if (!(event.currentTarget instanceof HTMLElement) || !(event.target instanceof Element)) {
+    return undefined;
+  }
+  const item = event.target.closest<HTMLElement>('.ant-segmented-item');
+  if (!item || !event.currentTarget.contains(item)) {
+    return undefined;
+  }
+  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.ant-segmented-item'));
+  const index = items.indexOf(item);
+  return index >= 0 ? options[index] : undefined;
+}
+
+/**
+ * 仅处理主指针按下，避免右键或非主触点提前切换工作台状态。
+ */
+function isPrimarySegmentPointer(event: PointerEvent): boolean {
+  return event.isPrimary && event.button === 0;
+}
+
+/**
+ * 在 pointerdown 捕获阶段提前切换工作台，让本地 active class 早于 AntD motion 生效。
+ */
+function handleWorkbenchSegmentPointerDown(event: PointerEvent): void {
+  if (!isPrimarySegmentPointer(event)) {
+    return;
+  }
+  const option = segmentedEventOption(event, WORKBENCH_MODE_OPTIONS);
+  if (option) {
+    setWorkbenchMode(option.value);
+  }
+}
+
+/**
+ * 处理工作台 segmented 点击。兼容键盘/辅助技术触发的 click，并保持再次点击恢复默认视图语义。
+ */
+function handleWorkbenchSegmentClick(event: MouseEvent): void {
+  const option = segmentedEventOption(event, WORKBENCH_MODE_OPTIONS);
+  if (option) {
+    setWorkbenchMode(option.value);
+  }
+}
+
+/**
+ * 在 pointerdown 捕获阶段提前切换符号工作台视图。
+ */
+function handleSymbolViewSegmentPointerDown(event: PointerEvent): void {
+  if (!isPrimarySegmentPointer(event)) {
+    return;
+  }
+  const option = segmentedEventOption(event, SYMBOL_VIEW_MODE_OPTIONS);
+  if (option) {
+    setCanvasMode(option.value);
+  }
+}
+
+/**
+ * 处理符号工作台视图按钮点击，保证点击事件与延迟渲染状态始终同步。
+ */
+function handleSymbolViewSegmentClick(event: MouseEvent): void {
+  const option = segmentedEventOption(event, SYMBOL_VIEW_MODE_OPTIONS);
+  if (option) {
+    setCanvasMode(option.value);
+  }
+}
+
+/**
+ * 在 pointerdown 捕获阶段提前切换原理图工作台视图。
+ */
+function handleSchematicViewSegmentPointerDown(event: PointerEvent): void {
+  if (!isPrimarySegmentPointer(event)) {
+    return;
+  }
+  const option = segmentedEventOption(event, SCHEMATIC_VIEW_MODE_OPTIONS);
+  if (option) {
+    setSchematicRenderMode(option.value);
+  }
+}
+
+/**
+ * 处理原理图工作台视图按钮点击，避免点击已选项时用户感知为“没反应”。
+ */
+function handleSchematicViewSegmentClick(event: MouseEvent): void {
+  const option = segmentedEventOption(event, SCHEMATIC_VIEW_MODE_OPTIONS);
+  if (option) {
+    setSchematicRenderMode(option.value);
+  }
+}
+
+/**
  * 导入 `.xml.dsym` / `.json.dsym`，仅在无阻断诊断时替换当前符号库状态。
  */
 async function importDisaFile(event: Event): Promise<void> {
@@ -351,8 +575,7 @@ async function importDisaFile(event: Event): Promise<void> {
     }
 
     editableIR.value = payload.library;
-    workbenchMode.value = 'symbol';
-    canvasMode.value = 'editor';
+    setWorkbenchMode('symbol');
     selectedElement.value = undefined;
     exportTarget.value = 'symbol-disa';
     disaImportStatus.value = `已导入 DISA 符号库：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
@@ -367,35 +590,63 @@ async function importDisaFile(event: Event): Promise<void> {
  * 切换符号画布模式，并清除当前符号选择态。
  */
 function setCanvasMode(mode: SymbolCanvasMode): void {
+  const isAlreadyCurrent = canvasMode.value === mode && selectedElement.value === undefined;
+  if (isAlreadyCurrent) {
+    deferWorkbenchRender();
+    return;
+  }
+
   canvasMode.value = mode;
   selectedElement.value = undefined;
+  deferWorkbenchRender();
 }
 
 /**
  * 切换符号/原理图工作台，并恢复该工作台的默认可交互视图。
  */
 function setWorkbenchMode(mode: WorkbenchMode): void {
+  const nextCanvasMode = mode === 'symbol' ? 'editor' : canvasMode.value;
+  const nextSchematicRenderMode = mode === 'schematic' ? 'pixi' : schematicRenderMode.value;
+  const nextExportTarget: ExportTarget = mode === 'symbol' ? 'symbol-kicad' : 'schematic-kicad';
+  const isAlreadyCurrent = workbenchMode.value === mode
+    && canvasMode.value === nextCanvasMode
+    && schematicRenderMode.value === nextSchematicRenderMode
+    && exportTarget.value === nextExportTarget
+    && selectedElement.value === undefined
+    && selectedSchematicElement.value === undefined;
+  if (isAlreadyCurrent) {
+    deferWorkbenchRender();
+    return;
+  }
+
   workbenchMode.value = mode;
   // 工作台按钮承担“回到该工作台可交互默认视图”的语义：
   // 否则在“符号 + SVG 预览”或“原理图 + SVG 投影”下再次点击当前工作台按钮时，
   // 只会重复写入相同 workbenchMode，用户会看到页面没有任何变化。
   if (mode === 'symbol') {
-    canvasMode.value = 'editor';
-    exportTarget.value = 'symbol-kicad';
+    canvasMode.value = nextCanvasMode;
   } else {
-    schematicRenderMode.value = 'pixi';
-    exportTarget.value = 'schematic-kicad';
+    schematicRenderMode.value = nextSchematicRenderMode;
   }
+  exportTarget.value = nextExportTarget;
   selectedElement.value = undefined;
   selectedSchematicElement.value = undefined;
+  deferWorkbenchRender();
 }
 
 /**
  * 切换原理图渲染模式，并清除原理图选择态。
  */
 function setSchematicRenderMode(mode: SchematicRenderMode): void {
+  const isAlreadyCurrent = schematicRenderMode.value === mode && selectedSchematicElement.value === undefined;
+  if (isAlreadyCurrent) {
+    deferWorkbenchRender();
+    return;
+  }
+
   schematicRenderMode.value = mode;
   selectedSchematicElement.value = undefined;
+  deferWorkbenchRender();
 }
 
 /**
@@ -650,8 +901,10 @@ function handleSchematicEditError(error: unknown): void {
                 <a-segmented
                   v-model:value="activeWorkbenchMode"
                   class="toolbar-segmented workbench-segmented"
-                  :options="WORKBENCH_MODE_OPTIONS"
+                  :options="workbenchModeOptions"
                   size="small"
+                  @pointerdown.capture="handleWorkbenchSegmentPointerDown"
+                  @click.capture="handleWorkbenchSegmentClick"
                 />
               </a-tooltip>
 
@@ -662,15 +915,19 @@ function handleSchematicEditError(error: unknown): void {
                     v-if="workbenchMode === 'symbol'"
                     v-model:value="activeSymbolCanvasMode"
                     class="toolbar-segmented view-segmented"
-                    :options="SYMBOL_VIEW_MODE_OPTIONS"
+                    :options="symbolViewModeOptions"
                     size="small"
+                    @pointerdown.capture="handleSymbolViewSegmentPointerDown"
+                    @click.capture="handleSymbolViewSegmentClick"
                   />
                   <a-segmented
                     v-else
                     v-model:value="activeSchematicRenderMode"
                     class="toolbar-segmented view-segmented"
-                    :options="SCHEMATIC_VIEW_MODE_OPTIONS"
+                    :options="schematicViewModeOptions"
                     size="small"
+                    @pointerdown.capture="handleSchematicViewSegmentPointerDown"
+                    @click.capture="handleSchematicViewSegmentClick"
                   />
                 </a-tooltip>
               </div>
@@ -727,41 +984,45 @@ function handleSchematicEditError(error: unknown): void {
       </header>
 
       <div
-        v-if="workbenchMode === 'symbol' && canvasMode === 'kicad-svg'"
+        v-if="renderedWorkbenchMode === 'symbol' && renderedCanvasMode === 'kicad-svg'"
         class="svg-preview"
         aria-label="SVG KiCad symbol preview"
         v-html="svgPreviewMarkup"
       />
 
-      <SymbolCanvas
-        v-else-if="workbenchMode === 'symbol'"
-        :ir="editableIR"
-        :mode="canvasMode"
-        :selected-element-id="selectedElementId"
-        @select-element="selectElement"
-        @translate-element="translateElement"
-      />
-
       <div
-        v-else-if="schematicRenderMode === 'svg'"
+        v-if="renderedWorkbenchMode === 'schematic' && renderedSchematicRenderMode === 'svg'"
         class="schematic-svg-preview"
         aria-label="SVG KiCad schematic preview"
         v-html="schematicSvgPreviewMarkup"
       />
 
-      <SchematicCanvas
-        v-else
-        :ir="schematicIR"
-        mode="editor"
-        :file-name="SCHEMATIC_FILE_NAME"
-        :kicad-version="KICAD_WORKSHEET_VERSION"
-        :selected-element-id="selectedSchematicElementId"
-        @select-element="selectSchematicElement"
-        @translate-element="translateSchematicElement"
-      />
+      <KeepAlive>
+        <SymbolCanvas
+          v-if="renderedWorkbenchMode === 'symbol' && renderedCanvasMode !== 'kicad-svg'"
+          key="symbol-pixi-workbench"
+          :ir="editableIR"
+          :mode="renderedCanvasMode"
+          :selected-element-id="selectedElementId"
+          @select-element="selectElement"
+          @translate-element="translateElement"
+        />
+
+        <SchematicCanvas
+          v-else-if="renderedWorkbenchMode === 'schematic' && renderedSchematicRenderMode !== 'svg'"
+          key="schematic-pixi-workbench"
+          :ir="schematicIR"
+          mode="editor"
+          :file-name="SCHEMATIC_FILE_NAME"
+          :kicad-version="KICAD_WORKSHEET_VERSION"
+          :selected-element-id="selectedSchematicElementId"
+          @select-element="selectSchematicElement"
+          @translate-element="translateSchematicElement"
+        />
+      </KeepAlive>
     </section>
 
-    <aside v-if="workbenchMode === 'symbol'" class="inspector">
+    <aside v-if="renderedWorkbenchMode === 'symbol'" class="inspector">
       <div class="panel-title">符号数据</div>
       <dl class="metric-grid">
         <dt>单元</dt>
