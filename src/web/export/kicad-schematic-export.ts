@@ -12,6 +12,12 @@ import {
   type TextEffects
 } from '../../kicad/index.js';
 import { renderSchematicToSvg, type SvgSchematicRenderOptions } from '../render/svg-schematic-renderer.js';
+import {
+  createWebExportPayload,
+  downloadPayload,
+  sanitizeExportBaseName,
+  type WebExportPayload
+} from './download.js';
 
 export const KICAD_SCHEMATIC_EXPORT_MIME_TYPE = 'application/x-kicad-schematic;charset=utf-8';
 export const KICAD_SCHEMATIC_JSON_EXPORT_MIME_TYPE = 'application/json;charset=utf-8';
@@ -27,12 +33,7 @@ export interface KicadSchematicJsonExportOptions extends KicadSchematicExportOpt
 
 export interface KicadSchematicSvgExportOptions extends KicadSchematicExportOptions, SvgSchematicRenderOptions {}
 
-export interface KicadSchematicExportPayload {
-  readonly filename: string;
-  readonly content: string;
-  readonly mimeType: string;
-  readonly sizeBytes: number;
-}
+export interface KicadSchematicExportPayload extends WebExportPayload {}
 
 export type KicadSchematicJsonExportPayload = KicadSchematicExportPayload;
 export type KicadSchematicSvgExportPayload = KicadSchematicExportPayload;
@@ -49,12 +50,11 @@ export function createKicadSchematicExportPayload(
   const content = serializeKicadSchematic(schematic, { trailingNewline: true });
   parseKicadSchematic(content);
 
-  return {
+  return createWebExportPayload<KicadSchematicExportPayload>({
     filename: createKicadSchematicExportFilename(options.filename),
     content,
-    mimeType: KICAD_SCHEMATIC_EXPORT_MIME_TYPE,
-    sizeBytes: byteLength(content)
-  };
+    mimeType: KICAD_SCHEMATIC_EXPORT_MIME_TYPE
+  });
 }
 
 /**
@@ -67,12 +67,11 @@ export function createKicadSchematicJsonExportPayload(
   const content = serializeSchematicJson(ir, options);
   JSON.parse(content);
 
-  return {
+  return createWebExportPayload<KicadSchematicJsonExportPayload>({
     filename: createKicadSchematicJsonExportFilename(options.filename),
     content,
-    mimeType: KICAD_SCHEMATIC_JSON_EXPORT_MIME_TYPE,
-    sizeBytes: byteLength(content)
-  };
+    mimeType: KICAD_SCHEMATIC_JSON_EXPORT_MIME_TYPE
+  });
 }
 
 /**
@@ -84,12 +83,11 @@ export function createKicadSchematicSvgExportPayload(
 ): KicadSchematicSvgExportPayload {
   const content = renderSchematicToSvg(ir, options);
 
-  return {
+  return createWebExportPayload<KicadSchematicSvgExportPayload>({
     filename: createKicadSchematicSvgExportFilename(options.filename),
     content,
-    mimeType: KICAD_SCHEMATIC_SVG_EXPORT_MIME_TYPE,
-    sizeBytes: byteLength(content)
-  };
+    mimeType: KICAD_SCHEMATIC_SVG_EXPORT_MIME_TYPE
+  });
 }
 
 /**
@@ -408,25 +406,7 @@ function roundJsonNumber(value: number): number {
  * 清理 schematic 下载基础名，保留最后路径片段并替换非法字符。
  */
 function sanitizeSchematicExportBaseName(input: string, extensionsToStrip: readonly string[]): string {
-  const lastPathSegment = input.trim().split(/[\\/]/).filter(Boolean).at(-1) ?? '';
-  const withoutExtension = stripKnownExtension(lastPathSegment, extensionsToStrip);
-  const cleaned = withoutExtension
-    .normalize('NFKC')
-    .replace(/[<>:"|?*\u0000-\u001f]/g, '-')
-    .replace(/\s+/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/-+/g, '-')
-    .replace(/^[._-]+|[._-]+$/g, '');
-
-  return cleaned || 'schematic';
-}
-
-/**
- * 剥离已知扩展名，避免生成重复后缀。
- */
-function stripKnownExtension(input: string, extensionsToStrip: readonly string[]): string {
-  const matchedExtension = extensionsToStrip.find((extension) => input.toLowerCase().endsWith(extension));
-  return matchedExtension ? input.slice(0, -matchedExtension.length) : input;
+  return sanitizeExportBaseName(input, extensionsToStrip, 'schematic');
 }
 
 /**
@@ -442,35 +422,4 @@ function compactObject(input: Record<string, unknown>): Record<string, unknown> 
 function compactOptionalObject(input: Record<string, unknown>): Record<string, unknown> | undefined {
   const compacted = compactObject(input);
   return Object.keys(compacted).length > 0 ? compacted : undefined;
-}
-
-/**
- * 计算 UTF-8 字节数，用于 payload 元数据。
- */
-function byteLength(content: string): number {
-  return new TextEncoder().encode(content).byteLength;
-}
-
-/**
- * 使用临时 Blob URL 触发下载，并在 finally 中释放浏览器资源。
- */
-function downloadPayload<T extends KicadSchematicExportPayload>(payload: T): T {
-  const blob = new Blob([payload.content], { type: payload.mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = payload.filename;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-
-  try {
-    const parent = document.body ?? document.documentElement;
-    parent.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  return payload;
 }

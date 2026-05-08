@@ -1,7 +1,17 @@
 import { layoutStrokeText, measureStrokeText } from './newstroke-text.js';
+import {
+  escapeText,
+  formatNumber,
+  indentLines,
+  normalizeRotation,
+  svgElement,
+  svgOpen,
+  type SvgAttr,
+  type SvgAttrValue
+} from './svg-utils.js';
 
-export type SvgStrokeTextAttrValue = string | number | boolean | undefined;
-export type SvgStrokeTextAttr = readonly [name: string, value: SvgStrokeTextAttrValue];
+export type SvgStrokeTextAttrValue = SvgAttrValue;
+export type SvgStrokeTextAttr = SvgAttr;
 
 export interface SvgStrokeTextOptions {
   readonly text: string;
@@ -95,78 +105,4 @@ function textAnchorFromAnchor(anchorX: number): string {
     return 'end';
   }
   return 'middle';
-}
-
-/**
- * 生成带属性的 SVG 起始标签。
- */
-function svgOpen(name: string, attrs: readonly SvgStrokeTextAttr[]): string {
-  return `<${name}${renderAttrs(attrs)}>`;
-}
-
-/**
- * 生成自闭合 SVG 元素。
- */
-function svgElement(name: string, attrs: readonly SvgStrokeTextAttr[]): string {
-  return `<${name}${renderAttrs(attrs)}/>`;
-}
-
-/**
- * 渲染 SVG 属性并过滤 undefined/false，属性值会转义。
- */
-function renderAttrs(attrs: readonly SvgStrokeTextAttr[]): string {
-  const rendered = attrs
-    .filter(([, value]) => value !== undefined && value !== false)
-    .map(([name, value]) => `${name}="${escapeAttribute(String(value))}"`);
-  return rendered.length > 0 ? ` ${rendered.join(' ')}` : '';
-}
-
-/**
- * 为多行 SVG 片段增加缩进。
- */
-function indentLines(lines: readonly string[], spaces: number): string {
-  const padding = ' '.repeat(spaces);
-  return lines
-    .filter((line) => line !== '')
-    .flatMap((line) => line.split('\n'))
-    .map((line) => `${padding}${line}`)
-    .join('\n');
-}
-
-/**
- * 以四位小数以内格式化 SVG 数值，并消除负零。
- */
-function formatNumber(value: number): string {
-  const normalized = Object.is(value, -0) ? 0 : Math.round(value * 10000) / 10000;
-  if (Number.isInteger(normalized)) {
-    return String(normalized);
-  }
-  return normalized.toFixed(4).replace(/0+$/u, '').replace(/\.$/u, '');
-}
-
-/**
- * 转义 SVG 文本节点内容。
- */
-function escapeText(value: string): string {
-  return value
-    .replace(/&/gu, '&amp;')
-    .replace(/</gu, '&lt;')
-    .replace(/>/gu, '&gt;');
-}
-
-/**
- * 转义 SVG 属性值，覆盖文本转义之外的引号字符。
- */
-function escapeAttribute(value: string): string {
-  return escapeText(value)
-    .replace(/"/gu, '&quot;')
-    .replace(/'/gu, '&apos;');
-}
-
-/**
- * 将旋转角规整到 [-180, 180]，减少 SVG transform 冗余。
- */
-function normalizeRotation(rotation: number): number {
-  const normalized = ((rotation % 360) + 360) % 360;
-  return normalized > 180 ? normalized - 360 : normalized;
 }

@@ -6,7 +6,6 @@ import { toSchematicIR } from './schematic-ir.js';
 import { parseKicadSchematicCst } from './schematic-parser.js';
 import type {
   KicadRuntimeDocument,
-  KicadRuntimeMetrics,
   KicadRuntimeParseOptions,
   KicadSchematicRuntimeDocument,
   KicadSchematicRuntimeMetrics,

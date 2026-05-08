@@ -284,7 +284,6 @@ const DEFAULT_FONT_SIZE_MM = 1.27;
 const DEFAULT_PIN_TEXT_SIZE_MM = 1.016;
 const DEFAULT_PIN_NAME_OFFSET_MM = 0.508;
 const DEFAULT_BEZIER_TOLERANCE_MM = 0.01;
-const TWO_PI = Math.PI * 2;
 const DISA_FONT_ALIGN_VALUES = [
   'BottomCenter',
   'BottomLeft',
@@ -1492,33 +1491,6 @@ function assertRefsDiagnostic(
   }
   for (const id of ids) {
     assertRefDiagnostic(knownIds, id, path, diagnostics);
-  }
-}
-
-function validateRootKeys(packageJson: DisaSymbolPackageJson): void {
-  const allowed = new Set<string>(DISA_SYMBOL_PACKAGE_ROOT_KEYS);
-  const unknownKeys = Object.keys(packageJson).filter((key) => !allowed.has(key));
-  if (unknownKeys.length > 0) {
-    throw new Error(`DISA SymbolPackage 包含未知根对象：${unknownKeys.join(', ')}`);
-  }
-}
-
-function registerId(allIds: Set<string>, id: string): void {
-  if (allIds.has(id)) {
-    throw new Error(`DISA SymbolPackage ID 重复：${id}`);
-  }
-  allIds.add(id);
-}
-
-function assertRef(knownIds: ReadonlySet<string>, id: string, path: string): void {
-  if (!knownIds.has(id)) {
-    throw new Error(`DISA SymbolPackage 引用悬空：${path} -> ${id}`);
-  }
-}
-
-function assertRefs(knownIds: ReadonlySet<string>, ids: readonly string[], path: string): void {
-  for (const id of ids) {
-    assertRef(knownIds, id, path);
   }
 }
 

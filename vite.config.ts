@@ -4,7 +4,33 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [vue()],
   build: {
-    outDir: 'dist-web'
+    outDir: 'dist-web',
+    // NewStroke 字形表是已知生成资产，警戒线按拆包后的最大稳定 chunk 设置。
+    chunkSizeWarningLimit: 3000,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // PixiJS 和 NewStroke 字形表体积较大，拆成稳定 chunk，避免主业务入口过重。
+          if (id.includes('/src/web/pixi/newstroke-glyphs.ts')) {
+            return 'newstroke-glyphs';
+          }
+          if (id.includes('/node_modules/pixi.js/') || id.includes('/node_modules/@pixi/')) {
+            return 'pixi';
+          }
+          if (id.includes('/node_modules/ant-design-vue/') || id.includes('/node_modules/@ant-design/')) {
+            return 'ant-design-vue';
+          }
+          if (id.includes('/node_modules/fast-xml-parser/')
+            || id.includes('/node_modules/xmlbuilder2/')
+            || id.includes('/node_modules/zod/')) {
+            return 'interop-vendors';
+          }
+          if (id.includes('/node_modules/vue/')) {
+            return 'vue';
+          }
+        }
+      }
+    }
   },
   server: {
     host: '127.0.0.1',

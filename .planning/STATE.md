@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: KiCad Schematic Web Interop
 status: Ready to plan
-stopped_at: Quick task 260508-gih completed; ready to continue to Phase 12 planning
-last_updated: "2026-05-08T12:07:55+08:00"
-last_activity: 2026-05-08 -- Quick task 260508-gih completed: DISA XML parser/builder/schema tooling hardening
+stopped_at: Quick task 260508-h2t completed; ready to continue to Phase 12 planning
+last_updated: "2026-05-08T12:29:34+08:00"
+last_activity: 2026-05-08 -- Quick task 260508-h2t completed: project code simplification and build chunk optimization
 progress:
   total_phases: 10
   completed_phases: 6
@@ -63,6 +63,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-07 | `260507-d6e-docs-kicad-symbol-web-rendering-implemen` | 更新 Xpeedic 版 PPT，使其从旧版符号渲染专题升级为 v2.0 KiCad Web Interop 与原理图渲染/编辑演进叙事。 |
 | 2026-05-08 | `260508-epr-disa-symbolpackage-json-dsym` | 增加 DISA SymbolPackage `.json.dsym` 导出，按 `SymbolIR` 生成对象池 JSON、Web payload/download 和 UI 导出入口。 |
 | 2026-05-08 | `260508-gih-fast-xml-parser-xmlbuilder2-zod-disa-sym` | 用 `fast-xml-parser`、`xmlbuilder2`、`zod` 工程化 DISA XML 解析、写出和 canonical 对象池运行时校验。 |
+| 2026-05-08 | `260508-h2t-code-simplification` | 抽取 SVG/download 共享工具，清理 unused 死代码，并配置 Vite manualChunks 降低 Web 主入口体积。 |
 
 ## Accumulated Context
 

@@ -4,7 +4,6 @@ import type {
   CircleAst,
   FillStyle,
   GraphicItemIR,
-  KicadAt,
   KicadPoint,
   PinIR,
   PolylineAst,
@@ -82,7 +81,7 @@ export function toSymbolLibraryIRFromDisa(packageJson: DisaSymbolPackageJson): D
   const symbols: SymbolIR[] = [];
 
   for (const symbol of packageJson.Symbol ?? []) {
-    const result = toSymbolIRFromDisaSymbolWithIndex(packageJson, symbol, index);
+    const result = toSymbolIRFromDisaSymbolWithIndex(symbol, index);
     diagnostics.push(...result.diagnostics);
     if (result.symbol) {
       symbols.push(result.symbol);
@@ -105,11 +104,10 @@ export function toSymbolIRFromDisaSymbol(
   packageJson: DisaSymbolPackageJson,
   symbol: DisaSymbol
 ): DisaSymbolImportResult {
-  return toSymbolIRFromDisaSymbolWithIndex(packageJson, symbol, createObjectIndex(packageJson));
+  return toSymbolIRFromDisaSymbolWithIndex(symbol, createObjectIndex(packageJson));
 }
 
 function toSymbolIRFromDisaSymbolWithIndex(
-  packageJson: DisaSymbolPackageJson,
   symbol: DisaSymbol,
   index: DisaObjectIndex
 ): DisaSymbolImportResult {

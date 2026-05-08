@@ -1,6 +1,6 @@
 import type { SExprAtom, SExprList, SExprNode } from '../sexpr/index.js';
 import type { KicadAt, KicadPoint } from './document-types.js';
-import { childLists, directChildLists, firstChildList, withOptional } from './cst-utils.js';
+import { directChildLists, firstChildList, withOptional } from './cst-utils.js';
 import { toSchematicIR } from './schematic-ir.js';
 import { parseKicadSchematicCst } from './schematic-parser.js';
 import type {

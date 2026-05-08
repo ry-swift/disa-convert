@@ -19,6 +19,14 @@ import {
   type DisaSymbolPackageParseResult
 } from '../../disa/index.js';
 import { renderSymbolLibraryToSvg, type SvgSymbolRenderOptions } from '../render/svg-symbol-renderer.js';
+import {
+  byteLength,
+  createWebExportPayload,
+  downloadPayload,
+  downloadPayloads,
+  sanitizeExportBaseName,
+  type WebExportPayload
+} from './download.js';
 
 export const KICAD_SYMBOL_EXPORT_MIME_TYPE = 'application/x-kicad-symbol-library;charset=utf-8';
 export const KICAD_SYMBOL_JSON_EXPORT_MIME_TYPE = 'application/json;charset=utf-8';
@@ -40,12 +48,7 @@ export type DisaSymbolXmlExportOptions = KicadSymbolExportOptions;
 export interface KicadSymbolSvgExportOptions extends KicadSymbolExportOptions, SvgSymbolRenderOptions {}
 
 // 下载 payload 是 Web 层公共契约，测试和 UI 都通过它确认文件名、MIME 与字节数。
-export interface KicadSymbolExportPayload {
-  readonly filename: string;
-  readonly content: string;
-  readonly mimeType: string;
-  readonly sizeBytes: number;
-}
+export interface KicadSymbolExportPayload extends WebExportPayload {}
 
 export type KicadSymbolJsonExportPayload = KicadSymbolExportPayload;
 export type KicadSymbolSvgExportPayload = KicadSymbolExportPayload;
@@ -73,12 +76,11 @@ export function createKicadSymbolExportPayload(
   const content = serializeKicadSymbolLibrary(library, { trailingNewline: true });
   parseKicadSymbolLibrary(content);
 
-  return {
+  return createWebExportPayload<KicadSymbolExportPayload>({
     filename: createKicadSymbolExportFilename(library, options.filename),
     content,
-    mimeType: KICAD_SYMBOL_EXPORT_MIME_TYPE,
-    sizeBytes: new TextEncoder().encode(content).byteLength
-  };
+    mimeType: KICAD_SYMBOL_EXPORT_MIME_TYPE
+  });
 }
 
 /**
@@ -103,12 +105,11 @@ export function createKicadSymbolJsonExportPayload(
   const content = serializeSymbolLibraryJson(library);
   JSON.parse(content);
 
-  return {
+  return createWebExportPayload<KicadSymbolJsonExportPayload>({
     filename: createKicadSymbolJsonExportFilename(library, options.filename),
     content,
-    mimeType: KICAD_SYMBOL_JSON_EXPORT_MIME_TYPE,
-    sizeBytes: new TextEncoder().encode(content).byteLength
-  };
+    mimeType: KICAD_SYMBOL_JSON_EXPORT_MIME_TYPE
+  });
 }
 
 // DISA SymbolPackage JSON 按符号逐个导出，避免多符号库被合并成非标准单文件。
@@ -144,12 +145,11 @@ export function createDisaSymbolJsonExportPayload(
   const content = serializeDisaSymbolPackageJson(symbol);
   JSON.parse(content);
 
-  return {
+  return createWebExportPayload<DisaSymbolJsonExportPayload>({
     filename: createDisaSymbolJsonExportFilename(symbol, options.filename),
     content,
-    mimeType: DISA_SYMBOL_JSON_EXPORT_MIME_TYPE,
-    sizeBytes: new TextEncoder().encode(content).byteLength
-  };
+    mimeType: DISA_SYMBOL_JSON_EXPORT_MIME_TYPE
+  });
 }
 
 // DISA XML DSYM 是主要互操作格式；和 JSON 一样按 symbol 独立生成对象池。
@@ -180,12 +180,11 @@ export function createDisaSymbolXmlExportPayload(
 ): DisaSymbolXmlExportPayload {
   const content = serializeDisaSymbolPackageXml(symbol);
 
-  return {
+  return createWebExportPayload<DisaSymbolXmlExportPayload>({
     filename: createDisaSymbolXmlExportFilename(symbol, options.filename),
     content,
-    mimeType: DISA_SYMBOL_XML_EXPORT_MIME_TYPE,
-    sizeBytes: new TextEncoder().encode(content).byteLength
-  };
+    mimeType: DISA_SYMBOL_XML_EXPORT_MIME_TYPE
+  });
 }
 
 // SVG 下载内容来自当前 SymbolLibraryIR 的确定性投影，不能绕过 renderer 直接拼接 UI DOM。
@@ -198,12 +197,11 @@ export function createKicadSymbolSvgExportPayload(
 ): KicadSymbolSvgExportPayload {
   const content = renderSymbolLibraryToSvg(library, options);
 
-  return {
+  return createWebExportPayload<KicadSymbolSvgExportPayload>({
     filename: createKicadSymbolSvgExportFilename(library, options.filename),
     content,
-    mimeType: KICAD_SYMBOL_SVG_EXPORT_MIME_TYPE,
-    sizeBytes: new TextEncoder().encode(content).byteLength
-  };
+    mimeType: KICAD_SYMBOL_SVG_EXPORT_MIME_TYPE
+  });
 }
 
 // JSON 文件名复用符号名兜底，并额外剥离 `.json` / `.kicad_sym`，避免生成重复扩展名。
@@ -289,7 +287,7 @@ export function parseDisaSymbolImportContent(content: string, filename = 'symbol
 
   return {
     filename: createDisaSymbolImportFilename(filename),
-    byteSize: new TextEncoder().encode(content).byteLength,
+    byteSize: byteLength(content),
     packageJson: parseResult.packageJson,
     library: importResult.library,
     symbolCount: importResult.library.symbols.length,
@@ -332,30 +330,11 @@ function createDisaSymbolImportFilename(filename: string): string {
   return sanitizeSymbolExportBaseName(filename, ['.xml.dsym', '.json.dsym', '.dsym', '.xml', '.json']);
 }
 
-// 文件名清理只保留最后一个路径片段，并规整空白、非法字符和首尾分隔符。
 /**
  * 规范化下载文件基础名，防止路径片段、控制字符和非法文件名字符进入下载属性。
  */
 function sanitizeSymbolExportBaseName(input: string, extensionsToStrip: readonly string[]): string {
-  const lastPathSegment = input.trim().split(/[\\/]/).filter(Boolean).at(-1) ?? '';
-  const withoutExtension = stripKnownExtension(lastPathSegment, extensionsToStrip);
-  const cleaned = withoutExtension
-    .normalize('NFKC')
-    .replace(/[<>:"|?*\u0000-\u001f]/g, '-')
-    .replace(/\s+/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/-+/g, '-')
-    .replace(/^[._-]+|[._-]+$/g, '');
-
-  return cleaned || 'symbol-library';
-}
-
-/**
- * 剥离已知扩展名，大小写不敏感，避免最终文件名出现双扩展。
- */
-function stripKnownExtension(input: string, extensionsToStrip: readonly string[]): string {
-  const matchedExtension = extensionsToStrip.find((extension) => input.toLowerCase().endsWith(extension));
-  return matchedExtension ? input.slice(0, -matchedExtension.length) : input;
+  return sanitizeExportBaseName(input, extensionsToStrip, 'symbol-library');
 }
 
 // `.kicad_sym` 下载入口保留原有链路：内容来自 KiCad serializer，并已在 payload 层重新解析。
@@ -366,25 +345,7 @@ export function downloadKicadSymbolLibrary(
   library: KicadSymbolLibrary,
   options: KicadSymbolExportOptions = {}
 ): KicadSymbolExportPayload {
-  const payload = createKicadSymbolExportPayload(library, options);
-  const blob = new Blob([payload.content], { type: payload.mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = payload.filename;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-
-  try {
-    const parent = document.body ?? document.documentElement;
-    parent.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  return payload;
+  return downloadPayload(createKicadSymbolExportPayload(library, options));
 }
 
 // JSON 下载入口直接消费 SymbolLibraryIR，确保导出的就是当前 Web 编辑态快照。
@@ -395,25 +356,7 @@ export function downloadKicadSymbolJson(
   library: SymbolLibraryIR,
   options: KicadSymbolJsonExportOptions = {}
 ): KicadSymbolJsonExportPayload {
-  const payload = createKicadSymbolJsonExportPayload(library, options);
-  const blob = new Blob([payload.content], { type: payload.mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = payload.filename;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-
-  try {
-    const parent = document.body ?? document.documentElement;
-    parent.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  return payload;
+  return downloadPayload(createKicadSymbolJsonExportPayload(library, options));
 }
 
 // DISA 下载入口保持每个 symbol 一个文件；多符号库会连续触发多个浏览器下载。
@@ -424,28 +367,7 @@ export function downloadDisaSymbolJson(
   library: SymbolLibraryIR,
   options: DisaSymbolJsonExportOptions = {}
 ): readonly DisaSymbolJsonExportPayload[] {
-  const payloads = createDisaSymbolJsonExportPayloads(library, options);
-
-  for (const payload of payloads) {
-    const blob = new Blob([payload.content], { type: payload.mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = payload.filename;
-    link.rel = 'noopener';
-    link.style.display = 'none';
-
-    try {
-      const parent = document.body ?? document.documentElement;
-      parent.appendChild(link);
-      link.click();
-    } finally {
-      link.remove();
-      URL.revokeObjectURL(url);
-    }
-  }
-
-  return payloads;
+  return downloadPayloads(createDisaSymbolJsonExportPayloads(library, options));
 }
 
 // DISA XML 下载入口保持每个 symbol 一个文件；多符号库会连续触发多个浏览器下载。
@@ -456,28 +378,7 @@ export function downloadDisaSymbolXml(
   library: SymbolLibraryIR,
   options: DisaSymbolXmlExportOptions = {}
 ): readonly DisaSymbolXmlExportPayload[] {
-  const payloads = createDisaSymbolXmlExportPayloads(library, options);
-
-  for (const payload of payloads) {
-    const blob = new Blob([payload.content], { type: payload.mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = payload.filename;
-    link.rel = 'noopener';
-    link.style.display = 'none';
-
-    try {
-      const parent = document.body ?? document.documentElement;
-      parent.appendChild(link);
-      link.click();
-    } finally {
-      link.remove();
-      URL.revokeObjectURL(url);
-    }
-  }
-
-  return payloads;
+  return downloadPayloads(createDisaSymbolXmlExportPayloads(library, options));
 }
 
 // SVG 下载入口复用统一 payload 和临时 Blob 链路，避免 UI 组件直接操作文件内容。
@@ -488,23 +389,5 @@ export function downloadKicadSymbolSvg(
   library: SymbolLibraryIR,
   options: KicadSymbolSvgExportOptions = {}
 ): KicadSymbolSvgExportPayload {
-  const payload = createKicadSymbolSvgExportPayload(library, options);
-  const blob = new Blob([payload.content], { type: payload.mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = payload.filename;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-
-  try {
-    const parent = document.body ?? document.documentElement;
-    parent.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  return payload;
+  return downloadPayload(createKicadSymbolSvgExportPayload(library, options));
 }
