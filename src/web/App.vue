@@ -10,7 +10,8 @@ import {
   EditOutlined,
   EyeOutlined,
   FileImageOutlined,
-  FileTextOutlined
+  FileTextOutlined,
+  UploadOutlined
 } from '@ant-design/icons-vue';
 import {
   applySchematicEditCommand,
@@ -33,6 +34,7 @@ import {
   type SymbolLibraryIR
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
+import { parseDisaSymbolImportContent } from './export/kicad-symbol-export.js';
 import { SchematicCanvas, type SchematicElementSelectEvent, type SchematicElementTranslateEvent } from './pixi/SchematicCanvas.js';
 import { SymbolCanvas, type SymbolCanvasMode, type SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
 import { renderSchematicToSvg } from './render/svg-schematic-renderer.js';
@@ -48,7 +50,9 @@ const WORKBENCH_MODES = [
 ] as const;
 const SYMBOL_EXPORT_TARGETS = [
   { key: 'symbol-kicad', label: '.kicad_sym' },
+  { key: 'symbol-disa-xml', label: '.xml.dsym' },
   { key: 'symbol-json', label: 'JSON' },
+  { key: 'symbol-disa-json', label: '.json.dsym' },
   { key: 'symbol-svg', label: 'SVG' }
 ] as const;
 const SCHEMATIC_EXPORT_TARGETS = [
@@ -126,6 +130,8 @@ const canvasMode = ref<SymbolCanvasMode>('editor');
 const schematicRenderMode = ref<SchematicRenderMode>('pixi');
 const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
+const disaImportInput = ref<HTMLInputElement>();
+const disaImportStatus = ref('');
 const schematicDocument: KicadSchematic = parseKicadSchematic(myStm32SchematicSource);
 const editableSchematicIR = ref<SchematicIR>(toSchematicIR(schematicDocument));
 const selectedElement = ref<EditableSymbolElementRef>();
@@ -135,6 +141,8 @@ const {
   exportStatus,
   exportLibrary,
   exportJson,
+  exportDisaJson,
+  exportDisaXml,
   exportSvg,
   exportSchematic,
   exportSchematicJson,
@@ -156,6 +164,7 @@ const renderProjectionLabel = computed(() => {
   return canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
+const commandStatus = computed(() => disaImportStatus.value || exportStatus.value);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
 const graphicCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.graphics.length, 0) ?? 0);
@@ -284,6 +293,20 @@ function exportCurrentJson(): void {
 }
 
 /**
+ * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage JSON DSYM。
+ */
+function exportCurrentDisaJson(): void {
+  exportDisaJson(editableIR.value);
+}
+
+/**
+ * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage XML DSYM。
+ */
+function exportCurrentDisaXml(): void {
+  exportDisaXml(editableIR.value);
+}
+
+/**
  * 导出当前 SymbolLibraryIR 的 SVG 投影。
  */
 function exportCurrentSvg(): void {
@@ -294,12 +317,19 @@ function exportCurrentSvg(): void {
  * 根据当前工作台和选择的目标分派到对应导出动作。
  */
 function exportCurrentTarget(): void {
+  disaImportStatus.value = '';
   switch (exportTarget.value) {
     case 'symbol-kicad':
       exportCurrentLibrary();
       break;
+    case 'symbol-disa-xml':
+      exportCurrentDisaXml();
+      break;
     case 'symbol-json':
       exportCurrentJson();
+      break;
+    case 'symbol-disa-json':
+      exportCurrentDisaJson();
       break;
     case 'symbol-svg':
       exportCurrentSvg();
@@ -324,6 +354,45 @@ function exportCurrentTarget(): void {
         kicadVersion: KICAD_WORKSHEET_VERSION
       });
       break;
+  }
+}
+
+/**
+ * 打开 DISA DSYM 文件选择器。
+ */
+function openDisaImportDialog(): void {
+  disaImportInput.value?.click();
+}
+
+/**
+ * 导入 `.xml.dsym` / `.json.dsym`，仅在无阻断诊断时替换当前符号库状态。
+ */
+async function importDisaFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) {
+    return;
+  }
+
+  try {
+    const payload = parseDisaSymbolImportContent(await file.text(), file.name);
+    const blocking = payload.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking');
+    if (blocking) {
+      disaImportStatus.value = `导入失败：${blocking.message}`;
+      return;
+    }
+
+    editableIR.value = payload.library;
+    workbenchMode.value = 'symbol';
+    canvasMode.value = 'editor';
+    selectedElement.value = undefined;
+    exportTarget.value = 'symbol-disa-xml';
+    disaImportStatus.value = `已导入 DISA 符号库：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '未知错误';
+    disaImportStatus.value = `导入失败：${message}`;
+    console.error('[DISA SymbolPackage Import] failed', error);
   }
 }
 
@@ -740,6 +809,25 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
 
             <span class="toolbar-divider" aria-hidden="true" />
 
+            <a-button
+              v-if="workbenchMode === 'symbol'"
+              class="import-button"
+              size="small"
+              @click="openDisaImportDialog"
+            >
+              <template #icon>
+                <UploadOutlined />
+              </template>
+              导入
+            </a-button>
+            <input
+              ref="disaImportInput"
+              type="file"
+              accept=".xml.dsym,.json.dsym,.dsym,.xml,.json"
+              style="display: none"
+              @change="importDisaFile"
+            >
+
             <div class="export-control" aria-label="导出当前工作台">
               <span class="export-format-label">格式</span>
               <a-select
@@ -761,9 +849,9 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
               </a-button>
             </div>
 
-            <span v-if="exportStatus" class="export-status" aria-live="polite">
+            <span v-if="commandStatus" class="export-status" aria-live="polite">
               <FileTextOutlined />
-              {{ exportStatus }}
+              {{ commandStatus }}
             </span>
           </div>
         </div>

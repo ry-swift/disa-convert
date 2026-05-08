@@ -1,9 +1,15 @@
 import { readonly, ref, type DeepReadonly, type Ref } from 'vue';
 import type { KicadSchematic, KicadSymbolLibrary, SchematicIR, SymbolLibraryIR } from '../../kicad/index.js';
 import {
+  downloadDisaSymbolJson,
+  downloadDisaSymbolXml,
   downloadKicadSymbolJson,
   downloadKicadSymbolLibrary,
   downloadKicadSymbolSvg,
+  type DisaSymbolJsonExportOptions,
+  type DisaSymbolJsonExportPayload,
+  type DisaSymbolXmlExportOptions,
+  type DisaSymbolXmlExportPayload,
   type KicadSymbolJsonExportOptions,
   type KicadSymbolExportOptions,
   type KicadSymbolExportPayload,
@@ -31,6 +37,16 @@ export interface UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options?: KicadSymbolJsonExportOptions
   ) => KicadSymbolExportPayload | undefined;
+  // 导出 DISA SymbolPackage `.json.dsym`，每个 symbol 独立生成一个文件。
+  readonly exportDisaJson: (
+    library: SymbolLibraryIR,
+    options?: DisaSymbolJsonExportOptions
+  ) => readonly DisaSymbolJsonExportPayload[] | undefined;
+  // 导出 DISA SymbolPackage `.xml.dsym`，作为对外互操作主格式。
+  readonly exportDisaXml: (
+    library: SymbolLibraryIR,
+    options?: DisaSymbolXmlExportOptions
+  ) => readonly DisaSymbolXmlExportPayload[] | undefined;
   // 导出当前编辑态 IR 的确定性 SVG 投影，用于 Phase 2 的 Web 端渲染回归。
   readonly exportSvg: (
     library: SymbolLibraryIR,
@@ -96,6 +112,48 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
       const message = error instanceof Error ? error.message : '未知错误';
       exportStatus.value = `导出失败：${message}`;
       console.error('[KiCad Symbol JSON Export] failed', error);
+      return undefined;
+    }
+  };
+
+  /**
+   * 导出 DISA SymbolPackage JSON DSYM，并把多文件下载结果同步到状态栏。
+   */
+  const exportDisaJson = (
+    library: SymbolLibraryIR,
+    options: DisaSymbolJsonExportOptions = {}
+  ): readonly DisaSymbolJsonExportPayload[] | undefined => {
+    try {
+      const payloads = downloadDisaSymbolJson(library, options);
+      exportStatus.value = payloads.length === 1
+        ? `${payloads[0]?.filename ?? '.json.dsym'} 已生成`
+        : `${payloads.length} 个 .json.dsym 已生成`;
+      return payloads;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      exportStatus.value = `导出失败：${message}`;
+      console.error('[DISA SymbolPackage JSON Export] failed', error);
+      return undefined;
+    }
+  };
+
+  /**
+   * 导出 DISA SymbolPackage XML DSYM，并把多文件下载结果同步到状态栏。
+   */
+  const exportDisaXml = (
+    library: SymbolLibraryIR,
+    options: DisaSymbolXmlExportOptions = {}
+  ): readonly DisaSymbolXmlExportPayload[] | undefined => {
+    try {
+      const payloads = downloadDisaSymbolXml(library, options);
+      exportStatus.value = payloads.length === 1
+        ? `${payloads[0]?.filename ?? '.xml.dsym'} 已生成`
+        : `${payloads.length} 个 .xml.dsym 已生成`;
+      return payloads;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      exportStatus.value = `导出失败：${message}`;
+      console.error('[DISA SymbolPackage XML Export] failed', error);
       return undefined;
     }
   };
@@ -180,6 +238,8 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     exportStatus: readonly(exportStatus),
     exportLibrary,
     exportJson,
+    exportDisaJson,
+    exportDisaXml,
     exportSvg,
     exportSchematic,
     exportSchematicJson,

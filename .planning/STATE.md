@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: KiCad Schematic Web Interop
 status: Ready to plan
-stopped_at: Phase 11 complete; Phase 12 ready to plan
-last_updated: "2026-05-08T09:38:37+08:00"
-last_activity: 2026-05-08 -- Phase 11 schematic editing commands complete
+stopped_at: Phase 11.1 completed; ready to continue to Phase 12 planning
+last_updated: "2026-05-08T11:33:30+08:00"
+last_activity: 2026-05-08 -- Phase 11.1 completed: DISA SymbolPackage XML/JSON import-export interop
 progress:
-  total_phases: 9
-  completed_phases: 5
-  total_plans: 28
-  completed_plans: 19
-  percent: 68
+  total_phases: 10
+  completed_phases: 6
+  total_plans: 32
+  completed_plans: 23
+  percent: 72
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-06)
 
 **Core value:** 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
-**Current focus:** Phase 12 — netgraph-connectivity-semantics
+**Current focus:** Phase 12 planning after completed Phase 11.1 DISA interop
 
 ## Current Position
 
-Phase: 12
-Plan: Not planned
-Status: Ready to plan
-Last activity: 2026-05-08 -- Phase 11 schematic editing commands complete
+Phase: 11.1 (disa-symbol-library-import-export-interop) — COMPLETE
+Plan: 4 of 4
+Status: Ready to plan Phase 12
+Last activity: 2026-05-08 -- Phase 11.1 completed
 
-Progress: [███████░░░] 68%
+Progress: [███████░░░] 72%
 
 ## Milestone v2.0 Scope
 
@@ -43,6 +43,7 @@ Target outcomes:
 - Web rendering for schematic symbol instances, wires, labels, junctions and sheets.
 - IR-backed schematic editing commands with `.kicad_sch` materialization.
 - NetGraph connectivity validation so visual edits preserve KiCad net semantics.
+- DISA SymbolPackage import/export so external DISA symbol libraries can render through the existing Symbol IR pipeline.
 - KiCad CLI and kicad-happy-assisted validation for exported schematics.
 
 ## Quick Tasks Completed
@@ -60,6 +61,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-07 | `260507-ebh-kicad-pixi-pin-pin-kicad-newstroke` | 对齐 Pixi 原理图 pin 文本黄金标准，跳过 hidden pin 并保留 KiCad NewStroke 字号换算。 |
 | 2026-05-07 | `260507-eo1-web-pin` | 修正 Web 原理图 NewStroke 可见笔画缩放和垂直 pin number 线外侧锚点，锁定 U5 密集 pin number 到 pin 线的间距并更新 `dist-web`。 |
 | 2026-05-07 | `260507-d6e-docs-kicad-symbol-web-rendering-implemen` | 更新 Xpeedic 版 PPT，使其从旧版符号渲染专题升级为 v2.0 KiCad Web Interop 与原理图渲染/编辑演进叙事。 |
+| 2026-05-08 | `260508-epr-disa-symbolpackage-json-dsym` | 增加 DISA SymbolPackage `.json.dsym` 导出，按 `SymbolIR` 生成对象池 JSON、Web payload/download 和 UI 导出入口。 |
 
 ## Accumulated Context
 
@@ -85,12 +87,15 @@ Recent decisions affecting current work:
 - 2026-05-06: Phase 10 planned with context, UI contract, research, validation strategy, pattern map and four executable plans.
 - 2026-05-06: Phase 10 completed and verified, delivering SVG/PixiJS schematic rendering from `SchematicIR`.
 - 2026-05-08: Phase 11 planned and completed, delivering IR-backed schematic editing commands, Web inspector integration and `.kicad_sch` materialization for supported edits.
+- 2026-05-08: Phase 11.1 inserted after Phase 11: DISA Symbol Library Import Export Interop (URGENT).
+- 2026-05-08: Phase 11.1 planned with context, research, four executable plans and validation checklist.
+- 2026-05-08: Phase 11.1 completed, delivering DISA SymbolPackage XML/JSON import, canonical validation, Symbol IR conversion, Web import UI and XML/JSON DSYM export.
 
 ### Pending Todos
 
 - Configure or locate KiCad CLI for validation. Current shell `PATH` did not expose `kicad-cli`.
 - Use Python 3.10+ or compatible environment before relying on kicad-happy analyzer scripts.
-- Run `$gsd-plan-phase 12` to plan NetGraph connectivity semantics.
+- Continue to `$gsd-plan-phase 12` after reviewing Phase 11.1 outcomes.
 
 ### Blockers/Concerns
 
@@ -108,6 +113,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-05-08T09:38:37+08:00
-Stopped at: Phase 11 complete; Phase 12 ready to plan
-Resume file: .planning/phases/11-schematic-editing-commands/11-VERIFICATION.md
+Last session: 2026-05-08T11:33:30+08:00
+Stopped at: Phase 11.1 completed; ready to plan Phase 12
+Resume file: .planning/phases/11.1-disa-symbol-library-import-export-interop/11.1-04-SUMMARY.md

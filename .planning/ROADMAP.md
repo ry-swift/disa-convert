@@ -21,6 +21,7 @@
 - [x] **Phase 9: Schematic Parser And Lossless Round Trip** - 建立 `.kicad_sch` Typed AST、Schematic IR 和保真回写闭环。 (completed 2026-05-06)
 - [x] **Phase 10: Schematic Rendering Pipeline** - 复用 Symbol IR 渲染原理图符号实例，并渲染 wire、labels、junction 和 sheets。 (completed 2026-05-06)
 - [x] **Phase 11: Schematic Editing Commands** - 支持原理图元件、属性、连线、标签和结点的 IR-backed 编辑与导出物化。 (completed 2026-05-08)
+- [ ] **Phase 11.1: DISA Symbol Library Import Export Interop** (INSERTED) - 支持 DISA SymbolPackage 导入、XML/JSON DSYM 导出，并把导入的 DISA 符号库渲染为 Web 符号。
 - [ ] **Phase 12: NetGraph Connectivity Semantics** - 建立并验证 pin-to-net、wire、label、sheet pin 和层级连接语义。
 - [ ] **Phase 13: KiCad Round Trip Validation Harness** - 用 TypeScript、KiCad CLI 和 kicad-happy 建立 `.kicad_sch` 回归验证体系。
 - [ ] **Phase 14: Scale Security And Product Handoff** - 强化大原理图性能、安全边界、未知节点策略和开发/用户文档。
@@ -94,6 +95,25 @@ Plans:
 - [x] 11-03: Implement wire, label, junction and no-connect edit materialization.
 - [x] 11-04: Add editor guardrails and export-blocking diagnostics.
 
+### Phase 11.1: DISA Symbol Library Import Export Interop (INSERTED)
+
+**Goal:** Web 端可以导入 DISA SymbolPackage `.xml.dsym` / `.json.dsym`，转换为 Symbol IR 并复用现有符号渲染器显示；同时从 Symbol IR 导出标准 XML DSYM 和调试 JSON DSYM。
+**Requirements**: [DINT-01, DINT-02, DINT-03, DINT-04, DINT-05]
+**Depends on:** Phase 11
+**Success Criteria** (what must be TRUE):
+  1. User can import a DISA SymbolPackage DSYM file and see the corresponding symbol in the existing Web symbol renderer.
+  2. DISA XML root namespace, object pools, ID references, geometry objects, text, attributes, subparts and pins are parsed into a validated canonical model.
+  3. Supported DISA objects round-trip through Symbol IR without losing symbol name, subpart grouping, pin number/name text, electrical type, coordinates and basic graphics.
+  4. Export can produce XML `.xml.dsym` as the primary interoperability artifact and strict `.json.dsym` as a developer/debug artifact.
+  5. Unsupported DISA constructs produce explicit diagnostics instead of silent geometry loss or corrupt KiCad/Symbol IR output.
+**Plans:** 4 plans
+
+Plans:
+- [ ] 11.1-01: Build canonical DISA SymbolPackage parser, serializer and validation layer.
+- [ ] 11.1-02: Convert DISA SymbolPackage into Symbol IR for rendering.
+- [ ] 11.1-03: Refactor export around canonical DISA model and add XML DSYM output.
+- [ ] 11.1-04: Integrate DISA import/export into Web workflow with diagnostics.
+
 ### Phase 12: NetGraph Connectivity Semantics
 **Goal**: Web 端从 Schematic IR 推导 NetGraph，并用它验证视觉编辑后的 KiCad 连接语义。
 **Depends on**: Phase 11
@@ -145,7 +165,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-v2.0 phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 13 → 14
+v2.0 phases execute in numeric order: 8 → 9 → 10 → 11 → 11.1 → 12 → 13 → 14
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -154,11 +174,12 @@ v2.0 phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 13 → 14
 | 9. Schematic Parser And Lossless Round Trip | 4/4 | Complete | 2026-05-06 |
 | 10. Schematic Rendering Pipeline | 4/4 | Complete | 2026-05-06 |
 | 11. Schematic Editing Commands | 4/4 | Complete | 2026-05-08 |
+| 11.1. DISA Symbol Library Import Export Interop | 0/4 | Planned | - |
 | 12. NetGraph Connectivity Semantics | 0/3 | Not started | - |
 | 13. KiCad Round Trip Validation Harness | 0/3 | Not started | - |
 | 14. Scale Security And Product Handoff | 0/3 | Not started | - |
 
 **Coverage:**
-- v2.0 requirements: 30 total
-- Mapped to phases: 30
+- v2.0 requirements: 35 total
+- Mapped to phases: 35
 - Unmapped: 0 ✓

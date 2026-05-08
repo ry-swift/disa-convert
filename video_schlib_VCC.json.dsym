@@ -1,0 +1,149 @@
+{
+  "LineSegment2D": [ // 二维线段
+    {
+      "ID": "g3", // 编号
+      "EndPoint": {"X": 0, "Y": 0.762}, // 结束点
+      "StartPoint": {"X": 0, "Y": 0} // 起始点
+    },
+    {
+      "ID": "g4", // 编号
+      "EndPoint": {"X": 0, "Y": 0.762}, // 结束点
+      "StartPoint": {"X": 0, "Y": 0.762} // 起始点
+    }
+  ],
+  "Polycurve2D": [{"ID": "g5", "Curve": ["g3", "g4", "g4"]}], // 二维折线 - 编号 - 曲线
+  "Circle2D": [
+    {"ID": "g1", "CenterPoint": {"X": 0, "Y": 1.27}, "Radius": 0.508} // 编号 - 圆心 - 半径
+  ],
+  "FontDefinition": [
+    {
+      "ID": "g7", // 编号
+      "Align": "BottomCenter", // 对齐方式
+      "CharSpace": 0,
+      "FontFamily": "Arial", // 字体名称
+      "Italic": false, // 斜体
+      "LineSpace": 0,
+      "Overline": false, // 上划线
+      "Strikenout": false, // 删除线
+      "Underline": false, // 下划线
+      "Width": 0, // 宽
+      "Weight": 0 // 字重
+    },
+    {
+      "ID": "g10", // 编号
+      "Align": "TopCenter", // 对齐方式
+      "CharSpace": 0,
+      "FontFamily": "Arial", // 字体名称
+      "Italic": false, // 斜体
+      "LineSpace": 0,
+      "Overline": false, // 上划线
+      "Strikenout": false, // 删除线
+      "Underline": false, // 下划线
+      "Width": 0, // 宽
+      "Weight": 0 // 字重
+    }
+  ],
+  "Text2D": [
+    {
+      "ID": "g8", // 编号
+      "FontDefinition": "g7",
+      "FontSize": 0.508, // 字体大小
+      "Mirror": false, // 镜像
+      "OriginPoint": {"X": 0, "Y": 0}, // 原点
+      "Rotation": 1.5707963267948966, // 旋转弧度
+      "Text": "VCC" // 文本
+    },
+    {
+      "ID": "g11", // 编号
+      "FontDefinition": "g10",
+      "FontSize": 0.508, // 字体大小
+      "Mirror": false, // 镜像
+      "OriginPoint": {"X": 0, "Y": 0}, // 原点
+      "Rotation": 1.5707963267948966, // 旋转弧度
+      "Text": "1" // 文本
+    }
+  ],
+  "Symbol": [
+    {
+      "ID": "g14", // 编号
+      "IsHomogeneous": false,
+      "Name": "video_schlib_VCC", // 名称
+      "Purpose": "Netflag", // 用途 - 网络标识符号
+      "SubPart": [{"Name": "1", "Shapes": ["g2", "g6", "g13"]}], // 子件 - 名称
+      "Tolerance": [
+        {
+          "IsZero": true, // 是否为零
+          "LimitsValue": 1e-8, // 容差范围限定
+          "ToleranceType": "DistanceTolerance" // 容差类型
+        }
+      ]
+    }
+  ],
+  "SymbolAttribute": [
+    {
+      "ID": "g9", // 编号
+      "Depth": 4, // 深度
+      "FillColor": "000000FF", // 填充颜色
+      "Key": "Pin Name", // 键
+      "KeyVisible": false, // 是否显示键
+      "Text": "g8", // 文本
+      "Value": "VCC", // 值
+      "ValueVisible": true // 是否显示值
+    },
+    {
+      "ID": "g12", // 编号
+      "Depth": 5, // 深度
+      "FillColor": "000000FF", // 填充颜色
+      "Key": "Pin Number", // 键
+      "KeyVisible": false, // 是否显示键
+      "Text": "g11", // 文本
+      "Value": "1", // 值
+      "ValueVisible": true // 是否显示值
+    }
+  ],
+  "SymbolShape": [
+    {
+      "ID": "g2", // 编号
+      "Depth": 1, // 深度
+      "FillColor": "00000000", // 填充颜色
+      "FillLineWidth": 1, // 填充线线宽
+      "FillStyle": "None", // 填充样式 - 无
+      "FillVisible": false, // 是否填充
+      "LineColor": "A00000FF", // 线颜色
+      "LineStyle": "Solid", // 线样式 - 实心
+      "LineVisible": false, // 线显示
+      "LineWidth": 0.254, // 线宽
+      "Mirror": false, // 镜像
+      "Shape": "g1" // 几何形状
+    },
+    {
+      "ID": "g6", // 编号
+      "Depth": 2, // 深度
+      "FillColor": "00000000", // 填充颜色
+      "FillLineWidth": 1, // 填充线线宽
+      "FillStyle": "None", // 填充样式 - 无
+      "FillVisible": false, // 是否填充
+      "LineColor": "A00000FF", // 线颜色
+      "LineStyle": "Solid", // 线样式 - 实心
+      "LineVisible": false, // 线显示
+      "LineWidth": 0.254, // 线宽
+      "Mirror": false, // 镜像
+      "Shape": "g5" // 几何形状
+    }
+  ],
+  "Pin": [ // 引脚
+    {
+      "ID": "g13", // 编号
+      "Depth": 3, // 深度
+      "Attribute": [], // 属性
+      "ElectricalType": "Power", // 电气类型
+      "Location": {"X": 0, "Y": 0}, // 位置
+      "PinColor": "880000FF", // 引脚颜色
+      "PinLength": 0, // 引脚长度
+      "PinName": "g9",
+      "PinNumber": "g12",
+      "PinVisible": true, // 引脚可见
+      "Rotation": 1.5707963267948966 // 旋转弧度
+    }
+  ]
+}

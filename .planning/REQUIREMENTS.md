@@ -46,6 +46,14 @@ Requirements for the KiCad schematic interoperability milestone. Each maps to ro
 - [ ] **SEDT-03**: User can move and edit wire/bus endpoints, labels, junctions and no-connect markers through constrained KiCad-compatible commands.
 - [ ] **SEDT-04**: System blocks or reports any Web-side edit that cannot be represented in `.kicad_sch`.
 
+### DISA Symbol Interop
+
+- [ ] **DINT-01**: User can import a DISA SymbolPackage `.xml.dsym` or `.json.dsym` file into a validated canonical DISA model.
+- [ ] **DINT-02**: System converts supported DISA SymbolPackage symbols into `SymbolLibraryIR` / `SymbolIR` so the existing Web symbol renderer can display them.
+- [ ] **DINT-03**: System preserves supported DISA object-pool semantics including IDs, subparts, shapes, text, pin attributes, electrical type, coordinates and rotation through import/export.
+- [ ] **DINT-04**: User can export supported `SymbolIR` as primary DISA XML `.xml.dsym` and secondary strict JSON `.json.dsym` without changing existing `.kicad_sym`, SVG or internal JSON export behavior.
+- [ ] **DINT-05**: System reports unsupported DISA objects, dangling references, duplicate IDs, invalid numbers and lossy conversions through explicit diagnostics before rendering or export.
+
 ### Connectivity
 
 - [ ] **NET-01**: System derives a NetGraph from pin endpoints, wire/bus segments, junctions, no-connect markers, local/global/hierarchical labels and sheet pins.
@@ -124,6 +132,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SEDT-02 | Phase 11 | Pending |
 | SEDT-03 | Phase 11 | Pending |
 | SEDT-04 | Phase 11 | Pending |
+| DINT-01 | Phase 11.1 | Pending |
+| DINT-02 | Phase 11.1 | Pending |
+| DINT-03 | Phase 11.1 | Pending |
+| DINT-04 | Phase 11.1 | Pending |
+| DINT-05 | Phase 11.1 | Pending |
 | NET-01 | Phase 12 | Pending |
 | NET-02 | Phase 12 | Pending |
 | NET-03 | Phase 12 | Pending |
@@ -139,10 +152,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SSEC-04 | Phase 14 | Pending |
 
 **Coverage:**
-- v2.0 requirements: 30 total
-- Mapped to phases: 30
+- v2.0 requirements: 35 total
+- Mapped to phases: 35
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-06*
-*Last updated: 2026-05-06 after starting v2.0 KiCad Schematic Web Interop milestone*
+*Last updated: 2026-05-08 after inserting Phase 11.1 DISA Symbol Library Import Export Interop*
