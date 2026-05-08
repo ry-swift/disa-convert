@@ -37,7 +37,6 @@ import {
 } from './pixi-drawing-utils.js';
 import {
   applyRelativeViewportTransform,
-  cacheStableLayer,
   createPixiRenderGroup,
   destroyStageChildren,
   screenBoundsFromPoints,
@@ -210,7 +209,7 @@ export const SchematicCanvas = defineComponent({
     };
 
     /**
-     * 模式、选择或 hover 只影响 controlsLayer，静态内容层和连接层保持缓存。
+     * 模式、选择或 hover 只影响 controlsLayer，静态内容层和连接层保持不重建。
      */
     const renderControlsOnly = () => {
       if (!scene) {
@@ -614,15 +613,13 @@ function renderScene(
     builtViewportState: state
   };
   redrawSchematicControls(scene, mode, selectedElementId, hoveredElementId, events);
-  cacheStableLayer(staticLayer, true);
-  cacheStableLayer(connectivityLayer, true);
   app.stage.addChild(world);
   return scene;
 }
 
 /**
  * 创建 PixiJS 原理图渲染层。Render group 让静态符号体、连接覆盖层和编辑命中层有清晰边界，
- * 后续引入 `cacheAsTexture` 时也只需要缓存可证明稳定的 staticLayer。
+ * 但可缩放的原理图矢量内容不启用纹理缓存，避免 pan/zoom 时放大缓存位图造成失真。
  */
 function createSchematicPixiRenderLayers(): SchematicPixiRenderLayers {
   const root = createPixiRenderGroup('schematic-world');
@@ -666,7 +663,7 @@ function applySchematicSceneViewport(
 }
 
 /**
- * 只重画交互覆盖层，保持 static/connectivity layer 的 cacheAsTexture 有效。
+ * 只重画交互覆盖层，避免选择态或 hover 状态触发静态图元重建。
  */
 function redrawSchematicControls(
   scene: SchematicPixiRenderScene,
