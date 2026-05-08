@@ -71,6 +71,18 @@ interface SchematicPixiRenderLayers {
   readonly controlsLayer: Container;
 }
 
+interface SchematicControlOverlay {
+  readonly id: string;
+  readonly kind: string;
+  readonly bounds: ScreenBounds;
+}
+
+interface SchematicPixiRenderScene extends SchematicPixiRenderLayers {
+  readonly layout: SchematicRenderLayout;
+  readonly controlOverlays: readonly SchematicControlOverlay[];
+  readonly builtViewportState: SchematicViewportState;
+}
+
 export const SchematicCanvas = defineComponent({
   name: 'SchematicCanvas',
   props: {
@@ -113,6 +125,7 @@ export const SchematicCanvas = defineComponent({
     let app: Application | undefined;
     let resizeObserver: ResizeObserver | undefined;
     let viewportState: SchematicViewportState | undefined;
+    let scene: SchematicPixiRenderScene | undefined;
     let lastDragPoint: KicadPoint | undefined;
     let schematicDragState: { ref: EditableSchematicElementRef; lastGlobal: KicadPoint } | undefined;
     let hoveredElementId = '';
@@ -120,9 +133,9 @@ export const SchematicCanvas = defineComponent({
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
 
     /**
-     * 从当前 SchematicIR 和视口状态重建 PixiJS 舞台。
+     * 从当前 SchematicIR 和页面元数据重建 PixiJS 内容层。
      */
-    const render = () => {
+    const rebuildScene = () => {
       if (!app) {
         return;
       }
@@ -130,7 +143,7 @@ export const SchematicCanvas = defineComponent({
       if (!viewportState) {
         viewportState = createInitialSchematicViewport(layout.bounds, app.screen);
       }
-      renderScene(
+      scene = renderScene(
         app,
         layout,
         viewportState,
@@ -160,6 +173,48 @@ export const SchematicCanvas = defineComponent({
           }
         }
       );
+      applySchematicSceneViewport(scene, viewportState);
+    };
+
+    /**
+     * pan/zoom 只改变 root transform，不重新创建 PixiJS 图元。
+     */
+    const renderViewportOnly = () => {
+      if (!viewportState) {
+        return;
+      }
+      if (!scene) {
+        rebuildScene();
+        return;
+      }
+      applySchematicSceneViewport(scene, viewportState);
+    };
+
+    /**
+     * 模式、选择或 hover 只影响 controlsLayer，静态内容层和连接层保持缓存。
+     */
+    const renderControlsOnly = () => {
+      if (!scene) {
+        rebuildScene();
+        return;
+      }
+      redrawSchematicControls(scene, props.mode, props.selectedElementId, hoveredElementId, {
+        select: (event) => emit('select-element', event),
+        beginDrag: (ref, event) => {
+          if (props.mode !== 'editor') {
+            return;
+          }
+          event.stopPropagation();
+          schematicDragState = {
+            ref,
+            lastGlobal: { x: event.global.x, y: event.global.y }
+          };
+          emit('select-element', { id: ref.id, kind: ref.kind });
+        },
+        hover: (id) => {
+          hoveredElementId = id;
+        }
+      });
     };
 
     onMounted(async () => {
@@ -190,7 +245,7 @@ export const SchematicCanvas = defineComponent({
           anchor,
           event.deltaY < 0 ? 1.1 : 0.9
         );
-        render();
+        renderViewportOnly();
       };
       wheelTarget = host.value;
 
@@ -230,7 +285,7 @@ export const SchematicCanvas = defineComponent({
           y: next.y - lastDragPoint.y
         });
         lastDragPoint = next;
-        render();
+        renderViewportOnly();
       });
       app.stage.on('pointerup', () => {
         lastDragPoint = undefined;
@@ -241,19 +296,24 @@ export const SchematicCanvas = defineComponent({
         schematicDragState = undefined;
       });
 
-      render();
+      rebuildScene();
       resizeObserver = new ResizeObserver(() => {
         if (app) {
           viewportState = createInitialSchematicViewport(createSchematicLayout(props.ir).bounds, app.screen);
-          render();
+          rebuildScene();
         }
       });
       resizeObserver.observe(host.value);
     });
 
     watch(
-      () => [props.ir, props.selectedElementId, props.fileName, props.kicadVersion, props.sheetPath] as const,
-      () => render()
+      () => [props.ir, props.fileName, props.kicadVersion, props.sheetPath] as const,
+      () => rebuildScene()
+    );
+
+    watch(
+      () => [props.mode, props.selectedElementId] as const,
+      () => renderControlsOnly()
     );
 
     onBeforeUnmount(() => {
@@ -263,6 +323,7 @@ export const SchematicCanvas = defineComponent({
       }
       app?.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
       app = undefined;
+      scene = undefined;
     });
 
     return () => h('div', { ref: host, class: 'schematic-canvas', 'aria-label': 'PixiJS KiCad schematic preview' });
@@ -285,9 +346,10 @@ function renderScene(
     readonly beginDrag: (ref: EditableSchematicElementRef, event: FederatedPointerEvent) => void;
     readonly hover: (id: string) => void;
   }
-): void {
+): SchematicPixiRenderScene {
   app.stage.removeChildren();
   app.stage.hitArea = new Rectangle(0, 0, app.screen.width, app.screen.height);
+  const controlOverlays: SchematicControlOverlay[] = [];
 
   const viewport = createSchematicViewport(layout.bounds, {
     widthPx: app.screen.width,
@@ -301,26 +363,20 @@ function renderScene(
   drawPage(staticLayer, layout, viewport, pageOptions);
 
   for (const wire of layout.wires) {
-    drawPolyline(connectivityLayer, controlsLayer, wire.id, 'wire', wire.points, wire.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
+    addControlOverlay(controlOverlays, wire.id, 'wire', drawPolyline(connectivityLayer, wire.points, wire.item.stroke, viewport, 'wire'));
   }
   for (const bus of layout.buses) {
-    drawPolyline(connectivityLayer, controlsLayer, bus.id, 'bus', bus.points, bus.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
+    addControlOverlay(controlOverlays, bus.id, 'bus', drawPolyline(connectivityLayer, bus.points, bus.item.stroke, viewport, 'bus'));
   }
   for (const busEntry of layout.busEntries) {
     if (busEntry.at && 'size' in busEntry.item && busEntry.item.size) {
-      drawPolyline(
+      addControlOverlay(controlOverlays, busEntry.id, 'bus-entry', drawPolyline(
         connectivityLayer,
-        controlsLayer,
-        busEntry.id,
-        'bus',
         [busEntry.at, { x: busEntry.at.x + busEntry.item.size.x, y: busEntry.at.y + busEntry.item.size.y }],
         'stroke' in busEntry.item ? busEntry.item.stroke : undefined,
         viewport,
-        mode,
-        selectedElementId,
-        hoveredElementId,
-        events
-      );
+        'bus'
+      ));
     }
   }
   for (const junction of layout.junctions) {
@@ -329,7 +385,11 @@ function renderScene(
       const radius = junctionRadiusPx('diameter' in junction.item ? junction.item.diameter : undefined, viewport.scale);
       const graphic = new Graphics().circle(point.x, point.y, radius).fill(WIRE_COLOR);
       connectivityLayer.addChild(graphic);
-      addSelectionOverlay(controlsLayer, junction.id, 'junction', point.x - radius, point.y - radius, radius * 2, radius * 2, mode, selectedElementId, hoveredElementId, events);
+      controlOverlays.push({
+        id: junction.id,
+        kind: 'junction',
+        bounds: { x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2 }
+      });
     }
   }
   for (const noConnect of layout.noConnects) {
@@ -343,7 +403,11 @@ function renderScene(
         .lineTo(point.x - markerSize, point.y + markerSize)
         .stroke(strokeStyle(WIRE_COLOR, DEFAULT_WIRE_WIDTH_MM * viewport.scale));
       connectivityLayer.addChild(graphic);
-      addSelectionOverlay(controlsLayer, noConnect.id, 'no-connect', point.x - markerSize, point.y - markerSize, markerSize * 2, markerSize * 2, mode, selectedElementId, hoveredElementId, events);
+      controlOverlays.push({
+        id: noConnect.id,
+        kind: 'no-connect',
+        bounds: { x: point.x - markerSize, y: point.y - markerSize, width: markerSize * 2, height: markerSize * 2 }
+      });
     }
   }
   for (const sheet of layout.sheets) {
@@ -359,7 +423,11 @@ function renderScene(
           strokeWidth(sheet.item.stroke?.width, viewport.scale)
         ));
       connectivityLayer.addChild(graphic);
-      addSelectionOverlay(controlsLayer, sheet.id, 'sheet', topLeft.x, topLeft.y, width, height, mode, selectedElementId, hoveredElementId, events);
+      controlOverlays.push({
+        id: sheet.id,
+        kind: 'sheet',
+        bounds: { x: topLeft.x, y: topLeft.y, width, height }
+      });
     }
   }
   for (const symbol of layout.symbols) {
@@ -371,19 +439,11 @@ function renderScene(
       for (const property of symbol.instance.properties) {
         drawSchematicProperty(staticLayer, property, viewport, symbol.instance.at.rotation);
       }
-      addSelectionOverlay(
-        controlsLayer,
-        symbol.id,
-        'symbol-instance',
-        bounds.x,
-        bounds.y,
-        bounds.width,
-        bounds.height,
-        mode,
-        selectedElementId,
-        hoveredElementId,
-        events
-      );
+      controlOverlays.push({
+        id: symbol.id,
+        kind: 'symbol-instance',
+        bounds
+      });
     }
   }
   for (const label of [...layout.labels, ...layout.globalLabels, ...layout.hierarchicalLabels]) {
@@ -400,7 +460,20 @@ function renderScene(
     }
   }
 
+  const scene = {
+    root: world,
+    staticLayer,
+    connectivityLayer,
+    controlsLayer,
+    layout,
+    controlOverlays,
+    builtViewportState: state
+  };
+  redrawSchematicControls(scene, mode, selectedElementId, hoveredElementId, events);
+  cacheStableLayer(staticLayer, true);
+  cacheStableLayer(connectivityLayer, true);
   app.stage.addChild(world);
+  return scene;
 }
 
 /**
@@ -408,7 +481,7 @@ function renderScene(
  * 后续引入 `cacheAsTexture` 时也只需要缓存可证明稳定的 staticLayer。
  */
 function createSchematicPixiRenderLayers(): SchematicPixiRenderLayers {
-  const root = new Container({ label: 'schematic-world' });
+  const root = new Container({ label: 'schematic-world', isRenderGroup: true });
   const staticLayer = new Container({ label: 'schematic-static-layer', isRenderGroup: true });
   const connectivityLayer = new Container({ label: 'schematic-connectivity-layer', isRenderGroup: true });
   const controlsLayer = new Container({ label: 'schematic-controls-layer', isRenderGroup: true });
@@ -421,6 +494,79 @@ function createSchematicPixiRenderLayers(): SchematicPixiRenderLayers {
     connectivityLayer,
     controlsLayer
   };
+}
+
+/**
+ * 记录可交互对象的命中范围，后续选择态或模式变化只刷新 controlsLayer。
+ */
+function addControlOverlay(
+  overlays: SchematicControlOverlay[],
+  id: string,
+  kind: string,
+  bounds: ScreenBounds | undefined
+): void {
+  if (!bounds) {
+    return;
+  }
+  overlays.push({ id, kind, bounds });
+}
+
+/**
+ * 将当前 viewport 映射为 root 的相对 transform，使 pan/zoom 不触发内容层重建。
+ */
+function applySchematicSceneViewport(
+  scene: SchematicPixiRenderScene,
+  viewport: SchematicViewportState
+): void {
+  const scaleRatio = viewport.scale / scene.builtViewportState.scale;
+
+  scene.root.scale.set(scaleRatio);
+  scene.root.position.set(
+    viewport.offsetX - scene.builtViewportState.offsetX * scaleRatio,
+    viewport.offsetY - scene.builtViewportState.offsetY * scaleRatio
+  );
+}
+
+/**
+ * 只重画交互覆盖层，保持 static/connectivity layer 的 cacheAsTexture 有效。
+ */
+function redrawSchematicControls(
+  scene: SchematicPixiRenderScene,
+  mode: SchematicCanvasMode,
+  selectedElementId: string,
+  hoveredElementId: string,
+  events: {
+    readonly select: (event: SchematicElementSelectEvent) => void;
+    readonly beginDrag: (ref: EditableSchematicElementRef, event: FederatedPointerEvent) => void;
+    readonly hover: (id: string) => void;
+  }
+): void {
+  scene.controlsLayer.removeChildren();
+  for (const overlay of scene.controlOverlays) {
+    addSelectionOverlay(
+      scene.controlsLayer,
+      overlay.id,
+      overlay.kind,
+      overlay.bounds.x,
+      overlay.bounds.y,
+      overlay.bounds.width,
+      overlay.bounds.height,
+      mode,
+      selectedElementId,
+      hoveredElementId,
+      events
+    );
+  }
+}
+
+/**
+ * 对内容稳定层启用 PixiJS v8 cacheAsTexture。内容层重建即天然失效旧 cache。
+ */
+function cacheStableLayer(layer: Container, enabled: boolean): void {
+  layer.cacheAsTexture(false);
+  if (enabled && layer.children.length > 0) {
+    layer.cacheAsTexture(true);
+  }
 }
 
 interface PageRenderOptions {
@@ -975,27 +1121,17 @@ function drawSchematicProperty(
  */
 function drawPolyline(
   stage: Container,
-  controlsLayer: Container,
-  id: string,
-  kind: string,
   points: readonly KicadPoint[],
   stroke: StrokeStyle | undefined,
   viewport: ReturnType<typeof createSchematicViewport>,
-  mode: SchematicCanvasMode,
-  selectedElementId: string,
-  hoveredElementId: string,
-  events: {
-    readonly select: (event: SchematicElementSelectEvent) => void;
-    readonly beginDrag: (ref: EditableSchematicElementRef, event: FederatedPointerEvent) => void;
-    readonly hover: (id: string) => void;
-  }
-): void {
+  kind: 'wire' | 'bus'
+): ScreenBounds | undefined {
   if (points.length < 2) {
-    return;
+    return undefined;
   }
   const firstPoint = points[0];
   if (!firstPoint) {
-    return;
+    return undefined;
   }
   const first = schematicPointToScreenPoint(firstPoint, viewport);
   const graphic = new Graphics().moveTo(first.x, first.y);
@@ -1021,19 +1157,12 @@ function drawPolyline(
   ));
   stage.addChild(graphic);
 
-  addSelectionOverlay(
-    controlsLayer,
-    id,
-    kind,
-    minX - 4,
-    minY - 4,
-    maxX - minX + 8,
-    maxY - minY + 8,
-    mode,
-    selectedElementId,
-    hoveredElementId,
-    events
-  );
+  return {
+    x: minX - 4,
+    y: minY - 4,
+    width: maxX - minX + 8,
+    height: maxY - minY + 8
+  };
 }
 
 /**

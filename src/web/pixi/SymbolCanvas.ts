@@ -73,15 +73,16 @@ export const SymbolCanvas = defineComponent({
     let resizeObserver: ResizeObserver | undefined;
     let dragState: { ref: EditableSymbolElementRef; lastGlobal: KicadPoint } | undefined;
     let viewportState: CanvasViewportState | undefined;
+    let scene: SymbolPixiRenderScene | undefined;
     let lastPanPoint: KicadPoint | undefined;
     let currentScale = 1;
     let wheelTarget: HTMLDivElement | undefined;
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
 
     /**
-     * 从当前 IR 和视口状态重建 PixiJS 舞台。
+     * 从当前 IR 和显示模式重建 PixiJS 内容层。只有 IR、模式或画布尺寸变化才走这里。
      */
-    const render = () => {
+    const rebuildScene = () => {
       if (!app) {
         return;
       }
@@ -90,7 +91,34 @@ export const SymbolCanvas = defineComponent({
         viewportState = createInitialCanvasViewport(layout.bounds, app.screen, { maxScale: MAX_MM_TO_PX });
       }
       currentScale = viewportState.scale;
-      renderScene(app, layout, props.mode, props.selectedElementId, viewportState, handlers);
+      scene = renderScene(app, layout, props.mode, props.selectedElementId, viewportState, handlers);
+      applySymbolSceneViewport(scene, viewportState, app.screen);
+    };
+
+    /**
+     * 高频 viewport 更新只改 root transform，避免重新创建 Graphics/Text/Container。
+     */
+    const renderViewportOnly = () => {
+      if (!app || !viewportState) {
+        return;
+      }
+      if (!scene) {
+        rebuildScene();
+        return;
+      }
+      currentScale = viewportState.scale;
+      applySymbolSceneViewport(scene, viewportState, app.screen);
+    };
+
+    /**
+     * 选择态只影响交互覆盖层，不需要重建静态图元和文本层。
+     */
+    const renderControlsOnly = () => {
+      if (!scene) {
+        rebuildScene();
+        return;
+      }
+      redrawSymbolControls(scene, props.selectedElementId, handlers);
     };
 
     const handlers: InteractionHandlers = {
@@ -177,7 +205,7 @@ export const SymbolCanvas = defineComponent({
             }
           }
         );
-        render();
+        renderViewportOnly();
       };
       wheelTarget = host.value;
 
@@ -200,7 +228,7 @@ export const SymbolCanvas = defineComponent({
           y: next.y - lastPanPoint.y
         });
         lastPanPoint = next;
-        render();
+        renderViewportOnly();
       });
       app.stage.on('pointerup', () => {
         lastPanPoint = undefined;
@@ -211,21 +239,30 @@ export const SymbolCanvas = defineComponent({
         handlers.pointerUp();
       });
 
-      render();
+      rebuildScene();
       resizeObserver = new ResizeObserver(() => {
         if (app) {
           viewportState = undefined;
-          render();
+          rebuildScene();
         }
       });
       resizeObserver.observe(host.value);
     });
 
     watch(
-      () => [props.ir, props.mode, props.selectedElementId] as const,
+      () => [props.ir, props.mode] as const,
       () => {
         if (app) {
-          render();
+          rebuildScene();
+        }
+      }
+    );
+
+    watch(
+      () => props.selectedElementId,
+      () => {
+        if (app) {
+          renderControlsOnly();
         }
       }
     );
@@ -237,6 +274,7 @@ export const SymbolCanvas = defineComponent({
       }
       app?.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
       app = undefined;
+      scene = undefined;
     });
 
     return () => h('div', { ref: host, class: 'symbol-canvas', 'aria-label': 'PixiJS KiCad symbol preview' });
@@ -259,6 +297,20 @@ interface InteractionHandlers {
   readonly pointerUp: () => void;
 }
 
+interface SymbolPixiRenderScene {
+  readonly root: Container;
+  readonly gridLayer: Container;
+  readonly contentLayer: Container;
+  readonly controlsLayer: Container;
+  readonly layout: ReturnType<typeof createSymbolLayout>;
+  readonly options: RenderOptions;
+  readonly builtViewport: CanvasViewportState;
+  readonly screen: {
+    readonly width: number;
+    readonly height: number;
+  };
+}
+
 interface ScreenBounds {
   readonly x: number;
   readonly y: number;
@@ -279,11 +331,11 @@ function renderScene(
   selectedElementId: string,
   viewport: CanvasViewportState,
   handlers: InteractionHandlers
-): void {
+): SymbolPixiRenderScene {
   app.stage.removeChildren();
 
   const options = renderOptions(mode);
-  const world = new Container();
+  const { root: world, gridLayer, contentLayer, controlsLayer } = createSymbolPixiRenderLayers();
   const width = app.screen.width;
   const height = app.screen.height;
   const scale = viewport.scale;
@@ -301,28 +353,132 @@ function renderScene(
   world.eventMode = options.mode === 'editor' ? 'passive' : 'none';
 
   if (options.showGrid) {
-    drawGrid(world, width, height, transform, scale);
+    drawGrid(gridLayer, width, height, transform, scale);
   }
   for (const graphic of layout.graphics) {
-    drawGraphic(world, graphic.graphic.ast, transform, scale);
-    registerGraphicInteraction(world, graphic.ref, graphic.graphic.ast, transform, scale, selectedElementId, handlers, options);
+    drawGraphic(contentLayer, graphic.graphic.ast, transform, scale);
   }
   if (options.showHiddenProperties) {
     for (const label of layout.labels.filter((item) => item.property.hidden)) {
-      drawLabel(world, label.property, transform, scale, options);
-      registerLabelInteraction(world, label.ref, label.property, transform, scale, selectedElementId, handlers, options);
+      drawLabel(contentLayer, label.property, transform, scale, options);
     }
   }
   for (const pin of layout.pins) {
-    drawPin(world, pin.pin, transform, scale, options);
-    registerPinInteraction(world, pin.ref, pin.pin, transform, scale, selectedElementId, handlers, options);
+    drawPin(contentLayer, pin.pin, transform, scale, options);
   }
   for (const label of layout.labels.filter((item) => !item.property.hidden)) {
-    drawLabel(world, label.property, transform, scale, options);
-    registerLabelInteraction(world, label.ref, label.property, transform, scale, selectedElementId, handlers, options);
+    drawLabel(contentLayer, label.property, transform, scale, options);
   }
 
+  const scene = {
+    root: world,
+    gridLayer,
+    contentLayer,
+    controlsLayer,
+    layout,
+    options,
+    builtViewport: viewport,
+    screen: {
+      width,
+      height
+    }
+  };
+  redrawSymbolControls(scene, selectedElementId, handlers);
+  cacheStableLayer(gridLayer, options.showGrid);
+  cacheStableLayer(contentLayer, true);
   app.stage.addChild(world);
+  return scene;
+}
+
+/**
+ * 创建符号画布的场景层级。root 作为唯一 viewport transform 节点；
+ * grid/content 可缓存，controls 保持可交互且不参与纹理缓存。
+ */
+function createSymbolPixiRenderLayers(): {
+  readonly root: Container;
+  readonly gridLayer: Container;
+  readonly contentLayer: Container;
+  readonly controlsLayer: Container;
+} {
+  const root = new Container({ label: 'symbol-world', isRenderGroup: true });
+  const gridLayer = new Container({ label: 'symbol-grid-layer', isRenderGroup: true });
+  const contentLayer = new Container({ label: 'symbol-content-layer', isRenderGroup: true });
+  const controlsLayer = new Container({ label: 'symbol-controls-layer', isRenderGroup: true });
+
+  root.addChild(gridLayer, contentLayer, controlsLayer);
+
+  return {
+    root,
+    gridLayer,
+    contentLayer,
+    controlsLayer
+  };
+}
+
+/**
+ * 将当前 viewport 映射为 root 的相对 transform。场景内容仍保持按 builtViewport 绘制，
+ * 因而 pan/zoom 不会重新分配 Graphics/Text/Container。
+ */
+function applySymbolSceneViewport(
+  scene: SymbolPixiRenderScene,
+  viewport: CanvasViewportState,
+  screen: { readonly width: number; readonly height: number }
+): void {
+  const scaleRatio = viewport.scale / scene.builtViewport.scale;
+  const originX = screen.width / 2;
+  const originY = screen.height / 2;
+
+  scene.root.scale.set(scaleRatio);
+  scene.root.position.set(
+    viewport.offsetX - scene.builtViewport.offsetX * scaleRatio + originX * (1 - scaleRatio),
+    viewport.offsetY - scene.builtViewport.offsetY * scaleRatio + originY * (1 - scaleRatio)
+  );
+}
+
+/**
+ * 仅刷新编辑命中层。选择变化会重画 controlsLayer，但不会触碰已缓存的符号静态内容。
+ */
+function redrawSymbolControls(
+  scene: SymbolPixiRenderScene,
+  selectedElementId: string,
+  handlers: InteractionHandlers
+): void {
+  const layout = scene.layout;
+  const options = scene.options;
+  const centerX = (layout.bounds.minX + layout.bounds.maxX) / 2;
+  const centerY = (layout.bounds.minY + layout.bounds.maxY) / 2;
+  scene.controlsLayer.removeChildren();
+
+  const scale = scene.builtViewport.scale;
+  const worldTransform = (point: { x: number; y: number }) => ({
+    x: scene.screen.width / 2 + (point.x - centerX) * scale + scene.builtViewport.offsetX,
+    y: scene.screen.height / 2 - (point.y - centerY) * scale + scene.builtViewport.offsetY
+  });
+
+  for (const graphic of layout.graphics) {
+    registerGraphicInteraction(scene.controlsLayer, graphic.ref, graphic.graphic.ast, worldTransform, scale, selectedElementId, handlers, options);
+  }
+  if (options.showHiddenProperties) {
+    for (const label of layout.labels.filter((item) => item.property.hidden)) {
+      registerLabelInteraction(scene.controlsLayer, label.ref, label.property, worldTransform, scale, selectedElementId, handlers, options);
+    }
+  }
+  for (const pin of layout.pins) {
+    registerPinInteraction(scene.controlsLayer, pin.ref, pin.pin, worldTransform, scale, selectedElementId, handlers, options);
+  }
+  for (const label of layout.labels.filter((item) => !item.property.hidden)) {
+    registerLabelInteraction(scene.controlsLayer, label.ref, label.property, worldTransform, scale, selectedElementId, handlers, options);
+  }
+}
+
+/**
+ * 对内容稳定层启用 PixiJS v8 cacheAsTexture；内容重建时会重新创建层并得到新的 cache。
+ */
+function cacheStableLayer(layer: Container, enabled: boolean): void {
+  layer.cacheAsTexture(false);
+  if (enabled && layer.children.length > 0) {
+    layer.cacheAsTexture(true);
+  }
 }
 
 // 两种显示模式只影响投影细节：
@@ -355,14 +511,19 @@ function drawGrid(
   const grid = new Graphics();
   const step = Math.max(8, 2.54 * scale);
   const origin = transform({ x: 0, y: 0 });
-  const startX = positiveModulo(origin.x, step);
-  const startY = positiveModulo(origin.y, step);
-  for (let x = startX; x <= width; x += step) {
-    for (let y = startY; y <= height; y += step) {
+  const overscan = Math.max(width, height);
+  const minX = -overscan;
+  const minY = -overscan;
+  const maxX = width + overscan;
+  const maxY = height + overscan;
+  const startX = minX + positiveModulo(origin.x - minX, step);
+  const startY = minY + positiveModulo(origin.y - minY, step);
+  for (let x = startX; x <= maxX; x += step) {
+    for (let y = startY; y <= maxY; y += step) {
       grid.circle(x, y, 1).fill({ color: GRID_COLOR, alpha: 0.55 });
     }
   }
-  grid.moveTo(origin.x, 0).lineTo(origin.x, height).moveTo(0, origin.y).lineTo(width, origin.y);
+  grid.moveTo(origin.x, minY).lineTo(origin.x, maxY).moveTo(minX, origin.y).lineTo(maxX, origin.y);
   grid.stroke({ color: AXIS_COLOR, width: 1.5, alpha: 0.85 });
   stage.addChild(grid);
 }
