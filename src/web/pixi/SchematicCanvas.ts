@@ -1,6 +1,17 @@
 import { Application, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue';
-import type { KicadAt, KicadGraphicItemAst, KicadPoint, PinIR, PropertyIR, SchematicIR, StrokeStyle, SymbolIR, SymbolUnitIR } from '../../kicad/index.js';
+import type {
+  EditableSchematicElementRef,
+  KicadAt,
+  KicadGraphicItemAst,
+  KicadPoint,
+  PinIR,
+  PropertyIR,
+  SchematicIR,
+  StrokeStyle,
+  SymbolIR,
+  SymbolUnitIR
+} from '../../kicad/index.js';
 import { DEFAULT_PIN_NAME_OFFSET_MM, pinEndPoint, pinNamePlacement, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
 import {
   createSchematicLayout,
@@ -40,6 +51,13 @@ export interface SchematicElementSelectEvent {
   readonly kind: string;
 }
 
+export interface SchematicElementTranslateEvent {
+  readonly ref: EditableSchematicElementRef;
+  readonly deltaMm: KicadPoint;
+}
+
+type SchematicCanvasMode = 'viewer' | 'editor';
+
 export const SchematicCanvas = defineComponent({
   name: 'SchematicCanvas',
   props: {
@@ -52,7 +70,7 @@ export const SchematicCanvas = defineComponent({
       default: ''
     },
     mode: {
-      type: String as PropType<'viewer'>,
+      type: String as PropType<SchematicCanvasMode>,
       default: 'viewer'
     },
     fileName: {
@@ -70,7 +88,9 @@ export const SchematicCanvas = defineComponent({
   },
   emits: {
     // 只向上层暴露 schematic IR 元素身份，不泄漏 PixiJS 舞台对象。
-    'select-element': (_event: SchematicElementSelectEvent) => true
+    'select-element': (_event: SchematicElementSelectEvent) => true,
+    // 平移事件以 mm 增量表达，父组件负责通过 SchematicIR 命令更新业务真相。
+    'translate-element': (_event: SchematicElementTranslateEvent) => true
   },
   /**
    * 初始化原理图 PixiJS 画布，并把 Vue props 投影为可缩放/平移的只读视图。
@@ -81,6 +101,7 @@ export const SchematicCanvas = defineComponent({
     let resizeObserver: ResizeObserver | undefined;
     let viewportState: SchematicViewportState | undefined;
     let lastDragPoint: KicadPoint | undefined;
+    let schematicDragState: { ref: EditableSchematicElementRef; lastGlobal: KicadPoint } | undefined;
     let hoveredElementId = '';
     let wheelTarget: HTMLDivElement | undefined;
     let wheelHandler: ((event: WheelEvent) => void) | undefined;
@@ -105,10 +126,22 @@ export const SchematicCanvas = defineComponent({
           kicadVersion: props.kicadVersion,
           sheetPath: props.sheetPath
         },
+        props.mode,
         props.selectedElementId,
         hoveredElementId,
         {
           select: (event) => emit('select-element', event),
+          beginDrag: (ref, event) => {
+            if (props.mode !== 'editor') {
+              return;
+            }
+            event.stopPropagation();
+            schematicDragState = {
+              ref,
+              lastGlobal: { x: event.global.x, y: event.global.y }
+            };
+            emit('select-element', { id: ref.id, kind: ref.kind });
+          },
           hover: (id) => {
             hoveredElementId = id;
             render();
@@ -158,6 +191,24 @@ export const SchematicCanvas = defineComponent({
         lastDragPoint = { x: event.global.x, y: event.global.y };
       });
       app.stage.on('globalpointermove', (event: FederatedPointerEvent) => {
+        if (schematicDragState && viewportState) {
+          const next = { x: event.global.x, y: event.global.y };
+          const deltaPx = {
+            x: next.x - schematicDragState.lastGlobal.x,
+            y: next.y - schematicDragState.lastGlobal.y
+          };
+          schematicDragState.lastGlobal = next;
+          if (deltaPx.x !== 0 || deltaPx.y !== 0) {
+            emit('translate-element', {
+              ref: schematicDragState.ref,
+              deltaMm: {
+                x: deltaPx.x / viewportState.scale,
+                y: deltaPx.y / viewportState.scale
+              }
+            });
+          }
+          return;
+        }
         if (!lastDragPoint || !viewportState) {
           return;
         }
@@ -171,9 +222,11 @@ export const SchematicCanvas = defineComponent({
       });
       app.stage.on('pointerup', () => {
         lastDragPoint = undefined;
+        schematicDragState = undefined;
       });
       app.stage.on('pointerupoutside', () => {
         lastDragPoint = undefined;
+        schematicDragState = undefined;
       });
 
       render();
@@ -212,10 +265,12 @@ function renderScene(
   layout: SchematicRenderLayout,
   state: SchematicViewportState,
   pageOptions: PageRenderOptions,
+  mode: SchematicCanvasMode,
   selectedElementId: string,
   hoveredElementId: string,
   events: {
     readonly select: (event: SchematicElementSelectEvent) => void;
+    readonly beginDrag: (ref: EditableSchematicElementRef, event: FederatedPointerEvent) => void;
     readonly hover: (id: string) => void;
   }
 ): void {
@@ -234,10 +289,10 @@ function renderScene(
   drawPage(world, layout, viewport, pageOptions);
 
   for (const wire of layout.wires) {
-    drawPolyline(world, wire.id, 'wire', wire.points, wire.item.stroke, viewport, selectedElementId, hoveredElementId, events);
+    drawPolyline(world, wire.id, 'wire', wire.points, wire.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
   }
   for (const bus of layout.buses) {
-    drawPolyline(world, bus.id, 'bus', bus.points, bus.item.stroke, viewport, selectedElementId, hoveredElementId, events);
+    drawPolyline(world, bus.id, 'bus', bus.points, bus.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
   }
   for (const busEntry of layout.busEntries) {
     if (busEntry.at && 'size' in busEntry.item && busEntry.item.size) {
@@ -248,6 +303,7 @@ function renderScene(
         [busEntry.at, { x: busEntry.at.x + busEntry.item.size.x, y: busEntry.at.y + busEntry.item.size.y }],
         'stroke' in busEntry.item ? busEntry.item.stroke : undefined,
         viewport,
+        mode,
         selectedElementId,
         hoveredElementId,
         events
@@ -260,7 +316,7 @@ function renderScene(
       const radius = junctionRadiusPx('diameter' in junction.item ? junction.item.diameter : undefined, viewport.scale);
       const graphic = new Graphics().circle(point.x, point.y, radius).fill(WIRE_COLOR);
       world.addChild(graphic);
-      addSelectionOverlay(world, junction.id, 'junction', point.x - radius, point.y - radius, radius * 2, radius * 2, selectedElementId, hoveredElementId, events);
+      addSelectionOverlay(world, junction.id, 'junction', point.x - radius, point.y - radius, radius * 2, radius * 2, mode, selectedElementId, hoveredElementId, events);
     }
   }
   for (const noConnect of layout.noConnects) {
@@ -274,7 +330,7 @@ function renderScene(
         .lineTo(point.x - markerSize, point.y + markerSize)
         .stroke(strokeStyle(WIRE_COLOR, DEFAULT_WIRE_WIDTH_MM * viewport.scale));
       world.addChild(graphic);
-      addSelectionOverlay(world, noConnect.id, 'no-connect', point.x - markerSize, point.y - markerSize, markerSize * 2, markerSize * 2, selectedElementId, hoveredElementId, events);
+      addSelectionOverlay(world, noConnect.id, 'no-connect', point.x - markerSize, point.y - markerSize, markerSize * 2, markerSize * 2, mode, selectedElementId, hoveredElementId, events);
     }
   }
   for (const sheet of layout.sheets) {
@@ -290,7 +346,7 @@ function renderScene(
           strokeWidth(sheet.item.stroke?.width, viewport.scale)
         ));
       world.addChild(graphic);
-      addSelectionOverlay(world, sheet.id, 'sheet', topLeft.x, topLeft.y, width, height, selectedElementId, hoveredElementId, events);
+      addSelectionOverlay(world, sheet.id, 'sheet', topLeft.x, topLeft.y, width, height, mode, selectedElementId, hoveredElementId, events);
     }
   }
   for (const symbol of layout.symbols) {
@@ -310,6 +366,7 @@ function renderScene(
         bounds.y,
         bounds.width,
         bounds.height,
+        mode,
         selectedElementId,
         hoveredElementId,
         events
@@ -890,10 +947,12 @@ function drawPolyline(
   points: readonly KicadPoint[],
   stroke: StrokeStyle | undefined,
   viewport: ReturnType<typeof createSchematicViewport>,
+  mode: SchematicCanvasMode,
   selectedElementId: string,
   hoveredElementId: string,
   events: {
     readonly select: (event: SchematicElementSelectEvent) => void;
+    readonly beginDrag: (ref: EditableSchematicElementRef, event: FederatedPointerEvent) => void;
     readonly hover: (id: string) => void;
   }
 ): void {
@@ -924,6 +983,7 @@ function drawPolyline(
     Math.min(...ys) - 4,
     Math.max(...xs) - Math.min(...xs) + 8,
     Math.max(...ys) - Math.min(...ys) + 8,
+    mode,
     selectedElementId,
     hoveredElementId,
     events
@@ -941,18 +1001,24 @@ function addSelectionOverlay(
   y: number,
   width: number,
   height: number,
+  mode: SchematicCanvasMode,
   selectedElementId: string,
   hoveredElementId: string,
   events: {
     readonly select: (event: SchematicElementSelectEvent) => void;
+    readonly beginDrag: (ref: EditableSchematicElementRef, event: FederatedPointerEvent) => void;
     readonly hover: (id: string) => void;
   }
 ): void {
   const overlay = new Graphics().rect(x, y, Math.max(width, 8), Math.max(height, 8)).fill({ color: 0xffffff, alpha: 0.001 });
   overlay.eventMode = 'static';
   overlay.cursor = 'pointer';
-  overlay.on('pointerdown', () => {
+  overlay.on('pointerdown', (event: FederatedPointerEvent) => {
     events.select({ id, kind });
+    const ref = editableSchematicRef(kind, id);
+    if (mode === 'editor' && ref) {
+      events.beginDrag(ref, event);
+    }
   });
   overlay.on('pointerover', () => {
     events.hover(id);
@@ -964,6 +1030,26 @@ function addSelectionOverlay(
 
   void selectedElementId;
   void hoveredElementId;
+}
+
+/**
+ * 将 PixiJS selection kind 收窄为命令层支持的 schematic ref。
+ */
+function editableSchematicRef(kind: string, id: string): EditableSchematicElementRef | undefined {
+  switch (kind) {
+    case 'symbol-instance':
+    case 'wire':
+    case 'bus':
+    case 'bus-entry':
+    case 'label':
+    case 'global-label':
+    case 'hierarchical-label':
+    case 'junction':
+    case 'no-connect':
+      return { kind, id };
+    default:
+      return undefined;
+  }
 }
 
 /**

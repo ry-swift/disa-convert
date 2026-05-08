@@ -13,21 +13,27 @@ import {
   FileTextOutlined
 } from '@ant-design/icons-vue';
 import {
+  applySchematicEditCommand,
   materializeKicadSymbolLibraryFromIR,
+  materializeKicadSchematicFromIR,
   parseKicadSchematic,
+  SchematicEditError,
   toSchematicIR,
   translateSymbolElementIR,
   updateSymbolElementIR,
   type EditableSymbolElementPatch,
   type EditableSymbolElementRef,
+  type EditableSchematicElementKind,
   type GraphicItemIR,
   type KicadGraphicItemAst,
   type KicadSchematic,
+  type KicadAt,
+  type KicadPoint,
   type SchematicIR,
   type SymbolLibraryIR
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
-import { SchematicCanvas, type SchematicElementSelectEvent } from './pixi/SchematicCanvas.js';
+import { SchematicCanvas, type SchematicElementSelectEvent, type SchematicElementTranslateEvent } from './pixi/SchematicCanvas.js';
 import { SymbolCanvas, type SymbolCanvasMode, type SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
 import { renderSchematicToSvg } from './render/svg-schematic-renderer.js';
 import { renderSymbolLibraryToSvg } from './render/svg-symbol-renderer.js';
@@ -85,6 +91,7 @@ type TextGraphicIR = GraphicItemIR & {
 type WorkbenchMode = (typeof WORKBENCH_MODES)[number]['key'];
 type SchematicRenderMode = 'pixi' | 'svg';
 type ExportTarget = (typeof SYMBOL_EXPORT_TARGETS)[number]['key'] | (typeof SCHEMATIC_EXPORT_TARGETS)[number]['key'];
+type SchematicAxis = 'x' | 'y';
 type SegmentedControlOption<TValue extends string> = {
   readonly value: TValue;
   readonly label: ReturnType<typeof h>;
@@ -119,8 +126,11 @@ const canvasMode = ref<SymbolCanvasMode>('editor');
 const schematicRenderMode = ref<SchematicRenderMode>('pixi');
 const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
+const schematicDocument: KicadSchematic = parseKicadSchematic(myStm32SchematicSource);
+const editableSchematicIR = ref<SchematicIR>(toSchematicIR(schematicDocument));
 const selectedElement = ref<EditableSymbolElementRef>();
 const selectedSchematicElement = ref<SchematicElementSelectEvent>();
+const schematicEditDiagnostics = ref('');
 const {
   exportStatus,
   exportLibrary,
@@ -131,8 +141,7 @@ const {
   exportSchematicSvg
 } = useKicadSymbolExport();
 const symbol = computed(() => editableIR.value.symbols[0]);
-const schematicDocument = computed<KicadSchematic>(() => parseKicadSchematic(myStm32SchematicSource));
-const schematicIR = computed<SchematicIR>(() => toSchematicIR(schematicDocument.value));
+const schematicIR = computed<SchematicIR>(() => editableSchematicIR.value);
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
 const selectedSchematicElementId = computed(() => selectedSchematicElement.value?.id ?? '');
 const svgPreviewMarkup = computed(() => renderSymbolLibraryToSvg(editableIR.value));
@@ -169,6 +178,78 @@ const selectedTextGraphic = computed(() => {
 const selectedPin = computed(() => {
   const ref = selectedElement.value;
   return ref?.kind === 'pin' ? symbol.value?.units.flatMap((unit) => unit.pins).find((pin) => pin.id === ref.id) : undefined;
+});
+const selectedSchematicSymbol = computed(() => {
+  const ref = selectedSchematicElement.value;
+  return ref?.kind === 'symbol-instance' ? schematicIR.value.symbols.find((item) => item.id === ref.id) : undefined;
+});
+const selectedSchematicProperties = computed(() => selectedSchematicSymbol.value?.properties ?? []);
+const selectedSchematicPolyline = computed(() => {
+  const ref = selectedSchematicElement.value;
+  if (ref?.kind === 'wire') {
+    const item = schematicIR.value.wires.find((wire) => wire.id === ref.id);
+    return item ? { kind: 'wire' as const, item } : undefined;
+  }
+  if (ref?.kind === 'bus') {
+    const item = schematicIR.value.buses.find((bus) => bus.id === ref.id);
+    return item ? { kind: 'bus' as const, item } : undefined;
+  }
+  return undefined;
+});
+const selectedSchematicPolylineEndpoints = computed(() => {
+  const polyline = selectedSchematicPolyline.value;
+  if (!polyline || polyline.item.points.length === 0) {
+    return [];
+  }
+  const first = polyline.item.points[0];
+  const lastIndex = polyline.item.points.length - 1;
+  const last = polyline.item.points[lastIndex];
+  const endpoints = first ? [{ label: '起点', index: 0, point: first }] : [];
+  if (last && lastIndex > 0) {
+    endpoints.push({ label: '终点', index: lastIndex, point: last });
+  }
+  return endpoints;
+});
+const selectedSchematicLabel = computed(() => {
+  const ref = selectedSchematicElement.value;
+  if (ref?.kind === 'label') {
+    const item = schematicIR.value.labels.find((label) => label.id === ref.id);
+    return item ? { kind: 'label' as const, item } : undefined;
+  }
+  if (ref?.kind === 'global-label') {
+    const item = schematicIR.value.globalLabels.find((label) => label.id === ref.id);
+    return item ? { kind: 'global-label' as const, item } : undefined;
+  }
+  if (ref?.kind === 'hierarchical-label') {
+    const item = schematicIR.value.hierarchicalLabels.find((label) => label.id === ref.id);
+    return item ? { kind: 'hierarchical-label' as const, item } : undefined;
+  }
+  return undefined;
+});
+const selectedSchematicPointNode = computed(() => {
+  const ref = selectedSchematicElement.value;
+  if (ref?.kind === 'bus-entry') {
+    const item = schematicIR.value.busEntries.find((entry) => entry.id === ref.id);
+    return item ? { kind: 'bus-entry' as const, item } : undefined;
+  }
+  if (ref?.kind === 'junction') {
+    const item = schematicIR.value.junctions.find((junction) => junction.id === ref.id);
+    return item ? { kind: 'junction' as const, item } : undefined;
+  }
+  if (ref?.kind === 'no-connect') {
+    const item = schematicIR.value.noConnects.find((noConnect) => noConnect.id === ref.id);
+    return item ? { kind: 'no-connect' as const, item } : undefined;
+  }
+  return undefined;
+});
+const unsupportedSchematicSelection = computed(() => {
+  if (!selectedSchematicElement.value) {
+    return '';
+  }
+  if (selectedSchematicSymbol.value || selectedSchematicPolyline.value || selectedSchematicLabel.value || selectedSchematicPointNode.value) {
+    return '';
+  }
+  return `${selectedSchematicElement.value.kind} 暂不支持 Web 侧编辑，导出前会被阻断或保持只读。`;
 });
 const activeWorkbenchMode = computed<WorkbenchMode>({
   get: () => workbenchMode.value,
@@ -224,7 +305,14 @@ function exportCurrentTarget(): void {
       exportCurrentSvg();
       break;
     case 'schematic-kicad':
-      exportSchematic(schematicDocument.value, { filename: SCHEMATIC_FILE_NAME });
+      try {
+        schematicEditDiagnostics.value = '';
+        exportSchematic(materializeKicadSchematicFromIR(schematicDocument, editableSchematicIR.value), {
+          filename: SCHEMATIC_FILE_NAME
+        });
+      } catch (error) {
+        handleSchematicEditError(error);
+      }
       break;
     case 'schematic-json':
       exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
@@ -286,6 +374,21 @@ function selectElement(ref: EditableSymbolElementRef): void {
  */
 function selectSchematicElement(event: SchematicElementSelectEvent): void {
   selectedSchematicElement.value = event;
+}
+
+/**
+ * 将 PixiJS 原理图拖拽事件应用为 SchematicIR 命令。
+ */
+function translateSchematicElement(event: SchematicElementTranslateEvent): void {
+  applySchematicCommand({
+    type: 'translate',
+    ref: event.ref,
+    deltaMm: event.deltaMm
+  });
+  selectedSchematicElement.value = {
+    id: event.ref.id,
+    kind: event.ref.kind
+  };
 }
 
 /**
@@ -369,6 +472,131 @@ function updateGraphicStrokeWidth(event: Event): void {
 }
 
 /**
+ * 对当前原理图编辑态应用命令，并把阻断诊断收敛为 inspector 文本。
+ */
+function applySchematicCommand(command: Parameters<typeof applySchematicEditCommand>[1]): void {
+  try {
+    editableSchematicIR.value = applySchematicEditCommand(editableSchematicIR.value, command);
+    schematicEditDiagnostics.value = '';
+  } catch (error) {
+    handleSchematicEditError(error);
+  }
+}
+
+/**
+ * 更新选中 schematic symbol instance 的坐标。
+ */
+function updateSchematicSymbolCoordinate(axis: SchematicAxis, event: Event): void {
+  const value = numericFormValue(event);
+  const target = selectedSchematicSymbol.value;
+  if (value === undefined || !target?.at) {
+    return;
+  }
+  applySchematicCommand({
+    type: 'update',
+    ref: { kind: 'symbol-instance', id: target.id },
+    patch: { at: updateAtAxis(target.at, axis, value) }
+  });
+}
+
+/**
+ * 更新 schematic symbol instance property 值，包含隐藏属性。
+ */
+function updateSchematicPropertyValue(propertyId: string, event: Event): void {
+  applySchematicCommand({
+    type: 'update',
+    ref: { kind: 'property', id: propertyId },
+    patch: { value: formValue(event) }
+  });
+}
+
+/**
+ * 更新选中 wire/bus 的指定端点坐标。
+ */
+function updateSchematicPolylinePoint(
+  kind: Extract<EditableSchematicElementKind, 'wire' | 'bus'>,
+  id: string,
+  pointIndex: number,
+  point: KicadPoint,
+  axis: SchematicAxis,
+  event: Event
+): void {
+  const value = numericFormValue(event);
+  if (value === undefined) {
+    return;
+  }
+  applySchematicCommand({
+    type: 'update',
+    ref: { kind, id },
+    patch: {
+      pointIndex,
+      point: updatePointAxis(point, axis, value)
+    }
+  });
+}
+
+/**
+ * 更新 label/global_label/hierarchical_label 文本。
+ */
+function updateSelectedSchematicLabelValue(event: Event): void {
+  const target = selectedSchematicLabel.value;
+  if (!target) {
+    return;
+  }
+  applySchematicCommand({
+    type: 'update',
+    ref: { kind: target.kind, id: target.item.id },
+    patch: { value: formValue(event) }
+  });
+}
+
+/**
+ * 更新 label/global_label/hierarchical_label 的 at 坐标。
+ */
+function updateSelectedSchematicLabelCoordinate(axis: SchematicAxis, event: Event): void {
+  const value = numericFormValue(event);
+  const target = selectedSchematicLabel.value;
+  if (value === undefined || !target?.item.at) {
+    return;
+  }
+  applySchematicCommand({
+    type: 'update',
+    ref: { kind: target.kind, id: target.item.id },
+    patch: { at: updateAtAxis(target.item.at, axis, value) }
+  });
+}
+
+/**
+ * 更新 junction/no_connect/bus_entry 的 at 坐标。
+ */
+function updateSelectedSchematicPointNodeCoordinate(axis: SchematicAxis, event: Event): void {
+  const value = numericFormValue(event);
+  const target = selectedSchematicPointNode.value;
+  if (value === undefined || !target?.item.at) {
+    return;
+  }
+  applySchematicCommand({
+    type: 'update',
+    ref: { kind: target.kind, id: target.item.id },
+    patch: { at: updateAtAxis(target.item.at, axis, value) }
+  });
+}
+
+/**
+ * 把命令层诊断转换为用户可读文本；未知异常继续抛出以暴露真正程序错误。
+ */
+function handleSchematicEditError(error: unknown): void {
+  if (error instanceof SchematicEditError) {
+    schematicEditDiagnostics.value = error.diagnostics
+      .map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`)
+      .join('；');
+    console.error('[KiCad Schematic Edit] blocked', error);
+    return;
+  }
+  throw error;
+}
+
+/**
  * 从原生表单事件中安全读取字符串值。
  */
 function formValue(event: Event): string {
@@ -380,11 +608,38 @@ function formValue(event: Event): string {
 }
 
 /**
+ * 从原生输入事件中读取有限数值。
+ */
+function numericFormValue(event: Event): number | undefined {
+  const value = Number(formValue(event));
+  return Number.isFinite(value) ? value : undefined;
+}
+
+/**
  * 从原生 checkbox 事件中安全读取 checked 状态。
  */
 function checkedValue(event: Event): boolean {
   const target = event.target;
   return target instanceof HTMLInputElement ? target.checked : false;
+}
+
+/**
+ * 更新二维点某一坐标轴。
+ */
+function updatePointAxis(point: KicadPoint, axis: SchematicAxis, value: number): KicadPoint {
+  return axis === 'x'
+    ? { ...point, x: value }
+    : { ...point, y: value };
+}
+
+/**
+ * 更新 KiCad at 某一坐标轴，旋转角保持原值。
+ */
+function updateAtAxis(at: KicadAt, axis: SchematicAxis, value: number): KicadAt {
+  return {
+    ...at,
+    ...updatePointAxis(at, axis, value)
+  };
 }
 
 /**
@@ -540,10 +795,12 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
       <SchematicCanvas
         v-else
         :ir="schematicIR"
+        mode="editor"
         :file-name="SCHEMATIC_FILE_NAME"
         :kicad-version="KICAD_WORKSHEET_VERSION"
         :selected-element-id="selectedSchematicElementId"
         @select-element="selectSchematicElement"
+        @translate-element="translateSchematicElement"
       />
     </section>
 
@@ -665,12 +922,144 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
 
       <div class="panel-title">当前选择</div>
       <p class="selected-element">{{ selectedSchematicElement?.id ?? '未选中元素' }}</p>
+      <p v-if="schematicEditDiagnostics" class="diagnostic-panel">{{ schematicEditDiagnostics }}</p>
+      <p v-else-if="unsupportedSchematicSelection" class="diagnostic-panel">{{ unsupportedSchematicSelection }}</p>
       <dl v-if="selectedSchematicElement" class="selection-grid">
         <dt>类型</dt>
         <dd>{{ selectedSchematicElement.kind }}</dd>
         <dt>投影</dt>
         <dd>{{ renderProjectionLabel }}</dd>
       </dl>
+
+      <div class="panel-title">原理图编辑</div>
+      <form v-if="selectedSchematicSymbol" class="element-editor" @submit.prevent>
+        <label class="editor-field">
+          <span>库符号</span>
+          <input type="text" :value="selectedSchematicSymbol.libId" disabled>
+        </label>
+        <div class="endpoint-grid">
+          <label class="editor-field">
+            <span>X mm</span>
+            <input
+              type="number"
+              step="0.01"
+              :value="selectedSchematicSymbol.at?.x ?? 0"
+              @input="updateSchematicSymbolCoordinate('x', $event)"
+            >
+          </label>
+          <label class="editor-field">
+            <span>Y mm</span>
+            <input
+              type="number"
+              step="0.01"
+              :value="selectedSchematicSymbol.at?.y ?? 0"
+              @input="updateSchematicSymbolCoordinate('y', $event)"
+            >
+          </label>
+        </div>
+        <label
+          v-for="property in selectedSchematicProperties"
+          :key="property.id"
+          class="editor-field"
+        >
+          <span>{{ displayPropertyKey(property.key) }}{{ property.hidden ? '（隐藏）' : '' }}</span>
+          <input
+            type="text"
+            :value="property.value"
+            @input="updateSchematicPropertyValue(property.id, $event)"
+          >
+        </label>
+      </form>
+
+      <form v-else-if="selectedSchematicPolyline" class="element-editor" @submit.prevent>
+        <label class="editor-field">
+          <span>线段类型</span>
+          <input type="text" :value="selectedSchematicPolyline.kind" disabled>
+        </label>
+        <div
+          v-for="endpoint in selectedSchematicPolylineEndpoints"
+          :key="endpoint.index"
+          class="endpoint-editor"
+        >
+          <span class="endpoint-title">{{ endpoint.label }} #{{ endpoint.index }}</span>
+          <div class="endpoint-grid">
+            <label class="editor-field">
+              <span>X mm</span>
+              <input
+                type="number"
+                step="0.01"
+                :value="endpoint.point.x"
+                @input="updateSchematicPolylinePoint(selectedSchematicPolyline.kind, selectedSchematicPolyline.item.id, endpoint.index, endpoint.point, 'x', $event)"
+              >
+            </label>
+            <label class="editor-field">
+              <span>Y mm</span>
+              <input
+                type="number"
+                step="0.01"
+                :value="endpoint.point.y"
+                @input="updateSchematicPolylinePoint(selectedSchematicPolyline.kind, selectedSchematicPolyline.item.id, endpoint.index, endpoint.point, 'y', $event)"
+              >
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <form v-else-if="selectedSchematicLabel" class="element-editor" @submit.prevent>
+        <label class="editor-field">
+          <span>标签文本</span>
+          <input type="text" :value="selectedSchematicLabel.item.text" @input="updateSelectedSchematicLabelValue">
+        </label>
+        <div class="endpoint-grid">
+          <label class="editor-field">
+            <span>X mm</span>
+            <input
+              type="number"
+              step="0.01"
+              :value="selectedSchematicLabel.item.at?.x ?? 0"
+              @input="updateSelectedSchematicLabelCoordinate('x', $event)"
+            >
+          </label>
+          <label class="editor-field">
+            <span>Y mm</span>
+            <input
+              type="number"
+              step="0.01"
+              :value="selectedSchematicLabel.item.at?.y ?? 0"
+              @input="updateSelectedSchematicLabelCoordinate('y', $event)"
+            >
+          </label>
+        </div>
+      </form>
+
+      <form v-else-if="selectedSchematicPointNode" class="element-editor" @submit.prevent>
+        <label class="editor-field">
+          <span>节点类型</span>
+          <input type="text" :value="selectedSchematicPointNode.kind" disabled>
+        </label>
+        <div class="endpoint-grid">
+          <label class="editor-field">
+            <span>X mm</span>
+            <input
+              type="number"
+              step="0.01"
+              :value="selectedSchematicPointNode.item.at?.x ?? 0"
+              @input="updateSelectedSchematicPointNodeCoordinate('x', $event)"
+            >
+          </label>
+          <label class="editor-field">
+            <span>Y mm</span>
+            <input
+              type="number"
+              step="0.01"
+              :value="selectedSchematicPointNode.item.at?.y ?? 0"
+              @input="updateSelectedSchematicPointNodeCoordinate('y', $event)"
+            >
+          </label>
+        </div>
+      </form>
+
+      <p v-else class="editor-empty">选择符号实例、wire、bus、label、junction 或 no_connect 后可编辑。</p>
 
       <div class="panel-title">渲染范围</div>
       <dl class="selection-grid">

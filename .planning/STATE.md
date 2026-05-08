@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: KiCad Schematic Web Interop
 status: Ready to plan
-stopped_at: Phase 10 complete; Phase 11 ready to plan
-last_updated: "2026-05-06T11:00:30+08:00"
-last_activity: 2026-05-06 -- Phase 10 schematic rendering pipeline complete
+stopped_at: Phase 11 complete; Phase 12 ready to plan
+last_updated: "2026-05-08T09:38:37+08:00"
+last_activity: 2026-05-08 -- Phase 11 schematic editing commands complete
 progress:
   total_phases: 9
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 28
-  completed_plans: 15
-  percent: 54
+  completed_plans: 19
+  percent: 68
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-06)
 
 **Core value:** 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
-**Current focus:** Phase 11 — schematic-editing-commands
+**Current focus:** Phase 12 — netgraph-connectivity-semantics
 
 ## Current Position
 
-Phase: 11
+Phase: 12
 Plan: Not planned
 Status: Ready to plan
-Last activity: 2026-05-06 -- Phase 10 schematic rendering pipeline complete
+Last activity: 2026-05-08 -- Phase 11 schematic editing commands complete
 
-Progress: [█████░░░░░] 54%
+Progress: [███████░░░] 68%
 
 ## Milestone v2.0 Scope
 
@@ -84,12 +84,13 @@ Recent decisions affecting current work:
 - 2026-05-06: Phase 9 completed and verified, establishing `.kicad_sch` typed AST, Schematic IR and source-preserving serializer.
 - 2026-05-06: Phase 10 planned with context, UI contract, research, validation strategy, pattern map and four executable plans.
 - 2026-05-06: Phase 10 completed and verified, delivering SVG/PixiJS schematic rendering from `SchematicIR`.
+- 2026-05-08: Phase 11 planned and completed, delivering IR-backed schematic editing commands, Web inspector integration and `.kicad_sch` materialization for supported edits.
 
 ### Pending Todos
 
 - Configure or locate KiCad CLI for validation. Current shell `PATH` did not expose `kicad-cli`.
 - Use Python 3.10+ or compatible environment before relying on kicad-happy analyzer scripts.
-- Run `$gsd-plan-phase 11` to plan schematic editing commands.
+- Run `$gsd-plan-phase 12` to plan NetGraph connectivity semantics.
 
 ### Blockers/Concerns
 
@@ -107,6 +108,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-05-06T11:00:30+08:00
-Stopped at: Phase 10 complete; Phase 11 ready to plan
-Resume file: .planning/phases/10-schematic-rendering-pipeline/10-VERIFICATION.md
+Last session: 2026-05-08T09:38:37+08:00
+Stopped at: Phase 11 complete; Phase 12 ready to plan
+Resume file: .planning/phases/11-schematic-editing-commands/11-VERIFICATION.md

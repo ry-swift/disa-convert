@@ -37,8 +37,8 @@ export interface KicadSchematicExportPayload {
 export type KicadSchematicJsonExportPayload = KicadSchematicExportPayload;
 export type KicadSchematicSvgExportPayload = KicadSchematicExportPayload;
 
-// `.kicad_sch` 下载内容仍以 KiCad AST/CST 为来源，并在下载前重新解析一次。
-// 当前阶段未做原理图编辑物化，因此默认保留导入源文件的原始排版。
+// `.kicad_sch` 下载内容以 KiCad AST/CST 为来源，并在下载前重新解析一次。
+// 若调用方传入的是编辑物化后的 AST，serializer 会输出当前编辑态而不是旧 sourceText。
 /**
  * 创建 `.kicad_sch` 下载 payload，并用 schematic parser 复验 round-trip 输出。
  */

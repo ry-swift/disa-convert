@@ -483,6 +483,32 @@ h1 {
   padding: 10px 12px;
 }
 
+.diagnostic-panel {
+  background: #fff7e6;
+  border-left: 2px solid #b35c00;
+  color: #6d3600;
+  font: 700 12px/1.45 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  margin: -12px 0 24px;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+}
+
+.endpoint-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.endpoint-title {
+  color: #5f6f78;
+  font: 800 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.endpoint-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .note {
   color: #4f5f68;
   font-size: 13px;

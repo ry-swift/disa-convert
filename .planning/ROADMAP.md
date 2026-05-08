@@ -20,7 +20,7 @@
 - [x] **Phase 8: KiCad Document Core Unification** - 抽象同时服务 `.kicad_sym` 与 `.kicad_sch` 的 KiCad S-expression 文档核心。 (completed 2026-05-06)
 - [x] **Phase 9: Schematic Parser And Lossless Round Trip** - 建立 `.kicad_sch` Typed AST、Schematic IR 和保真回写闭环。 (completed 2026-05-06)
 - [x] **Phase 10: Schematic Rendering Pipeline** - 复用 Symbol IR 渲染原理图符号实例，并渲染 wire、labels、junction 和 sheets。 (completed 2026-05-06)
-- [ ] **Phase 11: Schematic Editing Commands** - 支持原理图元件、属性、连线、标签和结点的 IR-backed 编辑与导出物化。
+- [x] **Phase 11: Schematic Editing Commands** - 支持原理图元件、属性、连线、标签和结点的 IR-backed 编辑与导出物化。 (completed 2026-05-08)
 - [ ] **Phase 12: NetGraph Connectivity Semantics** - 建立并验证 pin-to-net、wire、label、sheet pin 和层级连接语义。
 - [ ] **Phase 13: KiCad Round Trip Validation Harness** - 用 TypeScript、KiCad CLI 和 kicad-happy 建立 `.kicad_sch` 回归验证体系。
 - [ ] **Phase 14: Scale Security And Product Handoff** - 强化大原理图性能、安全边界、未知节点策略和开发/用户文档。
@@ -89,10 +89,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 11-01: Add schematic element refs and edit command types.
-- [ ] 11-02: Implement symbol instance and property edit materialization.
-- [ ] 11-03: Implement wire, label, junction and no-connect edit materialization.
-- [ ] 11-04: Add editor guardrails and export-blocking diagnostics.
+- [x] 11-01: Add schematic element refs and edit command types.
+- [x] 11-02: Implement symbol instance and property edit materialization.
+- [x] 11-03: Implement wire, label, junction and no-connect edit materialization.
+- [x] 11-04: Add editor guardrails and export-blocking diagnostics.
 
 ### Phase 12: NetGraph Connectivity Semantics
 **Goal**: Web 端从 Schematic IR 推导 NetGraph，并用它验证视觉编辑后的 KiCad 连接语义。
@@ -153,7 +153,7 @@ v2.0 phases execute in numeric order: 8 → 9 → 10 → 11 → 12 → 13 → 14
 | 8. KiCad Document Core Unification | 3/3 | Complete | 2026-05-06 |
 | 9. Schematic Parser And Lossless Round Trip | 4/4 | Complete | 2026-05-06 |
 | 10. Schematic Rendering Pipeline | 4/4 | Complete | 2026-05-06 |
-| 11. Schematic Editing Commands | 0/4 | Not started | - |
+| 11. Schematic Editing Commands | 4/4 | Complete | 2026-05-08 |
 | 12. NetGraph Connectivity Semantics | 0/3 | Not started | - |
 | 13. KiCad Round Trip Validation Harness | 0/3 | Not started | - |
 | 14. Scale Security And Product Handoff | 0/3 | Not started | - |

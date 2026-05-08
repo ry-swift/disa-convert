@@ -1,4 +1,4 @@
-import { parseSExprDocument, SExprParseError, type SExprList } from '../sexpr/index.js';
+import { parseSExprDocument, SExprParseError, type SExprList, type SExprParseOptions } from '../sexpr/index.js';
 import { isList, listHead } from './cst-utils.js';
 
 export type KicadDocumentKind = 'symbol-library' | 'schematic';
@@ -17,8 +17,8 @@ export interface KicadDocumentRoot {
  * @returns 根列表、原始文本和文档类型；具体字段解析留给对应 parser。
  * @throws SExprParseError 当文档没有唯一根列表或根节点类型不受支持时抛出。
  */
-export function parseKicadDocumentRoot(input: string): KicadDocumentRoot {
-  const document = parseSExprDocument(input);
+export function parseKicadDocumentRoot(input: string, options: SExprParseOptions = {}): KicadDocumentRoot {
+  const document = parseSExprDocument(input, options);
   const expression = document.expressions[0];
   if (document.expressions.length !== 1 || !isList(expression)) {
     throw new SExprParseError('KiCad document must contain one root list');
