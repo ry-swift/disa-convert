@@ -58,6 +58,13 @@ export interface SchematicElementTranslateEvent {
 
 type SchematicCanvasMode = 'viewer' | 'editor';
 
+interface SchematicPixiRenderLayers {
+  readonly root: Container;
+  readonly staticLayer: Container;
+  readonly connectivityLayer: Container;
+  readonly controlsLayer: Container;
+}
+
 export const SchematicCanvas = defineComponent({
   name: 'SchematicCanvas',
   props: {
@@ -284,20 +291,21 @@ function renderScene(
     offsetX: state.offsetX,
     offsetY: state.offsetY
   });
-  const world = new Container();
+  const { root: world, staticLayer, connectivityLayer, controlsLayer } = createSchematicPixiRenderLayers();
 
-  drawPage(world, layout, viewport, pageOptions);
+  drawPage(staticLayer, layout, viewport, pageOptions);
 
   for (const wire of layout.wires) {
-    drawPolyline(world, wire.id, 'wire', wire.points, wire.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
+    drawPolyline(connectivityLayer, controlsLayer, wire.id, 'wire', wire.points, wire.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
   }
   for (const bus of layout.buses) {
-    drawPolyline(world, bus.id, 'bus', bus.points, bus.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
+    drawPolyline(connectivityLayer, controlsLayer, bus.id, 'bus', bus.points, bus.item.stroke, viewport, mode, selectedElementId, hoveredElementId, events);
   }
   for (const busEntry of layout.busEntries) {
     if (busEntry.at && 'size' in busEntry.item && busEntry.item.size) {
       drawPolyline(
-        world,
+        connectivityLayer,
+        controlsLayer,
         busEntry.id,
         'bus',
         [busEntry.at, { x: busEntry.at.x + busEntry.item.size.x, y: busEntry.at.y + busEntry.item.size.y }],
@@ -315,8 +323,8 @@ function renderScene(
       const point = schematicPointToScreenPoint(junction.at, viewport);
       const radius = junctionRadiusPx('diameter' in junction.item ? junction.item.diameter : undefined, viewport.scale);
       const graphic = new Graphics().circle(point.x, point.y, radius).fill(WIRE_COLOR);
-      world.addChild(graphic);
-      addSelectionOverlay(world, junction.id, 'junction', point.x - radius, point.y - radius, radius * 2, radius * 2, mode, selectedElementId, hoveredElementId, events);
+      connectivityLayer.addChild(graphic);
+      addSelectionOverlay(controlsLayer, junction.id, 'junction', point.x - radius, point.y - radius, radius * 2, radius * 2, mode, selectedElementId, hoveredElementId, events);
     }
   }
   for (const noConnect of layout.noConnects) {
@@ -329,8 +337,8 @@ function renderScene(
         .moveTo(point.x + markerSize, point.y - markerSize)
         .lineTo(point.x - markerSize, point.y + markerSize)
         .stroke(strokeStyle(WIRE_COLOR, DEFAULT_WIRE_WIDTH_MM * viewport.scale));
-      world.addChild(graphic);
-      addSelectionOverlay(world, noConnect.id, 'no-connect', point.x - markerSize, point.y - markerSize, markerSize * 2, markerSize * 2, mode, selectedElementId, hoveredElementId, events);
+      connectivityLayer.addChild(graphic);
+      addSelectionOverlay(controlsLayer, noConnect.id, 'no-connect', point.x - markerSize, point.y - markerSize, markerSize * 2, markerSize * 2, mode, selectedElementId, hoveredElementId, events);
     }
   }
   for (const sheet of layout.sheets) {
@@ -345,21 +353,21 @@ function renderScene(
           colorFromKiCad(sheet.item.stroke?.color, SYMBOL_COLOR),
           strokeWidth(sheet.item.stroke?.width, viewport.scale)
         ));
-      world.addChild(graphic);
-      addSelectionOverlay(world, sheet.id, 'sheet', topLeft.x, topLeft.y, width, height, mode, selectedElementId, hoveredElementId, events);
+      connectivityLayer.addChild(graphic);
+      addSelectionOverlay(controlsLayer, sheet.id, 'sheet', topLeft.x, topLeft.y, width, height, mode, selectedElementId, hoveredElementId, events);
     }
   }
   for (const symbol of layout.symbols) {
     if (symbol.instance.at) {
       const point = schematicPointToScreenPoint(symbol.instance.at, viewport);
       const bounds = symbol.symbol
-        ? drawSymbolInstance(world, symbol.symbol, symbol.units, symbol.instance.at, viewport)
-        : drawMissingSymbol(world, point);
+        ? drawSymbolInstance(staticLayer, symbol.symbol, symbol.units, symbol.instance.at, viewport)
+        : drawMissingSymbol(staticLayer, point);
       for (const property of symbol.instance.properties) {
-        drawSchematicProperty(world, property, viewport, symbol.instance.at.rotation);
+        drawSchematicProperty(staticLayer, property, viewport, symbol.instance.at.rotation);
       }
       addSelectionOverlay(
-        world,
+        controlsLayer,
         symbol.id,
         'symbol-instance',
         bounds.x,
@@ -376,7 +384,7 @@ function renderScene(
   for (const label of [...layout.labels, ...layout.globalLabels, ...layout.hierarchicalLabels]) {
     if (label.at) {
       const point = schematicPointToScreenPoint(label.at, viewport);
-      drawStrokeText(world, {
+      drawStrokeText(connectivityLayer, {
         text: label.text,
         x: point.x,
         y: point.y,
@@ -388,6 +396,26 @@ function renderScene(
   }
 
   app.stage.addChild(world);
+}
+
+/**
+ * 创建 PixiJS 原理图渲染层。Render group 让静态符号体、连接覆盖层和编辑命中层有清晰边界，
+ * 后续引入 `cacheAsTexture` 时也只需要缓存可证明稳定的 staticLayer。
+ */
+function createSchematicPixiRenderLayers(): SchematicPixiRenderLayers {
+  const root = new Container({ label: 'schematic-world' });
+  const staticLayer = new Container({ label: 'schematic-static-layer', isRenderGroup: true });
+  const connectivityLayer = new Container({ label: 'schematic-connectivity-layer', isRenderGroup: true });
+  const controlsLayer = new Container({ label: 'schematic-controls-layer', isRenderGroup: true });
+
+  root.addChild(staticLayer, connectivityLayer, controlsLayer);
+
+  return {
+    root,
+    staticLayer,
+    connectivityLayer,
+    controlsLayer
+  };
 }
 
 interface PageRenderOptions {
@@ -942,6 +970,7 @@ function drawSchematicProperty(
  */
 function drawPolyline(
   stage: Container,
+  controlsLayer: Container,
   id: string,
   kind: string,
   points: readonly KicadPoint[],
@@ -976,7 +1005,7 @@ function drawPolyline(
   const xs = [first, ...rest].map((point) => point.x);
   const ys = [first, ...rest].map((point) => point.y);
   addSelectionOverlay(
-    stage,
+    controlsLayer,
     id,
     kind,
     Math.min(...xs) - 4,

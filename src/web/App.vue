@@ -164,6 +164,7 @@ const renderProjectionLabel = computed(() => {
   return canvasMode.value === 'kicad-svg' ? 'SVG 投影' : 'PixiJS 投影';
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
+const exportButtonLabel = computed(() => exportTarget.value.endsWith('svg') ? '导出 SVG' : '导出');
 const commandStatus = computed(() => disaImportStatus.value || exportStatus.value);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
@@ -845,7 +846,7 @@ function isTextGraphicIR(graphic: GraphicItemIR | undefined): graphic is TextGra
                 <template #icon>
                   <DownloadOutlined />
                 </template>
-                导出
+                {{ exportButtonLabel }}
               </a-button>
             </div>
 

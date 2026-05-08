@@ -54,7 +54,7 @@ export function formatNumber(value: number): string {
  * 转义 SVG 文本节点内容。
  */
 export function escapeText(value: string): string {
-  return value
+  return stripInvalidXmlChars(value)
     .replace(/&/gu, '&amp;')
     .replace(/</gu, '&lt;')
     .replace(/>/gu, '&gt;');
@@ -67,6 +67,26 @@ export function escapeAttribute(value: string): string {
   return escapeText(value)
     .replace(/"/gu, '&quot;')
     .replace(/'/gu, '&apos;');
+}
+
+/**
+ * 清洗 SVG URL 属性值；不安全协议返回 undefined，由属性渲染器直接丢弃该属性。
+ */
+export function sanitizeSvgUrl(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.startsWith('//')) {
+    return undefined;
+  }
+
+  const protocolMatch = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u.exec(trimmed);
+  if (!protocolMatch) {
+    return trimmed;
+  }
+
+  const protocol = protocolMatch[0].toLowerCase();
+  return protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:'
+    ? trimmed
+    : undefined;
 }
 
 /**
@@ -86,7 +106,21 @@ export function clamp(value: number, min: number, max: number): number {
 
 function renderAttrs(attrs: readonly SvgAttr[]): string {
   const rendered = attrs
-    .filter(([, value]) => value !== undefined && value !== false)
-    .map(([name, value]) => `${name}="${escapeAttribute(String(value))}"`);
+    .flatMap(([name, value]) => {
+      if (value === undefined || value === false) {
+        return [];
+      }
+
+      const attrValue = isUrlAttr(name) ? sanitizeSvgUrl(String(value)) : String(value);
+      return attrValue === undefined ? [] : [`${name}="${escapeAttribute(attrValue)}"`];
+    });
   return rendered.length > 0 ? ` ${rendered.join(' ')}` : '';
+}
+
+function isUrlAttr(name: string): boolean {
+  return name === 'href' || name === 'xlink:href';
+}
+
+function stripInvalidXmlChars(value: string): string {
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu, '');
 }

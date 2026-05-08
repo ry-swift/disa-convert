@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: KiCad Schematic Web Interop
-status: Ready to plan
-stopped_at: Quick task 260508-h2t completed; ready to continue to Phase 12 planning
-last_updated: "2026-05-08T12:29:34+08:00"
-last_activity: 2026-05-08 -- Quick task 260508-h2t completed: project code simplification and build chunk optimization
+status: completed
+stopped_at: v2.0 milestone shipped and archived; next step is new milestone planning
+last_updated: "2026-05-08T06:04:00Z"
+last_activity: 2026-05-08
 progress:
-  total_phases: 10
-  completed_phases: 6
-  total_plans: 32
-  completed_plans: 23
-  percent: 72
+  total_phases: 8
+  completed_phases: 8
+  total_plans: 28
+  completed_plans: 28
+  percent: 100
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-06)
 
 **Core value:** 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
-**Current focus:** Phase 12 planning after completed Phase 11.1 DISA interop
+**Current focus:** No active milestone — v2.0 shipped and archived
 
 ## Current Position
 
-Phase: 11.1 (disa-symbol-library-import-export-interop) — COMPLETE
-Plan: 4 of 4
-Status: Ready to plan Phase 12
-Last activity: 2026-05-08 -- Phase 11.1 completed
+Phase: v2.0 planned phases
+Plan: 28/28 complete
+Status: v2.0 milestone shipped and archived
+Last activity: 2026-05-08
 
-Progress: [███████░░░] 72%
+Progress: [██████████] 100%
 
 ## Milestone v2.0 Scope
 
@@ -92,12 +92,15 @@ Recent decisions affecting current work:
 - 2026-05-08: Phase 11.1 inserted after Phase 11: DISA Symbol Library Import Export Interop (URGENT).
 - 2026-05-08: Phase 11.1 planned with context, research, four executable plans and validation checklist.
 - 2026-05-08: Phase 11.1 completed, delivering DISA SymbolPackage XML/JSON import, canonical validation, Symbol IR conversion, Web import UI and XML/JSON DSYM export.
+- 2026-05-08: Phase 12 planned and completed, delivering SchematicIR-derived NetGraph, label/no-connect/sheet pin diagnostics, stable snapshots and edit-after semantic diff fixtures.
+- 2026-05-08: Phase 13 planned and completed, delivering TypeScript round-trip validation reports, KiCad CLI SVG export validation, equivalent component/net analysis and CI-ready schematic validation JSON.
+- 2026-05-08: Phase 14 planned and completed, delivering schematic input limits, SVG/URL sanitization, large schematic PixiJS layer separation and Chinese support/architecture docs.
+- 2026-05-08: Milestone v2.0 audit passed with 35/35 requirements satisfied, 8/8 phases verified and no critical integration gaps.
 
 ### Pending Todos
 
-- Configure or locate KiCad CLI for validation. Current shell `PATH` did not expose `kicad-cli`.
-- Use Python 3.10+ or compatible environment before relying on kicad-happy analyzer scripts.
-- Continue to `$gsd-plan-phase 12` after reviewing Phase 11.1 outcomes.
+- Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
+- Optional: start the next milestone with `$gsd-new-milestone`.
 
 ### Blockers/Concerns
 
@@ -115,6 +118,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-05-08T11:33:30+08:00
-Stopped at: Phase 11.1 completed; ready to plan Phase 12
-Resume file: .planning/phases/11.1-disa-symbol-library-import-export-interop/11.1-04-SUMMARY.md
+Last session: 2026-05-08T06:04:00Z
+Stopped at: v2.0 milestone shipped and archived; next step is new milestone planning
+Resume file: .planning/phases/02-accurate-svg-symbol-renderer/02-03-SUMMARY.md

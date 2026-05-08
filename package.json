@@ -10,6 +10,7 @@
     "dev": "vite --host 127.0.0.1",
     "golden:schematic": "node scripts/generate-kicad-schematic-golden.mjs",
     "preview": "vite preview --host 127.0.0.1",
+    "validate:schematic": "npm run build && node scripts/validate-kicad-schematic-roundtrip.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

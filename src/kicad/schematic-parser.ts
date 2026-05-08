@@ -1,4 +1,4 @@
-import { SExprParseError, type SExprList } from '../sexpr/index.js';
+import { SExprParseError, type SExprList, type SExprParseOptions } from '../sexpr/index.js';
 import {
   atomValue,
   booleanListValue,
@@ -101,11 +101,12 @@ const SHEET_PATH_INSTANCE_KNOWN = new Set(['page']);
  * 解析完整 KiCad schematic 文本为强类型 AST。
  *
  * @param input `.kicad_sch` 文件内容。
+ * @param options S-expression 资源上限；默认使用共享安全上限。
  * @returns 保留 source 与 unknownEntries 的 schematic AST。
  * @throws SExprParseError 当根节点不是 `kicad_sch` 或关键字段缺失时抛出。
  */
-export function parseKicadSchematic(input: string): KicadSchematic {
-  const document = parseKicadDocumentRoot(input);
+export function parseKicadSchematic(input: string, options: SExprParseOptions = {}): KicadSchematic {
+  const document = parseKicadDocumentRoot(input, options);
   if (document.kind !== 'schematic') {
     throw new SExprParseError('Root list must be kicad_sch', document.root.span.start);
   }

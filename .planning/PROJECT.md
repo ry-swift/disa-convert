@@ -6,60 +6,58 @@
 
 系统以 TypeScript 实现的 KiCad S-expression CST、Typed AST 和 Domain IR 作为唯一真相。SVG、PixiJS、DOM、X6 或未来的交互画布都只是同一份 KiCad Domain IR 的投影，不能成为持久化数据源。
 
-当前已有 `.kicad_sym` 的解析、Symbol IR、Web 渲染、基础编辑和导出闭环；新里程碑在此基础上抽象通用 KiCad 文档互通内核，并实现 `.kicad_sch` 原理图导入、渲染、编辑、回写与验证。
-
 ## Core Value
 
 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
 
-## Current Milestone: v2.0 KiCad Schematic Web Interop
+## Current State
 
-**Goal:** 基于现有 `.kicad_sym` 互通能力，建立通用 KiCad Web 互通内核，并实现 `.kicad_sch` 原理图在 Web 端导入、渲染、编辑、导出和 KiCad 端验证。
+**Latest shipped milestone:** v2.0 KiCad Schematic Web Interop, shipped 2026-05-08.
 
-**Target features:**
-- 抽象共享的 KiCad 文档核心层，复用 S-expression、坐标、样式、文本、属性和 UUID 处理。
-- 支持 KiCad 6-10 `.kicad_sch` 的保真解析、未知节点保留和安全回写。
-- 复用 `.kicad_sym` 符号定义渲染能力，在原理图中按实例位置、旋转、unit 和属性覆盖渲染符号实例。
-- 渲染并编辑 wire、bus、junction、no_connect、label、global_label、hierarchical_label、sheet 和 sheet pin。
-- 建立 NetGraph 语义层，确保 Web 端编辑后的连线在 KiCad 语义中真实连接。
-- 用 KiCad CLI 和 kicad-happy 分析能力建立导出文件可打开、可渲染、网络语义一致的验证闭环。
+**Milestone status:**
 
-## Requirements
+- v2.0 phases: 8/8 complete.
+- v2.0 plans: 28/28 complete.
+- v2.0 requirements: 35/35 satisfied.
+- v2.0 audit: PASS, see `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
+- Full v2.0 roadmap and requirements are archived in `.planning/milestones/v2.0-ROADMAP.md` and `.planning/milestones/v2.0-REQUIREMENTS.md`.
 
-### Validated
+## Validated Capabilities
 
-- ✓ `.kicad_sym` 可以进入通用 S-expression CST，并映射为 KiCad Symbol AST / Symbol IR — v1.0 symbol foundation
-- ✓ Web 端可以基于 Symbol IR 生成 SVG/PixiJS 投影，并支持样例 TLP250 的基础查看、编辑和导出 — v1.0 symbol foundation
-- ✓ 编辑后的 `.kicad_sym` 可以通过当前 TypeScript parser 重新解析，并保留目标属性、pin 和图元修改 — v1.0 symbol export loop
-- ✓ 建立同时服务 `.kicad_sym` 和 `.kicad_sch` 的 KiCad Document Core，包含共享 primitive、CST helper 和 root kind contract — Phase 8
-- ✓ 支持 `.kicad_sch` 的导入、Typed AST、Schematic IR 和不编辑时的保真回写 — Phase 9
+- `.kicad_sym` 可以进入通用 S-expression CST，并映射为 KiCad Symbol AST / Symbol IR — v1.0 symbol foundation.
+- Web 端可以基于 Symbol IR 生成 SVG/PixiJS 投影，并支持样例 TLP250 的基础查看、编辑和导出 — v1.0 symbol foundation.
+- 编辑后的 `.kicad_sym` 可以通过当前 TypeScript parser 重新解析，并保留目标属性、pin 和图元修改 — v1.0 symbol export loop.
+- `.kicad_sym` 和 `.kicad_sch` 共享 KiCad Document Core，包含共享 primitive、CST helper、root kind contract 和未知节点保留策略 — v2.0 Phase 8.
+- `.kicad_sch` 支持导入、Typed AST、Schematic IR、embedded `lib_symbols` 复用和不编辑时的保真回写 — v2.0 Phase 9.
+- 原理图符号实例、wire、bus、junction、no-connect、labels 和 sheets 可通过 SVG 与 PixiJS 渲染，且只消费 `SchematicIR` — v2.0 Phase 10.
+- Web 端原理图元件、属性、连线、标签和结点通过 IR-backed 编辑命令完成，并可物化回 `.kicad_sch` — v2.0 Phase 11.
+- DISA SymbolPackage `.xml.dsym` / `.json.dsym` 可导入 canonical model、转换为 `SymbolIR` 并导出 XML/JSON DSYM — v2.0 Phase 11.1.
+- `SchematicIR` 可推导 NetGraph，并对视觉编辑后的 KiCad 连接语义进行诊断和快照差异比较 — v2.0 Phase 12.
+- 导出的 `.kicad_sch` 可通过 TypeScript parser、serializer、renderer、NetGraph、equivalent analyzer 和 KiCad CLI 10.0.1 验证 — v2.0 Phase 13.
+- 原理图输入安全限制、SVG/URL sanitization、大图 PixiJS 分层策略、中文支持矩阵和架构文档已经建立 — v2.0 Phase 14.
 
-### Active
+## Active Work
 
-- [ ] 支持原理图符号实例渲染，实例必须复用 `lib_symbols` 中的 Symbol IR，并正确处理位置、旋转、unit、body_style、属性覆盖和 pin UUID。
-- [ ] 支持原理图连线、标签、结点、无连接标记、总线和层级页图元的 Web 端高保真渲染。
-- [ ] 支持 Web 端对原理图元件、属性、连线和标签进行受控编辑，并把修改物化回 `.kicad_sch`。
-- [ ] 建立 NetGraph 语义模型，验证 Web 编辑不会破坏 KiCad 的 pin-to-net、label 和层级连接语义。
-- [ ] 建立 KiCad CLI 与 kicad-happy 辅助验证流程，证明导出的 `.kicad_sch` 可以回到 KiCad 中打开、渲染和分析。
-- [ ] 对未知 KiCad 节点、未来版本字段、超大文件、恶意文本和 Web-only 构造建立导入/导出防线。
+No active milestone is currently defined.
 
-### Out of Scope
+Start the next scoped planning cycle with `$gsd-new-milestone`. Continue phase numbering after Phase 14 unless an urgent inserted decimal phase is needed.
 
-- PCB 布局编辑和 `.kicad_pcb` 互通 — 原理图互通稳定后再扩展到 PCB 几何与规则。
-- footprint 几何编辑和 `.kicad_mod` 互通 — v2 只使用符号属性中的 footprint 引用，不编辑封装形状。
-- 完整 SPICE 仿真和 ERC 规则引擎 — v2 可保留字段并提供基础语义检查，但不替代 KiCad ERC/SPICE。
-- KiCad 5 legacy `.sch` 完整编辑 — kicad-happy 可用于分析 legacy schematic，但 Web 编辑闭环优先覆盖 KiCad 6+ `.kicad_sch`。
-- 任意 Web 图形到 KiCad 的无损导出 — Web 编辑器只能创建 KiCad `.kicad_sch` 可表达的构造。
-- 多人实时协同 CRDT/OT — v2 先保证单用户原理图互通与语义正确性。
+## Future Candidates
+
+- `.kicad_pcb` board import、render、edit。
+- `.kicad_mod` footprint geometry import、render、edit。
+- Multi-user schematic editing with CRDT/OT or another real-time collaboration model。
+- Full SPICE simulation and ERC replacement。
+- Backend upload queue、tenant rate limiting and API-level abuse controls。
+- Multi-sheet high-volume schematic benchmark fixtures。
+- True Python kicad-happy analyzer integration once the runtime standardizes on Python 3.10+。
 
 ## Context
 
 - KiCad 6+ `.kicad_sch` 使用 S-expression 根节点 `kicad_sch`，典型结构包含 `version`、`generator`、`uuid`、`paper`、`lib_symbols`、wire/bus/junction/labels、symbol instances、sheet/sheet_instances 和 embedded fonts。
-- 当前仓库已有 [MY-STM32/MY-STM32.kicad_sch](../MY-STM32/MY-STM32.kicad_sch) 作为第一批原理图样例，文件包含内嵌 `lib_symbols`、多个符号实例、wire、junction 和 `sheet_instances`。
-- `.kicad_sch` 中的 `lib_symbols` 可以复用当前 `.kicad_sym` 的 symbol parser 和 renderer，但 schematic symbol instance 是独立概念，必须保留实例 UUID、pin UUID、project/path/reference/unit 等信息。
-- 当前本机 `PATH` 中没有 `kicad-cli`；项目资料记录的可用 KiCad CLI 路径是 `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`，后续验证阶段需要显式配置。
-- 当前系统 `python3` 是 3.9.6，kicad-happy 分析脚本使用 Python 3.10+ 类型语法；后续若要运行 analyzer，需要使用 Python 3.10+ 或修复运行环境。
-- KiCad 官方格式资料来自 Context7 的 KiCad dev docs：`/websites/dev-docs_kicad`，重点参考 schematic 和 symbol S-expression 文件格式。
+- 当前仓库已有 `MY-STM32/MY-STM32.kicad_sch` 作为原理图样例，validation report 显示 parser、serializer、renderer、NetGraph、equivalent analyzer 和 KiCad CLI 阶段全部通过。
+- KiCad CLI 当前可用路径是 `/Users/renyuxiao/.local/bin/kicad-cli`，版本为 `10.0.1`。
+- 真实 Python kicad-happy analyzer 尚未接入；v2.0 使用已验收的 TypeScript equivalent analyzer 满足 semantic extraction 需求。
 
 ## Constraints
 
@@ -75,29 +73,24 @@
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| KiCad S-expression CST 作为所有 KiCad 文档的最低保真层 | `.kicad_sym` 和 `.kicad_sch` 都是 S-expression，CST 是未知字段无损保留的基础 | ✓ Good |
-| Symbol IR 与 Schematic IR 分离，但共享 KiCad Document Core | 符号定义和原理图实例语义不同，强行合并会混淆 source of truth | ✓ Good |
-| `.kicad_sch` 中的 `lib_symbols` 复用现有 symbol parser/renderer | 避免重复实现符号图元，确保 symbol 与 schematic 使用同一渲染基准 | ✓ Good |
-| 原理图编辑必须引入 NetGraph，不允许只做视觉拖拽 | KiCad 原理图的核心是连接语义，视觉正确但 net 错误不可接受 | — Pending |
-| KiCad CLI 是黄金渲染源，kicad-happy 是语义分析辅助 | CLI 验证 KiCad 可读可渲染，kicad-happy 辅助检查 components/nets/pins | — Pending |
-| Web-only 构造默认禁止导出到 KiCad 文件 | KiCad 文件表达不了的内容不能静默丢失或伪装成合法电路 | — Pending |
+| KiCad S-expression CST 作为所有 KiCad 文档的最低保真层 | `.kicad_sym` 和 `.kicad_sch` 都是 S-expression，CST 是未知字段无损保留的基础 | Good |
+| Symbol IR 与 Schematic IR 分离，但共享 KiCad Document Core | 符号定义和原理图实例语义不同，强行合并会混淆 source of truth | Good |
+| `.kicad_sch` 中的 `lib_symbols` 复用现有 symbol parser/renderer | 避免重复实现符号图元，确保 symbol 与 schematic 使用同一渲染基准 | Good |
+| 原理图编辑必须引入 NetGraph，不允许只做视觉拖拽 | KiCad 原理图的核心是连接语义，视觉正确但 net 错误不可接受 | Good |
+| KiCad CLI 是黄金渲染源，TypeScript equivalent analyzer 是当前语义分析基线 | CLI 验证 KiCad 可读可渲染；equivalent analyzer 在 Python kicad-happy 接入前提供稳定 components/nets/pins 检查 | Good |
+| DISA XML `.xml.dsym` 是主互操作格式，JSON `.json.dsym` 保留为调试格式 | XML 是外部互操作主交付物；JSON 更适合开发检查和对象池调试 | Good |
+| Web-only 构造默认禁止导出到 KiCad 文件 | KiCad 文件表达不了的内容不能静默丢失或伪装成合法电路 | Good |
 
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
 
-**After each phase transition** (via `$gsd-transition`):
-1. Requirements invalidated? → Move to Out of Scope with reason
-2. Requirements validated? → Move to Validated with phase reference
-3. New requirements emerged? → Add to Active
-4. Decisions to log? → Add to Key Decisions
-5. "What This Is" still accurate? → Update if drifted
+After each new milestone:
 
-**After each milestone** (via `$gsd-complete-milestone`):
-1. Full review of all sections
-2. Core Value check — still the right priority?
-3. Audit Out of Scope — reasons still valid?
-4. Update Context with current state
+1. Review whether "What This Is" and Core Value still match the shipped product.
+2. Move shipped requirements into Validated Capabilities.
+3. Define a small Active Work section for the next milestone only.
+4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation and backend service work do not leak into schematic interop maintenance.
 
 ---
-*Last updated: 2026-05-06 after completing Phase 9 Schematic Parser And Lossless Round Trip*
+*Last updated: 2026-05-08 after v2.0 KiCad Schematic Web Interop milestone*
