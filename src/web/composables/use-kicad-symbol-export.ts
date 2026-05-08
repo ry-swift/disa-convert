@@ -1,31 +1,22 @@
 import { readonly, ref, type DeepReadonly, type Ref } from 'vue';
 import type { KicadSchematic, KicadSymbolLibrary, SchematicIR, SymbolLibraryIR } from '../../kicad/index.js';
-import {
-  downloadDisaSymbolBundle,
-  downloadDisaSymbolJson,
-  downloadDisaSymbolXml,
-  downloadKicadSymbolJson,
-  downloadKicadSymbolLibrary,
-  downloadKicadSymbolSvg,
-  type DisaSymbolBundleExportOptions,
-  type DisaSymbolBundleExportPayload,
-  type DisaSymbolJsonExportOptions,
-  type DisaSymbolJsonExportPayload,
-  type DisaSymbolXmlExportOptions,
-  type DisaSymbolXmlExportPayload,
-  type KicadSymbolJsonExportOptions,
-  type KicadSymbolExportOptions,
-  type KicadSymbolExportPayload,
-  type KicadSymbolSvgExportOptions
+import type {
+  DisaSymbolBundleExportOptions,
+  DisaSymbolBundleExportPayload,
+  DisaSymbolJsonExportOptions,
+  DisaSymbolJsonExportPayload,
+  DisaSymbolXmlExportOptions,
+  DisaSymbolXmlExportPayload,
+  KicadSymbolJsonExportOptions,
+  KicadSymbolExportOptions,
+  KicadSymbolExportPayload,
+  KicadSymbolSvgExportOptions
 } from '../export/kicad-symbol-export.js';
-import {
-  downloadKicadSchematic,
-  downloadKicadSchematicJson,
-  downloadKicadSchematicSvg,
-  type KicadSchematicExportOptions,
-  type KicadSchematicExportPayload,
-  type KicadSchematicJsonExportOptions,
-  type KicadSchematicSvgExportOptions
+import type {
+  KicadSchematicExportOptions,
+  KicadSchematicExportPayload,
+  KicadSchematicJsonExportOptions,
+  KicadSchematicSvgExportOptions
 } from '../export/kicad-schematic-export.js';
 
 export interface UseKicadSymbolExportResult {
@@ -34,47 +25,47 @@ export interface UseKicadSymbolExportResult {
   readonly exportLibrary: (
     library: KicadSymbolLibrary,
     options?: KicadSymbolExportOptions
-  ) => KicadSymbolExportPayload | undefined;
+  ) => Promise<KicadSymbolExportPayload | undefined>;
   // 导出 Web 编辑态 IR JSON 快照，输入必须保持为当前 SymbolLibraryIR。
   readonly exportJson: (
     library: SymbolLibraryIR,
     options?: KicadSymbolJsonExportOptions
-  ) => KicadSymbolExportPayload | undefined;
+  ) => Promise<KicadSymbolExportPayload | undefined>;
   // 导出 DISA SymbolPackage 双格式文件；一次操作同时生成 XML 与 JSON。
   readonly exportDisaBundle: (
     library: SymbolLibraryIR,
     options?: DisaSymbolBundleExportOptions
-  ) => readonly DisaSymbolBundleExportPayload[] | undefined;
+  ) => Promise<readonly DisaSymbolBundleExportPayload[] | undefined>;
   // 导出 DISA SymbolPackage `.json.dsym`，每个 symbol 独立生成一个文件。
   readonly exportDisaJson: (
     library: SymbolLibraryIR,
     options?: DisaSymbolJsonExportOptions
-  ) => readonly DisaSymbolJsonExportPayload[] | undefined;
+  ) => Promise<readonly DisaSymbolJsonExportPayload[] | undefined>;
   // 导出 DISA SymbolPackage `.xml.dsym`，作为对外互操作主格式。
   readonly exportDisaXml: (
     library: SymbolLibraryIR,
     options?: DisaSymbolXmlExportOptions
-  ) => readonly DisaSymbolXmlExportPayload[] | undefined;
+  ) => Promise<readonly DisaSymbolXmlExportPayload[] | undefined>;
   // 导出当前编辑态 IR 的确定性 SVG 投影，用于 Phase 2 的 Web 端渲染回归。
   readonly exportSvg: (
     library: SymbolLibraryIR,
     options?: KicadSymbolSvgExportOptions
-  ) => KicadSymbolExportPayload | undefined;
+  ) => Promise<KicadSymbolExportPayload | undefined>;
   // 导出 KiCad 官方 `.kicad_sch` 文件，当前阶段保持源文件 round-trip 安全。
   readonly exportSchematic: (
     schematic: KicadSchematic,
     options?: KicadSchematicExportOptions
-  ) => KicadSchematicExportPayload | undefined;
+  ) => Promise<KicadSchematicExportPayload | undefined>;
   // 导出当前 Schematic IR JSON 快照，供 Web 端调试、存档和后续互操作使用。
   readonly exportSchematicJson: (
     ir: SchematicIR,
     options?: KicadSchematicJsonExportOptions
-  ) => KicadSchematicExportPayload | undefined;
+  ) => Promise<KicadSchematicExportPayload | undefined>;
   // 导出当前 Schematic IR 的 SVG 投影，和页面预览共用同一个 renderer。
   readonly exportSchematicSvg: (
     ir: SchematicIR,
     options?: KicadSchematicSvgExportOptions
-  ) => KicadSchematicExportPayload | undefined;
+  ) => Promise<KicadSchematicExportPayload | undefined>;
 }
 
 // 组合式导出状态管理：组件只消费状态和动作，具体 Blob 下载与错误收敛放在 composable 中。
@@ -89,11 +80,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 `.kicad_sym`，失败时更新 UI 状态并吞掉异常以免中断页面交互。
    */
-  const exportLibrary = (
+  const exportLibrary = async (
     library: KicadSymbolLibrary,
     options: KicadSymbolExportOptions = {}
-  ): KicadSymbolExportPayload | undefined => {
+  ): Promise<KicadSymbolExportPayload | undefined> => {
     try {
+      const { downloadKicadSymbolLibrary } = await import('../export/kicad-symbol-export.js');
       const payload = downloadKicadSymbolLibrary(library, options);
       exportStatus.value = `${payload.filename} 已生成`;
       return payload;
@@ -108,11 +100,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 Symbol IR JSON 快照，并把下载结果同步到状态栏。
    */
-  const exportJson = (
+  const exportJson = async (
     library: SymbolLibraryIR,
     options: KicadSymbolJsonExportOptions = {}
-  ): KicadSymbolExportPayload | undefined => {
+  ): Promise<KicadSymbolExportPayload | undefined> => {
     try {
+      const { downloadKicadSymbolJson } = await import('../export/kicad-symbol-export.js');
       const payload = downloadKicadSymbolJson(library, options);
       exportStatus.value = `${payload.filename} 已生成`;
       return payload;
@@ -127,11 +120,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 DISA SymbolPackage XML + JSON，先构造全部 payload，避免其中一种格式失败时出现半套文件。
    */
-  const exportDisaBundle = (
+  const exportDisaBundle = async (
     library: SymbolLibraryIR,
     options: DisaSymbolBundleExportOptions = {}
-  ): readonly DisaSymbolBundleExportPayload[] | undefined => {
+  ): Promise<readonly DisaSymbolBundleExportPayload[] | undefined> => {
     try {
+      const { downloadDisaSymbolBundle } = await import('../export/kicad-symbol-export.js');
       const payloads = downloadDisaSymbolBundle(library, options);
       exportStatus.value = payloads.length === 2
         ? 'DISA XML + JSON 已生成'
@@ -148,11 +142,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 DISA SymbolPackage JSON DSYM，并把多文件下载结果同步到状态栏。
    */
-  const exportDisaJson = (
+  const exportDisaJson = async (
     library: SymbolLibraryIR,
     options: DisaSymbolJsonExportOptions = {}
-  ): readonly DisaSymbolJsonExportPayload[] | undefined => {
+  ): Promise<readonly DisaSymbolJsonExportPayload[] | undefined> => {
     try {
+      const { downloadDisaSymbolJson } = await import('../export/kicad-symbol-export.js');
       const payloads = downloadDisaSymbolJson(library, options);
       exportStatus.value = payloads.length === 1
         ? `${payloads[0]?.filename ?? '.json.dsym'} 已生成`
@@ -169,11 +164,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 DISA SymbolPackage XML DSYM，并把多文件下载结果同步到状态栏。
    */
-  const exportDisaXml = (
+  const exportDisaXml = async (
     library: SymbolLibraryIR,
     options: DisaSymbolXmlExportOptions = {}
-  ): readonly DisaSymbolXmlExportPayload[] | undefined => {
+  ): Promise<readonly DisaSymbolXmlExportPayload[] | undefined> => {
     try {
+      const { downloadDisaSymbolXml } = await import('../export/kicad-symbol-export.js');
       const payloads = downloadDisaSymbolXml(library, options);
       exportStatus.value = payloads.length === 1
         ? `${payloads[0]?.filename ?? '.xml.dsym'} 已生成`
@@ -190,11 +186,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 Symbol IR SVG 投影，保持与页面 SVG 预览同源。
    */
-  const exportSvg = (
+  const exportSvg = async (
     library: SymbolLibraryIR,
     options: KicadSymbolSvgExportOptions = {}
-  ): KicadSymbolExportPayload | undefined => {
+  ): Promise<KicadSymbolExportPayload | undefined> => {
     try {
+      const { downloadKicadSymbolSvg } = await import('../export/kicad-symbol-export.js');
       const payload = downloadKicadSymbolSvg(library, options);
       exportStatus.value = `${payload.filename} 已生成`;
       return payload;
@@ -209,11 +206,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 `.kicad_sch`，当前阶段保持导入源文件的 round-trip 安全。
    */
-  const exportSchematic = (
+  const exportSchematic = async (
     schematic: KicadSchematic,
     options: KicadSchematicExportOptions = {}
-  ): KicadSchematicExportPayload | undefined => {
+  ): Promise<KicadSchematicExportPayload | undefined> => {
     try {
+      const { downloadKicadSchematic } = await import('../export/kicad-schematic-export.js');
       const payload = downloadKicadSchematic(schematic, options);
       exportStatus.value = `${payload.filename} 已生成`;
       return payload;
@@ -228,11 +226,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 Schematic IR JSON 快照，供调试和互操作使用。
    */
-  const exportSchematicJson = (
+  const exportSchematicJson = async (
     ir: SchematicIR,
     options: KicadSchematicJsonExportOptions = {}
-  ): KicadSchematicExportPayload | undefined => {
+  ): Promise<KicadSchematicExportPayload | undefined> => {
     try {
+      const { downloadKicadSchematicJson } = await import('../export/kicad-schematic-export.js');
       const payload = downloadKicadSchematicJson(ir, options);
       exportStatus.value = `${payload.filename} 已生成`;
       return payload;
@@ -247,11 +246,12 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
   /**
    * 导出 Schematic IR SVG 投影，使用与预览一致的 renderer 选项。
    */
-  const exportSchematicSvg = (
+  const exportSchematicSvg = async (
     ir: SchematicIR,
     options: KicadSchematicSvgExportOptions = {}
-  ): KicadSchematicExportPayload | undefined => {
+  ): Promise<KicadSchematicExportPayload | undefined> => {
     try {
+      const { downloadKicadSchematicSvg } = await import('../export/kicad-schematic-export.js');
       const payload = downloadKicadSchematicSvg(ir, options);
       exportStatus.value = `${payload.filename} 已生成`;
       return payload;

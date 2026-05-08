@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import {
   DownloadOutlined,
   DownOutlined,
@@ -24,11 +24,8 @@ import {
   type SymbolLibraryIR
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
-import { parseDisaSymbolImportContent } from './export/kicad-symbol-export.js';
-import { SchematicCanvas, type SchematicElementSelectEvent, type SchematicElementTranslateEvent } from './pixi/SchematicCanvas.js';
-import { SymbolCanvas, type SymbolCanvasMode, type SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
-import { renderSchematicToSvg } from './render/svg-schematic-renderer.js';
-import { renderSymbolLibraryToSvg } from './render/svg-symbol-renderer.js';
+import type { SchematicElementSelectEvent, SchematicElementTranslateEvent } from './pixi/SchematicCanvas.js';
+import type { SymbolCanvasMode, SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
 import { tlp250IR, tlp250Library } from './sample/tlp250.js';
 import {
   KICAD_WORKSHEET_VERSION,
@@ -57,6 +54,9 @@ import {
 } from './workbench/editor-helpers.js';
 import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
 
+const SymbolCanvas = defineAsyncComponent(() => import('./pixi/SymbolCanvas.js').then((module) => module.SymbolCanvas));
+const SchematicCanvas = defineAsyncComponent(() => import('./pixi/SchematicCanvas.js').then((module) => module.SchematicCanvas));
+
 const workbenchMode = ref<WorkbenchMode>('symbol');
 const canvasMode = ref<SymbolCanvasMode>('editor');
 const schematicRenderMode = ref<SchematicRenderMode>('pixi');
@@ -83,11 +83,8 @@ const symbol = computed(() => editableIR.value.symbols[0]);
 const schematicIR = computed<SchematicIR>(() => editableSchematicIR.value);
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
 const selectedSchematicElementId = computed(() => selectedSchematicElement.value?.id ?? '');
-const svgPreviewMarkup = computed(() => renderSymbolLibraryToSvg(editableIR.value));
-const schematicSvgPreviewMarkup = computed(() => renderSchematicToSvg(schematicIR.value, {
-  fileName: SCHEMATIC_FILE_NAME,
-  kicadVersion: KICAD_WORKSHEET_VERSION
-}));
+const svgPreviewMarkup = shallowRef('');
+const schematicSvgPreviewMarkup = shallowRef('');
 const renderProjectionLabel = computed(() => {
   if (workbenchMode.value === 'schematic') {
     return schematicRenderMode.value === 'svg' ? 'SVG 投影' : 'PixiJS 画布';
@@ -214,11 +211,53 @@ const exportTargetOptions = computed(() => exportTargets.value.map((target) => (
   label: target.label
 })));
 
+let symbolSvgRenderRequest = 0;
+let schematicSvgRenderRequest = 0;
+
+watch(
+  () => [workbenchMode.value, canvasMode.value, editableIR.value] as const,
+  async () => {
+    const request = ++symbolSvgRenderRequest;
+    if (workbenchMode.value !== 'symbol' || canvasMode.value !== 'kicad-svg') {
+      svgPreviewMarkup.value = '';
+      return;
+    }
+
+    const library = editableIR.value;
+    const { renderSymbolLibraryToSvg } = await import('./render/svg-symbol-renderer.js');
+    if (request === symbolSvgRenderRequest && library === editableIR.value) {
+      svgPreviewMarkup.value = renderSymbolLibraryToSvg(library);
+    }
+  },
+  { immediate: true }
+);
+
+watch(
+  () => [workbenchMode.value, schematicRenderMode.value, schematicIR.value] as const,
+  async () => {
+    const request = ++schematicSvgRenderRequest;
+    if (workbenchMode.value !== 'schematic' || schematicRenderMode.value !== 'svg') {
+      schematicSvgPreviewMarkup.value = '';
+      return;
+    }
+
+    const ir = schematicIR.value;
+    const { renderSchematicToSvg } = await import('./render/svg-schematic-renderer.js');
+    if (request === schematicSvgRenderRequest && ir === schematicIR.value) {
+      schematicSvgPreviewMarkup.value = renderSchematicToSvg(ir, {
+        fileName: SCHEMATIC_FILE_NAME,
+        kicadVersion: KICAD_WORKSHEET_VERSION
+      });
+    }
+  },
+  { immediate: true }
+);
+
 /**
  * 导出当前编辑态物化后的 KiCad 符号库文件。
  */
 function exportCurrentLibrary(): void {
-  exportLibrary(materializeKicadSymbolLibraryFromIR(tlp250Library, editableIR.value));
+  void exportLibrary(materializeKicadSymbolLibraryFromIR(tlp250Library, editableIR.value));
 }
 
 // JSON 导出不经过 KiCad AST 物化，确保文件内容反映当前 Web 编辑态 IR。
@@ -226,21 +265,21 @@ function exportCurrentLibrary(): void {
  * 导出当前 SymbolLibraryIR JSON 快照。
  */
 function exportCurrentJson(): void {
-  exportJson(editableIR.value);
+  void exportJson(editableIR.value);
 }
 
 /**
  * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage XML 与 JSON 双格式文件。
  */
 function exportCurrentDisaBundle(): void {
-  exportDisaBundle(editableIR.value);
+  void exportDisaBundle(editableIR.value);
 }
 
 /**
  * 导出当前 SymbolLibraryIR 的 SVG 投影。
  */
 function exportCurrentSvg(): void {
-  exportSvg(editableIR.value);
+  void exportSvg(editableIR.value);
 }
 
 /**
@@ -264,7 +303,7 @@ function exportCurrentTarget(): void {
     case 'schematic-kicad':
       try {
         schematicEditDiagnostics.value = '';
-        exportSchematic(materializeKicadSchematicFromIR(schematicDocument, editableSchematicIR.value), {
+        void exportSchematic(materializeKicadSchematicFromIR(schematicDocument, editableSchematicIR.value), {
           filename: SCHEMATIC_FILE_NAME
         });
       } catch (error) {
@@ -272,10 +311,10 @@ function exportCurrentTarget(): void {
       }
       break;
     case 'schematic-json':
-      exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
+      void exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
       break;
     case 'schematic-svg':
-      exportSchematicSvg(schematicIR.value, {
+      void exportSchematicSvg(schematicIR.value, {
         filename: SCHEMATIC_FILE_NAME,
         fileName: SCHEMATIC_FILE_NAME,
         kicadVersion: KICAD_WORKSHEET_VERSION
@@ -303,6 +342,7 @@ async function importDisaFile(event: Event): Promise<void> {
   }
 
   try {
+    const { parseDisaSymbolImportContent } = await import('./export/kicad-symbol-export.js');
     const payload = parseDisaSymbolImportContent(await file.text(), file.name);
     const blocking = payload.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking');
     if (blocking) {
