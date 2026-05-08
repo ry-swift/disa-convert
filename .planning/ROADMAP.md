@@ -8,7 +8,7 @@
 
 ## Milestone v2.1 Web Performance Optimization
 
-**Status:** active, started 2026-05-08.
+**Status:** active; Phase 15 complete and ready for milestone completion.
 **Scope:** 将 OMX 性能审查结果转化为可验证的 GSD 优化任务，优先处理 Web 启动体积、PixiJS 交互重绘、NewStroke 文本布局重复计算、几何 bounds 分配和性能预算基线。
 
 ### Phase 15: Performance Optimization Baseline
@@ -16,12 +16,12 @@
 **Goal:** 在不改变 KiCad IR、导入导出语义、视觉基准和安全边界的前提下，建立性能预算并推进首批高确定性优化。
 **Requirements**: PERF-01, PERF-02, PERF-03, PERF-04, PERF-05
 **Depends on:** Phase 14
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [x] 15-01 Render Hotpath Micro Optimizations
 - [x] 15-02 Pixi Scene Lifecycle And Layer Cache
-- [ ] 15-03 Web Bundle And Performance Budget Harness
+- [x] 15-03 Web Bundle And Performance Budget Harness
 
 ## Milestone v2.0 KiCad Schematic Web Interop
 
@@ -67,7 +67,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 ## Current Status
 
 **Latest shipped milestone:** v2.0 KiCad Schematic Web Interop, shipped 2026-05-08.
-**Active milestone:** v2.1 Web Performance Optimization.
+**Active milestone:** v2.1 Web Performance Optimization; Phase 15 complete and ready for milestone completion.
 
 **Milestone evidence:**
 
@@ -75,11 +75,11 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 - v2.0 plans complete: 28/28.
 - v2.0 requirements satisfied: 35/35.
 - Milestone audit: PASS.
-- Last validation run: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:web`, and `npm run validate:schematic -- --no-require-kicad-cli --report .planning/validation/schematic-roundtrip-report.json` all passed.
+- Last validation run: `npm run typecheck`, `npm test`, `npm run build:web`, `npm run perf:baseline`, and `npm run validate:schematic -- --no-require-kicad-cli --report .planning/validation/schematic-roundtrip-report.json` all passed.
 
 ## Next Milestone
 
-The current scoped milestone is v2.1 Web Performance Optimization. Future milestone selection should wait until Phase 15 establishes a measured performance baseline and clears the first optimization wave.
+The current scoped milestone is v2.1 Web Performance Optimization. Phase 15 has established the measured performance baseline and cleared the first optimization wave; the next GSD action should be v2.1 milestone completion or a new milestone definition.
 
 ## Future Candidates
 
