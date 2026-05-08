@@ -1,4 +1,4 @@
-import { layoutStrokeText, measureStrokeText } from './newstroke-text.js';
+import { layoutStrokeText } from './newstroke-text.js';
 import {
   escapeText,
   formatNumber,
@@ -31,7 +31,6 @@ export interface SvgStrokeTextOptions {
  */
 export function renderSvgStrokeText(options: SvgStrokeTextOptions): string {
   const anchor = options.anchor ?? { x: 0.5, y: 0.5 };
-  const metrics = measureStrokeText(options.text, options.fontSize);
   const layout = layoutStrokeText({
     text: options.text,
     size: options.fontSize,
@@ -41,7 +40,7 @@ export function renderSvgStrokeText(options: SvgStrokeTextOptions): string {
   const hiddenText = `${svgOpen('text', [
     ['x', formatNumber(options.x)],
     ['y', formatNumber(options.y)],
-    ['textLength', formatNumber(metrics.width)],
+    ['textLength', formatNumber(layout.metrics.width)],
     ['font-size', formatNumber(options.fontSize)],
     ['lengthAdjust', 'spacingAndGlyphs'],
     ['text-anchor', textAnchorFromAnchor(anchor.x)],

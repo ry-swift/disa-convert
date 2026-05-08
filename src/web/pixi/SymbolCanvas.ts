@@ -530,10 +530,24 @@ function boundsFromPoints(points: readonly { x: number; y: number }[], padding: 
     return { x: 0, y: 0, width: 0, height: 0 };
   }
 
-  const minX = Math.min(...points.map((point) => point.x));
-  const minY = Math.min(...points.map((point) => point.y));
-  const maxX = Math.max(...points.map((point) => point.x));
-  const maxY = Math.max(...points.map((point) => point.y));
+  const first = points[0];
+  if (!first) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+  let minX = first.x;
+  let minY = first.y;
+  let maxX = first.x;
+  let maxY = first.y;
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index];
+    if (!point) {
+      continue;
+    }
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
+  }
   return {
     x: minX - padding,
     y: minY - padding,

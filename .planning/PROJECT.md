@@ -13,6 +13,7 @@
 ## Current State
 
 **Latest shipped milestone:** v2.0 KiCad Schematic Web Interop, shipped 2026-05-08.
+**Active milestone:** v2.1 Web Performance Optimization, started 2026-05-08.
 
 **Milestone status:**
 
@@ -20,6 +21,7 @@
 - v2.0 plans: 28/28 complete.
 - v2.0 requirements: 35/35 satisfied.
 - v2.0 audit: PASS, see `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
+- v2.1 focus: reduce Web initial payload risk, eliminate PixiJS interaction redraw churn, and add reproducible performance budgets for symbol/schematic render paths.
 - Full v2.0 roadmap and requirements are archived in `.planning/milestones/v2.0-ROADMAP.md` and `.planning/milestones/v2.0-REQUIREMENTS.md`.
 
 ## Validated Capabilities
@@ -38,9 +40,27 @@
 
 ## Active Work
 
-No active milestone is currently defined.
+### v2.1 Web Performance Optimization
 
-Start the next scoped planning cycle with `$gsd-new-milestone`. Continue phase numbering after Phase 14 unless an urgent inserted decimal phase is needed.
+Phase 15 turns the OMX performance review into a scoped GSD optimization loop. The milestone is intentionally narrow: improve current Web renderer performance without changing KiCad parser semantics, IR contracts, export behavior, visual fidelity, NetGraph validation, or DISA import/export compatibility.
+
+Primary outcomes:
+
+- Capture a repeatable performance baseline for current sample workloads and future larger fixtures.
+- Reduce hot-path allocations in SVG/PixiJS rendering where the same layout, bounds, or hover state is recomputed unnecessarily.
+- Separate viewport transform changes from expensive PixiJS scene rebuilds where the IR has not changed.
+- Reduce the practical cost of Web startup by deferring heavyweight rendering/export modules where the UI mode allows it.
+- Preserve all v2.0 compatibility and security guarantees while optimizing.
+
+## Requirements
+
+Active v2.1 requirements are tracked in `.planning/REQUIREMENTS.md`:
+
+- PERF-01: reproducible performance baseline.
+- PERF-02: render hot-path duplicate work reduction.
+- PERF-03: PixiJS interaction redraw cost reduction.
+- PERF-04: Web initial payload control.
+- PERF-05: v2.0 behavior preservation.
 
 ## Future Candidates
 
@@ -93,4 +113,4 @@ After each new milestone:
 4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation and backend service work do not leak into schematic interop maintenance.
 
 ---
-*Last updated: 2026-05-08 after v2.0 KiCad Schematic Web Interop milestone*
+*Last updated: 2026-05-08 after starting v2.1 Web Performance Optimization milestone*

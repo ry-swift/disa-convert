@@ -304,11 +304,30 @@ export function createSchematicBounds(layoutInput: {
     return DEFAULT_BOUNDS;
   }
 
+  const first = points[0];
+  if (!first) {
+    return DEFAULT_BOUNDS;
+  }
+  let minX = first.x;
+  let minY = first.y;
+  let maxX = first.x;
+  let maxY = first.y;
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index];
+    if (!point) {
+      continue;
+    }
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
+  }
+
   return {
-    minX: Math.min(...points.map((point) => point.x)),
-    minY: Math.min(...points.map((point) => point.y)),
-    maxX: Math.max(...points.map((point) => point.x)),
-    maxY: Math.max(...points.map((point) => point.y))
+    minX,
+    minY,
+    maxX,
+    maxY
   };
 }
 

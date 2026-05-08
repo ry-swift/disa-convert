@@ -157,7 +157,6 @@ export const SchematicCanvas = defineComponent({
           },
           hover: (id) => {
             hoveredElementId = id;
-            render();
           }
         }
       );
@@ -994,13 +993,27 @@ function drawPolyline(
   if (points.length < 2) {
     return;
   }
-  const [first, ...rest] = points.map((point) => schematicPointToScreenPoint(point, viewport));
-  if (!first) {
+  const firstPoint = points[0];
+  if (!firstPoint) {
     return;
   }
+  const first = schematicPointToScreenPoint(firstPoint, viewport);
   const graphic = new Graphics().moveTo(first.x, first.y);
-  for (const point of rest) {
+  let minX = first.x;
+  let minY = first.y;
+  let maxX = first.x;
+  let maxY = first.y;
+  for (let index = 1; index < points.length; index += 1) {
+    const sourcePoint = points[index];
+    if (!sourcePoint) {
+      continue;
+    }
+    const point = schematicPointToScreenPoint(sourcePoint, viewport);
     graphic.lineTo(point.x, point.y);
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
   }
   graphic.stroke(strokeStyle(
     colorFromKiCad(stroke?.color, WIRE_COLOR),
@@ -1008,16 +1021,14 @@ function drawPolyline(
   ));
   stage.addChild(graphic);
 
-  const xs = [first, ...rest].map((point) => point.x);
-  const ys = [first, ...rest].map((point) => point.y);
   addSelectionOverlay(
     controlsLayer,
     id,
     kind,
-    Math.min(...xs) - 4,
-    Math.min(...ys) - 4,
-    Math.max(...xs) - Math.min(...xs) + 8,
-    Math.max(...ys) - Math.min(...ys) + 8,
+    minX - 4,
+    minY - 4,
+    maxX - minX + 8,
+    maxY - minY + 8,
     mode,
     selectedElementId,
     hoveredElementId,
@@ -1094,10 +1105,24 @@ function boundsFromScreenPoints(points: readonly KicadPoint[], padding: number):
   if (points.length === 0) {
     return { x: 0, y: 0, width: 1, height: 1 };
   }
-  const minX = Math.min(...points.map((point) => point.x));
-  const minY = Math.min(...points.map((point) => point.y));
-  const maxX = Math.max(...points.map((point) => point.x));
-  const maxY = Math.max(...points.map((point) => point.y));
+  const first = points[0];
+  if (!first) {
+    return { x: 0, y: 0, width: 1, height: 1 };
+  }
+  let minX = first.x;
+  let minY = first.y;
+  let maxX = first.x;
+  let maxY = first.y;
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index];
+    if (!point) {
+      continue;
+    }
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
+  }
   return {
     x: minX - padding,
     y: minY - padding,

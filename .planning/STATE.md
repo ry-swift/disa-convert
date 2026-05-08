@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-milestone_name: KiCad Schematic Web Interop
-status: completed
-stopped_at: v2.0 milestone shipped and archived; next step is new milestone planning
-last_updated: "2026-05-08T06:04:00Z"
+milestone: v2.1
+milestone_name: Web Performance Optimization
+status: active
+stopped_at: Phase 15 plan 15-01 completed; 15-02 Pixi scene lifecycle remains next
+last_updated: "2026-05-08T07:28:00Z"
 last_activity: 2026-05-08
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 28
-  completed_plans: 28
-  percent: 100
+  total_phases: 1
+  completed_phases: 0
+  total_plans: 3
+  completed_plans: 1
+  percent: 33
 ---
 
 # Project State
@@ -21,30 +21,28 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-06)
 
 **Core value:** 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
-**Current focus:** No active milestone — v2.0 shipped and archived
+**Current focus:** v2.1 Web Performance Optimization — continue from completed 15-01 hot-path micro optimizations into 15-02 PixiJS scene lifecycle work
 
 ## Current Position
 
-Phase: v2.0 planned phases
-Plan: 28/28 complete
-Status: v2.0 milestone shipped and archived
+Phase: 15 Performance Optimization Baseline
+Plan: 1/3 complete
+Status: active execution
 Last activity: 2026-05-08
 
-Progress: [██████████] 100%
+Progress: [███-------] 33%
 
-## Milestone v2.0 Scope
+## Milestone v2.1 Scope
 
-This milestone upgrades the project from a symbol-only Web interop prototype into a shared KiCad Web interoperability core.
+This milestone optimizes the already shipped KiCad Web interop renderer without changing semantic contracts.
 
 Target outcomes:
 
-- Shared KiCad document core for `.kicad_sym` and `.kicad_sch`.
-- `.kicad_sch` parser, typed AST, Schematic IR and lossless round trip.
-- Web rendering for schematic symbol instances, wires, labels, junctions and sheets.
-- IR-backed schematic editing commands with `.kicad_sch` materialization.
-- NetGraph connectivity validation so visual edits preserve KiCad net semantics.
-- DISA SymbolPackage import/export so external DISA symbol libraries can render through the existing Symbol IR pipeline.
-- KiCad CLI and kicad-happy-assisted validation for exported schematics.
+- Reproducible benchmark and bundle-size baseline for symbol and schematic sample workloads.
+- First-wave hot-path fixes for duplicate text layout, array-spread bounds allocation, and unnecessary interaction re-rendering.
+- PixiJS scene lifecycle plan that separates viewport transforms from IR-driven redraws and uses static-layer caching only where invalidation remains explicit.
+- Web bundle plan for lazy renderer/export loading and narrower UI dependencies.
+- Verification that v2.0 parser, renderer, DISA and schematic validation behavior remains intact.
 
 ## Quick Tasks Completed
 
@@ -97,6 +95,8 @@ Recent decisions affecting current work:
 - 2026-05-08: Phase 13 planned and completed, delivering TypeScript round-trip validation reports, KiCad CLI SVG export validation, equivalent component/net analysis and CI-ready schematic validation JSON.
 - 2026-05-08: Phase 14 planned and completed, delivering schematic input limits, SVG/URL sanitization, large schematic PixiJS layer separation and Chinese support/architecture docs.
 - 2026-05-08: Milestone v2.0 audit passed with 35/35 requirements satisfied, 8/8 phases verified and no critical integration gaps.
+- 2026-05-08: Milestone v2.1 started for Web Performance Optimization after OMX performance review identified bundle weight, PixiJS full redraw churn, duplicate NewStroke layout and bounds allocation hotspots.
+- 2026-05-08: Phase 15 plan 15-01 completed first-wave render hot-path optimizations: SVG NewStroke layout metrics reuse, single-pass bounds calculations, and removal of currently invisible hover-triggered schematic full redraw.
 
 ### Pending Todos
 
@@ -119,6 +119,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-05-08T06:04:00Z
-Stopped at: v2.0 milestone shipped and archived; next step is new milestone planning
-Resume file: .planning/phases/02-accurate-svg-symbol-renderer/02-03-SUMMARY.md
+Last session: 2026-05-08T07:28:00Z
+Stopped at: Phase 15 plan 15-01 completed; 15-02 Pixi scene lifecycle remains next
+Resume file: .planning/phases/15-performance-optimization-baseline/15-01-SUMMARY.md

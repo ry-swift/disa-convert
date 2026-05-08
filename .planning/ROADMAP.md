@@ -6,6 +6,23 @@
 
 完整历史路线已按里程碑归档，当前文件只保留 shipped milestone 索引和后续候选方向，避免 ROADMAP 在后续迭代中持续膨胀。
 
+## Milestone v2.1 Web Performance Optimization
+
+**Status:** active, started 2026-05-08.
+**Scope:** 将 OMX 性能审查结果转化为可验证的 GSD 优化任务，优先处理 Web 启动体积、PixiJS 交互重绘、NewStroke 文本布局重复计算、几何 bounds 分配和性能预算基线。
+
+### Phase 15: Performance Optimization Baseline
+
+**Goal:** 在不改变 KiCad IR、导入导出语义、视觉基准和安全边界的前提下，建立性能预算并推进首批高确定性优化。
+**Requirements**: PERF-01, PERF-02, PERF-03, PERF-04, PERF-05
+**Depends on:** Phase 14
+**Plans:** 1/3 plans complete
+
+Plans:
+- [x] 15-01 Render Hotpath Micro Optimizations
+- [ ] 15-02 Pixi Scene Lifecycle And Layer Cache
+- [ ] 15-03 Web Bundle And Performance Budget Harness
+
 ## Milestone v2.0 KiCad Schematic Web Interop
 
 **Status:** shipped 2026-05-08.
@@ -50,6 +67,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 ## Current Status
 
 **Latest shipped milestone:** v2.0 KiCad Schematic Web Interop, shipped 2026-05-08.
+**Active milestone:** v2.1 Web Performance Optimization.
 
 **Milestone evidence:**
 
@@ -61,9 +79,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 
 ## Next Milestone
 
-No active milestone is currently defined.
-
-Use `$gsd-new-milestone` to start the next scoped planning cycle. Continue phase numbering after Phase 14 unless the next milestone intentionally creates an inserted decimal phase.
+The current scoped milestone is v2.1 Web Performance Optimization. Future milestone selection should wait until Phase 15 establishes a measured performance baseline and clears the first optimization wave.
 
 ## Future Candidates
 
