@@ -551,6 +551,43 @@ h1 {
   resize: vertical;
 }
 
+.gsch-export-preview {
+  display: grid;
+  gap: 16px;
+
+  .gsch-text-textarea {
+    max-height: 60vh;
+    min-height: 320px;
+  }
+}
+
+.gsch-preview-metadata {
+  color: #43525a;
+  font: 700 12px/1.45 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gsch-preview-empty {
+  background: #fafbf5;
+  border-left: 2px solid #9ca8aa;
+  color: #43525a;
+  padding: 16px;
+
+  h2 {
+    color: #10212a;
+    font-size: 20px;
+    line-height: 1.2;
+    margin: 0 0 8px;
+  }
+
+  p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 0;
+  }
+}
+
 .gsch-text-actions {
   display: flex;
   flex-wrap: wrap;

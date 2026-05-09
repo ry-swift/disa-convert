@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import {
+  CopyOutlined,
   DownloadOutlined,
   DownOutlined,
   FileTextOutlined,
@@ -24,6 +25,7 @@ import {
   type SymbolLibraryIR
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
+import type { GschSymbolExportPayload } from './export/kicad-symbol-export.js';
 import type { SchematicElementSelectEvent, SchematicElementTranslateEvent } from './pixi/SchematicCanvas.js';
 import type { SymbolCanvasMode, SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
 import { tlp250IR, tlp250Library } from './sample/tlp250.js';
@@ -86,6 +88,8 @@ const symbolSourceBaseName = ref('TLP250');
 const isTextImportOpen = ref(false);
 const textImportFilename = ref('pasted-gsch-symbols');
 const textImportContent = ref('');
+const isGschExportPreviewOpen = ref(false);
+const gschExportPreview = shallowRef<GschSymbolExportPayload>();
 const schematicDocument: KicadSchematic = parseKicadSchematic(myStm32SchematicSource);
 const editableSchematicIR = ref<SchematicIR>(toSchematicIR(schematicDocument));
 const selectedElement = ref<EditableSymbolElementRef>();
@@ -416,6 +420,52 @@ function exportCurrentTarget(): void {
       });
     }
   });
+}
+
+async function refreshGschExportPreview(): Promise<GschSymbolExportPayload | undefined> {
+  try {
+    const { createGschSymbolExportPayload } = await import('./export/kicad-symbol-export.js');
+    const payload = createGschSymbolExportPayload(editableIR.value, { filename: symbolSourceBaseName.value });
+    gschExportPreview.value = payload;
+    return payload;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '未知错误';
+    symbolImportStatus.value = `导出失败：${message}`;
+    console.error('[GSch Symbol Export Preview] failed', error);
+    return undefined;
+  }
+}
+
+async function openGschExportPreview(): Promise<void> {
+  symbolImportStatus.value = '';
+  const payload = await refreshGschExportPreview();
+  if (payload) {
+    isGschExportPreviewOpen.value = true;
+  }
+}
+
+async function copyGschExportText(): Promise<void> {
+  const payload = gschExportPreview.value ?? await refreshGschExportPreview();
+  if (!payload) {
+    return;
+  }
+
+  try {
+    if (typeof navigator.clipboard?.writeText !== 'function') {
+      throw new Error('Clipboard API unavailable');
+    }
+    await navigator.clipboard.writeText(payload.content);
+    symbolImportStatus.value = 'GSch 文本已复制';
+  } catch {
+    symbolImportStatus.value = '复制失败：浏览器拒绝访问剪贴板，请在文本框中手动复制。';
+  }
+}
+
+async function downloadGschExportPreview(): Promise<void> {
+  const payload = await exportGschLibrary(editableIR.value, { filename: symbolSourceBaseName.value });
+  if (payload) {
+    gschExportPreview.value = payload;
+  }
 }
 
 /**
@@ -980,6 +1030,17 @@ function handleSchematicEditError(error: unknown): void {
                 {{ exportButtonLabel }}
               </a-button>
             </div>
+            <a-button
+              v-if="workbenchMode === 'symbol' && exportTarget === 'symbol-gsch'"
+              class="import-button"
+              size="small"
+              @click="openGschExportPreview"
+            >
+              <template #icon>
+                <FileTextOutlined />
+              </template>
+              预览 GSch 文本
+            </a-button>
 
             <span v-if="commandStatus" class="export-status" aria-live="polite">
               <FileTextOutlined />
@@ -1336,6 +1397,48 @@ function handleSchematicEditError(error: unknown): void {
           导入文本
         </a-button>
         <a-button @click="closeTextImportDialog">关闭</a-button>
+      </div>
+    </template>
+  </a-modal>
+
+  <a-modal
+    v-model:open="isGschExportPreviewOpen"
+    title="GSch 文本导出预览"
+    wrap-class-name="gsch-text-modal"
+    :width="720"
+  >
+    <div v-if="gschExportPreview" class="gsch-export-preview">
+      <p class="gsch-preview-metadata">
+        {{ gschExportPreview.filename }} · {{ gschExportPreview.mimeType }} · {{ gschExportPreview.sizeBytes }} bytes
+      </p>
+      <label class="gsch-text-field">
+        <span>GSch 符号库导出文本</span>
+        <textarea
+          class="gsch-text-textarea"
+          readonly
+          :value="gschExportPreview?.content ?? ''"
+        />
+      </label>
+    </div>
+    <div v-else class="gsch-preview-empty">
+      <h2>暂无 GSch 文本</h2>
+      <p>请先生成 GSch 文本预览，或导入支持的符号库后再复制/下载。</p>
+    </div>
+    <template #footer>
+      <div class="gsch-text-actions">
+        <a-button type="primary" @click="copyGschExportText">
+          <template #icon>
+            <CopyOutlined />
+          </template>
+          复制文本
+        </a-button>
+        <a-button @click="downloadGschExportPreview">
+          <template #icon>
+            <DownloadOutlined />
+          </template>
+          下载 GSch
+        </a-button>
+        <a-button @click="isGschExportPreviewOpen = false">关闭</a-button>
       </div>
     </template>
   </a-modal>
