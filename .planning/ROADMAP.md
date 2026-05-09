@@ -116,11 +116,11 @@ Completed 2026-05-09:
 **Goal:** 让 `4xxx` 和 `74xGxx` 这类无扩展名 `gsch_symbol_lib` 文本库可以通过 Web 文本上传/粘贴导入，并能按同一 source filename 导出为可复制、可下载的 `gsch_symbol_lib` 文本。
 **Requirements:** TEXT-01, TEXT-02, TEXT-03, TEXT-04
 **Depends on:** Phase 18, Phase 19, Phase 20
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [x] 21-01-PLAN.md — Web import/source filename state for no-extension upload and pasted GSch text.
-- [ ] 21-02-PLAN.md — GSch text export preview, copy, download, and source filename inheritance.
+- [x] 21-02-PLAN.md — GSch text export preview, copy, download, and source filename inheritance.
 - [ ] 21-03-PLAN.md — CLI stdin/stdout and release matrix regression gates.
 
 Success criteria:
