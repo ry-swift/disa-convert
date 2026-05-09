@@ -360,14 +360,14 @@ function exportCurrentLibrary(): void {
  * 导出当前 SymbolLibraryIR JSON 快照。
  */
 function exportCurrentJson(): void {
-  void exportJson(editableIR.value);
+  void exportJson(editableIR.value, { filename: symbolSourceBaseName.value });
 }
 
 /**
  * 导出当前 SymbolLibraryIR 为 `gsch_symbol_lib`，由 SDK artifact contract 负责生成格式 metadata。
  */
 function exportCurrentGschLibrary(): void {
-  void exportGschLibrary(editableIR.value);
+  void exportGschLibrary(editableIR.value, { filename: symbolSourceBaseName.value });
 }
 
 /**
@@ -381,7 +381,7 @@ function exportCurrentDisaBundle(): void {
  * 导出当前 SymbolLibraryIR 的 SVG 投影。
  */
 function exportCurrentSvg(): void {
-  void exportSvg(editableIR.value);
+  void exportSvg(editableIR.value, { filename: symbolSourceBaseName.value });
 }
 
 /**
