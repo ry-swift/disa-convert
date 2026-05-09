@@ -94,8 +94,11 @@ export function symbolExportTargetForSourceFormat(
 }
 
 function acceptedSymbolImportExtensions(formats: readonly SymbolExportFormat[]): string {
-  const importExtensions = formats
-    .filter((format) => 'sourceFormat' in format && format.sourceFormat !== undefined)
-    .flatMap((format) => format.extensions);
-  return [...new Set(importExtensions)].join(',');
+  const sourceFormats = formats.filter((format) => 'sourceFormat' in format && format.sourceFormat !== undefined);
+  const importHints = sourceFormats.flatMap((format) => [
+    ...format.extensions,
+    ...format.contentTypes
+  ]);
+
+  return [...new Set([...importHints, 'text/plain'])].join(',');
 }
