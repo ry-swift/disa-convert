@@ -8,8 +8,8 @@
 
 ## Milestone v2.2 Universal Symbol Dialect Toolkit
 
-**Status:** active; planning complete.
-**Scope:** 将当前 Web 端 `.kicad_sym`、`.kicad_sch`、SVG、DISA、JSON 导出能力抽成跨端工具包，并新增 `4xxx` / `74xGxx` 使用的 `gsch_symbol_lib` KiCad-like 符号文本格式。
+**Status:** active; Phase 21 added for final text import/export planning.
+**Scope:** 将当前 Web 端 `.kicad_sym`、`.kicad_sch`、SVG、DISA、JSON 导出能力抽成跨端工具包，并新增 `4xxx` / `74xGxx` 使用的 `gsch_symbol_lib` KiCad-like 符号文本格式。Phase 21 补齐无扩展名文本库的上传导入、粘贴导入和文本导出体验。
 
 ### Phase 16: Core SDK And Package Boundary
 
@@ -56,7 +56,7 @@ Completed 2026-05-09:
 **Goal:** 让 Web 工作台通过 format registry 暴露新导入/导出格式，移除导出目标散落常量带来的扩展风险。
 **Requirements:** WEB-01, WEB-02, WEB-03
 **Depends on:** Phase 17
-**Plans:** pending
+**Plans:** 3/3 complete.
 
 Success criteria:
 
@@ -65,12 +65,18 @@ Success criteria:
 3. Web UI 不复制 KiCad/DISA/export serializer 逻辑。
 4. `.kicad_sym`、DISA、JSON、SVG 既有导出行为保持不变。
 
+Completed 2026-05-09:
+
+- `18-01` Web Symbol Format Registry And GSch Export.
+- `18-02` Unified Symbol Import Routing.
+- `18-03` Validation And GSD State Update.
+
 ### Phase 19: CLI And PC Integration Contract
 
 **Goal:** 提供 PC 软件可调用的跨平台 CLI/sidecar/API contract，让 Windows、macOS、Linux 宿主都能执行转换、检查和导出。
 **Requirements:** CLI-01, CLI-02, CLI-03, CLI-04
 **Depends on:** Phase 16, Phase 17
-**Plans:** pending
+**Plans:** 3/3 complete.
 
 Success criteria:
 
@@ -79,12 +85,18 @@ Success criteria:
 3. CLI 文档覆盖 Node/Electron、Tauri sidecar、Qt/C++ process call 三类集成方式。
 4. 跨平台路径、UTF-8、换行、退出码和大文件限制有测试或明确验证。
 
+Completed 2026-05-09:
+
+- `19-01` Node CLI Contract And Runner.
+- `19-02` Artifact Output And PC Integration Docs.
+- `19-03` Validation And GSD State Update.
+
 ### Phase 20: Release Matrix And Regression Gates
 
 **Goal:** 建立可发布工具包的回归矩阵，确保新增方言和跨端调用不破坏已有 KiCad/Web/DISA 能力。
 **Requirements:** QA-01, QA-02, QA-03, SEC-01, SEC-02
 **Depends on:** Phase 18, Phase 19
-**Plans:** pending
+**Plans:** 3/3 complete.
 
 Success criteria:
 
@@ -92,6 +104,31 @@ Success criteria:
 2. `npm run build`、`npm test`、Web build、CLI smoke test 和 package entrypoint test 全部通过。
 3. 安全限制覆盖 Web、Worker、CLI 和 PC sidecar 入口。
 4. 发布说明明确 public API、支持格式、非支持字段和集成示例。
+
+Completed 2026-05-09:
+
+- `20-01` Release Regression Matrix Docs And Script.
+- `20-02` Release Notes And Security Gate Tests.
+- `20-03` Final Validation And Milestone State.
+
+### Phase 21: Text Upload Import And Export For GSch Symbol Libraries
+
+**Goal:** 让 `4xxx` 和 `74xGxx` 这类无扩展名 `gsch_symbol_lib` 文本库可以通过 Web 文本上传/粘贴导入，并能按同一 source filename 导出为可复制、可下载的 `gsch_symbol_lib` 文本。
+**Requirements:** TEXT-01, TEXT-02, TEXT-03, TEXT-04
+**Depends on:** Phase 18, Phase 19, Phase 20
+**Plans:** 3 plans.
+
+Plans:
+- [ ] 21-01-PLAN.md — Web import/source filename state for no-extension upload and pasted GSch text.
+- [ ] 21-02-PLAN.md — GSch text export preview, copy, download, and source filename inheritance.
+- [ ] 21-03-PLAN.md — CLI stdin/stdout and release matrix regression gates.
+
+Success criteria:
+
+1. Web 符号工作台支持 `4xxx`、`74xGxx` 原始无扩展名文本文件上传导入，且阻断诊断不会替换当前编辑态。
+2. Web 符号工作台支持粘贴 `gsch_symbol_lib` 文本导入，导入后保留来源基础文件名用于后续导出。
+3. GSch 导出支持文本预览/复制和下载两种出口，文件名、content type、换行与内容仍来自 SDK artifact contract。
+4. Web helper、App 源码、CLI stdin/stdout 和 release matrix 均有 `4xxx` / `74xGxx` 文本导入导出回归覆盖。
 
 ## Milestone v2.1 Web Performance Optimization
 
@@ -146,7 +183,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 ## Current Status
 
 **Latest completed milestone:** v2.1 Web Performance Optimization, completed 2026-05-08.
-**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 17 complete and Phase 18 ready for detailed discussion/planning.
+**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 21 added for text import/export planning before milestone audit/completion.
 
 **Milestone evidence:**
 
@@ -160,10 +197,14 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 - Last validation run recorded in v2.1 state: `npm run typecheck`, `npm test`, `npm run build:web`, `npm run perf:baseline`, and `npm run validate:schematic -- --no-require-kicad-cli --report .planning/validation/schematic-roundtrip-report.json` all passed.
 - Last validation run recorded in v2.2 Phase 16: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:package:cjs`, `npm run build:web`, and CJS `require('./dist-cjs/index.js')` smoke test all passed.
 - Last validation run recorded in v2.2 Phase 17: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:package:cjs`, and `npm run build:web` all passed.
+- Last validation run recorded in v2.2 Phase 18: `npm run typecheck`, `npm test`, `npm run build`, and `npm run build:web` all passed.
+- Last validation run recorded in v2.2 Phase 19: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:package:cjs`, and CLI smoke all passed.
+- Last validation run recorded in v2.2 Phase 20: `npm run release:matrix` passed, including `npm run build`, `npm test`, `npm run build:package:cjs`, `npm run build:web`, and CLI smoke.
+- v2.2 Phase 21 is added and pending planning.
 
 ## Next Phase
 
-Start Phase 18 with `$gsd-discuss-phase 18` or `$gsd-plan-phase 18`. The first implementation target is Web format registry integration so the workbench can expose `gsch_symbol_lib` import/export through the shared SDK artifact path.
+Run `$gsd-plan-phase 21` for text upload import/export support, then execute and audit v2.2.
 
 ## Future Candidates
 
