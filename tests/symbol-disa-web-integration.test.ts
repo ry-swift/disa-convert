@@ -118,9 +118,18 @@ describe('Web DISA 导入导出集成契约', () => {
 
   it('App 源码暴露 DISA 导入和 XML+JSON 打包导出挂钩', () => {
     const source = readFileSync(resolve(projectRoot, 'src/web/App.vue'), 'utf8');
+    const mainSource = readFileSync(resolve(projectRoot, 'src/web/main.ts'), 'utf8');
     const exportDispatchSource = readFileSync(resolve(projectRoot, 'src/web/workbench/export-dispatch.ts'), 'utf8');
 
     expect(source).toContain('parseSymbolWorkbenchImportContent');
+    expect(source).toContain('symbolSourceBaseName');
+    expect(source).toContain('importSymbolTextContent');
+    expect(source).toContain('submitTextImport');
+    expect(source).toContain('导入文本');
+    expect(source).toContain('粘贴 GSch 符号库文本');
+    expect(source).toContain('请输入 GSch 符号库文本后再导入。');
+    expect(source).toContain('当前符号库未被替换');
+    expect(mainSource).toContain('Modal');
     expect(source).toContain('exportDisaBundle');
     expect(source).toContain('exportGschLibrary');
     expect(source).toContain('symbol-disa');

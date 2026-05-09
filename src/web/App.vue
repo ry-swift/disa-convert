@@ -82,6 +82,10 @@ const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const symbolImportInput = ref<HTMLInputElement>();
 const symbolImportStatus = ref('');
+const symbolSourceBaseName = ref('TLP250');
+const isTextImportOpen = ref(false);
+const textImportFilename = ref('pasted-gsch-symbols');
+const textImportContent = ref('');
 const schematicDocument: KicadSchematic = parseKicadSchematic(myStm32SchematicSource);
 const editableSchematicIR = ref<SchematicIR>(toSchematicIR(schematicDocument));
 const selectedElement = ref<EditableSymbolElementRef>();
@@ -502,23 +506,64 @@ async function importSymbolFile(event: Event): Promise<void> {
   }
 
   try {
-    const { parseSymbolWorkbenchImportContent } = await import('./export/kicad-symbol-export.js');
-    const payload = parseSymbolWorkbenchImportContent(await file.text(), file.name);
-    const blocking = payload.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking');
-    if (blocking) {
-      symbolImportStatus.value = `导入失败：${blocking.message}`;
-      return;
-    }
-
-    editableIR.value = payload.library;
-    setWorkbenchMode('symbol');
-    selectedElement.value = undefined;
-    exportTarget.value = symbolExportTargetForSourceFormat(payload.sourceFormat);
-    symbolImportStatus.value = `已导入 ${symbolImportSourceLabel(payload.sourceFormat)}：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
+    await importSymbolTextContent(await file.text(), file.name);
   } catch (error) {
     const message = error instanceof Error ? error.message : '未知错误';
     symbolImportStatus.value = `导入失败：${message}`;
     console.error('[Symbol Workbench Import] failed', error);
+  }
+}
+
+/**
+ * 统一处理文件上传和粘贴文本导入，确保阻断诊断不会替换当前 SymbolLibraryIR。
+ */
+async function importSymbolTextContent(content: string, filename: string): Promise<boolean> {
+  const { parseSymbolWorkbenchImportContent } = await import('./export/kicad-symbol-export.js');
+  const payload = parseSymbolWorkbenchImportContent(content, filename);
+  const blocking = payload.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking');
+  if (blocking) {
+    symbolImportStatus.value = `导入失败：${blocking.message}。当前符号库未被替换，请修正文本后重试。`;
+    return false;
+  }
+
+  symbolSourceBaseName.value = payload.filename;
+  editableIR.value = payload.library;
+  setWorkbenchMode('symbol');
+  selectedElement.value = undefined;
+  exportTarget.value = symbolExportTargetForSourceFormat(payload.sourceFormat);
+  symbolImportStatus.value = `已导入 ${symbolImportSourceLabel(payload.sourceFormat)}：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
+  return true;
+}
+
+function openTextImportDialog(): void {
+  textImportFilename.value = 'pasted-gsch-symbols';
+  textImportContent.value = '';
+  symbolImportStatus.value = '';
+  isTextImportOpen.value = true;
+}
+
+function closeTextImportDialog(): void {
+  isTextImportOpen.value = false;
+}
+
+async function submitTextImport(): Promise<void> {
+  if (textImportContent.value.trim().length === 0) {
+    symbolImportStatus.value = '请输入 GSch 符号库文本后再导入。';
+    return;
+  }
+
+  try {
+    const imported = await importSymbolTextContent(
+      textImportContent.value,
+      textImportFilename.value || 'pasted-gsch-symbols'
+    );
+    if (imported) {
+      closeTextImportDialog();
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '未知错误';
+    symbolImportStatus.value = `导入失败：${message}`;
+    console.error('[Symbol Workbench Text Import] failed', error);
   }
 }
 
@@ -903,6 +948,17 @@ function handleSchematicEditError(error: unknown): void {
               style="display: none"
               @change="importSymbolFile"
             >
+            <a-button
+              v-if="workbenchMode === 'symbol'"
+              class="import-button"
+              size="small"
+              @click="openTextImportDialog"
+            >
+              <template #icon>
+                <FileTextOutlined />
+              </template>
+              导入文本
+            </a-button>
 
             <div class="export-control" aria-label="导出当前工作台">
               <span class="export-format-label">格式</span>
@@ -1247,4 +1303,40 @@ function handleSchematicEditError(error: unknown): void {
       </p>
     </aside>
   </main>
+
+  <a-modal
+    v-model:open="isTextImportOpen"
+    title="粘贴 GSch 符号库文本"
+    wrap-class-name="gsch-text-modal"
+    :width="720"
+    @cancel="closeTextImportDialog"
+  >
+    <form class="gsch-text-form" @submit.prevent="submitTextImport">
+      <label class="gsch-text-field">
+        <span>来源文件名</span>
+        <input
+          v-model="textImportFilename"
+          class="gsch-text-input"
+          type="text"
+          placeholder="例如 4xxx 或 74xGxx"
+        >
+      </label>
+      <label class="gsch-text-field">
+        <span>GSch 文本</span>
+        <textarea
+          v-model="textImportContent"
+          class="gsch-text-textarea"
+          placeholder="粘贴以 (gsch_symbol_lib ...) 开头的符号库文本"
+        />
+      </label>
+    </form>
+    <template #footer>
+      <div class="gsch-text-actions">
+        <a-button type="primary" :disabled="textImportContent.trim().length === 0" @click="submitTextImport">
+          导入文本
+        </a-button>
+        <a-button @click="closeTextImportDialog">关闭</a-button>
+      </div>
+    </template>
+  </a-modal>
 </template>
