@@ -10,7 +10,7 @@ const projectRoot = resolve(__dirname, '..');
 const cliPath = resolve(projectRoot, 'dist/cli.js');
 
 if (!existsSync(cliPath)) {
-  throw new Error('缺少构建后的 CLI：dist/cli.js。请先运行 npm run build。');
+  throw new Error('缺少构建后的 CLI：dist/cli.js。请先运行 npm run build:package:esm。');
 }
 
 const tempDir = mkdtempSync(join(tmpdir(), 'kicad-pc-sidecar-'));

@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/index.ts",
+    "src/sdk.ts",
+    "src/cli.ts",
+    "src/disa/**/*.ts",
+    "src/kicad/**/*.ts",
+    "src/sexpr/**/*.ts"
+  ],
+  "exclude": [
+    "dist",
+    "dist-cjs",
+    "dist-web",
+    "dist-web-modules",
+    "node_modules",
+    "src/web/**"
+  ]
+}

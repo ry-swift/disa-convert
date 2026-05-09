@@ -123,11 +123,11 @@ function assertProductionGate(gate) {
 
 async function collectRuntimeBaseline() {
   const distKicadPath = join(rootDir, 'dist/kicad/index.js');
-  const symbolRendererPath = join(rootDir, 'dist/web/render/svg-symbol-renderer.js');
-  const schematicRendererPath = join(rootDir, 'dist/web/render/svg-schematic-renderer.js');
+  const symbolRendererPath = join(rootDir, 'dist-web-modules/web/render/svg-symbol-renderer.js');
+  const schematicRendererPath = join(rootDir, 'dist-web-modules/web/render/svg-schematic-renderer.js');
   for (const path of [distKicadPath, symbolRendererPath, schematicRendererPath]) {
     if (!existsSync(path)) {
-      throw new Error(`Missing built module: ${relative(rootDir, path)}. Run npm run build first.`);
+      throw new Error(`Missing built module: ${relative(rootDir, path)}. Run npm run perf:baseline first.`);
     }
   }
 

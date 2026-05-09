@@ -1,0 +1,66 @@
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { minify } from 'terser';
+
+const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const outputDirs = ['dist', 'dist-cjs'];
+const jsFiles = outputDirs
+  .map((dir) => resolve(rootDir, dir))
+  .filter((dir) => existsSync(dir))
+  .flatMap(listFiles)
+  .filter((file) => extname(file) === '.js');
+
+if (jsFiles.length === 0) {
+  throw new Error('没有找到可压缩的 package JS 产物，请先运行 package build。');
+}
+
+let originalBytes = 0;
+let minifiedBytes = 0;
+
+for (const file of jsFiles) {
+  const source = readFileSync(file, 'utf8');
+  const result = await minify(source, createTerserOptions(file));
+  if (typeof result.code !== 'string' || result.code.length === 0) {
+    throw new Error(`Terser 未生成有效输出：${relativeOutputPath(file)}`);
+  }
+
+  originalBytes += Buffer.byteLength(source);
+  minifiedBytes += Buffer.byteLength(result.code);
+  writeFileSync(file, result.code, 'utf8');
+}
+
+console.log(`Minified ${jsFiles.length} package JS files: ${formatKb(originalBytes)}KB -> ${formatKb(minifiedBytes)}KB`);
+
+function createTerserOptions(file) {
+  const isEsmOutput = file.startsWith(resolve(rootDir, 'dist') + '/');
+  return {
+    ecma: 2022,
+    module: isEsmOutput,
+    toplevel: true,
+    sourceMap: false,
+    compress: {
+      passes: 2
+    },
+    mangle: true,
+    format: {
+      comments: false
+    }
+  };
+}
+
+function listFiles(dir) {
+  return readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    const stat = statSync(path);
+    return stat.isDirectory() ? listFiles(path) : [path];
+  });
+}
+
+function formatKb(bytes) {
+  return Math.round((bytes / 1024) * 1000) / 1000;
+}
+
+function relativeOutputPath(path) {
+  return path.slice(rootDir.length + 1);
+}

@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "declarationMap": false,
+    "outDir": "dist-web-modules"
+  },
+  "include": [
+    "src/web/render/**/*.ts"
+  ],
+  "exclude": [
+    "dist",
+    "dist-cjs",
+    "dist-web",
+    "dist-web-modules",
+    "node_modules"
+  ]
+}

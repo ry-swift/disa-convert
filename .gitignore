@@ -39,6 +39,7 @@ temp/
 dist/
 dist-cjs/
 dist-web/
+dist-web-modules/
 build/
 out/
 
