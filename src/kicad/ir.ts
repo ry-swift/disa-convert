@@ -7,6 +7,7 @@ import type {
   KicadGraphicItemAst,
   KicadPoint,
   KicadPinAst,
+  KicadPropertyAst,
   KicadSymbolAst,
   KicadSymbolLibrary,
   KicadSymbolUnitAst,
@@ -725,13 +726,24 @@ function symbolToIR(symbol: KicadSymbolAst): SymbolIR {
       key: property.key,
       value: property.value,
       at: property.at,
-      hidden: property.hidden,
+      hidden: effectivePropertyHidden(property),
       effects: property.effects
     })),
     units: [...topLevelUnits, ...symbol.units.map((unit) => unitToIR(symbolId, unit.name, unit))],
     pinNames: symbol.pinNames,
     pinNumbers: symbol.pinNumbers
   });
+}
+
+/**
+ * KiCad/GSch 属性可见性可能写在 property 级 `hide`，也可能写在 `effects hide`。
+ * IR 统一暴露有效隐藏状态，避免 Web 侧各 renderer 重复理解文件方言差异。
+ */
+function effectivePropertyHidden(property: KicadPropertyAst): boolean | undefined {
+  if (property.hidden === true || property.effects?.hidden === true) {
+    return true;
+  }
+  return property.hidden;
 }
 
 // unit 是 renderer 的主要遍历边界：一个 unit 下包含一组图元和引脚。

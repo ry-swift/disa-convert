@@ -34,7 +34,8 @@ import {
   type PixiScreenBounds
 } from './pixi-scene-utils.js';
 
-const MAX_MM_TO_PX = 46;
+const MAX_SYMBOL_MM_TO_PX = 46;
+const INITIAL_SYMBOL_MM_TO_PX = 24;
 const CANVAS_BACKGROUND = '#f4f3ed';
 const GRID_COLOR = 0xc3c6c5;
 const AXIS_COLOR = 0x3944c9;
@@ -103,7 +104,10 @@ export const SymbolCanvas = defineComponent({
       }
       const layout = createSymbolLayout(props.ir);
       if (!viewportState) {
-        viewportState = createInitialCanvasViewport(layout.bounds, app.screen, { maxScale: MAX_MM_TO_PX });
+        viewportState = createInitialCanvasViewport(layout.bounds, app.screen, {
+          fitMaxScale: INITIAL_SYMBOL_MM_TO_PX,
+          maxScale: MAX_SYMBOL_MM_TO_PX
+        });
       }
       currentScale = viewportState.scale;
       scene = renderScene(app, layout, props.mode, props.selectedElementId, viewportState, handlers);
@@ -319,7 +323,7 @@ export const SymbolCanvas = defineComponent({
           anchor,
           event.deltaY < 0 ? 1.1 : 0.9,
           {
-            maxScale: MAX_MM_TO_PX,
+            maxScale: MAX_SYMBOL_MM_TO_PX,
             originPx: {
               x: app?.screen.width ? app.screen.width / 2 : 0,
               y: app?.screen.height ? app.screen.height / 2 : 0

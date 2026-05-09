@@ -69,7 +69,9 @@ export const SYMBOL_EXPORT_FORMATS = [
 
 export type SymbolExportTarget = (typeof SYMBOL_EXPORT_FORMATS)[number]['target'];
 
-export const SYMBOL_IMPORT_ACCEPT = acceptedSymbolImportExtensions(SYMBOL_EXPORT_FORMATS);
+// 原生文件选择器无法用扩展名/MIME 可靠匹配无扩展名文本文件，因此不在 UI 层做 accept 限制；
+// 真实安全边界保留在导入解析器中，由内容级格式识别和 blocking 诊断决定是否替换当前符号库。
+export const SYMBOL_IMPORT_ACCEPT = '';
 
 /**
  * 按导出 target 查找 Web 格式声明；新增格式只需扩展 registry。
@@ -91,14 +93,4 @@ export function symbolExportTargetForSourceFormat(
   return SYMBOL_EXPORT_FORMATS.find((format) =>
     'sourceFormat' in format && format.sourceFormat === sourceFormat
   )?.target ?? 'symbol-kicad';
-}
-
-function acceptedSymbolImportExtensions(formats: readonly SymbolExportFormat[]): string {
-  const sourceFormats = formats.filter((format) => 'sourceFormat' in format && format.sourceFormat !== undefined);
-  const importHints = sourceFormats.flatMap((format) => [
-    ...format.extensions,
-    ...format.contentTypes
-  ]);
-
-  return [...new Set([...importHints, 'text/plain'])].join(',');
 }

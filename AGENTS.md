@@ -81,7 +81,11 @@ Use these entry points:
 Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
 <!-- GSD:workflow-end -->
 
+## 测试文件 Git 管理规则
 
+所有测试源码、测试夹具、快照、覆盖率、测试报告以及其他测试产物是否允许进入 Git 仓库，必须以 `.gitignore` 为唯一准入依据。凡被 `.gitignore` 忽略的测试相关文件或目录，禁止通过 `git add -f`、修改索引或其他方式绕过忽略规则强制入库。
+
+如果测试相关文件已经被 Git 跟踪，但按当前 `.gitignore` 应被忽略，必须仅从索引中清理，例如使用 `git rm --cached -- <path>`，保留本地工作区文件，不得因索引清理删除开发者本地测试资产。
 
 <!-- GSD:profile-start -->
 ## Developer Profile

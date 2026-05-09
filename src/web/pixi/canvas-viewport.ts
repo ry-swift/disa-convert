@@ -27,6 +27,7 @@ export interface CanvasViewportScaleOptions {
 
 export interface CanvasViewportFitOptions extends CanvasViewportScaleOptions {
   readonly paddingPx?: number;
+  readonly fitMaxScale?: number;
 }
 
 export const MIN_CANVAS_SCALE = 0.2;
@@ -53,9 +54,16 @@ export function createInitialCanvasViewport(
   const paddingPx = options.paddingPx ?? DEFAULT_FIT_PADDING_PX;
   const availableWidth = Math.max(screen.width - paddingPx * 2, 1);
   const availableHeight = Math.max(screen.height - paddingPx * 2, 1);
+  const fitMaxScale = normalizedPositiveNumber(options.fitMaxScale);
+  const maxScale = fitMaxScale === undefined
+    ? options.maxScale
+    : Math.min(options.maxScale ?? fitMaxScale, fitMaxScale);
+  const scaleOptions: CanvasViewportScaleOptions = maxScale === undefined
+    ? options
+    : { ...options, maxScale };
 
   return {
-    scale: clampCanvasScale(Math.min(availableWidth / widthMm, availableHeight / heightMm), options),
+    scale: clampCanvasScale(Math.min(availableWidth / widthMm, availableHeight / heightMm), scaleOptions),
     offsetX: 0,
     offsetY: 0
   };
@@ -105,4 +113,11 @@ export function clampCanvasScale(scale: number, options: CanvasViewportScaleOpti
   const minScale = options.minScale ?? MIN_CANVAS_SCALE;
   const maxScale = options.maxScale ?? MAX_CANVAS_SCALE;
   return Math.max(minScale, Math.min(maxScale, scale));
+}
+
+/**
+ * 读取正数配置项；非法值按未配置处理，避免坏配置把初始视口压成不可见。
+ */
+function normalizedPositiveNumber(value: number | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 }
