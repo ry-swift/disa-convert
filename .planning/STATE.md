@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
-status: executing
-stopped_at: Phase 17 completed; Phase 18 ready for discussion/planning
-last_updated: "2026-05-09T11:43:00+08:00"
-last_activity: 2026-05-09 -- Phase 17 completed
+status: ready_to_execute
+stopped_at: Phase 21 planned; ready to execute
+last_updated: "2026-05-09T13:24:40+08:00"
+last_activity: 2026-05-09 -- Phase 21 planning complete
 progress:
-  total_phases: 5
-  completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
-  percent: 40
+  total_phases: 6
+  completed_phases: 5
+  total_plans: 18
+  completed_plans: 15
+  percent: 83
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-09)
 
 **Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 17 completed; Phase 18 Web format registry integration ready for planning
+**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 21 text upload import/export planning
 
 ## Current Position
 
-Phase: 18 (web-format-registry-integration) — NOT STARTED
+Phase: 21 (text-upload-import-and-export-for-gsch-symbol-libraries) — READY TO EXECUTE
 Plan: —
-Status: Phase 17 complete; ready to plan Phase 18
-Last activity: 2026-05-09 -- Phase 17 completed
+Status: Ready to execute
+Last activity: 2026-05-09 -- Phase 21 planning complete
 
-Progress: [████------] 40%
+Progress: [████████░░] 83%
 
 ## Milestone v2.2 Scope
 
@@ -43,6 +43,7 @@ Target outcomes:
 - Web format registry integration for new dialect import/export without duplicating export logic.
 - Cross-platform CLI/sidecar contract for PC software on Windows、macOS、Linux.
 - Fixture, semantic diff, package entrypoint, CLI smoke and security regression matrix.
+- Web text upload/paste import and copyable/downloadable text export for no-extension `4xxx` / `74xGxx` GSch symbol libraries.
 
 ## Quick Tasks Completed
 
@@ -109,17 +110,21 @@ Recent decisions affecting current work:
 - 2026-05-09: v2.2 roadmap defines phases 16-20: core SDK boundary, symbol dialect registry and GSch adapter, Web format registry integration, CLI/PC integration contract, and release/regression matrix.
 - 2026-05-09: Phase 16 planned and completed, delivering package exports, CJS package build, public SDK facade, core schematic JSON projection and package boundary regression tests.
 - 2026-05-09: Phase 17 planned and completed, delivering symbol dialect registry, `gsch_symbol_lib` parser/export adapter, SDK format integration, semantic diff helpers and GSch fixture regression tests.
+- 2026-05-09: Phase 18 planned and completed, delivering Web symbol format registry, `gsch_symbol_lib` export target, KiCad/GSch automatic symbol import and DISA import compatibility.
+- 2026-05-09: Phase 19 planned and completed, delivering Node CLI/sidecar contract, five CLI subcommands, JSON stdout/stderr semantics, package bin and PC integration documentation.
+- 2026-05-09: Phase 20 planned and completed, delivering release regression matrix, v2.2 release notes, aggregate regression tests, `release:matrix` script and final validation gate.
+- 2026-05-09: Phase 21 added for `4xxx` and `74xGxx` no-extension GSch text upload import, pasted text import and text export support.
 
 ### Pending Todos
 
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
-- Start Phase 18 with `$gsd-discuss-phase 18` or `$gsd-plan-phase 18`.
+- Run `$gsd-plan-phase 21`, then execute Phase 21 before v2.2 milestone audit/completion.
 
 ### Blockers/Concerns
 
 - The requirement “all KiCad schematics” must be implemented as full KiCad 6+ `.kicad_sch` coverage over multiple phases, with unknown/future nodes preserved read-only until explicitly supported.
 - KiCad visual fidelity and KiCad net semantics are separate gates; both must pass before claiming schematic interop.
-- `4xxx` and `74xGxx` are local GSch fixtures used by Phase 17 tests; Phase 20 should decide whether to move them under a documented fixture path for release regression.
+- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; Web import must not rely solely on `.gsch_symbol_lib` file suffix filtering.
 
 ## Deferred Items
 
@@ -135,5 +140,5 @@ Recent decisions affecting current work:
 ## Session Continuity
 
 Last session: 2026-05-09T00:00:00.000Z
-Stopped at: Phase 17 completed; Phase 18 ready for discussion/planning
-Resume file: .planning/ROADMAP.md
+Stopped at: Phase 21 planned; ready to execute
+Resume file: .planning/phases/21-text-upload-import-and-export-for-gsch-symbol-libraries/21-01-PLAN.md

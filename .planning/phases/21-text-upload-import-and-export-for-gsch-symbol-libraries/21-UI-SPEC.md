@@ -1,10 +1,11 @@
 ---
 phase: 21
 slug: text-upload-import-and-export-for-gsch-symbol-libraries
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-05-09
+reviewed_at: 2026-05-09T13:01:39+08:00
 ---
 
 # Phase 21 - UI Design Contract
@@ -98,11 +99,11 @@ Required Chinese copy strings:
 | Paste import textarea placeholder | `粘贴以 (gsch_symbol_lib ...) 开头的符号库文本` |
 | Paste import empty blocking text | `请输入 GSch 符号库文本后再导入。` |
 | Paste import success | `已导入 GSch 符号库：{symbolCount} 个 symbol，{diagnosticCount} 条诊断` |
-| Blocking diagnostic | `导入失败：{message}。当前符号库未被替换。` |
+| Blocking diagnostic | `导入失败：{message}。当前符号库未被替换，请修正文本后重试。` |
 | Text export preview button | `预览 GSch 文本` |
 | Text export modal title | `GSch 文本导出预览` |
 | Text export textarea label | `GSch 符号库导出文本` |
-| Text export metadata | `{filename} · {sizeBytes} bytes` |
+| Text export metadata | `{filename} · {mimeType} · {sizeBytes} bytes` |
 | Copy button | `复制文本` |
 | Copy success | `GSch 文本已复制` |
 | Copy fallback | `复制失败：浏览器拒绝访问剪贴板，请在文本框中手动复制。` |
@@ -146,6 +147,8 @@ No third-party blocks, registries, or remote UI presets may be introduced in thi
 
 Implementation note: if Ant Design Vue modal is used, register `Modal` in `src/web/main.ts`. Use existing native inputs/textarea or Ant Design Vue input components without adding new npm dependencies.
 
+Visual hierarchy: the main screen focus remains the symbol canvas or SVG preview. Phase 21 toolbar additions are secondary operational actions and must not visually compete with the active workbench. In the paste import modal, the primary focus is the `GSch 文本` textarea, followed by `来源文件名` and footer actions. In the GSch export preview modal, the primary focus is the readonly export textarea, followed by metadata and footer actions.
+
 ---
 
 ## Interaction Contract
@@ -156,7 +159,7 @@ Implementation note: if Ant Design Vue modal is used, register `Modal` in `src/w
 2. File picker must not rely on `.gsch_symbol_lib` only; it must allow the no-extension fixtures `4xxx` and `74xGxx` through either broader text accept hints or a companion text import path.
 3. App reads file via `await file.text()` and calls `parseSymbolWorkbenchImportContent(content, file.name)`.
 4. Blocking diagnostic check happens before any `editableIR` mutation.
-5. On blocking diagnostic, keep current workbench state and show `导入失败：{message}。当前符号库未被替换。`.
+5. On blocking diagnostic, keep current workbench state and show `导入失败：{message}。当前符号库未被替换，请修正文本后重试。`.
 6. On success, set symbol workbench mode, clear selected symbol element, set export target from source format, save sanitized source base filename for export, and show success copy.
 
 ### Paste Text Import
@@ -173,7 +176,7 @@ Implementation note: if Ant Design Vue modal is used, register `Modal` in `src/w
 1. User selects `GSch` export target.
 2. Existing `导出 GSch` remains the direct download action.
 3. New `预览 GSch 文本` opens a modal generated from `createGschSymbolExportPayload(editableIR, { filename: sourceBaseName })`.
-4. Preview displays SDK artifact `content`, `filename`, `mimeType`, and `sizeBytes`; content is rendered only as textarea value/text binding, never `v-html`.
+4. Preview displays SDK artifact `content`, `filename`, `mimeType`, and `sizeBytes`; metadata uses `{filename} · {mimeType} · {sizeBytes} bytes`; content is rendered only as textarea value/text binding, never `v-html`.
 5. `复制文本` calls `navigator.clipboard.writeText(payload.content)` only on user action and catches all failures.
 6. Clipboard failure keeps the preview visible and shows `复制失败：浏览器拒绝访问剪贴板，请在文本框中手动复制。`.
 7. `下载 GSch` downloads the same payload metadata/content as the preview; filename must be `4xxx.gsch_symbol_lib` or `74xGxx.gsch_symbol_lib` after those source imports.
