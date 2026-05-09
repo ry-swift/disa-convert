@@ -113,7 +113,7 @@ Completed 2026-05-09:
 
 ### Phase 21: Text Upload Import And Export For GSch Symbol Libraries
 
-**Goal:** 让 `4xxx` 和 `74xGxx` 这类无扩展名 `gsch_symbol_lib` 文本库可以通过 Web 文本上传/粘贴导入，并能按同一 source filename 导出为可复制、可下载的 `gsch_symbol_lib` 文本。
+**Goal:** 让 `4xxx` 和 `74xGxx` 这类无扩展名 `gsch_symbol_lib` 文本库可以通过 Web 文本上传/粘贴导入，并能按同一 source filename 导出为可复制、可下载的 `gsch_symbol_lib` 文本；PC/CLI 端也能从文本文件路径导入并导出实际文本文件。
 **Requirements:** TEXT-01, TEXT-02, TEXT-03, TEXT-04
 **Depends on:** Phase 18, Phase 19, Phase 20
 **Plans:** 3/3 plans complete
@@ -128,7 +128,7 @@ Success criteria:
 1. Web 符号工作台支持 `4xxx`、`74xGxx` 原始无扩展名文本文件上传导入，且阻断诊断不会替换当前编辑态。
 2. Web 符号工作台支持粘贴 `gsch_symbol_lib` 文本导入，导入后保留来源基础文件名用于后续导出。
 3. GSch 导出支持文本预览/复制和下载两种出口，文件名、content type、换行与内容仍来自 SDK artifact contract。
-4. Web helper、App 源码、CLI stdin/stdout 和 release matrix 均有 `4xxx` / `74xGxx` 文本导入导出回归覆盖。
+4. Web helper、App 源码、CLI stdin/stdout、PC 文本文件路径导入/导出和 release matrix 均有 `4xxx` / `74xGxx` 文本导入导出回归覆盖。
 
 ## Milestone v2.1 Web Performance Optimization
 
@@ -183,7 +183,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 ## Current Status
 
 **Latest completed milestone:** v2.1 Web Performance Optimization, completed 2026-05-08.
-**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 21 added for text import/export planning before milestone audit/completion.
+**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 21 complete and ready for milestone audit/completion.
 
 **Milestone evidence:**
 
@@ -200,11 +200,11 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 - Last validation run recorded in v2.2 Phase 18: `npm run typecheck`, `npm test`, `npm run build`, and `npm run build:web` all passed.
 - Last validation run recorded in v2.2 Phase 19: `npm run typecheck`, `npm test`, `npm run build`, `npm run build:package:cjs`, and CLI smoke all passed.
 - Last validation run recorded in v2.2 Phase 20: `npm run release:matrix` passed, including `npm run build`, `npm test`, `npm run build:package:cjs`, `npm run build:web`, and CLI smoke.
-- v2.2 Phase 21 is added and pending planning.
+- Last validation run recorded in v2.2 Phase 21: `npm run release:matrix` passed, including `npm run build`, full `npm test` (26 files / 205 tests), `npm run build:package:cjs`, `npm run build:web`, and CLI smoke. Phase 21 additionally verified PC text file import/export for `74xGxx`.
 
 ## Next Phase
 
-Run `$gsd-plan-phase 21` for text upload import/export support, then execute and audit v2.2.
+Run v2.2 milestone audit/completion.
 
 ## Future Candidates
 

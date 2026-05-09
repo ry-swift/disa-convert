@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-09)
 
 **Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** Phase 21 — text-upload-import-and-export-for-gsch-symbol-libraries
+**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 21 complete; ready for milestone audit/completion
 
 ## Current Position
 
-Phase: 21 (text-upload-import-and-export-for-gsch-symbol-libraries) — EXECUTING
+Phase: 21 (text-upload-import-and-export-for-gsch-symbol-libraries) — COMPLETE
 Plan: 3 of 3
-Status: Phase complete — ready for verification
+Status: Verified; ready for milestone audit/completion
 Last activity: 2026-05-09
 
-Progress: [████████░░] 83%
+Progress: [██████████] 100%
 
 ## Milestone v2.2 Scope
 
@@ -114,11 +114,12 @@ Recent decisions affecting current work:
 - 2026-05-09: Phase 19 planned and completed, delivering Node CLI/sidecar contract, five CLI subcommands, JSON stdout/stderr semantics, package bin and PC integration documentation.
 - 2026-05-09: Phase 20 planned and completed, delivering release regression matrix, v2.2 release notes, aggregate regression tests, `release:matrix` script and final validation gate.
 - 2026-05-09: Phase 21 added for `4xxx` and `74xGxx` no-extension GSch text upload import, pasted text import and text export support.
+- 2026-05-09: Phase 21 completed and verified, delivering Web no-extension upload/paste import, GSch text preview/copy/download, source filename inheritance, and PC/CLI text file import/export regressions.
 
 ### Pending Todos
 
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
-- Run `$gsd-plan-phase 21`, then execute Phase 21 before v2.2 milestone audit/completion.
+- Run v2.2 milestone audit/completion after Phase 21 verification.
 
 ### Blockers/Concerns
 
