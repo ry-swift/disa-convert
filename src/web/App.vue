@@ -35,12 +35,14 @@ import {
   SCHEMATIC_FILE_NAME,
   SCHEMATIC_VIEW_MODE_OPTIONS,
   SYMBOL_EXPORT_TARGETS,
+  SYMBOL_IMPORT_ACCEPT,
   SYMBOL_VIEW_MODE_OPTIONS,
   WORKBENCH_MODE_OPTIONS,
   type ExportTarget,
   type SchematicRenderMode,
   type WorkbenchMode
 } from './workbench/options.js';
+import { symbolExportTargetForSourceFormat } from './workbench/symbol-format-registry.js';
 import {
   isSameWorkbenchRenderState,
   scheduleDeferredWorkbenchCommit,
@@ -78,8 +80,8 @@ const schematicRenderMode = ref<SchematicRenderMode>('pixi');
 const renderedSchematicRenderMode = ref<SchematicRenderMode>('pixi');
 const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
-const disaImportInput = ref<HTMLInputElement>();
-const disaImportStatus = ref('');
+const symbolImportInput = ref<HTMLInputElement>();
+const symbolImportStatus = ref('');
 const schematicDocument: KicadSchematic = parseKicadSchematic(myStm32SchematicSource);
 const editableSchematicIR = ref<SchematicIR>(toSchematicIR(schematicDocument));
 const selectedElement = ref<EditableSymbolElementRef>();
@@ -88,6 +90,7 @@ const schematicEditDiagnostics = ref('');
 const {
   exportStatus,
   exportLibrary,
+  exportGschLibrary,
   exportJson,
   exportDisaBundle,
   exportSvg,
@@ -109,7 +112,7 @@ const renderProjectionLabel = computed(() => {
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
 const exportButtonLabel = computed(() => exportButtonLabelForTarget(exportTarget.value));
-const commandStatus = computed(() => disaImportStatus.value || exportStatus.value);
+const commandStatus = computed(() => symbolImportStatus.value || exportStatus.value);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
 const graphicCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.graphics.length, 0) ?? 0);
@@ -357,6 +360,13 @@ function exportCurrentJson(): void {
 }
 
 /**
+ * 导出当前 SymbolLibraryIR 为 `gsch_symbol_lib`，由 SDK artifact contract 负责生成格式 metadata。
+ */
+function exportCurrentGschLibrary(): void {
+  void exportGschLibrary(editableIR.value);
+}
+
+/**
  * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage XML 与 JSON 双格式文件。
  */
 function exportCurrentDisaBundle(): void {
@@ -374,9 +384,10 @@ function exportCurrentSvg(): void {
  * 根据当前工作台和选择的目标分派到对应导出动作。
  */
 function exportCurrentTarget(): void {
-  disaImportStatus.value = '';
+  symbolImportStatus.value = '';
   dispatchWorkbenchExport(exportTarget.value, {
     'symbol-kicad': exportCurrentLibrary,
+    'symbol-gsch': exportCurrentGschLibrary,
     'symbol-disa': exportCurrentDisaBundle,
     'symbol-json': exportCurrentJson,
     'symbol-svg': exportCurrentSvg,
@@ -404,10 +415,10 @@ function exportCurrentTarget(): void {
 }
 
 /**
- * 打开 DISA DSYM 文件选择器。
+ * 打开符号库文件选择器。
  */
-function openDisaImportDialog(): void {
-  disaImportInput.value?.click();
+function openSymbolImportDialog(): void {
+  symbolImportInput.value?.click();
 }
 
 /**
@@ -480,9 +491,9 @@ function handleSchematicViewSegmentClick(event: MouseEvent): void {
 }
 
 /**
- * 导入 `.xml.dsym` / `.json.dsym`，仅在无阻断诊断时替换当前符号库状态。
+ * 导入受支持符号库文件，仅在无阻断诊断时替换当前符号库状态。
  */
-async function importDisaFile(event: Event): Promise<void> {
+async function importSymbolFile(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = '';
@@ -491,23 +502,37 @@ async function importDisaFile(event: Event): Promise<void> {
   }
 
   try {
-    const { parseDisaSymbolImportContent } = await import('./export/kicad-symbol-export.js');
-    const payload = parseDisaSymbolImportContent(await file.text(), file.name);
+    const { parseSymbolWorkbenchImportContent } = await import('./export/kicad-symbol-export.js');
+    const payload = parseSymbolWorkbenchImportContent(await file.text(), file.name);
     const blocking = payload.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking');
     if (blocking) {
-      disaImportStatus.value = `导入失败：${blocking.message}`;
+      symbolImportStatus.value = `导入失败：${blocking.message}`;
       return;
     }
 
     editableIR.value = payload.library;
     setWorkbenchMode('symbol');
     selectedElement.value = undefined;
-    exportTarget.value = 'symbol-disa';
-    disaImportStatus.value = `已导入 DISA 符号库：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
+    exportTarget.value = symbolExportTargetForSourceFormat(payload.sourceFormat);
+    symbolImportStatus.value = `已导入 ${symbolImportSourceLabel(payload.sourceFormat)}：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
   } catch (error) {
     const message = error instanceof Error ? error.message : '未知错误';
-    disaImportStatus.value = `导入失败：${message}`;
-    console.error('[DISA SymbolPackage Import] failed', error);
+    symbolImportStatus.value = `导入失败：${message}`;
+    console.error('[Symbol Workbench Import] failed', error);
+  }
+}
+
+function symbolImportSourceLabel(sourceFormat: string): string {
+  switch (sourceFormat) {
+    case 'gsch-symbol-lib':
+      return 'GSch 符号库';
+    case 'kicad-symbol-lib':
+      return 'KiCad 符号库';
+    case 'disa-xml-dsym':
+    case 'disa-json-dsym':
+      return 'DISA 符号库';
+    default:
+      return '符号库';
   }
 }
 
@@ -864,7 +889,7 @@ function handleSchematicEditError(error: unknown): void {
               v-if="workbenchMode === 'symbol'"
               class="import-button"
               size="small"
-              @click="openDisaImportDialog"
+              @click="openSymbolImportDialog"
             >
               <template #icon>
                 <UploadOutlined />
@@ -872,11 +897,11 @@ function handleSchematicEditError(error: unknown): void {
               导入
             </a-button>
             <input
-              ref="disaImportInput"
+              ref="symbolImportInput"
               type="file"
-              accept=".xml.dsym,.json.dsym,.dsym,.xml,.json"
+              :accept="SYMBOL_IMPORT_ACCEPT"
               style="display: none"
-              @change="importDisaFile"
+              @change="importSymbolFile"
             >
 
             <div class="export-control" aria-label="导出当前工作台">

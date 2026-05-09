@@ -9,6 +9,9 @@ import {
   FileImageOutlined
 } from '@ant-design/icons-vue';
 import type { SymbolCanvasMode } from '../pixi/SymbolCanvas.js';
+import { SYMBOL_EXPORT_FORMATS, SYMBOL_IMPORT_ACCEPT, type SymbolExportTarget } from './symbol-format-registry.js';
+
+export { SYMBOL_IMPORT_ACCEPT };
 
 export const SCHEMATIC_FILE_NAME = 'MY-STM32.kicad_sch';
 export const KICAD_WORKSHEET_VERSION = '10.0.1';
@@ -18,12 +21,10 @@ export const WORKBENCH_MODES = [
   { key: 'schematic', label: '原理图' }
 ] as const;
 
-export const SYMBOL_EXPORT_TARGETS = [
-  { key: 'symbol-kicad', label: '.kicad_sym' },
-  { key: 'symbol-disa', label: 'DISA' },
-  { key: 'symbol-json', label: 'JSON' },
-  { key: 'symbol-svg', label: 'SVG' }
-] as const;
+export const SYMBOL_EXPORT_TARGETS = SYMBOL_EXPORT_FORMATS.map((format) => ({
+  key: format.target,
+  label: format.label
+})) as readonly { readonly key: SymbolExportTarget; readonly label: string }[];
 
 export const SCHEMATIC_EXPORT_TARGETS = [
   { key: 'schematic-kicad', label: '.kicad_sch' },
@@ -60,7 +61,7 @@ export const PIN_GRAPHIC_STYLES = [
 
 export type WorkbenchMode = (typeof WORKBENCH_MODES)[number]['key'];
 export type SchematicRenderMode = 'pixi' | 'svg';
-export type ExportTarget = (typeof SYMBOL_EXPORT_TARGETS)[number]['key'] | (typeof SCHEMATIC_EXPORT_TARGETS)[number]['key'];
+export type ExportTarget = SymbolExportTarget | (typeof SCHEMATIC_EXPORT_TARGETS)[number]['key'];
 
 export type SegmentedControlOption<TValue extends string> = {
   readonly value: TValue;

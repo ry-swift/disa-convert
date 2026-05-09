@@ -7,6 +7,8 @@ import type {
   DisaSymbolJsonExportPayload,
   DisaSymbolXmlExportOptions,
   DisaSymbolXmlExportPayload,
+  GschSymbolExportOptions,
+  GschSymbolExportPayload,
   KicadSymbolJsonExportOptions,
   KicadSymbolExportOptions,
   KicadSymbolExportPayload,
@@ -31,6 +33,11 @@ export interface UseKicadSymbolExportResult {
     library: SymbolLibraryIR,
     options?: KicadSymbolJsonExportOptions
   ) => Promise<KicadSymbolExportPayload | undefined>;
+  // 导出 `gsch_symbol_lib` 方言文本，下载 metadata 由 SDK/dialect registry 提供。
+  readonly exportGschLibrary: (
+    library: SymbolLibraryIR,
+    options?: GschSymbolExportOptions
+  ) => Promise<GschSymbolExportPayload | undefined>;
   // 导出 DISA SymbolPackage 双格式文件；一次操作同时生成 XML 与 JSON。
   readonly exportDisaBundle: (
     library: SymbolLibraryIR,
@@ -127,6 +134,21 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
       'KiCad Symbol JSON Export',
       loadSymbolExportModule,
       ({ downloadKicadSymbolJson }) => downloadKicadSymbolJson(library, options),
+      (payload) => `${payload.filename} 已生成`
+    );
+  };
+
+  /**
+   * 导出 GSch symbol library，复用 SDK artifact contract 生成下载内容和 metadata。
+   */
+  const exportGschLibrary = async (
+    library: SymbolLibraryIR,
+    options: GschSymbolExportOptions = {}
+  ): Promise<GschSymbolExportPayload | undefined> => {
+    return runExport(
+      'GSch Symbol Export',
+      loadSymbolExportModule,
+      ({ downloadGschSymbolLibrary }) => downloadGschSymbolLibrary(library, options),
       (payload) => `${payload.filename} 已生成`
     );
   };
@@ -246,6 +268,7 @@ export function useKicadSymbolExport(): UseKicadSymbolExportResult {
     exportStatus: readonly(exportStatus),
     exportLibrary,
     exportJson,
+    exportGschLibrary,
     exportDisaBundle,
     exportDisaJson,
     exportDisaXml,

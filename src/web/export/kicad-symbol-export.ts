@@ -7,6 +7,14 @@ import {
   type SymbolLibraryIR
 } from '../../kicad/index.js';
 import {
+  exportKicadSdkArtifacts,
+  parseKicadSdkDocument,
+  type KicadSdkArtifact,
+  type KicadSdkDiagnostic,
+  type KicadSdkSourceFormatId,
+  type KicadSdkSymbolLibraryDocument
+} from '../../sdk.js';
+import {
   DISA_SYMBOL_PACKAGE_JSON_MIME_TYPE,
   DISA_SYMBOL_PACKAGE_XML_MIME_TYPE,
   collectDisaSymbolPackageDiagnostics,
@@ -41,6 +49,7 @@ export interface KicadSymbolExportOptions {
 
 // JSON 导出沿用同一组选项，但生成扩展名和 MIME 与 `.kicad_sym` 独立。
 export type KicadSymbolJsonExportOptions = KicadSymbolExportOptions;
+export type GschSymbolExportOptions = KicadSymbolExportOptions;
 export type DisaSymbolBundleExportOptions = KicadSymbolExportOptions;
 export type DisaSymbolJsonExportOptions = KicadSymbolExportOptions;
 export type DisaSymbolXmlExportOptions = KicadSymbolExportOptions;
@@ -52,6 +61,7 @@ export interface KicadSymbolSvgExportOptions extends KicadSymbolExportOptions, S
 export interface KicadSymbolExportPayload extends WebExportPayload {}
 
 export type KicadSymbolJsonExportPayload = KicadSymbolExportPayload;
+export type GschSymbolExportPayload = KicadSymbolExportPayload;
 export type KicadSymbolSvgExportPayload = KicadSymbolExportPayload;
 export type DisaSymbolBundleExportPayload = KicadSymbolExportPayload;
 export type DisaSymbolJsonExportPayload = KicadSymbolExportPayload;
@@ -65,6 +75,29 @@ export interface DisaSymbolImportPayload {
   readonly symbolCount: number;
   readonly diagnostics: readonly DisaSymbolPackageDiagnostic[];
 }
+
+export type SymbolWorkbenchImportSourceFormat = KicadSdkSourceFormatId | 'disa-json-dsym';
+
+export type SymbolWorkbenchImportDiagnostic = KicadSdkDiagnostic | DisaSymbolPackageDiagnostic;
+
+export interface SymbolWorkbenchImportPayload {
+  readonly filename: string;
+  readonly byteSize: number;
+  readonly sourceFormat: SymbolWorkbenchImportSourceFormat;
+  readonly library: SymbolLibraryIR;
+  readonly symbolCount: number;
+  readonly diagnostics: readonly SymbolWorkbenchImportDiagnostic[];
+}
+
+const SYMBOL_WORKBENCH_IMPORT_EXTENSIONS = [
+  '.gsch_symbol_lib',
+  '.kicad_sym',
+  '.xml.dsym',
+  '.json.dsym',
+  '.dsym',
+  '.xml',
+  '.json'
+] as const;
 
 // Web 下载前统一生成 payload：这里复用 KiCad serializer，并立即重新解析输出，
 // 防止浏览器把不可被 KiCad 语义层读取的内容交给用户下载。
@@ -112,6 +145,31 @@ export function createKicadSymbolJsonExportPayload(
     content,
     mimeType: KICAD_SYMBOL_JSON_EXPORT_MIME_TYPE
   });
+}
+
+/**
+ * 创建 `gsch_symbol_lib` 下载 payload，filename/content type/文本内容由 SDK artifact contract 提供。
+ */
+export function createGschSymbolExportPayload(
+  library: SymbolLibraryIR,
+  options: GschSymbolExportOptions = {}
+): GschSymbolExportPayload {
+  const exportOptions = {
+    formats: ['gsch-symbol-lib'],
+    trailingNewline: true,
+    ...(options.filename === undefined ? {} : { filename: options.filename })
+  } as const;
+  const result = exportKicadSdkArtifacts(createSdkSymbolLibraryDocument(library, 'gsch-symbol-lib'), exportOptions);
+  if (!result.ok) {
+    throw new Error(firstDiagnosticMessage(result.diagnostics, 'GSch 符号库导出失败'));
+  }
+
+  const artifact = result.artifacts[0];
+  if (!artifact) {
+    throw new Error('GSch 符号库导出失败：SDK 未返回下载内容');
+  }
+
+  return createPayloadFromSdkArtifact(artifact);
 }
 
 // DISA SymbolPackage JSON 按符号逐个导出，避免多符号库被合并成非标准单文件。
@@ -316,6 +374,53 @@ export async function createDisaSymbolImportPayload(file: File): Promise<DisaSym
   return parseDisaSymbolImportContent(await file.text(), file.name);
 }
 
+/**
+ * 解析 Web 符号工作台导入内容；S-expression 走 SDK 自动识别，DISA XML/JSON DSYM 走兼容解析。
+ */
+export function parseSymbolWorkbenchImportContent(
+  content: string,
+  filename = 'symbol-library'
+): SymbolWorkbenchImportPayload {
+  if (looksLikeDisaSymbolPackage(content)) {
+    return symbolWorkbenchImportFromDisa(content, filename);
+  }
+
+  const result = parseKicadSdkDocument(content, { format: 'auto' });
+  if (!result.ok) {
+    return createBlockingSymbolImportPayload(
+      content,
+      filename,
+      'kicad-symbol-lib',
+      result.diagnostics
+    );
+  }
+
+  if (result.document.kind !== 'symbol-library') {
+    return createBlockingSymbolImportPayload(content, filename, result.document.formatId, [{
+      severity: 'blocking',
+      code: 'UNSUPPORTED_FORMAT',
+      formatId: result.document.formatId,
+      message: '当前 Web 符号工作台只能导入符号库文件，不能导入原理图文件。'
+    }]);
+  }
+
+  return {
+    filename: createSymbolWorkbenchImportFilename(filename),
+    byteSize: byteLength(content),
+    sourceFormat: result.document.formatId,
+    library: result.document.ir,
+    symbolCount: result.document.ir.symbols.length,
+    diagnostics: result.diagnostics
+  };
+}
+
+/**
+ * 从浏览器 File 对象解析任意受支持符号库导入格式。
+ */
+export async function createSymbolWorkbenchImportPayload(file: File): Promise<SymbolWorkbenchImportPayload> {
+  return parseSymbolWorkbenchImportContent(await file.text(), file.name);
+}
+
 function parseDisaSymbolPackageContent(content: string): DisaSymbolPackageParseResult {
   if (content.trimStart().startsWith('<')) {
     return parseDisaSymbolPackageXml(content);
@@ -373,6 +478,16 @@ export function downloadKicadSymbolJson(
   return downloadPayload(createKicadSymbolJsonExportPayload(library, options));
 }
 
+/**
+ * 触发浏览器下载 `gsch_symbol_lib` 文件，并返回实际下载 payload。
+ */
+export function downloadGschSymbolLibrary(
+  library: SymbolLibraryIR,
+  options: GschSymbolExportOptions = {}
+): GschSymbolExportPayload {
+  return downloadPayload(createGschSymbolExportPayload(library, options));
+}
+
 // DISA 下载入口保持每个 symbol 一个文件；多符号库会连续触发多个浏览器下载。
 /**
  * 触发浏览器下载 DISA SymbolPackage `.json.dsym` 文件，并返回全部 payload。
@@ -415,4 +530,76 @@ export function downloadKicadSymbolSvg(
   options: KicadSymbolSvgExportOptions = {}
 ): KicadSymbolSvgExportPayload {
   return downloadPayload(createKicadSymbolSvgExportPayload(library, options));
+}
+
+function createSdkSymbolLibraryDocument(
+  library: SymbolLibraryIR,
+  formatId: KicadSdkSymbolLibraryDocument['formatId']
+): KicadSdkSymbolLibraryDocument {
+  return {
+    kind: 'symbol-library',
+    formatId,
+    ir: library,
+    metrics: {
+      kind: 'symbol-library',
+      sourceBytes: 0,
+      symbolDefinitionCount: library.symbols.length,
+      diagnosticCount: 0,
+      blockingDiagnosticCount: 0
+    },
+    diagnostics: []
+  };
+}
+
+function createPayloadFromSdkArtifact(
+  artifact: KicadSdkArtifact
+): KicadSymbolExportPayload {
+  return createWebExportPayload<KicadSymbolExportPayload>({
+    filename: artifact.filename,
+    content: artifact.content,
+    mimeType: artifact.contentType
+  });
+}
+
+function firstDiagnosticMessage(diagnostics: readonly SymbolWorkbenchImportDiagnostic[], fallback: string): string {
+  return diagnostics.find((diagnostic) => diagnostic.severity === 'blocking')?.message
+    ?? diagnostics[0]?.message
+    ?? fallback;
+}
+
+function looksLikeDisaSymbolPackage(content: string): boolean {
+  const trimmed = content.trimStart();
+  return trimmed.startsWith('<') || trimmed.startsWith('{');
+}
+
+function symbolWorkbenchImportFromDisa(content: string, filename: string): SymbolWorkbenchImportPayload {
+  const payload = parseDisaSymbolImportContent(content, filename);
+  return {
+    filename: payload.filename,
+    byteSize: payload.byteSize,
+    sourceFormat: content.trimStart().startsWith('<') ? 'disa-xml-dsym' : 'disa-json-dsym',
+    library: payload.library,
+    symbolCount: payload.symbolCount,
+    diagnostics: payload.diagnostics
+  };
+}
+
+function createBlockingSymbolImportPayload(
+  content: string,
+  filename: string,
+  sourceFormat: SymbolWorkbenchImportSourceFormat,
+  diagnostics: readonly SymbolWorkbenchImportDiagnostic[]
+): SymbolWorkbenchImportPayload {
+  return {
+    filename: createSymbolWorkbenchImportFilename(filename),
+    byteSize: byteLength(content),
+    sourceFormat,
+    library: { symbols: [] },
+    symbolCount: 0,
+    diagnostics
+  };
+}
+
+function createSymbolWorkbenchImportFilename(filename: string): string {
+  return sanitizeSymbolExportBaseName(filename, SYMBOL_WORKBENCH_IMPORT_EXTENSIONS);
 }
