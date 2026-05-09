@@ -1,10 +1,29 @@
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
 
+const DEFERRED_INITIAL_PRELOAD_CHUNKS = [
+  'pixi',
+  'newstroke-glyphs',
+  'interop-vendors'
+] as const;
+
+function isDeferredInitialPreload(dependency: string): boolean {
+  const fileName = dependency.split('/').pop() ?? dependency;
+  return DEFERRED_INITIAL_PRELOAD_CHUNKS.some((chunkName) => fileName.startsWith(`${chunkName}-`));
+}
+
 export default defineConfig({
   plugins: [vue()],
   build: {
     outDir: 'dist-web',
+    sourcemap: false,
+    minify: 'esbuild',
+    modulePreload: {
+      resolveDependencies: (_filename, dependencies, { hostType }) =>
+        hostType === 'html'
+          ? dependencies.filter((dependency) => !isDeferredInitialPreload(dependency))
+          : dependencies
+    },
     // NewStroke 字形表是已知生成资产，警戒线按拆包后的最大稳定 chunk 设置。
     chunkSizeWarningLimit: 3000,
     rollupOptions: {

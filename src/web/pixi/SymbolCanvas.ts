@@ -9,6 +9,7 @@ import type {
   SymbolLibraryIR
 } from '../../kicad/index.js';
 import { createSymbolLayout, pinEndPoint, pinNumberPlacement, rectangleCorners } from '../render/symbol-layout.js';
+import { ensureStrokeGlyphCoverage } from '../render/newstroke-text.js';
 import {
   createInitialCanvasViewport,
   panCanvasViewport,
@@ -94,24 +95,48 @@ export const SymbolCanvas = defineComponent({
     let pendingDragDelta: KicadPoint | undefined;
     let dragFrame = 0;
     let resizeFrame = 0;
+    let sceneRenderRequest = 0;
 
     /**
      * 从当前 IR 和显示模式重建 PixiJS 内容层。只有 IR、模式或画布尺寸变化才走这里。
      */
-    const rebuildScene = () => {
-      if (!app) {
+    const rebuildScene = async () => {
+      const targetApp = app;
+      if (!targetApp) {
         return;
       }
-      const layout = createSymbolLayout(props.ir);
+      const request = ++sceneRenderRequest;
+      const library = props.ir;
+      const mode = props.mode;
+      const layout = createSymbolLayout(library);
       if (!viewportState) {
-        viewportState = createInitialCanvasViewport(layout.bounds, app.screen, {
+        viewportState = createInitialCanvasViewport(layout.bounds, targetApp.screen, {
           fitMaxScale: INITIAL_SYMBOL_MM_TO_PX,
           maxScale: MAX_SYMBOL_MM_TO_PX
         });
       }
-      currentScale = viewportState.scale;
-      scene = renderScene(app, layout, props.mode, props.selectedElementId, viewportState, handlers);
-      applySymbolSceneViewport(scene, viewportState, app.screen);
+      const viewport = viewportState;
+      const options = renderOptions(mode);
+
+      try {
+        await ensureSymbolPixiGlyphCoverage(layout, options);
+      } catch (error) {
+        console.warn('加载 KiCad NewStroke 字形失败，PixiJS 将使用当前可用字形渲染。', error);
+      }
+      if (
+        request !== sceneRenderRequest
+        || app !== targetApp
+        || isUnmounted
+        || props.ir !== library
+        || props.mode !== mode
+        || viewportState !== viewport
+      ) {
+        return;
+      }
+
+      currentScale = viewport.scale;
+      scene = renderScene(targetApp, layout, mode, props.selectedElementId, viewport, handlers);
+      applySymbolSceneViewport(scene, viewport, targetApp.screen);
     };
 
     /**
@@ -122,7 +147,7 @@ export const SymbolCanvas = defineComponent({
         return;
       }
       if (!scene) {
-        rebuildScene();
+        void rebuildScene();
         return;
       }
       currentScale = viewportState.scale;
@@ -134,7 +159,7 @@ export const SymbolCanvas = defineComponent({
      */
     const renderControlsOnly = () => {
       if (!scene) {
-        rebuildScene();
+        void rebuildScene();
         return;
       }
       redrawSymbolControls(scene, props.selectedElementId, handlers);
@@ -201,7 +226,7 @@ export const SymbolCanvas = defineComponent({
           return;
         }
         viewportState = undefined;
-        rebuildScene();
+        void rebuildScene();
       });
     };
 
@@ -364,7 +389,7 @@ export const SymbolCanvas = defineComponent({
         handlers.pointerUp();
       });
 
-      rebuildScene();
+      void rebuildScene();
       resizeObserver = new ResizeObserver(() => {
         scheduleResizeRebuild();
       });
@@ -392,7 +417,7 @@ export const SymbolCanvas = defineComponent({
       () => [props.ir, props.mode] as const,
       () => {
         if (app) {
-          rebuildScene();
+          void rebuildScene();
         }
       }
     );
@@ -415,6 +440,7 @@ export const SymbolCanvas = defineComponent({
       if (wheelTarget && wheelHandler) {
         wheelTarget.removeEventListener('wheel', wheelHandler);
       }
+      sceneRenderRequest += 1;
       app?.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
       app = undefined;
       scene = undefined;
@@ -617,6 +643,63 @@ function renderOptions(mode: SymbolCanvasMode): RenderOptions {
     hiddenPinsGrey: mode === 'editor',
     referenceSuffix: mode === 'kicad-svg'
   };
+}
+
+/**
+ * 在创建 PixiJS 文本路径前补齐 NewStroke 字形。
+ *
+ * SymbolCanvas 可能因动态 import、工作台切换或模式切换才首次进入编辑态；如果这里不先准备中文电气类型标签，
+ * `layoutStrokeText()` 会在缺字形时退回问号 glyph，导致首次 Pixi 画面出现 `??`。
+ */
+async function ensureSymbolPixiGlyphCoverage(
+  layout: ReturnType<typeof createSymbolLayout>,
+  options: RenderOptions
+): Promise<void> {
+  const uniqueTexts = [...new Set(collectSymbolPixiStrokeTexts(layout, options).filter((text) => text.length > 0))];
+  if (uniqueTexts.length === 0) {
+    return;
+  }
+
+  await Promise.all(uniqueTexts.map((text) => ensureStrokeGlyphCoverage(text)));
+}
+
+/**
+ * 收集 Pixi 当前模式实际会绘制的 NewStroke 文本，避免为隐藏图元或未显示辅助信息加载多余字形。
+ */
+function collectSymbolPixiStrokeTexts(
+  layout: ReturnType<typeof createSymbolLayout>,
+  options: RenderOptions
+): readonly string[] {
+  const texts: string[] = [];
+
+  for (const graphic of layout.graphics) {
+    const ast = graphic.graphic.ast;
+    if (ast.kind === 'text' && ast.at && !ast.effects?.hidden) {
+      texts.push(ast.value);
+    }
+  }
+
+  for (const label of layout.labels) {
+    if (!label.property.at || (!options.showHiddenProperties && label.property.hidden)) {
+      continue;
+    }
+    texts.push(propertyText(label.property, options));
+  }
+
+  for (const item of layout.pins) {
+    const pin = item.pin;
+    if (!pin.at || pin.length === undefined) {
+      continue;
+    }
+    if (pin.number) {
+      texts.push(pin.number);
+    }
+    if (options.showElectricalLabels && !pin.hidden) {
+      texts.push(electricalTypeLabel(pin.electricalType));
+    }
+  }
+
+  return texts;
 }
 
 /**

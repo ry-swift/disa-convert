@@ -53,34 +53,54 @@
     },
     "./package.json": "./package.json"
   },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/sdk.js",
+    "dist/sdk.d.ts",
+    "dist/cli.js",
+    "dist/cli.d.ts",
+    "dist/disa/",
+    "dist/kicad/",
+    "dist/sexpr/",
+    "dist-cjs/index.js",
+    "dist-cjs/sdk.js",
+    "dist-cjs/package.json",
+    "dist-cjs/disa/",
+    "dist-cjs/kicad/",
+    "dist-cjs/sexpr/"
+  ],
   "scripts": {
-    "build": "vue-tsc --noEmit && tsc -p tsconfig.json",
-    "build:package:cjs": "tsc -p tsconfig.package.cjs.json && node scripts/write-cjs-package.mjs",
-    "build:web": "npm run typecheck && vite build && node scripts/performance-baseline.mjs --chunks-only",
+    "build": "node scripts/clean-production-output.mjs dist && vue-tsc --noEmit && tsc -p tsconfig.json",
+    "build:package:cjs": "node scripts/clean-production-output.mjs dist-cjs && tsc -p tsconfig.package.cjs.json && node scripts/write-cjs-package.mjs",
+    "build:web": "node scripts/clean-production-output.mjs dist-web && npm run typecheck && vite build && node scripts/performance-baseline.mjs --chunks-only",
     "dev": "vite --host 127.0.0.1",
     "golden:schematic": "node scripts/generate-kicad-schematic-golden.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "release:matrix": "npm run build && npm test && npm run build:package:cjs && npm run build:web && node dist/cli.js inspect --input tlp250.kicad_sym",
+    "pc:sidecar:smoke": "npm run build && npm run pc:sidecar:smoke:dist",
+    "pc:sidecar:smoke:dist": "node scripts/pc-sidecar-smoke.mjs",
+    "package:pc:dry-run": "npm run build && npm run build:package:cjs && npm --cache ./.cache/npm-pack pack --dry-run --json",
+    "release:matrix": "npm run build && npm test && npm run pc:sidecar:smoke:dist && npm run build:package:cjs && npm run build:web && node dist/cli.js inspect --input tlp250.kicad_sym",
     "validate:schematic": "npm run build && node scripts/validate-kicad-schematic-roundtrip.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "perf:baseline": "npm run build && vite build && node scripts/performance-baseline.mjs"
+    "perf:baseline": "npm run build && node scripts/clean-production-output.mjs dist-web && vite build && node scripts/performance-baseline.mjs"
   },
   "devDependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
     "@types/node": "^22.10.0",
     "@vitejs/plugin-vue": "^5.2.4",
+    "ant-design-vue": "^4.2.6",
+    "pixi.js": "^8.18.1",
     "sass": "^1.99.0",
     "typescript": "^5.4.2",
     "vite": "^5.4.21",
     "vitest": "^2.1.9",
+    "vue": "^3.5.33",
     "vue-tsc": "^3.2.8"
   },
   "dependencies": {
-    "@ant-design/icons-vue": "^7.0.1",
-    "ant-design-vue": "^4.2.6",
     "fast-xml-parser": "^5.7.3",
-    "pixi.js": "^8.18.1",
-    "vue": "^3.5.33",
     "xmlbuilder2": "^3.1.1",
     "zod": "^4.4.3"
   }

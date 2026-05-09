@@ -22,6 +22,7 @@ import {
   type KicadSchematic,
   type KicadPoint,
   type SchematicIR,
+  type SymbolIR,
   type SymbolLibraryIR
 } from '../kicad/index.js';
 import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
@@ -73,13 +74,17 @@ const loadSymbolCanvas = () => import('./pixi/SymbolCanvas.js').then((module) =>
 const loadSchematicCanvas = () => import('./pixi/SchematicCanvas.js').then((module) => module.SchematicCanvas);
 const SymbolCanvas = defineAsyncComponent(loadSymbolCanvas);
 const SchematicCanvas = defineAsyncComponent(loadSchematicCanvas);
+// 默认值必须跟随视图按钮配置首项；不要恢复旧硬编码 `const DEFAULT_SYMBOL_CANVAS_MODE: SymbolCanvasMode = 'kicad-svg';`
+// 或 `const DEFAULT_SCHEMATIC_RENDER_MODE: SchematicRenderMode = 'svg';`，否则首次进入会错误选中 SVG。
+const DEFAULT_SYMBOL_CANVAS_MODE: SymbolCanvasMode = SYMBOL_VIEW_MODE_OPTIONS[0]?.value ?? 'editor';
+const DEFAULT_SCHEMATIC_RENDER_MODE: SchematicRenderMode = SCHEMATIC_VIEW_MODE_OPTIONS[0]?.value ?? 'pixi';
 
 const workbenchMode = ref<WorkbenchMode>('symbol');
 const renderedWorkbenchMode = ref<WorkbenchMode>('symbol');
-const canvasMode = ref<SymbolCanvasMode>('editor');
-const renderedCanvasMode = ref<SymbolCanvasMode>('editor');
-const schematicRenderMode = ref<SchematicRenderMode>('pixi');
-const renderedSchematicRenderMode = ref<SchematicRenderMode>('pixi');
+const canvasMode = ref<SymbolCanvasMode>(DEFAULT_SYMBOL_CANVAS_MODE);
+const renderedCanvasMode = ref<SymbolCanvasMode>(DEFAULT_SYMBOL_CANVAS_MODE);
+const schematicRenderMode = ref<SchematicRenderMode>(DEFAULT_SCHEMATIC_RENDER_MODE);
+const renderedSchematicRenderMode = ref<SchematicRenderMode>(DEFAULT_SCHEMATIC_RENDER_MODE);
 const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(tlp250IR);
 const symbolImportInput = ref<HTMLInputElement>();
@@ -294,24 +299,24 @@ function deferWorkbenchRender(): void {
 }
 
 /**
- * 初始工作台是符号画布；空闲期预加载原理图 Pixi chunk，避免首次切换等待动态 import。
+ * 首帧提交后预加载非当前工作台的默认 Pixi 画布 chunk，降低首次切换工作台的动态 import 等待。
  */
-function scheduleIdlePixiPreload(): void {
+function scheduleDeferredWorkbenchCanvasPreload(): void {
   if (typeof window === 'undefined') {
     return;
   }
-  const preload = () => {
-    void loadSchematicCanvas();
-  };
-  const browserWindow = window as Window & { requestIdleCallback?: Window['requestIdleCallback'] };
-  if (typeof browserWindow.requestIdleCallback === 'function') {
-    browserWindow.requestIdleCallback(preload, { timeout: 2000 });
-    return;
-  }
-  window.setTimeout(preload, 200);
+
+  scheduleDeferredWorkbenchCommit(() => {
+    if (DEFAULT_SYMBOL_CANVAS_MODE === 'kicad-svg') {
+      void loadSymbolCanvas();
+    }
+    if (DEFAULT_SCHEMATIC_RENDER_MODE === 'pixi') {
+      void loadSchematicCanvas();
+    }
+  });
 }
 
-scheduleIdlePixiPreload();
+scheduleDeferredWorkbenchCanvasPreload();
 
 watch(
   () => [renderedWorkbenchMode.value, renderedCanvasMode.value, editableIR.value] as const,
@@ -323,6 +328,10 @@ watch(
     }
 
     const library = editableIR.value;
+    await ensureSymbolSvgGlyphCoverage(library);
+    if (request !== symbolSvgRenderRequest || library !== editableIR.value) {
+      return;
+    }
     const { renderSymbolLibraryToSvg } = await import('./render/svg-symbol-renderer.js');
     if (request === symbolSvgRenderRequest && library === editableIR.value) {
       svgPreviewMarkup.value = renderSymbolLibraryToSvg(library);
@@ -341,6 +350,10 @@ watch(
     }
 
     const ir = schematicIR.value;
+    await ensureSchematicSvgGlyphCoverage(ir);
+    if (request !== schematicSvgRenderRequest || ir !== schematicIR.value) {
+      return;
+    }
     const { renderSchematicToSvg } = await import('./render/svg-schematic-renderer.js');
     if (request === schematicSvgRenderRequest && ir === schematicIR.value) {
       schematicSvgPreviewMarkup.value = renderSchematicToSvg(ir, {
@@ -385,7 +398,21 @@ function exportCurrentDisaBundle(): void {
  * 导出当前 SymbolLibraryIR 的 SVG 投影。
  */
 function exportCurrentSvg(): void {
+  void exportCurrentSvgAsync();
+}
+
+async function exportCurrentSvgAsync(): Promise<void> {
+  await ensureSymbolSvgGlyphCoverage(editableIR.value);
   void exportSvg(editableIR.value, { filename: symbolSourceBaseName.value });
+}
+
+async function exportCurrentSchematicSvg(): Promise<void> {
+  await ensureSchematicSvgGlyphCoverage(schematicIR.value);
+  void exportSchematicSvg(schematicIR.value, {
+    filename: SCHEMATIC_FILE_NAME,
+    fileName: SCHEMATIC_FILE_NAME,
+    kicadVersion: KICAD_WORKSHEET_VERSION
+  });
 }
 
 /**
@@ -413,11 +440,7 @@ function exportCurrentTarget(): void {
       void exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
     },
     'schematic-svg': () => {
-      void exportSchematicSvg(schematicIR.value, {
-        filename: SCHEMATIC_FILE_NAME,
-        fileName: SCHEMATIC_FILE_NAME,
-        kicadVersion: KICAD_WORKSHEET_VERSION
-      });
+      void exportCurrentSchematicSvg();
     }
   });
 }
@@ -647,11 +670,11 @@ function setCanvasMode(mode: SymbolCanvasMode): void {
 }
 
 /**
- * 切换符号/原理图工作台，并恢复该工作台的默认可交互视图。
+ * 切换符号/原理图工作台，并恢复该工作台视图分段控件的首个默认状态。
  */
 function setWorkbenchMode(mode: WorkbenchMode): void {
-  const nextCanvasMode = mode === 'symbol' ? 'editor' : canvasMode.value;
-  const nextSchematicRenderMode = mode === 'schematic' ? 'pixi' : schematicRenderMode.value;
+  const nextCanvasMode = mode === 'symbol' ? DEFAULT_SYMBOL_CANVAS_MODE : canvasMode.value;
+  const nextSchematicRenderMode = mode === 'schematic' ? DEFAULT_SCHEMATIC_RENDER_MODE : schematicRenderMode.value;
   const nextExportTarget: ExportTarget = mode === 'symbol' ? 'symbol-kicad' : 'schematic-kicad';
   const isAlreadyCurrent = workbenchMode.value === mode
     && canvasMode.value === nextCanvasMode
@@ -665,7 +688,7 @@ function setWorkbenchMode(mode: WorkbenchMode): void {
   }
 
   workbenchMode.value = mode;
-  // 工作台按钮承担“回到该工作台可交互默认视图”的语义：
+  // 工作台按钮承担“回到该工作台默认视图”的语义：
   // 否则在“符号 + SVG 预览”或“原理图 + SVG 投影”下再次点击当前工作台按钮时，
   // 只会重复写入相同 workbenchMode，用户会看到页面没有任何变化。
   if (mode === 'symbol') {
@@ -677,6 +700,59 @@ function setWorkbenchMode(mode: WorkbenchMode): void {
   selectedElement.value = undefined;
   selectedSchematicElement.value = undefined;
   deferWorkbenchRender();
+}
+
+/**
+ * 确保当前符号 SVG 投影所需的 NewStroke 字形已可用；ASCII 首屏只使用基础字形。
+ */
+async function ensureSymbolSvgGlyphCoverage(library: SymbolLibraryIR): Promise<void> {
+  await ensureStrokeGlyphCoverageForTexts(library.symbols.flatMap(collectSymbolStrokeTexts));
+}
+
+/**
+ * 确保当前原理图 SVG 投影所需的 NewStroke 字形已可用；超出基础 ASCII 时才下载完整字形表。
+ */
+async function ensureSchematicSvgGlyphCoverage(ir: SchematicIR): Promise<void> {
+  await ensureStrokeGlyphCoverageForTexts([
+    ...ir.libSymbols.flatMap(collectSymbolStrokeTexts),
+    ...ir.symbols.flatMap((symbolInstance) => symbolInstance.properties.map((property) => property.value)),
+    ...ir.labels.flatMap(collectSchematicLabelStrokeTexts),
+    ...ir.globalLabels.flatMap(collectSchematicLabelStrokeTexts),
+    ...ir.hierarchicalLabels.flatMap(collectSchematicLabelStrokeTexts),
+    ...ir.sheets.flatMap((sheet) => [
+      ...sheet.properties.map((property) => property.value),
+      ...sheet.pins.map((pin) => pin.name)
+    ])
+  ]);
+}
+
+async function ensureStrokeGlyphCoverageForTexts(texts: readonly string[]): Promise<void> {
+  const uniqueTexts = [...new Set(texts.filter((text) => text.length > 0))];
+  if (uniqueTexts.length === 0) {
+    return;
+  }
+
+  const { ensureStrokeGlyphCoverage } = await import('./render/newstroke-text.js');
+  await Promise.all(uniqueTexts.map((text) => ensureStrokeGlyphCoverage(text)));
+}
+
+function collectSymbolStrokeTexts(symbol: SymbolIR): readonly string[] {
+  return [
+    ...symbol.properties.map((property) => property.value),
+    ...symbol.units.flatMap((unit) => [
+      ...unit.graphics.flatMap((graphic) => graphic.ast.kind === 'text' ? [graphic.ast.value] : []),
+      ...unit.pins.flatMap((pin) => [pin.name ?? '', pin.number ?? ''])
+    ])
+  ];
+}
+
+function collectSchematicLabelStrokeTexts(
+  label: SchematicIR['labels'][number]
+): readonly string[] {
+  return [
+    label.text,
+    ...label.properties.map((property) => property.value)
+  ];
 }
 
 /**

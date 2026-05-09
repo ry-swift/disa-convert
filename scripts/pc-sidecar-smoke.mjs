@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const projectRoot = resolve(__dirname, '..');
+const cliPath = resolve(projectRoot, 'dist/cli.js');
+
+if (!existsSync(cliPath)) {
+  throw new Error('缺少构建后的 CLI：dist/cli.js。请先运行 npm run build。');
+}
+
+const tempDir = mkdtempSync(join(tmpdir(), 'kicad-pc-sidecar-'));
+
+try {
+  await verifyGschFileExport();
+  await verifyStdoutArtifactExport();
+  await verifyErrorExitCodes();
+  console.log('PC sidecar smoke passed.');
+} finally {
+  rmSync(tempDir, { recursive: true, force: true });
+}
+
+async function verifyGschFileExport() {
+  const outputPath = join(tempDir, '74xGxx.gsch_symbol_lib');
+  const invocation = await runCli([
+    'convert',
+    '--input',
+    '74xGxx',
+    '--input-format',
+    'gsch-symbol-lib',
+    '--format',
+    'gsch-symbol-lib',
+    '--filename',
+    '74xGxx',
+    '--output',
+    outputPath
+  ]);
+  const result = parseJsonResult(invocation);
+  const output = readFileSync(outputPath, 'utf8');
+
+  assert.equal(invocation.exitCode, 0);
+  assert.equal(invocation.stderr, '');
+  assert.equal(result.ok, true);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.command, 'convert');
+  assert.equal(result.formatId, 'gsch-symbol-lib');
+  assert.equal(result.artifacts?.[0]?.content, undefined);
+  assert.equal(result.outputFiles?.[0]?.path, outputPath);
+  assert.equal(result.outputFiles?.[0]?.filename, '74xGxx.gsch_symbol_lib');
+  assert.equal(result.outputFiles?.[0]?.formatId, 'gsch-symbol-lib');
+  assert.ok((result.outputFiles?.[0]?.sizeBytes ?? 0) > 0);
+  assert.match(output, /\(gsch_symbol_lib/u);
+  assert.match(output, /74AUC1G74/u);
+}
+
+async function verifyStdoutArtifactExport() {
+  const invocation = await runCli([
+    'convert',
+    '--input',
+    '4xxx',
+    '--input-format',
+    'gsch-symbol-lib',
+    '--format',
+    'symbol-ir-json',
+    '--output',
+    '-'
+  ]);
+  const result = parseJsonResult(invocation);
+  const artifact = result.artifacts?.[0];
+  const exported = JSON.parse(artifact?.content ?? '{}');
+
+  assert.equal(invocation.exitCode, 0);
+  assert.equal(invocation.stderr, '');
+  assert.equal(result.ok, true);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.command, 'convert');
+  assert.equal(result.formatId, 'gsch-symbol-lib');
+  assert.equal(artifact?.formatId, 'symbol-ir-json');
+  assert.equal(artifact?.contentType, 'application/json;charset=utf-8');
+  assert.equal(result.outputFiles, undefined);
+  assert.ok(Array.isArray(exported.symbols));
+  assert.ok(exported.symbols.length > 20);
+}
+
+async function verifyErrorExitCodes() {
+  const badInputPath = join(tempDir, 'bad.kicad_sym');
+  writeFileSync(badInputPath, '(unsupported_root)\n', 'utf8');
+
+  const blockingInvocation = await runCli(['validate', '--input', badInputPath]);
+  const blockingResult = parseJsonResult(blockingInvocation);
+  assert.equal(blockingInvocation.exitCode, 1);
+  assert.equal(blockingResult.ok, false);
+  assert.equal(blockingResult.exitCode, 1);
+  assert.equal(blockingResult.diagnostics?.[0]?.severity, 'blocking');
+  assert.equal(blockingResult.diagnostics?.[0]?.code, 'PARSE_ERROR');
+  assert.match(blockingInvocation.stderr, /Unsupported KiCad document root/u);
+
+  const usageInvocation = await runCli(['unknown']);
+  const usageResult = parseJsonResult(usageInvocation);
+  assert.equal(usageInvocation.exitCode, 2);
+  assert.equal(usageResult.ok, false);
+  assert.equal(usageResult.exitCode, 2);
+  assert.equal(usageResult.diagnostics?.[0]?.code, 'CLI_USAGE');
+  assert.match(usageInvocation.stderr, /Unsupported command/u);
+
+  const ioInvocation = await runCli(['validate', '--input', badInputPath, '--max-bytes', '3']);
+  const ioResult = parseJsonResult(ioInvocation);
+  assert.equal(ioInvocation.exitCode, 3);
+  assert.equal(ioResult.ok, false);
+  assert.equal(ioResult.exitCode, 3);
+  assert.equal(ioResult.diagnostics?.[0]?.code, 'CLI_IO_ERROR');
+  assert.match(ioInvocation.stderr, /Input exceeds 3 bytes/u);
+}
+
+async function runCli(args) {
+  // PC 宿主必须通过进程 API 参数数组调用 sidecar，不能拼接 shell 字符串。
+  const child = spawn(process.execPath, [cliPath, ...args], {
+    cwd: projectRoot,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true
+  });
+  const stdoutChunks = [];
+  const stderrChunks = [];
+  let timedOut = false;
+  const timeoutMs = 15000;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    child.kill('SIGKILL');
+  }, timeoutMs);
+
+  child.stdout.on('data', (chunk) => {
+    stdoutChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  });
+  child.stderr.on('data', (chunk) => {
+    stderrChunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  });
+
+  try {
+    const exitCode = await new Promise((resolvePromise, rejectPromise) => {
+      child.once('error', rejectPromise);
+      child.once('close', (code, signal) => {
+        if (timedOut) {
+          rejectPromise(new Error(`CLI 调用超时 ${timeoutMs}ms：${formatArgs(args)}`));
+          return;
+        }
+        if (signal) {
+          rejectPromise(new Error(`CLI 被信号 ${signal} 终止：${formatArgs(args)}`));
+          return;
+        }
+        resolvePromise(code ?? 0);
+      });
+    });
+    return {
+      args,
+      exitCode,
+      stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+      stderr: Buffer.concat(stderrChunks).toString('utf8')
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseJsonResult(invocation) {
+  try {
+    const parsed = JSON.parse(invocation.stdout);
+    assert.equal(typeof parsed, 'object');
+    assert.notEqual(parsed, null);
+    return parsed;
+  } catch (error) {
+    throw new Error([
+      `stdout 不是合法 JSON：node ${relative(projectRoot, cliPath)} ${formatArgs(invocation.args)}`,
+      `stdout: ${invocation.stdout}`,
+      `stderr: ${invocation.stderr}`,
+      error instanceof Error ? error.message : String(error)
+    ].join('\n'));
+  }
+}
+
+function formatArgs(args) {
+  return args.join(' ');
+}

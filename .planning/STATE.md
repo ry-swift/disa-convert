@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
-stopped_at: Completed Phase 21
-last_updated: "2026-05-09T05:54:33.428Z"
+stopped_at: Completed sourcemap removal and PC package size quick task
+last_updated: "2026-05-09T07:34:00.000Z"
 last_activity: 2026-05-09
 progress:
   total_phases: 6
@@ -68,6 +68,8 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-08 | `260508-rpu-pixijs-cacheastexture` | 移除原理图 PixiJS 缩放内容层的 `cacheAsTexture` 路径，保留 render group 与 viewport-only transform，修复缩放失真。 |
 | 2026-05-08 | `260508-tg8-web-kicad-svg-pixijs` | 修复 Web 原理图 KiCad SVG/PixiJS 还原差异：多单元 Reference 后缀、默认网格禁用、PixiJS pin 样式标记、A4 页面尺寸和当前 fixture 数量基线。 |
 | 2026-05-09 | `260509-jq6-symbol-initial-zoom` | 调低符号 PixiJS 画布首次适配缩放上限，并把 GSch `effects hide` 属性合并为 IR 有效隐藏状态，避免隐藏元数据横穿画布。 |
+| 2026-05-09 | `260509-k9x-pc-sidecar-smoke-gate` | 新增 PC sidecar 真实子进程 smoke gate，验证 `dist/cli.js` 参数数组调用、GSch 文件导出、stdout JSON artifact 和 1/2/3 错误码分层。 |
+| 2026-05-09 | `260509-l52-sourcemap` | 移除生产 sourcemap，限制 PC npm 包文件与生产依赖，默认 SVG 首屏并按需加载 Pixi、DISA 重依赖和完整 NewStroke 字形。 |
 
 ## Accumulated Context
 

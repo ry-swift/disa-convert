@@ -6,9 +6,13 @@ import { performance } from 'node:perf_hooks';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const chunksOnly = process.argv.includes('--chunks-only');
+const firstScreenJsGzipBudgetKb = Number(process.env.FIRST_SCREEN_JS_GZIP_BUDGET_KB ?? 220);
+const productionGate = collectProductionOutputGate();
 const topChunks = collectTopChunks(join(rootDir, 'dist-web'), 12);
 
+printProductionGate(productionGate);
 printChunkReport(topChunks);
+assertProductionGate(productionGate);
 
 if (!chunksOnly) {
   const baseline = await collectRuntimeBaseline();
@@ -20,12 +24,101 @@ if (!chunksOnly) {
       arch: process.arch
     },
     operations: baseline,
+    productionGate,
     topChunks
   };
   const reportPath = join(rootDir, '.planning/validation/performance-baseline.json');
   mkdirSync(join(rootDir, '.planning/validation'), { recursive: true });
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   printRuntimeReport(baseline, reportPath);
+}
+
+function collectProductionOutputGate() {
+  const outputDirs = ['dist', 'dist-cjs', 'dist-web'];
+  const existingOutputDirs = outputDirs
+    .map((dir) => join(rootDir, dir))
+    .filter((dir) => existsSync(dir));
+  const outputFiles = existingOutputDirs.flatMap(listFiles);
+  const sourceMapFiles = outputFiles
+    .filter((file) => file.endsWith('.map'))
+    .map((file) => relative(rootDir, file));
+  const sourceMappingUrlFiles = outputFiles
+    .filter((file) => ['.js', '.css', '.html'].includes(extname(file)))
+    .filter((file) => readFileSync(file, 'utf8').includes('sourceMappingURL'))
+    .map((file) => relative(rootDir, file));
+  const preloadGate = collectInitialPreloadGate(join(rootDir, 'dist-web/index.html'));
+
+  return {
+    outputDirs: existingOutputDirs.map((dir) => relative(rootDir, dir)),
+    sourceMapFiles,
+    sourceMappingUrlFiles,
+    initialPreload: preloadGate
+  };
+}
+
+function collectInitialPreloadGate(indexPath) {
+  if (!existsSync(indexPath)) {
+    return {
+      indexHtml: relative(rootDir, indexPath),
+      jsFiles: [],
+      gzipKb: 0,
+      budgetKb: firstScreenJsGzipBudgetKb,
+      forbiddenPreloads: []
+    };
+  }
+
+  const html = readFileSync(indexPath, 'utf8');
+  const scriptSources = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+\.js)"[^>]*>/gu)]
+    .map((match) => match[1]);
+  const modulePreloads = [...html.matchAll(/<link\b[^>]*\brel="modulepreload"[^>]*\bhref="([^"]+\.js)"[^>]*>/gu)]
+    .map((match) => match[1]);
+  const jsFiles = [...new Set([...scriptSources, ...modulePreloads])]
+    .map((href) => href.replace(/^\//u, ''))
+    .map((href) => join(rootDir, 'dist-web', href.replace(/^assets\//u, 'assets/')))
+    .filter((file) => existsSync(file));
+  const forbiddenPreloads = modulePreloads.filter((href) =>
+    /(?:pixi|newstroke-glyphs|interop-vendors)-[^/]+\.js$/u.test(href)
+  );
+  const gzipBytes = jsFiles.reduce((total, file) => total + gzipSync(readFileSync(file)).byteLength, 0);
+
+  return {
+    indexHtml: relative(rootDir, indexPath),
+    jsFiles: jsFiles.map((file) => relative(join(rootDir, 'dist-web'), file)),
+    gzipKb: round(gzipBytes / 1024),
+    budgetKb: firstScreenJsGzipBudgetKb,
+    forbiddenPreloads
+  };
+}
+
+function printProductionGate(gate) {
+  console.log('\nProduction output gate');
+  console.table([{
+    outputs: gate.outputDirs.join(', ') || '(none)',
+    sourceMaps: gate.sourceMapFiles.length,
+    sourceMappingUrls: gate.sourceMappingUrlFiles.length,
+    firstScreenJsGzipKb: gate.initialPreload.gzipKb,
+    budgetKb: gate.initialPreload.budgetKb,
+    forbiddenPreloads: gate.initialPreload.forbiddenPreloads.length
+  }]);
+}
+
+function assertProductionGate(gate) {
+  const failures = [];
+  if (gate.sourceMapFiles.length > 0) {
+    failures.push(`生产产物仍包含 sourcemap 文件：${gate.sourceMapFiles.slice(0, 12).join(', ')}`);
+  }
+  if (gate.sourceMappingUrlFiles.length > 0) {
+    failures.push(`生产产物仍包含 sourceMappingURL 引用：${gate.sourceMappingUrlFiles.slice(0, 12).join(', ')}`);
+  }
+  if (gate.initialPreload.forbiddenPreloads.length > 0) {
+    failures.push(`dist-web/index.html 预加载了重 chunk：${gate.initialPreload.forbiddenPreloads.join(', ')}`);
+  }
+  if (gate.initialPreload.gzipKb > gate.initialPreload.budgetKb) {
+    failures.push(`首屏 JS gzip ${gate.initialPreload.gzipKb}KB 超过预算 ${gate.initialPreload.budgetKb}KB`);
+  }
+  if (failures.length > 0) {
+    throw new Error(failures.join('\n'));
+  }
 }
 
 async function collectRuntimeBaseline() {

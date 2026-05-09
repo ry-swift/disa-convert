@@ -1,4 +1,4 @@
-import { NEWSTROKE_GLYPHS } from '../pixi/newstroke-glyphs.js';
+import { BASIC_NEWSTROKE_GLYPHS } from '../pixi/newstroke-basic-glyphs.js';
 
 export const DEFAULT_KICAD_TEXT_SIZE_MM = 1.27;
 export const KICAD_NEWSTROKE_FONT_SCALE = 4 / 3;
@@ -47,8 +47,10 @@ interface TextSegment {
   readonly overline: boolean;
 }
 
-const ENCODED_GLYPHS = new Map<number, string>(NEWSTROKE_GLYPHS);
+const ENCODED_GLYPHS = new Map<number, string>(BASIC_NEWSTROKE_GLYPHS);
 const DECODED_GLYPHS = new Map<number, Glyph>();
+let fullGlyphSetLoaded = false;
+let fullGlyphSetPromise: Promise<void> | undefined;
 
 // KiCad CLI 在 SVG 中把文字导出为 NewStroke 单线字体路径。
 // 这里只做字体几何布局，不依赖 SVG 或 PixiJS，保证各投影共享同一套字形规则。
@@ -155,6 +157,37 @@ export function canRenderStrokeText(text: string): boolean {
     const code = char.codePointAt(0);
     return code !== undefined && ENCODED_GLYPHS.has(code);
   });
+}
+
+/**
+ * 按需加载完整 KiCad NewStroke 字形集；基础 ASCII 文本不会触发该动态 chunk。
+ */
+export async function ensureStrokeGlyphCoverage(text: string): Promise<void> {
+  if (canRenderStrokeText(text)) {
+    return;
+  }
+  await loadFullStrokeGlyphSet();
+}
+
+/**
+ * 预加载完整字形集，供 SVG 导出或非 ASCII 文本渲染前显式调用。
+ */
+export async function loadFullStrokeGlyphSet(): Promise<void> {
+  if (fullGlyphSetLoaded) {
+    return;
+  }
+  if (!fullGlyphSetPromise) {
+    fullGlyphSetPromise = import('../pixi/newstroke-glyphs.js').then(({ NEWSTROKE_GLYPHS }) => {
+      for (const [code, encoded] of NEWSTROKE_GLYPHS) {
+        if (ENCODED_GLYPHS.get(code) !== encoded) {
+          ENCODED_GLYPHS.set(code, encoded);
+          DECODED_GLYPHS.delete(code);
+        }
+      }
+      fullGlyphSetLoaded = true;
+    });
+  }
+  await fullGlyphSetPromise;
 }
 
 /**

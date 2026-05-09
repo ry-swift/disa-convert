@@ -21,6 +21,7 @@ v2.2 发布矩阵覆盖 Universal Symbol Dialect Toolkit 的核心路径：SDK p
 |------|---------|
 | TypeScript + ESM package build | `npm run build` |
 | Full regression tests | `npm test` |
+| PC sidecar real process smoke | `npm run pc:sidecar:smoke` |
 | CJS package entrypoints | `npm run build:package:cjs` |
 | Web production build + chunk baseline | `npm run build:web` |
 | CLI smoke | `node dist/cli.js inspect --input tlp250.kicad_sym` |

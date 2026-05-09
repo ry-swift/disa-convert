@@ -6,7 +6,7 @@ import {
 import {
   DISA_SYMBOL_PACKAGE_JSON_MIME_TYPE,
   DISA_SYMBOL_PACKAGE_XML_MIME_TYPE
-} from '../../disa/index.js';
+} from '../../disa/symbol-package-format.js';
 
 const SYMBOL_IR_JSON_CONTENT_TYPE = 'application/json;charset=utf-8';
 const SYMBOL_SVG_CONTENT_TYPE = 'image/svg+xml;charset=utf-8';

@@ -5,6 +5,7 @@
     "moduleResolution": "Node",
     "lib": ["ES2022"],
     "types": ["node"],
+    "sourceMap": false,
     "declaration": false,
     "declarationMap": false,
     "outDir": "dist-cjs"

@@ -2,8 +2,13 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { create } from 'xmlbuilder2';
 import type { SymbolIR } from '../kicad/index.js';
 import {
-  collectDisaSymbolPackageDiagnostics,
   DISA_SYMBOL_PACKAGE_ROOT_KEYS,
+  DISA_SYMBOL_PACKAGE_XML_EXTENSION,
+  DISA_SYMBOL_PACKAGE_XML_MIME_TYPE,
+  DISA_SYMBOL_PACKAGE_XML_NAMESPACE
+} from './symbol-package-format.js';
+import {
+  collectDisaSymbolPackageDiagnostics,
   toDisaSymbolPackageJson,
   validateDisaSymbolPackageJson,
   type DisaArc2D,
@@ -29,9 +34,11 @@ import {
   type DisaText2D
 } from './symbol-package.js';
 
-export const DISA_SYMBOL_PACKAGE_XML_NAMESPACE = 'http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage';
-export const DISA_SYMBOL_PACKAGE_XML_EXTENSION = '.xml.dsym';
-export const DISA_SYMBOL_PACKAGE_XML_MIME_TYPE = 'application/xml;charset=utf-8';
+export {
+  DISA_SYMBOL_PACKAGE_XML_EXTENSION,
+  DISA_SYMBOL_PACKAGE_XML_MIME_TYPE,
+  DISA_SYMBOL_PACKAGE_XML_NAMESPACE
+} from './symbol-package-format.js';
 
 export interface DisaSymbolPackageXmlParseOptions {
   readonly maxInputBytes?: number;
