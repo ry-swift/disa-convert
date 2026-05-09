@@ -1,7 +1,7 @@
 import { type SExprNode } from '../sexpr/index.js';
 import { parseKicadDocumentRoot } from './document.js';
+import { parseSymbolLibraryByDialect } from './gsch-symbol-library.js';
 import { toSymbolLibraryIR } from './ir.js';
-import { parseKicadSymbolLibraryCst } from './parser.js';
 import { toSchematicIR } from './schematic-ir.js';
 import { parseKicadSchematicCst } from './schematic-parser.js';
 import type {
@@ -54,8 +54,8 @@ export function parseKicadRuntimeDocument(
   const sexprNodeCount = countSexprNodes(rootDocument.root);
 
   if (rootDocument.kind === 'symbol-library') {
-    const ast = parseKicadSymbolLibraryCst(rootDocument.root);
-    const ir = toSymbolLibraryIR(ast);
+    const parsed = parseSymbolLibraryByDialect(source, parseOptions);
+    const ir = toSymbolLibraryIR(parsed.library);
     const metrics: KicadSymbolLibraryRuntimeMetrics = {
       kind: 'symbol-library',
       sourceBytes,

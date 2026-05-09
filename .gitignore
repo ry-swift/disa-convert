@@ -37,6 +37,7 @@ temp/
 
 # 构建产物
 dist/
+dist-cjs/
 dist-web/
 build/
 out/

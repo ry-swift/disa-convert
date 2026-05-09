@@ -15,6 +15,7 @@ import {
   parsePts,
   parseStroke,
   parseTextEffects,
+  optionalBooleanOrFlagChild,
   withOptional
 } from './cst-utils.js';
 import { parseKicadDocumentRoot } from './document.js';
@@ -280,7 +281,7 @@ function parseProperty(list: SExprList): KicadPropertyAst {
     at: at ? parseAt(at) : undefined,
     showName: optionalBooleanChild(list, 'show_name'),
     doNotAutoplace: optionalBooleanChild(list, 'do_not_autoplace'),
-    hidden: optionalBooleanChild(list, 'hide'),
+    hidden: optionalBooleanOrFlagChild(list, 'hide'),
     effects: effects ? parseTextEffects(effects) : undefined,
     unknownEntries: collectUnknownEntries(list, PROPERTY_KNOWN),
     source: list
@@ -382,7 +383,7 @@ function parsePin(list: SExprList): KicadPinAst {
     graphicStyle,
     at: at ? parseAt(at) : undefined,
     length: length ? numberValue(length.items[1]) : undefined,
-    hidden: optionalBooleanChild(list, 'hide'),
+    hidden: optionalBooleanOrFlagChild(list, 'hide'),
     name: name?.value,
     nameEffects: name?.effects,
     number: number?.value,

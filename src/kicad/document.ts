@@ -1,10 +1,14 @@
 import { parseSExprDocument, SExprParseError, type SExprList, type SExprParseOptions } from '../sexpr/index.js';
 import { isList, listHead } from './cst-utils.js';
+import { getSymbolLibraryDialectByRoot, type KicadSymbolLibraryFormatId } from './symbol-dialects.js';
 
 export type KicadDocumentKind = 'symbol-library' | 'schematic';
+export type KicadDocumentFormatId = KicadSymbolLibraryFormatId | 'kicad-schematic';
 
 export interface KicadDocumentRoot {
   readonly kind: KicadDocumentKind;
+  readonly formatId: KicadDocumentFormatId;
+  readonly rootToken: string;
   readonly root: SExprList;
   readonly source: string;
 }
@@ -25,11 +29,20 @@ export function parseKicadDocumentRoot(input: string, options: SExprParseOptions
   }
 
   const head = listHead(expression);
+  const symbolDialect = getSymbolLibraryDialectByRoot(head);
+  if (symbolDialect) {
+    return {
+      kind: 'symbol-library',
+      formatId: symbolDialect.formatId,
+      rootToken: symbolDialect.rootToken,
+      root: expression,
+      source: input
+    };
+  }
+
   switch (head) {
-    case 'kicad_symbol_lib':
-      return { kind: 'symbol-library', root: expression, source: input };
     case 'kicad_sch':
-      return { kind: 'schematic', root: expression, source: input };
+      return { kind: 'schematic', formatId: 'kicad-schematic', rootToken: 'kicad_sch', root: expression, source: input };
     default:
       throw new SExprParseError(`Unsupported KiCad document root ${head ?? '<unknown>'}`, expression.span.start);
   }

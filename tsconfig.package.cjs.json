@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "declaration": false,
+    "declarationMap": false,
+    "outDir": "dist-cjs"
+  },
+  "include": [
+    "src/index.ts",
+    "src/sdk.ts",
+    "src/disa/**/*.ts",
+    "src/kicad/**/*.ts",
+    "src/sexpr/**/*.ts"
+  ],
+  "exclude": [
+    "dist",
+    "dist-cjs",
+    "node_modules",
+    "src/web/**"
+  ]
+}

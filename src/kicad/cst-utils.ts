@@ -100,6 +100,17 @@ export function optionalBooleanChild(list: SExprList, head: string): boolean | u
 }
 
 /**
+ * 兼容 KiCad/GSch 中既可写成 `(hide yes)` 也可写成裸 `hide` atom 的标志字段。
+ */
+export function optionalBooleanOrFlagChild(list: SExprList, head: string): boolean | undefined {
+  const explicit = optionalBooleanChild(list, head);
+  if (explicit !== undefined) {
+    return explicit;
+  }
+  return list.items.slice(1).some((item) => isAtom(item) && item.value === head) ? true : undefined;
+}
+
+/**
  * 收集当前解析器暂未理解的 KiCad 子列表，保证 round-trip 回写不静默丢字段。
  */
 export function collectUnknownEntries(list: SExprList, knownHeads: ReadonlySet<string>): UnknownKiCadEntry[] {
@@ -238,7 +249,7 @@ export function parseFill(list: SExprList): FillStyle {
 export function parseTextEffects(list: SExprList): TextEffects {
   let font: TextEffects['font'];
   let justify: string[] | undefined;
-  let hidden: boolean | undefined;
+  let hidden = optionalBooleanOrFlagChild(list, 'hide');
   const known = new Set(['font', 'justify', 'hide']);
 
   for (const child of childLists(list)) {
@@ -250,7 +261,7 @@ export function parseTextEffects(list: SExprList): TextEffects {
         justify = child.items.slice(1).map(atomValue).filter((value): value is string => value !== undefined);
         break;
       case 'hide':
-        hidden = booleanListValue(child);
+        hidden = booleanListValue(child) ?? hidden;
         break;
     }
   }
@@ -267,14 +278,14 @@ export function parseTextEffects(list: SExprList): TextEffects {
  * 解析 symbol 级 pin name/number 显示策略。
  */
 export function parsePinDisplayOptions(list: SExprList): { hidden?: boolean; offset?: number; unknownEntries: UnknownKiCadEntry[] } {
-  let hidden: boolean | undefined;
+  let hidden = optionalBooleanOrFlagChild(list, 'hide');
   let offset: number | undefined;
   const known = new Set(['hide', 'offset']);
 
   for (const child of childLists(list)) {
     switch (listHead(child)) {
       case 'hide':
-        hidden = booleanListValue(child);
+        hidden = booleanListValue(child) ?? hidden;
         break;
       case 'offset':
         offset = numberValue(child.items[1]);

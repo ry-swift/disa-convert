@@ -2,18 +2,20 @@
 
 ## What This Is
 
-这是一个面向 Web EDA 的 KiCad 文件互操作项目，目标是把 KiCad `.kicad_sym` 符号库和 `.kicad_sch` 原理图在 Web 端高保真还原，并允许用户在 Web 端编辑后导出 KiCad 可识别、可打开、可渲染的原生文件。
+这是一个面向 Web EDA 和桌面 EDA 集成场景的 KiCad 文件互操作项目，目标是把 KiCad `.kicad_sym` 符号库和 `.kicad_sch` 原理图在 Web 端高保真还原，并允许用户在 Web 端编辑后导出 KiCad 可识别、可打开、可渲染的原生文件。
+
+项目正在从单一 Web 工作台演进为可复用的互操作工具包：同一套 TypeScript S-expression、AST、Domain IR 和 serializer 核心应同时服务浏览器、Web Worker、Node CLI、PC 端软件 sidecar/插件调用和后续服务端批处理。
 
 系统以 TypeScript 实现的 KiCad S-expression CST、Typed AST 和 Domain IR 作为唯一真相。SVG、PixiJS、DOM、X6 或未来的交互画布都只是同一份 KiCad Domain IR 的投影，不能成为持久化数据源。
 
 ## Core Value
 
-任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
+任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出，并且受支持的导出结果能无语义丢失地回到目标软件中打开、校验和渲染。
 
 ## Current State
 
-**Latest shipped milestone:** v2.0 KiCad Schematic Web Interop, shipped 2026-05-08.
-**Active milestone:** v2.1 Web Performance Optimization, started 2026-05-08.
+**Latest completed milestone:** v2.1 Web Performance Optimization, completed 2026-05-08 and ready for formal archival.
+**Active milestone:** v2.2 Universal Symbol Dialect Toolkit, started 2026-05-09.
 
 **Milestone status:**
 
@@ -22,6 +24,7 @@
 - v2.0 requirements: 35/35 satisfied.
 - v2.0 audit: PASS, see `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
 - v2.1 focus: reduce Web initial payload risk, eliminate PixiJS interaction redraw churn, and add reproducible performance budgets for symbol/schematic render paths.
+- v2.2 focus: turn the existing KiCad/DISA export logic into a cross-platform core SDK + CLI + Web adapter, then add the `gsch_symbol_lib` KiCad-like symbol dialect used by the `4xxx` and `74xGxx` fixtures.
 - Full v2.0 roadmap and requirements are archived in `.planning/milestones/v2.0-ROADMAP.md` and `.planning/milestones/v2.0-REQUIREMENTS.md`.
 
 ## Validated Capabilities
@@ -40,27 +43,30 @@
 
 ## Active Work
 
-### v2.1 Web Performance Optimization
+### v2.2 Universal Symbol Dialect Toolkit
 
-Phase 15 turns the OMX performance review into a scoped GSD optimization loop. The milestone is intentionally narrow: improve current Web renderer performance without changing KiCad parser semantics, IR contracts, export behavior, visual fidelity, NetGraph validation, or DISA import/export compatibility.
+Phase 16-20 turn the current Web-only export surface into a reusable conversion toolkit. The milestone keeps the existing KiCad IR as the only business truth, and adds a format dialect layer so KiCad native files, DISA DSYM, JSON/SVG projections, and the PC software's `gsch_symbol_lib` text format can share parsing, validation and export guardrails.
 
 Primary outcomes:
 
-- Capture a repeatable performance baseline for current sample workloads and future larger fixtures.
-- Reduce hot-path allocations in SVG/PixiJS rendering where the same layout, bounds, or hover state is recomputed unnecessarily.
-- Separate viewport transform changes from expensive PixiJS scene rebuilds where the IR has not changed.
-- Reduce the practical cost of Web startup by deferring heavyweight rendering/export modules where the UI mode allows it.
-- Preserve all v2.0 compatibility and security guarantees while optimizing.
+- Extract a pure TypeScript core SDK that has no Vue、PixiJS、DOM 或 Node 文件系统依赖，供浏览器、Worker、Node、桌面 sidecar 和后续服务端复用。
+- Add a declarative symbol dialect registry, first-class `gsch_symbol_lib` parser/serializer support, and fixtures for `4xxx` / `74xGxx`.
+- Provide stable public APIs for import/export/diagnostics and a Node CLI contract that PC software can call on Windows、macOS 和 Linux.
+- Keep `.kicad_sym` / `.kicad_sch` / DISA / JSON / SVG behavior intact while adding the new dialect.
+- Establish release, compatibility and regression gates before treating the toolkit as an embeddable dependency.
 
 ## Requirements
 
-Active v2.1 requirements are tracked in `.planning/REQUIREMENTS.md`:
+Active v2.2 requirements are tracked in `.planning/REQUIREMENTS.md`:
 
-- PERF-01: reproducible performance baseline.
-- PERF-02: render hot-path duplicate work reduction.
-- PERF-03: PixiJS interaction redraw cost reduction.
-- PERF-04: Web initial payload control.
-- PERF-05: v2.0 behavior preservation.
+- SDK-01: pure cross-runtime core package boundary.
+- SDK-02: stable public import/export API with explicit diagnostics.
+- DIALECT-01: symbol dialect registry for KiCad-like text formats.
+- DIALECT-02: `gsch_symbol_lib` import/export compatibility for `4xxx` and `74xGxx`.
+- WEB-01: Web workbench can expose the new dialect without duplicating export logic.
+- CLI-01: PC software can call a documented cross-platform CLI contract.
+- QA-01: fixture, round-trip, semantic diff and packaging regression gates.
+- SEC-01: resource limits and unsafe output guardrails remain enforced across all hosts.
 
 ## Future Candidates
 
@@ -71,6 +77,8 @@ Active v2.1 requirements are tracked in `.planning/REQUIREMENTS.md`:
 - Backend upload queue、tenant rate limiting and API-level abuse controls。
 - Multi-sheet high-volume schematic benchmark fixtures。
 - True Python kicad-happy analyzer integration once the runtime standardizes on Python 3.10+。
+- Native C/C++ dynamic library embedding, if the target PC product later requires in-process integration instead of process-level CLI/sidecar integration.
+- Additional KiCad-like dialects after the `gsch_symbol_lib` adapter proves the registry contract.
 
 ## Context
 
@@ -78,6 +86,8 @@ Active v2.1 requirements are tracked in `.planning/REQUIREMENTS.md`:
 - 当前仓库已有 `MY-STM32/MY-STM32.kicad_sch` 作为原理图样例，validation report 显示 parser、serializer、renderer、NetGraph、equivalent analyzer 和 KiCad CLI 阶段全部通过。
 - KiCad CLI 当前可用路径是 `/Users/renyuxiao/.local/bin/kicad-cli`，版本为 `10.0.1`。
 - 真实 Python kicad-happy analyzer 尚未接入；v2.0 使用已验收的 TypeScript equivalent analyzer 满足 semantic extraction 需求。
+- 新增样例 `4xxx` 和 `74xGxx` 是大文件 ASCII S-expression 文本，根节点为 `gsch_symbol_lib`，内部主体仍大量复用 KiCad `symbol`、`property`、`pin`、`rectangle`、`polyline`、`arc`、`circle`、`effects`、`stroke`、`fill` 等结构。
+- 当前代码的 `parseKicadDocumentRoot` 只识别 `kicad_symbol_lib` 与 `kicad_sch`，因此 v2.2 的核心变更点是把“根节点/关键字差异”抽成 dialect adapter，而不是复制 KiCad symbol parser。
 
 ## Constraints
 
@@ -88,6 +98,8 @@ Active v2.1 requirements are tracked in `.planning/REQUIREMENTS.md`:
 - **连接语义**: 原理图编辑不能只保证视觉连线，必须通过 NetGraph 验证 pin endpoint、wire、junction、label 和 sheet pin 的 KiCad 连接语义。
 - **验证闭环**: 重要阶段必须通过 TypeScript round-trip、KiCad CLI 打开/导出 SVG、kicad-happy schematic analyzer 或等价检查验证。
 - **安全边界**: 外部 KiCad 文件、嵌入文本、URL、SVG 输出、大文件和未知节点都必须经过大小限制、转义和导出 guardrail。
+- **方言隔离**: KiCad native、DISA 和 PC 软件方言只能通过显式 adapter 互转，不能在核心 IR 中混入某个外部格式专属字段。
+- **跨端一致**: Web、CLI、PC sidecar 和未来服务端必须调用同一核心 API；任何宿主专属逻辑只能存在于薄适配层。
 
 ## Key Decisions
 
@@ -100,6 +112,8 @@ Active v2.1 requirements are tracked in `.planning/REQUIREMENTS.md`:
 | KiCad CLI 是黄金渲染源，TypeScript equivalent analyzer 是当前语义分析基线 | CLI 验证 KiCad 可读可渲染；equivalent analyzer 在 Python kicad-happy 接入前提供稳定 components/nets/pins 检查 | Good |
 | DISA XML `.xml.dsym` 是主互操作格式，JSON `.json.dsym` 保留为调试格式 | XML 是外部互操作主交付物；JSON 更适合开发检查和对象池调试 | Good |
 | Web-only 构造默认禁止导出到 KiCad 文件 | KiCad 文件表达不了的内容不能静默丢失或伪装成合法电路 | Good |
+| 新增 KiCad-like 文本格式采用 dialect adapter，不 fork KiCad parser | `4xxx` / `74xGxx` 与 `.kicad_sym` 主要差异在根节点和少量关键字，复用 CST/AST/IR 能降低回归风险 | Planned |
+| PC 端优先通过 SDK/CLI/sidecar 调用，不优先做 native in-process 插件 | 文本转换任务适合进程边界，跨 Windows/macOS/Linux 分发和故障隔离更可控；原生动态库可作为后续增强 | Planned |
 
 ## Evolution
 
@@ -113,4 +127,4 @@ After each new milestone:
 4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation and backend service work do not leak into schematic interop maintenance.
 
 ---
-*Last updated: 2026-05-08 after starting v2.1 Web Performance Optimization milestone*
+*Last updated: 2026-05-09 after starting v2.2 Universal Symbol Dialect Toolkit milestone*

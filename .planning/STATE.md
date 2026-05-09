@@ -1,48 +1,48 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.1
-milestone_name: Web Performance Optimization
-status: complete
-stopped_at: Phase 15 complete; ready for v2.1 verification or milestone completion
-last_updated: "2026-05-08T10:18:00.000Z"
-last_activity: 2026-05-08
+milestone: v2.2
+milestone_name: Universal Symbol Dialect Toolkit
+status: executing
+stopped_at: Phase 17 completed; Phase 18 ready for discussion/planning
+last_updated: "2026-05-09T11:43:00+08:00"
+last_activity: 2026-05-09 -- Phase 17 completed
 progress:
-  total_phases: 1
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
-  percent: 100
+  total_phases: 5
+  completed_phases: 2
+  total_plans: 6
+  completed_plans: 6
+  percent: 40
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-06)
+See: .planning/PROJECT.md (updated 2026-05-09)
 
-**Core value:** 任意受支持的 KiCad 符号库和原理图都能在 Web 端高保真渲染，并且 Web 编辑后的 `.kicad_sym` / `.kicad_sch` 能无语义丢失地回到 KiCad 中打开、校验和渲染。
-**Current focus:** v2.1 Web Performance Optimization — Phase 15 complete; ready for verification or milestone completion
+**Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
+**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 17 completed; Phase 18 Web format registry integration ready for planning
 
 ## Current Position
 
-Phase: 15 (performance-optimization-baseline) — COMPLETE
-Plan: 3/3 complete
-Status: Phase complete
-Last activity: 2026-05-08
+Phase: 18 (web-format-registry-integration) — NOT STARTED
+Plan: —
+Status: Phase 17 complete; ready to plan Phase 18
+Last activity: 2026-05-09 -- Phase 17 completed
 
-Progress: [██████████] 100%
+Progress: [████------] 40%
 
-## Milestone v2.1 Scope
+## Milestone v2.2 Scope
 
-This milestone optimizes the already shipped KiCad Web interop renderer without changing semantic contracts.
+This milestone turns the current KiCad Web interop project into a reusable cross-platform toolkit and adds the `gsch_symbol_lib` KiCad-like symbol dialect used by the `4xxx` and `74xGxx` fixtures.
 
 Target outcomes:
 
-- Reproducible benchmark and bundle-size baseline for symbol and schematic sample workloads.
-- First-wave hot-path fixes for duplicate text layout, array-spread bounds allocation, and unnecessary interaction re-rendering.
-- PixiJS scene lifecycle plan that separates viewport transforms from IR-driven redraws and uses static-layer caching only where invalidation remains explicit.
-- Web bundle plan for lazy renderer/export loading and narrower UI dependencies.
-- Verification that v2.0 parser, renderer, DISA and schematic validation behavior remains intact.
+- Pure TypeScript core SDK boundary with no Vue、PixiJS、DOM download helper or Node file-system dependency.
+- Symbol dialect registry and first-class `gsch_symbol_lib` import/export adapter.
+- Web format registry integration for new dialect import/export without duplicating export logic.
+- Cross-platform CLI/sidecar contract for PC software on Windows、macOS、Linux.
+- Fixture, semantic diff, package entrypoint, CLI smoke and security regression matrix.
 
 ## Quick Tasks Completed
 
@@ -79,6 +79,8 @@ Recent decisions affecting current work:
 - Reuse existing `.kicad_sym` parser and renderer for `.kicad_sch` embedded `lib_symbols`.
 - Introduce NetGraph before treating schematic edits as export-safe.
 - Use KiCad CLI as golden KiCad compatibility oracle and kicad-happy as semantic analysis aid.
+- Use a dialect adapter for `gsch_symbol_lib` instead of forking the KiCad symbol parser.
+- Prefer SDK/CLI/sidecar integration for PC software before considering native dynamic libraries.
 
 ### Roadmap Evolution
 
@@ -103,16 +105,21 @@ Recent decisions affecting current work:
 - 2026-05-08: Phase 15 plan 15-02 completed PixiJS scene lifecycle split: pan/zoom now update root transforms, stable content/connectivity layers use explicit cacheAsTexture, and controls layers remain interactive.
 - 2026-05-08: Phase 15 plan 15-03 completed Web bundle and performance budget harness: lazy PixiJS/SVG/export loading, narrowed Ant Design Vue registration, and reproducible bundle/runtime baseline output.
 - 2026-05-08: Phase 15 completed all three plans and satisfies PERF-01 through PERF-05 for the current v2.1 Web Performance Optimization scope.
+- 2026-05-09: Milestone v2.2 drafted for Universal Symbol Dialect Toolkit after new `4xxx` and `74xGxx` fixtures introduced a `gsch_symbol_lib` KiCad-like symbol text dialect requirement.
+- 2026-05-09: v2.2 roadmap defines phases 16-20: core SDK boundary, symbol dialect registry and GSch adapter, Web format registry integration, CLI/PC integration contract, and release/regression matrix.
+- 2026-05-09: Phase 16 planned and completed, delivering package exports, CJS package build, public SDK facade, core schematic JSON projection and package boundary regression tests.
+- 2026-05-09: Phase 17 planned and completed, delivering symbol dialect registry, `gsch_symbol_lib` parser/export adapter, SDK format integration, semantic diff helpers and GSch fixture regression tests.
 
 ### Pending Todos
 
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
-- Optional: start the next milestone with `$gsd-new-milestone`.
+- Start Phase 18 with `$gsd-discuss-phase 18` or `$gsd-plan-phase 18`.
 
 ### Blockers/Concerns
 
 - The requirement “all KiCad schematics” must be implemented as full KiCad 6+ `.kicad_sch` coverage over multiple phases, with unknown/future nodes preserved read-only until explicitly supported.
 - KiCad visual fidelity and KiCad net semantics are separate gates; both must pass before claiming schematic interop.
+- `4xxx` and `74xGxx` are local GSch fixtures used by Phase 17 tests; Phase 20 should decide whether to move them under a documented fixture path for release regression.
 
 ## Deferred Items
 
@@ -122,9 +129,11 @@ Recent decisions affecting current work:
 | Footprint | `.kicad_mod` footprint geometry import/render/edit | Future milestone | v2.0 scoping |
 | Collaboration | Multi-user schematic editing with CRDT/OT | Future milestone | v2.0 scoping |
 | Simulation | Full SPICE/ERC replacement | Future milestone | v2.0 scoping |
+| Native Embedding | C/C++ dynamic library or WASM component | Future milestone | v2.2 scoping |
+| Dialects | Additional KiCad-like symbol dialects beyond `gsch_symbol_lib` | Future milestone | v2.2 scoping |
 
 ## Session Continuity
 
-Last session: 2026-05-08T08:03:19.000Z
-Stopped at: Phase 15 complete; ready for v2.1 verification or milestone completion
-Resume file: .planning/phases/15-performance-optimization-baseline/15-03-SUMMARY.md
+Last session: 2026-05-09T00:00:00.000Z
+Stopped at: Phase 17 completed; Phase 18 ready for discussion/planning
+Resume file: .planning/ROADMAP.md
