@@ -108,6 +108,20 @@ export const SymbolCanvas = defineComponent({
       const request = ++sceneRenderRequest;
       const library = props.ir;
       const mode = props.mode;
+      if (!library.symbols[0]) {
+        if (dragFrame !== 0) {
+          window.cancelAnimationFrame(dragFrame);
+          dragFrame = 0;
+        }
+        pendingDragDelta = undefined;
+        dragState = undefined;
+        lastPanPoint = undefined;
+        destroyStageChildren(targetApp.stage);
+        viewportState = undefined;
+        scene = undefined;
+        currentScale = 1;
+        return;
+      }
       const layout = createSymbolLayout(library);
       if (!viewportState) {
         viewportState = createInitialCanvasViewport(layout.bounds, targetApp.screen, {

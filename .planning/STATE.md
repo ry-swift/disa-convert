@@ -80,6 +80,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-11 | `260511-j06-replace-generic-handwritten-infrastructu` | 用 `sexpr-plus`、`commander` 和 `piscina` 替换通用解析、CLI 参数和 API worker pool 基础设施，保留 KiCad 领域 IR/渲染/互转语义与现有安全上限。 |
 | 2026-05-11 | `260511-jft-minify-and-compress-dist-api-build-outpu` | 将 `dist-api` 纳入 Terser 丑化压缩流程，`build:api` 现在清理、编译并压缩 API 产物，同时保持 package 压缩脚本兼容。 |
 | 2026-05-11 | `260511-jnw-build-and-verify-windows-x64-pc-exe-pack` | 生成 `dist-exe/kicad-symbol-toolkit-win-x64.exe` 和 `.zip` 交付产物，并完成 macOS 可执行的构建、CLI、测试和类型检查验证；Windows exe smoke 需在 Windows x64 机器补跑。 |
+| 2026-05-11 | `260511-k9y-web-symbol-ir-ux` | 修复 Web 首屏空 Symbol IR 进入符号 renderer 的异常路径，增加符号/原理图样例加载失败空态、重试入口和无数据导出禁用。 |
 
 ## Accumulated Context
 

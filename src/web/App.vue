@@ -5,6 +5,7 @@ import {
   DownloadOutlined,
   DownOutlined,
   FileTextOutlined,
+  ReloadOutlined,
   UploadOutlined
 } from '@ant-design/icons-vue';
 import type {
@@ -82,6 +83,8 @@ const SchematicCanvas = defineAsyncComponent(loadSchematicCanvas);
 const DEFAULT_SYMBOL_CANVAS_MODE: SymbolCanvasMode = SYMBOL_VIEW_MODE_OPTIONS[0]?.value ?? 'editor';
 const DEFAULT_SCHEMATIC_RENDER_MODE: SchematicRenderMode = SCHEMATIC_VIEW_MODE_OPTIONS[0]?.value ?? 'pixi';
 
+type ExampleDocumentStatus = 'loading' | 'ready' | 'failed';
+
 const workbenchMode = ref<WorkbenchMode>('symbol');
 const renderedWorkbenchMode = ref<WorkbenchMode>('symbol');
 const canvasMode = ref<SymbolCanvasMode>(DEFAULT_SYMBOL_CANVAS_MODE);
@@ -90,6 +93,11 @@ const schematicRenderMode = ref<SchematicRenderMode>(DEFAULT_SCHEMATIC_RENDER_MO
 const renderedSchematicRenderMode = ref<SchematicRenderMode>(DEFAULT_SCHEMATIC_RENDER_MODE);
 const exportTarget = ref<ExportTarget>('symbol-kicad');
 const editableIR = ref<SymbolLibraryIR>(emptySymbolLibraryIR());
+const symbolExampleStatus = ref<ExampleDocumentStatus>('loading');
+const schematicExampleStatus = ref<ExampleDocumentStatus>('loading');
+const initialLoadError = ref('');
+const symbolExampleError = ref('');
+const schematicExampleError = ref('');
 const symbolImportInput = ref<HTMLInputElement>();
 const symbolImportStatus = ref('');
 const symbolSourceBaseName = ref('TLP250');
@@ -111,6 +119,41 @@ const selectedElementId = computed(() => selectedElement.value?.id ?? '');
 const selectedSchematicElementId = computed(() => selectedSchematicElement.value?.id ?? '');
 const svgPreviewMarkup = shallowRef('');
 const schematicSvgPreviewMarkup = shallowRef('');
+const hasSymbolLibrary = computed(() => editableIR.value.symbols.length > 0);
+const hasSchematicDocument = computed(() => {
+  const ir = schematicIR.value;
+  return ir.libSymbols.length > 0
+    || ir.symbols.length > 0
+    || ir.wires.length > 0
+    || ir.buses.length > 0
+    || ir.busEntries.length > 0
+    || ir.junctions.length > 0
+    || ir.noConnects.length > 0
+    || ir.labels.length > 0
+    || ir.globalLabels.length > 0
+    || ir.hierarchicalLabels.length > 0
+    || ir.sheets.length > 0;
+});
+const canRenderSymbolCanvas = computed(() => (
+  renderedWorkbenchMode.value === 'symbol'
+  && renderedCanvasMode.value !== 'kicad-svg'
+  && hasSymbolLibrary.value
+));
+const canRenderSymbolSvg = computed(() => (
+  renderedWorkbenchMode.value === 'symbol'
+  && renderedCanvasMode.value === 'kicad-svg'
+  && hasSymbolLibrary.value
+));
+const canRenderSchematicCanvas = computed(() => (
+  renderedWorkbenchMode.value === 'schematic'
+  && renderedSchematicRenderMode.value !== 'svg'
+  && hasSchematicDocument.value
+));
+const canRenderSchematicSvg = computed(() => (
+  renderedWorkbenchMode.value === 'schematic'
+  && renderedSchematicRenderMode.value === 'svg'
+  && hasSchematicDocument.value
+));
 const renderProjectionLabel = computed(() => {
   if (renderedWorkbenchMode.value === 'schematic') {
     return renderedSchematicRenderMode.value === 'svg' ? 'SVG 投影' : 'PixiJS 画布';
@@ -119,7 +162,10 @@ const renderProjectionLabel = computed(() => {
 });
 const exportTargets = computed(() => workbenchMode.value === 'symbol' ? SYMBOL_EXPORT_TARGETS : SCHEMATIC_EXPORT_TARGETS);
 const exportButtonLabel = computed(() => exportButtonLabelForTarget(exportTarget.value));
-const commandStatus = computed(() => symbolImportStatus.value || exportStatus.value);
+const canExportCurrentWorkbench = computed(() => (
+  workbenchMode.value === 'symbol' ? hasSymbolLibrary.value : hasSchematicDocument.value
+));
+const commandStatus = computed(() => symbolImportStatus.value || exportStatus.value || initialLoadError.value);
 const unitCount = computed(() => symbol.value?.units.length ?? 0);
 const pinCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.pins.length, 0) ?? 0);
 const graphicCount = computed(() => symbol.value?.units.reduce((total, unit) => total + unit.graphics.length, 0) ?? 0);
@@ -234,6 +280,44 @@ const exportTargetOptions = computed(() => exportTargets.value.map((target) => (
 const workbenchModeOptions = computed(() => activeSegmentedOptions(WORKBENCH_MODE_OPTIONS, workbenchMode.value));
 const symbolViewModeOptions = computed(() => activeSegmentedOptions(SYMBOL_VIEW_MODE_OPTIONS, canvasMode.value));
 const schematicViewModeOptions = computed(() => activeSegmentedOptions(SCHEMATIC_VIEW_MODE_OPTIONS, schematicRenderMode.value));
+const symbolCanvasStateKind = computed(() => symbolExampleStatus.value === 'failed' ? 'failed' : symbolExampleStatus.value === 'loading' ? 'loading' : 'empty');
+const symbolCanvasStateTitle = computed(() => {
+  if (symbolExampleStatus.value === 'loading') {
+    return '正在加载 TLP250 样例';
+  }
+  if (symbolExampleStatus.value === 'failed') {
+    return '符号样例加载失败';
+  }
+  return '当前没有可渲染符号';
+});
+const symbolCanvasStateMessage = computed(() => {
+  if (symbolExampleStatus.value === 'loading') {
+    return '正在从 Node KiCad API 读取符号样例，符号画布会在 IR 就绪后挂载。';
+  }
+  if (symbolExampleStatus.value === 'failed') {
+    return '未拿到可渲染的符号库。可以重试样例加载，或导入本地 KiCad/GSch 符号库继续工作。';
+  }
+  return '符号工作台当前没有任何 symbol。请导入 `.kicad_sym`、GSch 文本或其他受支持的符号库。';
+});
+const schematicCanvasStateKind = computed(() => schematicExampleStatus.value === 'failed' ? 'failed' : schematicExampleStatus.value === 'loading' ? 'loading' : 'empty');
+const schematicCanvasStateTitle = computed(() => {
+  if (schematicExampleStatus.value === 'loading') {
+    return '正在加载 MY-STM32 原理图样例';
+  }
+  if (schematicExampleStatus.value === 'failed') {
+    return '原理图样例加载失败';
+  }
+  return '当前没有可渲染原理图';
+});
+const schematicCanvasStateMessage = computed(() => {
+  if (schematicExampleStatus.value === 'loading') {
+    return '正在从 Node KiCad API 读取原理图样例，画布会在 Schematic IR 就绪后挂载。';
+  }
+  if (schematicExampleStatus.value === 'failed') {
+    return '符号工作台仍可独立使用；原理图样例可以在 API 恢复后重新加载。';
+  }
+  return '当前 Schematic IR 为空，原理图画布和导出入口已暂时停用。';
+});
 
 let symbolSvgRenderRequest = 0;
 let schematicSvgRenderRequest = 0;
@@ -245,28 +329,78 @@ onMounted(() => {
 });
 
 async function loadInitialWorkbenchDocuments(): Promise<void> {
+  await Promise.all([
+    loadInitialSymbolExample(),
+    loadInitialSchematicExample()
+  ]);
+}
+
+async function loadInitialSymbolExample(): Promise<void> {
+  symbolExampleStatus.value = 'loading';
+  symbolExampleError.value = '';
+  refreshInitialLoadError();
+
   try {
-    const [symbolExample, schematicExample] = await Promise.all([
-      loadKicadExampleDocumentViaApi('tlp250-symbol'),
-      loadKicadExampleDocumentViaApi('my-stm32-schematic')
-    ]);
+    const symbolExample = await loadKicadExampleDocumentViaApi('tlp250-symbol');
     if (!symbolExample.ok || symbolExample.document.kind !== 'symbol-library') {
       throw new Error(symbolExample.diagnostics[0]?.message ?? '符号样例解析失败');
-    }
-    if (!schematicExample.ok || schematicExample.document.kind !== 'schematic') {
-      throw new Error(schematicExample.diagnostics[0]?.message ?? '原理图样例解析失败');
     }
 
     editableIR.value = symbolExample.document.ir;
     symbolSourceText.value = symbolExample.sourceText;
     symbolSourceBaseName.value = symbolExample.document.ir.symbols[0]?.name ?? 'TLP250';
+    selectedElement.value = undefined;
+    symbolExampleStatus.value = 'ready';
+  } catch (error) {
+    const message = readableErrorMessage(error);
+    symbolExampleStatus.value = 'failed';
+    symbolExampleError.value = `TLP250 符号样例：${message}`;
+    console.error('[Symbol Example Load] failed', error);
+  } finally {
+    refreshInitialLoadError();
+  }
+}
+
+async function loadInitialSchematicExample(): Promise<void> {
+  schematicExampleStatus.value = 'loading';
+  schematicExampleError.value = '';
+  refreshInitialLoadError();
+
+  try {
+    const schematicExample = await loadKicadExampleDocumentViaApi('my-stm32-schematic');
+    if (!schematicExample.ok || schematicExample.document.kind !== 'schematic') {
+      throw new Error(schematicExample.diagnostics[0]?.message ?? '原理图样例解析失败');
+    }
+
     editableSchematicIR.value = schematicExample.document.ir;
     schematicSourceText.value = schematicExample.sourceText;
+    selectedSchematicElement.value = undefined;
+    schematicExampleStatus.value = 'ready';
   } catch (error) {
-    const message = error instanceof Error ? error.message : '未知错误';
-    symbolImportStatus.value = `Node KiCad API 未连接，无法加载初始样例：${message}`;
-    console.error('[Workbench Initial Load] failed', error);
+    const message = readableErrorMessage(error);
+    schematicExampleStatus.value = 'failed';
+    schematicExampleError.value = `MY-STM32 原理图样例：${message}`;
+    console.error('[Schematic Example Load] failed', error);
+  } finally {
+    refreshInitialLoadError();
   }
+}
+
+function retryLoadSymbolExample(): void {
+  void loadInitialSymbolExample();
+}
+
+function retryLoadSchematicExample(): void {
+  void loadInitialSchematicExample();
+}
+
+function readableErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : '未知错误';
+}
+
+function refreshInitialLoadError(): void {
+  const errors = [symbolExampleError.value, schematicExampleError.value].filter((message) => message.length > 0);
+  initialLoadError.value = errors.length > 0 ? `初始样例加载未完成：${errors.join('；')}` : '';
 }
 
 function emptySymbolLibraryIR(): SymbolLibraryIR {
@@ -377,6 +511,10 @@ watch(
     }
 
     const library = editableIR.value;
+    if (library.symbols.length === 0) {
+      svgPreviewMarkup.value = '';
+      return;
+    }
     await ensureSymbolSvgGlyphCoverage(library);
     if (request !== symbolSvgRenderRequest || library !== editableIR.value) {
       return;
@@ -399,6 +537,10 @@ watch(
     }
 
     const ir = schematicIR.value;
+    if (!hasSchematicDocument.value) {
+      schematicSvgPreviewMarkup.value = '';
+      return;
+    }
     await ensureSchematicSvgGlyphCoverage(ir);
     if (request !== schematicSvgRenderRequest || ir !== schematicIR.value) {
       return;
@@ -550,6 +692,12 @@ function exportStatusMessage(message: string): void {
  */
 function exportCurrentTarget(): void {
   symbolImportStatus.value = '';
+  if (!canExportCurrentWorkbench.value) {
+    symbolImportStatus.value = workbenchMode.value === 'symbol'
+      ? '当前没有可导出的符号库，请先导入符号数据。'
+      : '当前没有可导出的原理图数据，请等待样例加载完成或重试加载。';
+    return;
+  }
   dispatchWorkbenchExport(exportTarget.value, {
     'symbol-kicad': exportCurrentLibrary,
     'symbol-gsch': exportCurrentGschLibrary,
@@ -624,6 +772,10 @@ async function refreshGschExportPreview(): Promise<WebExportPayload | undefined>
 
 async function openGschExportPreview(): Promise<void> {
   symbolImportStatus.value = '';
+  if (!hasSymbolLibrary.value) {
+    symbolImportStatus.value = '当前没有可预览的符号库，请先导入符号数据。';
+    return;
+  }
   const payload = await refreshGschExportPreview();
   if (payload) {
     isGschExportPreviewOpen.value = true;
@@ -772,6 +924,9 @@ async function importSymbolTextContent(content: string, filename: string): Promi
   symbolSourceBaseName.value = payload.filename;
   symbolSourceText.value = content;
   editableIR.value = payload.library;
+  symbolExampleStatus.value = 'ready';
+  symbolExampleError.value = '';
+  refreshInitialLoadError();
   setWorkbenchMode('symbol');
   selectedElement.value = undefined;
   exportTarget.value = symbolExportTargetForSourceFormat(payload.sourceFormat);
@@ -1331,7 +1486,13 @@ function isSchematicEditError(error: unknown): error is {
                   <DownOutlined />
                 </template>
               </a-select>
-              <a-button type="primary" class="export-button" size="small" @click="exportCurrentTarget">
+              <a-button
+                type="primary"
+                class="export-button"
+                size="small"
+                :disabled="!canExportCurrentWorkbench"
+                @click="exportCurrentTarget"
+              >
                 <template #icon>
                   <DownloadOutlined />
                 </template>
@@ -1342,6 +1503,7 @@ function isSchematicEditError(error: unknown): error is {
               v-if="workbenchMode === 'symbol' && exportTarget === 'symbol-gsch'"
               class="import-button"
               size="small"
+              :disabled="!hasSymbolLibrary"
               @click="openGschExportPreview"
             >
               <template #icon>
@@ -1359,14 +1521,72 @@ function isSchematicEditError(error: unknown): error is {
       </header>
 
       <div
-        v-if="renderedWorkbenchMode === 'symbol' && renderedCanvasMode === 'kicad-svg'"
+        v-if="renderedWorkbenchMode === 'symbol' && !hasSymbolLibrary"
+        :class="['canvas-state-panel', `canvas-state-panel--${symbolCanvasStateKind}`]"
+        :aria-busy="symbolExampleStatus === 'loading'"
+      >
+        <div class="canvas-state-panel__content">
+          <span class="canvas-state-panel__eyebrow">Symbol IR</span>
+          <h2>{{ symbolCanvasStateTitle }}</h2>
+          <p>{{ symbolCanvasStateMessage }}</p>
+          <p v-if="symbolExampleStatus === 'failed' && symbolExampleError" class="canvas-state-panel__error">
+            {{ symbolExampleError }}
+          </p>
+          <div v-if="symbolExampleStatus !== 'loading'" class="canvas-state-panel__actions">
+            <a-button v-if="symbolExampleStatus === 'failed'" @click="retryLoadSymbolExample">
+              <template #icon>
+                <ReloadOutlined />
+              </template>
+              重试加载样例
+            </a-button>
+            <a-button @click="openSymbolImportDialog">
+              <template #icon>
+                <UploadOutlined />
+              </template>
+              导入
+            </a-button>
+            <a-button @click="openTextImportDialog">
+              <template #icon>
+                <FileTextOutlined />
+              </template>
+              导入文本
+            </a-button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="canRenderSymbolSvg"
         class="svg-preview"
         aria-label="SVG KiCad symbol preview"
         v-html="svgPreviewMarkup"
       />
 
       <div
-        v-if="renderedWorkbenchMode === 'schematic' && renderedSchematicRenderMode === 'svg'"
+        v-if="renderedWorkbenchMode === 'schematic' && !hasSchematicDocument"
+        :class="['canvas-state-panel', `canvas-state-panel--${schematicCanvasStateKind}`]"
+        :aria-busy="schematicExampleStatus === 'loading'"
+      >
+        <div class="canvas-state-panel__content">
+          <span class="canvas-state-panel__eyebrow">Schematic IR</span>
+          <h2>{{ schematicCanvasStateTitle }}</h2>
+          <p>{{ schematicCanvasStateMessage }}</p>
+          <p v-if="schematicExampleStatus === 'failed' && schematicExampleError" class="canvas-state-panel__error">
+            {{ schematicExampleError }}
+          </p>
+          <div v-if="schematicExampleStatus === 'failed'" class="canvas-state-panel__actions">
+            <a-button @click="retryLoadSchematicExample">
+              <template #icon>
+                <ReloadOutlined />
+              </template>
+              重试加载样例
+            </a-button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-if="canRenderSchematicSvg"
         class="schematic-svg-preview"
         aria-label="SVG KiCad schematic preview"
         v-html="schematicSvgPreviewMarkup"
@@ -1374,7 +1594,7 @@ function isSchematicEditError(error: unknown): error is {
 
       <KeepAlive>
         <SymbolCanvas
-          v-if="renderedWorkbenchMode === 'symbol' && renderedCanvasMode !== 'kicad-svg'"
+          v-if="canRenderSymbolCanvas"
           key="symbol-pixi-workbench"
           :ir="editableIR"
           :mode="renderedCanvasMode"
@@ -1384,7 +1604,7 @@ function isSchematicEditError(error: unknown): error is {
         />
 
         <SchematicCanvas
-          v-else-if="renderedWorkbenchMode === 'schematic' && renderedSchematicRenderMode !== 'svg'"
+          v-else-if="canRenderSchematicCanvas"
           key="schematic-pixi-workbench"
           :ir="schematicIR"
           mode="editor"
