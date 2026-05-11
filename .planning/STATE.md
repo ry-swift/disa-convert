@@ -4,7 +4,7 @@ milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
 stopped_at: Completed Phase 22 Node backend parser service and provider evaluation
-last_updated: "2026-05-11T14:12:50+08:00"
+last_updated: "2026-05-11T15:51:09+08:00"
 last_activity: 2026-05-11
 progress:
   total_phases: 7
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-05-09)
 Phase: 22 (node-backend-parser-service-and-parser-provider-evaluation) — COMPLETE
 Plan: 1 of 1
 Status: Verified; ready for milestone audit/completion
-Last activity: 2026-05-11 - Completed Node API、worker pool、provider contract、Web API client and regression guards
+Last activity: 2026-05-11 - Completed quick task 260511-lhf: TLP250 / MY-STM32 initial loading indicator
 
 Progress: [██████████] 100%
 
@@ -81,6 +81,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-11 | `260511-jft-minify-and-compress-dist-api-build-outpu` | 将 `dist-api` 纳入 Terser 丑化压缩流程，`build:api` 现在清理、编译并压缩 API 产物，同时保持 package 压缩脚本兼容。 |
 | 2026-05-11 | `260511-jnw-build-and-verify-windows-x64-pc-exe-pack` | 生成 `dist-exe/kicad-symbol-toolkit-win-x64.exe` 和 `.zip` 交付产物，并完成 macOS 可执行的构建、CLI、测试和类型检查验证；Windows exe smoke 需在 Windows x64 机器补跑。 |
 | 2026-05-11 | `260511-k9y-web-symbol-ir-ux` | 修复 Web 首屏空 Symbol IR 进入符号 renderer 的异常路径，增加符号/原理图样例加载失败空态、重试入口和无数据导出禁用。 |
+| 2026-05-11 | `260511-lhf-tlp250-my-stm32-loading` | 为 TLP250 符号样例和 MY-STM32 原理图样例的初始加载状态增加可见 loading 指示，并保留减弱动画支持。 |
 
 ## Accumulated Context
 

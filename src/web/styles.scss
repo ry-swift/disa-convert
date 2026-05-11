@@ -381,6 +381,26 @@ h1 {
   text-transform: uppercase;
 }
 
+.canvas-state-panel__loading {
+  align-items: center;
+  color: #006f6a;
+  display: inline-flex;
+  font: 800 12px/1.2 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  gap: 9px;
+  min-height: 26px;
+}
+
+.canvas-state-panel__spinner {
+  animation: canvas-state-spin 820ms linear infinite;
+  border: 2px solid #b9c8c4;
+  border-radius: 999px;
+  border-top-color: #006f6a;
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 18px;
+  width: 18px;
+}
+
 .canvas-state-panel__error {
   background: #fff7e6;
   border-left: 2px solid #b35c00;
@@ -396,12 +416,28 @@ h1 {
   margin-top: 4px;
 }
 
+.canvas-state-panel--loading .canvas-state-panel__content {
+  border-left-color: #008078;
+}
+
 .canvas-state-panel--failed .canvas-state-panel__content {
   border-left-color: #9b0000;
 }
 
 .canvas-state-panel--failed .canvas-state-panel__eyebrow {
   color: #9b0000;
+}
+
+@keyframes canvas-state-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-state-panel__spinner {
+    animation: none;
+  }
 }
 
 .inspector {

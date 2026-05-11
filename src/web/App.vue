@@ -1529,6 +1529,15 @@ function isSchematicEditError(error: unknown): error is {
           <span class="canvas-state-panel__eyebrow">Symbol IR</span>
           <h2>{{ symbolCanvasStateTitle }}</h2>
           <p>{{ symbolCanvasStateMessage }}</p>
+          <div
+            v-if="symbolExampleStatus === 'loading'"
+            class="canvas-state-panel__loading"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="canvas-state-panel__spinner" aria-hidden="true" />
+            <span>样例加载中</span>
+          </div>
           <p v-if="symbolExampleStatus === 'failed' && symbolExampleError" class="canvas-state-panel__error">
             {{ symbolExampleError }}
           </p>
@@ -1571,6 +1580,15 @@ function isSchematicEditError(error: unknown): error is {
           <span class="canvas-state-panel__eyebrow">Schematic IR</span>
           <h2>{{ schematicCanvasStateTitle }}</h2>
           <p>{{ schematicCanvasStateMessage }}</p>
+          <div
+            v-if="schematicExampleStatus === 'loading'"
+            class="canvas-state-panel__loading"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="canvas-state-panel__spinner" aria-hidden="true" />
+            <span>样例加载中</span>
+          </div>
           <p v-if="schematicExampleStatus === 'failed' && schematicExampleError" class="canvas-state-panel__error">
             {{ schematicExampleError }}
           </p>
