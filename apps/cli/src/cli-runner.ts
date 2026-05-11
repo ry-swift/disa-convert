@@ -1,7 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import process from 'node:process';
-import { Command, CommanderError } from 'commander';
 import {
   exportKicadSdkArtifacts,
   inspectKicadSdkSource,
@@ -13,97 +12,33 @@ import {
   type KicadSdkInputFormatId,
   type KicadSdkMetrics
 } from '@kicad-interop/sdk';
+import { parseCliArgs } from './cli-runner-args.js';
+import {
+  CliIoError,
+  CliUsageError,
+  KICAD_CLI_SCHEMA_VERSION,
+  type CliInput,
+  type KicadCliArtifactResult,
+  type KicadCliCommand,
+  type KicadCliIo,
+  type KicadCliJsonResult,
+  type KicadCliOutputFile,
+  type ParsedCliOptions
+} from './cli-runner-types.js';
 
-export const KICAD_CLI_SCHEMA_VERSION = '1.0';
-export const KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
-
-export type KicadCliCommand = 'inspect' | 'import' | 'export' | 'convert' | 'validate';
-
-export interface KicadCliIo {
-  readonly cwd?: string;
-  readonly readStdin?: () => Promise<string>;
-  readonly writeStdout?: (text: string) => void | Promise<void>;
-  readonly writeStderr?: (text: string) => void | Promise<void>;
-}
-
-export interface KicadCliArtifactResult {
-  readonly formatId: KicadSdkArtifactFormatId;
-  readonly filename: string;
-  readonly contentType: string;
-  readonly sizeBytes: number;
-  readonly diagnostics: readonly KicadSdkDiagnostic[];
-  readonly content?: string;
-}
-
-export interface KicadCliOutputFile {
-  readonly path: string;
-  readonly filename: string;
-  readonly formatId: KicadSdkArtifactFormatId;
-  readonly sizeBytes: number;
-}
-
-export interface KicadCliJsonResult {
-  readonly schemaVersion: typeof KICAD_CLI_SCHEMA_VERSION;
-  readonly command: KicadCliCommand | 'help' | 'unknown';
-  readonly ok: boolean;
-  readonly exitCode: 0 | 1 | 2 | 3;
-  readonly formatId?: KicadSdkInputFormatId;
-  readonly kind?: KicadSdkDocument['kind'];
-  readonly metrics?: KicadSdkMetrics;
-  readonly diagnostics: readonly KicadSdkDiagnostic[];
-  readonly document?: {
-    readonly kind: KicadSdkDocument['kind'];
-    readonly formatId: KicadSdkDocument['formatId'];
-    readonly ir: KicadSdkDocument['ir'];
-  };
-  readonly artifacts?: readonly KicadCliArtifactResult[];
-  readonly outputFiles?: readonly KicadCliOutputFile[];
-}
-
-interface ParsedCliOptions {
-  readonly command: KicadCliCommand;
-  readonly input?: string;
-  readonly output?: string;
-  readonly inputFormat?: KicadSdkInputFormatId;
-  readonly artifactFormats: readonly KicadSdkArtifactFormatId[];
-  readonly filename?: string;
-  readonly maxBytes: number;
-  readonly space?: number;
-}
-
-interface CommanderCliOptions {
-  readonly input?: string;
-  readonly output?: string;
-  readonly inputFormat?: KicadSdkInputFormatId;
-  readonly format?: readonly KicadSdkArtifactFormatId[];
-  readonly filename?: string;
-  readonly maxBytes: number;
-  readonly space?: number;
-}
-
-interface CliInput {
-  readonly source: string;
-  readonly fileName?: string;
-  readonly sourceBytes: number;
-}
-
-const INPUT_FORMATS = new Set<KicadSdkInputFormatId>([
-  'auto',
-  'kicad-symbol-lib',
-  'gsch-symbol-lib',
-  'kicad-schematic',
-  'disa-xml-dsym'
-]);
-
-const ARTIFACT_FORMATS = new Set<KicadSdkArtifactFormatId>([
-  'kicad-symbol-lib',
-  'gsch-symbol-lib',
-  'kicad-schematic',
-  'symbol-ir-json',
-  'schematic-ir-json',
-  'disa-json-dsym',
-  'disa-xml-dsym'
-]);
+export {
+  CliIoError,
+  CliUsageError,
+  KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES,
+  KICAD_CLI_SCHEMA_VERSION,
+  type CliInput,
+  type KicadCliArtifactResult,
+  type KicadCliCommand,
+  type KicadCliIo,
+  type KicadCliJsonResult,
+  type KicadCliOutputFile,
+  type ParsedCliOptions
+} from './cli-runner-types.js';
 
 /**
  * 执行 CLI 并返回进程退出码；测试可注入 stdin/stdout/stderr，真实 bin 使用 process IO。
@@ -304,59 +239,6 @@ async function readCliInput(options: ParsedCliOptions, io: KicadCliIo): Promise<
   };
 }
 
-function parseCliArgs(argv: readonly string[]): ParsedCliOptions {
-  const program = createCliProgram();
-  try {
-    program.parse(['node', 'kicad-symbol-toolkit', ...argv], { from: 'node' });
-  } catch (error) {
-    throw usageErrorFromCommander(error);
-  }
-
-  const [commandValue] = program.args;
-  if (!commandValue) {
-    throw new CliUsageError(usageText());
-  }
-  if (!isCliCommand(commandValue)) {
-    throw new CliUsageError(`Unsupported command "${commandValue}".\n${usageText()}`);
-  }
-
-  const parsed = program.opts<CommanderCliOptions>();
-  const artifactFormats = parsed.format ?? [];
-
-  return {
-    command: commandValue,
-    ...(parsed.input === undefined ? {} : { input: parsed.input }),
-    ...(parsed.output === undefined ? {} : { output: parsed.output }),
-    ...(parsed.inputFormat === undefined ? {} : { inputFormat: parsed.inputFormat }),
-    artifactFormats,
-    ...(parsed.filename === undefined ? {} : { filename: parsed.filename }),
-    maxBytes: parsed.maxBytes,
-    ...(parsed.space === undefined ? {} : { space: parsed.space })
-  };
-}
-
-function createCliProgram(): Command {
-  return new Command()
-    .name('kicad-symbol-toolkit')
-    .usage('<inspect|import|export|convert|validate> [options]')
-    .description('KiCad symbol/schematic inspection, import, export and validation toolkit.')
-    .argument('[command]', 'inspect, import, export, convert, or validate')
-    .helpOption('-h, --help', 'Show CLI usage.')
-    .exitOverride()
-    .configureOutput({
-      writeOut: () => undefined,
-      writeErr: () => undefined,
-      outputError: () => undefined
-    })
-    .option('-i, --input <path|->', 'Read UTF-8 source from a file or stdin. Defaults to stdin.')
-    .option('-o, --output <path|->', 'Write artifacts to a file/directory, or include content in JSON stdout.')
-    .option('--input-format <format>', 'auto, kicad-symbol-lib, gsch-symbol-lib, kicad-schematic, disa-xml-dsym.', parseInputFormat)
-    .option('-f, --format <format>', 'Artifact format; repeat or comma-separate for multiple formats.', collectArtifactFormats, [])
-    .option('--filename <name>', 'Preferred artifact base filename.')
-    .option('--max-bytes <bytes>', `Input size limit. Defaults to ${KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES}.`, parseNonNegativeIntegerOption('--max-bytes'), KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES)
-    .option('--space <n>', 'JSON artifact indentation for SDK serializers.', parseNonNegativeIntegerOption('--space'));
-}
-
 function parseOptions(options: ParsedCliOptions, input: CliInput): {
   readonly format?: KicadSdkInputFormatId;
   readonly fileName?: string;
@@ -430,51 +312,6 @@ async function writeError(io: KicadCliIo, message: string): Promise<void> {
   await (io.writeStderr ?? ((text: string) => process.stderr.write(text)))(`${message}\n`);
 }
 
-function parseInputFormat(value: string): KicadSdkInputFormatId {
-  if (INPUT_FORMATS.has(value as KicadSdkInputFormatId)) {
-    return value as KicadSdkInputFormatId;
-  }
-  throw new CliUsageError(`Unsupported input format "${value}".`);
-}
-
-function parseArtifactFormats(value: string): readonly KicadSdkArtifactFormatId[] {
-  const formats = value.split(',').map((item) => item.trim()).filter(Boolean);
-  if (formats.length === 0) {
-    throw new CliUsageError('--format requires a non-empty value.');
-  }
-
-  return formats.map((format) => {
-    if (!ARTIFACT_FORMATS.has(format as KicadSdkArtifactFormatId)) {
-      throw new CliUsageError(`Unsupported artifact format "${format}".`);
-    }
-    return format as KicadSdkArtifactFormatId;
-  });
-}
-
-function collectArtifactFormats(value: string, previous: readonly KicadSdkArtifactFormatId[] = []): readonly KicadSdkArtifactFormatId[] {
-  return [...previous, ...parseArtifactFormats(value)];
-}
-
-function parseNonNegativeIntegerOption(option: string): (value: string) => number {
-  return (value: string) => parseNonNegativeInteger(value, option);
-}
-
-function parseNonNegativeInteger(value: string, option: string): number {
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 0) {
-    throw new CliUsageError(`${option} requires a non-negative integer.`);
-  }
-  return parsed;
-}
-
-function isCliCommand(value: string): value is KicadCliCommand {
-  return value === 'inspect'
-    || value === 'import'
-    || value === 'export'
-    || value === 'convert'
-    || value === 'validate';
-}
-
 function diagnosticFromCliError(error: unknown): KicadSdkDiagnostic {
   return {
     severity: 'blocking',
@@ -496,26 +333,3 @@ function errorMessage(error: unknown): string {
 function byteLength(content: string): number {
   return new TextEncoder().encode(content).byteLength;
 }
-
-function usageText(): string {
-  return createCliProgram().helpInformation().trimEnd();
-}
-
-function usageErrorFromCommander(error: unknown): Error {
-  if (error instanceof CliUsageError) {
-    return error;
-  }
-
-  if (error instanceof CommanderError) {
-    if (error.code === 'commander.helpDisplayed') {
-      return new CliUsageError(usageText());
-    }
-    return new CliUsageError(`${error.message}\n${usageText()}`);
-  }
-
-  return error instanceof Error ? error : new CliUsageError(String(error));
-}
-
-class CliUsageError extends Error {}
-
-class CliIoError extends Error {}

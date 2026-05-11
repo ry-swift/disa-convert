@@ -28,32 +28,14 @@ import type {
   KicadSymbolUnitAst,
   TextEffects
 } from './types.js';
-
-const ROOT_KNOWN = new Set(['version', 'generator', 'generator_version', 'symbol']);
-const SYMBOL_KNOWN = new Set([
-  'pin_names',
-  'pin_numbers',
-  'exclude_from_sim',
-  'in_bom',
-  'on_board',
-  'in_pos_files',
-  'duplicate_pin_numbers_are_jumpers',
-  'property',
-  'symbol',
-  'embedded_fonts',
-  'extends',
-  'rectangle',
-  'polyline',
-  'circle',
-  'arc',
-  'bezier',
-  'text',
-  'pin'
-]);
-const UNIT_KNOWN = new Set(['rectangle', 'polyline', 'circle', 'arc', 'bezier', 'text', 'pin']);
-const PROPERTY_KNOWN = new Set(['at', 'show_name', 'do_not_autoplace', 'hide', 'effects']);
-const GRAPHIC_KNOWN = new Set(['start', 'end', 'pts', 'center', 'radius', 'mid', 'stroke', 'fill', 'at', 'effects']);
-const PIN_KNOWN = new Set(['at', 'length', 'hide', 'name', 'number']);
+import {
+  GRAPHIC_KNOWN,
+  PIN_KNOWN,
+  PROPERTY_KNOWN,
+  ROOT_KNOWN,
+  SYMBOL_KNOWN,
+  UNIT_KNOWN
+} from './parser-known-fields.js';
 
 // 文件级转换入口：原始 `.kicad_sym` 文本先进入通用 S-expression parser，
 // 得到只理解括号/atom/字符串的 CST；随后再交给 KiCad 语义层校验根节点和字段含义。

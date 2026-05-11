@@ -29,6 +29,7 @@
     "package:pc:exe": "npm run build:packages && npm run build:exe:win && npm run pc:exe:smoke",
     "release:matrix": "npm run build:packages && npm test && npm run pc:sidecar:smoke:dist && npm run build:web && node apps/cli/dist/cli.js inspect --input tlp250.kicad_sym",
     "validate:schematic": "npm run build:packages && npm run build:web:modules && node scripts/validate-kicad-schematic-roundtrip.mjs",
+    "check:line-count": "node scripts/check-source-line-count.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && vue-tsc -p apps/web/tsconfig.json --noEmit",
     "test": "vitest run",
     "perf:baseline": "npm run build:packages && npm run build:web:modules && npm run build:web && node scripts/performance-baseline.mjs"

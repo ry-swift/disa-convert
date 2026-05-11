@@ -177,8 +177,8 @@ export async function loadFullStrokeGlyphSet(): Promise<void> {
     return;
   }
   if (!fullGlyphSetPromise) {
-    fullGlyphSetPromise = import('../pixi/newstroke-glyphs.js').then(({ NEWSTROKE_GLYPHS }) => {
-      for (const [code, encoded] of NEWSTROKE_GLYPHS) {
+    fullGlyphSetPromise = import('../pixi/newstroke-glyphs.js').then(async ({ loadNewstrokeGlyphs }) => {
+      for (const [code, encoded] of await loadNewstrokeGlyphs()) {
         if (ENCODED_GLYPHS.get(code) !== encoded) {
           ENCODED_GLYPHS.set(code, encoded);
           DECODED_GLYPHS.delete(code);

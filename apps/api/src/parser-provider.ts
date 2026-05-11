@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { TextEncoder } from 'node:util';
 import { SExprParseError } from '@kicad-interop/sexpr';
 import {
@@ -10,23 +10,9 @@ import {
   type DisaSymbolPackageParseResult
 } from '@kicad-interop/symbol/disa';
 import {
-  GSCH_SYMBOL_LIBRARY_CONTENT_TYPE,
-  KICAD_SYMBOL_LIBRARY_CONTENT_TYPE,
-  materializeKicadSchematicFromIR,
-  materializeKicadSymbolLibraryFromIR,
-  parseGschSymbolLibrary,
   parseKicadRuntimeDocument,
-  parseKicadSchematic,
-  parseKicadSymbolLibrary,
-  serializeGschSymbolLibraryFromIR,
-  serializeKicadSchematic,
-  serializeKicadSymbolLibrary,
-  serializeSchematicJson,
-  serializeSymbolLibraryJson,
   type KicadApiDiagnostic,
   type KicadApiDiagnosticCategory,
-  type KicadApiTargetFormat,
-  type KicadArtifactDto,
   type KicadExportRequestDto,
   type KicadExportResultDto,
   type KicadImportRequestDto,
@@ -36,66 +22,18 @@ import {
   type KicadRuntimeMetrics,
   type KicadRuntimeParseOptions,
   type KicadValidateRequestDto,
-  type KicadValidateResultDto,
-  type SchematicIR,
-  type SymbolLibraryIR
+  type KicadValidateResultDto
 } from '@kicad-interop/sdk';
+import {
+  capabilitiesForProvider,
+  currentTypescriptCapabilities,
+  parserProviderCatalog,
+  type ParserProvider
+} from './parser-provider-catalog.js';
+import { createExportArtifact } from './parser-provider-export.js';
 
 export const KICAD_API_DEFAULT_MAX_SOURCE_BYTES = 10 * 1024 * 1024;
-const JSON_CONTENT_TYPE = 'application/json;charset=utf-8';
-const KICAD_SCHEMATIC_CONTENT_TYPE = 'application/x-kicad-schematic;charset=utf-8';
-
-export interface ParserProvider {
-  readonly id: KicadParseProviderId;
-  readonly capabilities: KicadParseProviderCapabilities;
-  parseSymbolLibrary(source: string, options?: KicadRuntimeParseOptions): KicadImportResultDto;
-  parseSchematic(source: string, options?: KicadRuntimeParseOptions): KicadImportResultDto;
-  parse(request: KicadImportRequestDto): KicadImportResultDto;
-  serialize(request: KicadExportRequestDto): KicadExportResultDto;
-  validate(request: KicadValidateRequestDto): KicadValidateResultDto;
-}
-
-const currentTypescriptCapabilities: KicadParseProviderCapabilities = {
-  parseSymbolLibrary: true,
-  parseSchematic: true,
-  serializeSymbolLibrary: true,
-  serializeSchematic: true,
-  preserveUnknownNodes: true,
-  sourcePreservingRoundTrip: true,
-  validationOracle: false,
-  productionDefault: true,
-  maturity: 'production'
-};
-
-const partialCapabilities: KicadParseProviderCapabilities = {
-  parseSymbolLibrary: false,
-  parseSchematic: false,
-  serializeSymbolLibrary: false,
-  serializeSchematic: false,
-  preserveUnknownNodes: false,
-  sourcePreservingRoundTrip: false,
-  validationOracle: false,
-  productionDefault: false,
-  maturity: 'partial'
-};
-
-const oracleCapabilities: KicadParseProviderCapabilities = {
-  ...partialCapabilities,
-  validationOracle: true,
-  maturity: 'oracle'
-};
-
-export const parserProviderCatalog: Readonly<Record<KicadParseProviderId, KicadParseProviderCapabilities>> = {
-  'current-typescript': currentTypescriptCapabilities,
-  'kicadts-eval': {
-    ...partialCapabilities,
-    parseSchematic: true,
-    maturity: 'experimental'
-  },
-  'kiutils-oracle': oracleCapabilities,
-  'kicad-cli-oracle': oracleCapabilities
-};
-
+export { parserProviderCatalog, type ParserProvider } from './parser-provider-catalog.js';
 export function getParserProvider(providerId: KicadParseProviderId = 'current-typescript'): ParserProvider {
   if (providerId === 'current-typescript') {
     return currentTypescriptProvider;
@@ -136,7 +74,7 @@ const currentTypescriptProvider: ParserProvider = {
 };
 
 function unsupportedProvider(providerId: KicadParseProviderId): ParserProvider {
-  const capabilities = parserProviderCatalog[providerId];
+  const capabilities = capabilitiesForProvider(providerId);
   const diagnostic = providerUnavailableDiagnostic(providerId);
   return {
     id: providerId,
@@ -154,7 +92,10 @@ function parseRuntimeImport(
   expectedKind?: 'symbol-library' | 'schematic'
 ): KicadImportResultDto {
   const providerId = request.providerId ?? 'current-typescript';
-  const capabilities = currentTypescriptCapabilities;
+  const capabilities = capabilitiesForProvider(providerId);
+  if (providerId !== 'current-typescript') {
+    return failedImport(providerId, capabilities, [providerUnavailableDiagnostic(providerId)], safeSourceHash(request.source));
+  }
   try {
     if (looksLikeDisaSymbolPackage(request.source)) {
       if (expectedKind === 'schematic') {
@@ -286,7 +227,10 @@ function disaDiagnosticToApi(diagnostic: DisaSymbolPackageDiagnostic): KicadApiD
 
 function serializeRuntimeExport(request: KicadExportRequestDto): KicadExportResultDto {
   const providerId = request.providerId ?? 'current-typescript';
-  const capabilities = currentTypescriptCapabilities;
+  const capabilities = capabilitiesForProvider(providerId);
+  if (providerId !== 'current-typescript') {
+    return failedExport(providerId, capabilities, [providerUnavailableDiagnostic(providerId)]);
+  }
   try {
     const artifact = createExportArtifact(request);
     return {
@@ -303,7 +247,10 @@ function serializeRuntimeExport(request: KicadExportRequestDto): KicadExportResu
 
 function validateRuntimeRequest(request: KicadValidateRequestDto): KicadValidateResultDto {
   const providerId = request.providerId ?? 'current-typescript';
-  const capabilities = currentTypescriptCapabilities;
+  const capabilities = capabilitiesForProvider(providerId);
+  if (providerId !== 'current-typescript') {
+    return failedValidate(providerId, capabilities, [providerUnavailableDiagnostic(providerId)]);
+  }
   const checks = request.checks ?? ['parse'];
   const diagnostics: KicadApiDiagnostic[] = [];
   let metrics: KicadRuntimeMetrics | undefined;
@@ -350,91 +297,6 @@ function validateRuntimeRequest(request: KicadValidateRequestDto): KicadValidate
     ...(hash === undefined ? {} : { sourceHash: hash }),
     ...(metrics === undefined ? {} : { metrics })
   };
-}
-
-function createExportArtifact(request: KicadExportRequestDto): KicadArtifactDto {
-  switch (request.targetFormat) {
-    case 'symbol-ir-json':
-      assertKind(request.kind, 'symbol-library', request.targetFormat);
-      return artifactFromContent(request.targetFormat, jsonFilename(request.fileName, 'symbol-library'), JSON_CONTENT_TYPE, serializeSymbolLibraryJson(request.ir as SymbolLibraryIR));
-    case 'schematic-ir-json':
-      assertKind(request.kind, 'schematic', request.targetFormat);
-      return artifactFromContent(request.targetFormat, jsonFilename(request.fileName, 'schematic'), JSON_CONTENT_TYPE, serializeSchematicJson(request.ir as SchematicIR));
-    case 'gsch-symbol-lib':
-      assertKind(request.kind, 'symbol-library', request.targetFormat);
-      return gschArtifact(request.ir as SymbolLibraryIR, request.fileName);
-    case 'kicad-symbol-lib':
-      assertKind(request.kind, 'symbol-library', request.targetFormat);
-      return kicadSymbolArtifact(request);
-    case 'kicad-schematic':
-      assertKind(request.kind, 'schematic', request.targetFormat);
-      return kicadSchematicArtifact(request);
-  }
-}
-
-function gschArtifact(ir: SymbolLibraryIR, fileName?: string): KicadArtifactDto {
-  const content = serializeGschSymbolLibraryFromIR(ir, { trailingNewline: true });
-  parseGschSymbolLibrary(content);
-  return artifactFromContent('gsch-symbol-lib', `${baseName(fileName ?? ir.symbols[0]?.name ?? 'symbol-library', ['.gsch_symbol_lib', '.kicad_sym'])}.gsch_symbol_lib`, GSCH_SYMBOL_LIBRARY_CONTENT_TYPE, content);
-}
-
-function kicadSymbolArtifact(request: KicadExportRequestDto): KicadArtifactDto {
-  if (request.sourceText === undefined) {
-    throw unsupportedNativeExport('kicad-symbol-lib');
-  }
-  const baseLibrary = parseKicadSymbolLibrary(request.sourceText);
-  const materialized = materializeKicadSymbolLibraryFromIR(baseLibrary, request.ir as SymbolLibraryIR);
-  const content = serializeKicadSymbolLibrary(materialized, {
-    trailingNewline: true,
-    ...(request.preserveSourceText === undefined ? {} : { preserveSourceText: request.preserveSourceText })
-  });
-  parseKicadSymbolLibrary(content);
-  return artifactFromContent('kicad-symbol-lib', `${baseName(request.fileName ?? materialized.symbols[0]?.name ?? 'symbol-library', ['.kicad_sym'])}.kicad_sym`, KICAD_SYMBOL_LIBRARY_CONTENT_TYPE, content);
-}
-
-function kicadSchematicArtifact(request: KicadExportRequestDto): KicadArtifactDto {
-  if (request.sourceText === undefined) {
-    throw unsupportedNativeExport('kicad-schematic');
-  }
-  const baseSchematic = parseKicadSchematic(request.sourceText);
-  const materialized = materializeKicadSchematicFromIR(baseSchematic, request.ir as SchematicIR);
-  const content = serializeKicadSchematic(materialized, {
-    trailingNewline: true,
-    ...(request.preserveSourceText === undefined ? {} : { preserveSourceText: request.preserveSourceText })
-  });
-  parseKicadSchematic(content);
-  return artifactFromContent('kicad-schematic', `${baseName(request.fileName ?? 'schematic', ['.kicad_sch'])}.kicad_sch`, KICAD_SCHEMATIC_CONTENT_TYPE, content);
-}
-
-function artifactFromContent(
-  targetFormat: KicadApiTargetFormat,
-  fileName: string,
-  contentType: string,
-  content: string
-): KicadArtifactDto {
-  return {
-    id: `${targetFormat}-${randomUUID()}`,
-    kind: 'export',
-    fileName,
-    contentType,
-    sizeBytes: byteLength(content),
-    createdAt: new Date().toISOString(),
-    content
-  };
-}
-
-function assertKind(actual: string, expected: string, targetFormat: KicadApiTargetFormat): void {
-  if (actual !== expected) {
-    const error = new Error(`${targetFormat} export requires ${expected}, received ${actual}.`);
-    error.name = 'KicadApiUnsupportedExportError';
-    throw error;
-  }
-}
-
-function unsupportedNativeExport(targetFormat: KicadApiTargetFormat): Error {
-  const error = new Error(`${targetFormat} export requires sourceText so unknown KiCad nodes can be preserved.`);
-  error.name = 'KicadApiUnsupportedExportError';
-  return error;
 }
 
 function failedImport(
@@ -518,7 +380,6 @@ function providerUnavailableDiagnostic(providerId: KicadParseProviderId): KicadA
     details: { providerId }
   };
 }
-
 function metadataOptions(options: KicadRuntimeParseOptions): Omit<KicadImportRequestDto, 'source'> {
   return {
     ...(options.fileName === undefined ? {} : { fileName: options.fileName }),
@@ -536,24 +397,4 @@ function safeSourceHash(source: string): string | undefined {
 
 function byteLength(content: string): number {
   return new TextEncoder().encode(content).byteLength;
-}
-
-function jsonFilename(fileName: string | undefined, fallback: string): string {
-  return `${baseName(fileName ?? fallback, ['.json', '.kicad_sym', '.kicad_sch'])}.json`;
-}
-
-function baseName(input: string, extensionsToStrip: readonly string[]): string {
-  const lastPathSegment = input.trim().split(/[\\/]/).filter(Boolean).at(-1) ?? '';
-  const lower = lastPathSegment.toLowerCase();
-  const matchedExtension = extensionsToStrip.find((extension) => lower.endsWith(extension));
-  const withoutExtension = matchedExtension ? lastPathSegment.slice(0, -matchedExtension.length) : lastPathSegment;
-  const cleaned = withoutExtension
-    .normalize('NFKC')
-    .replace(/[<>:"|?*\u0000-\u001f]/g, '-')
-    .replace(/\s+/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/-+/g, '-')
-    .replace(/^[._-]+|[._-]+$/g, '');
-
-  return cleaned || 'artifact';
 }

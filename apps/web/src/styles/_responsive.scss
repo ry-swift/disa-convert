@@ -1,0 +1,83 @@
+.endpoint-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.endpoint-title {
+  color: #5f6f78;
+  font: 800 11px/1.2 ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+.endpoint-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.note {
+  color: #4f5f68;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  body {
+    overflow: auto;
+  }
+
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .inspector {
+    border-left: 0;
+    border-top: 1px solid #26323d;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    grid-template-columns: 1fr;
+  }
+
+  .topbar-controls {
+    align-items: flex-start;
+    justify-items: start;
+    width: 100%;
+  }
+
+  .command-bar {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .toolbar-divider {
+    display: none;
+  }
+
+  .mode-cluster {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .view-mode-control {
+    border: 0;
+    margin-left: 0;
+    padding: 6px 8px;
+    width: 100%;
+  }
+
+  .export-control {
+    width: 100%;
+  }
+
+  .export-select.ant-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+
+  .export-status {
+    text-align: left;
+  }
+}
