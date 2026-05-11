@@ -8,8 +8,8 @@
 
 ## Milestone v2.2 Universal Symbol Dialect Toolkit
 
-**Status:** active; Phase 21 added for final text import/export planning.
-**Scope:** 将当前 Web 端 `.kicad_sym`、`.kicad_sch`、SVG、DISA、JSON 导出能力抽成跨端工具包，并新增 `4xxx` / `74xGxx` 使用的 `gsch_symbol_lib` KiCad-like 符号文本格式。Phase 21 补齐无扩展名文本库的上传导入、粘贴导入和文本导出体验。
+**Status:** active; Phase 22 completed for backend parse boundary and parser provider evaluation; ready for milestone audit/completion.
+**Scope:** 将当前 Web 端 `.kicad_sym`、`.kicad_sch`、SVG、DISA、JSON 导出能力抽成跨端工具包，并新增 `4xxx` / `74xGxx` 使用的 `gsch_symbol_lib` KiCad-like 符号文本格式。Phase 21 补齐无扩展名文本库的上传导入、粘贴导入和文本导出体验。Phase 22 把重型 KiCad 解析/序列化迁到 Node API + worker 边界，并为第三方 parser 建立 provider 评估层。
 
 ### Phase 16: Core SDK And Package Boundary
 
@@ -130,6 +130,24 @@ Success criteria:
 3. GSch 导出支持文本预览/复制和下载两种出口，文件名、content type、换行与内容仍来自 SDK artifact contract。
 4. Web helper、App 源码、CLI stdin/stdout、PC 文本文件路径导入/导出和 release matrix 均有 `4xxx` / `74xGxx` 文本导入导出回归覆盖。
 
+### Phase 22: Node Backend Parser Service And Parser Provider Evaluation
+
+**Goal:** 把 `.kicad_sym` / `.kicad_sch` 的重型解析、序列化、验证迁到 Node 后端边界，并建立第三方 KiCad parser provider 评估层。
+**Requirements:** SDK-02, WEB-01, QA-01, SEC-01
+**Depends on:** Phase 21
+**Plans:** 1/1 complete
+
+Plans:
+- [x] 22-01-PLAN.md — Node API, worker pool, parser provider contract, Web API client and regression guards.
+
+Success criteria:
+
+1. `POST /api/kicad/import` 支持 JSON/text/multipart 输入，并返回 provider、sourceHash、IR、metrics、capabilities 和 diagnostics。
+2. `POST /api/kicad/export` 接收 `kind + ir + targetFormat`，由后端生成 artifact；缺少 source skeleton 的 KiCad native export 以 blocking diagnostic 明确拒绝。
+3. `POST /api/kicad/validate` 复用 provider/worker 边界，按 parser、serializer、renderer、KiCad-compat、environment 归类失败。
+4. Web 导入/导出在 `VITE_KICAD_API_BASE` 存在时默认走 API；API 不可用时只允许小文件动态 fallback。
+5. 生产 Web 入口不得静态 import `src/sexpr/**` 或 KiCad parser 语义层。
+
 ## Milestone v2.1 Web Performance Optimization
 
 **Status:** completed 2026-05-08; ready for formal archival.
@@ -183,7 +201,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 ## Current Status
 
 **Latest completed milestone:** v2.1 Web Performance Optimization, completed 2026-05-08.
-**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 21 complete and ready for milestone audit/completion.
+**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 22 complete and ready for milestone audit/completion.
 
 **Milestone evidence:**
 

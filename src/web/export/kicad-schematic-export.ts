@@ -1,10 +1,4 @@
-import {
-  parseKicadSchematic,
-  serializeKicadSchematic,
-  serializeSchematicJson,
-  type KicadSchematic,
-  type SchematicIR
-} from '../../kicad/index.js';
+import type { SchematicIR } from '../../kicad/index.js';
 import { renderSchematicToSvg, type SvgSchematicRenderOptions } from '../render/svg-schematic-renderer.js';
 import {
   createWebExportPayload,
@@ -32,25 +26,6 @@ export interface KicadSchematicExportPayload extends WebExportPayload {}
 export type KicadSchematicJsonExportPayload = KicadSchematicExportPayload;
 export type KicadSchematicSvgExportPayload = KicadSchematicExportPayload;
 
-// `.kicad_sch` 下载内容以 KiCad AST/CST 为来源，并在下载前重新解析一次。
-// 若调用方传入的是编辑物化后的 AST，serializer 会输出当前编辑态而不是旧 sourceText。
-/**
- * 创建 `.kicad_sch` 下载 payload，并用 schematic parser 复验 round-trip 输出。
- */
-export function createKicadSchematicExportPayload(
-  schematic: KicadSchematic,
-  options: KicadSchematicExportOptions = {}
-): KicadSchematicExportPayload {
-  const content = serializeKicadSchematic(schematic, { trailingNewline: true });
-  parseKicadSchematic(content);
-
-  return createWebExportPayload<KicadSchematicExportPayload>({
-    filename: createKicadSchematicExportFilename(options.filename),
-    content,
-    mimeType: KICAD_SCHEMATIC_EXPORT_MIME_TYPE
-  });
-}
-
 /**
  * 创建 Schematic IR JSON 下载 payload，并确认输出 JSON 可解析。
  */
@@ -58,7 +33,7 @@ export function createKicadSchematicJsonExportPayload(
   ir: SchematicIR,
   options: KicadSchematicJsonExportOptions = {}
 ): KicadSchematicJsonExportPayload {
-  const content = serializeSchematicJson(ir, options);
+  const content = `${JSON.stringify(toJsonSafeValue(ir), null, options.space ?? 2)}\n`;
   JSON.parse(content);
 
   return createWebExportPayload<KicadSchematicJsonExportPayload>({
@@ -106,16 +81,6 @@ export function createKicadSchematicSvgExportFilename(requestedFilename?: string
 }
 
 /**
- * 触发浏览器下载 KiCad schematic 文件。
- */
-export function downloadKicadSchematic(
-  schematic: KicadSchematic,
-  options: KicadSchematicExportOptions = {}
-): KicadSchematicExportPayload {
-  return downloadPayload(createKicadSchematicExportPayload(schematic, options));
-}
-
-/**
  * 触发浏览器下载 Schematic IR JSON 快照。
  */
 export function downloadKicadSchematicJson(
@@ -140,4 +105,16 @@ export function downloadKicadSchematicSvg(
  */
 function sanitizeSchematicExportBaseName(input: string, extensionsToStrip: readonly string[]): string {
   return sanitizeExportBaseName(input, extensionsToStrip, 'schematic');
+}
+
+function toJsonSafeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(toJsonSafeValue);
+  }
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => key !== 'source' && key !== 'sourceText' && key !== 'span' && key !== 'unknownEntries')
+    .map(([key, child]) => [key, toJsonSafeValue(child)]));
 }

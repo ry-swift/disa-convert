@@ -52,20 +52,100 @@ export interface KicadSchematicRuntimeDocument {
 
 export type KicadRuntimeDocument = KicadSymbolLibraryRuntimeDocument | KicadSchematicRuntimeDocument;
 
-export interface KicadImportResultDto {
-  readonly designId: string;
-  readonly revisionId: string;
-  readonly sourceArtifactId: string;
-  readonly kind: KicadDocumentKind;
-  readonly ir: SymbolLibraryIR | SchematicIR;
-  readonly metrics: KicadRuntimeMetrics;
+export type KicadParseProviderId =
+  | 'current-typescript'
+  | 'kicadts-eval'
+  | 'kiutils-oracle'
+  | 'kicad-cli-oracle';
+
+export type KicadApiDiagnosticSeverity = 'info' | 'warning' | 'blocking';
+
+export type KicadApiDiagnosticCategory =
+  | 'input'
+  | 'parser'
+  | 'serializer'
+  | 'renderer'
+  | 'kicad-compat'
+  | 'environment';
+
+export interface KicadApiDiagnostic {
+  readonly severity: KicadApiDiagnosticSeverity;
+  readonly code: string;
+  readonly message: string;
+  readonly category: KicadApiDiagnosticCategory;
+  readonly details?: Readonly<Record<string, unknown>>;
 }
 
+export interface KicadParseProviderCapabilities {
+  readonly parseSymbolLibrary: boolean;
+  readonly parseSchematic: boolean;
+  readonly serializeSymbolLibrary: boolean;
+  readonly serializeSchematic: boolean;
+  readonly preserveUnknownNodes: boolean;
+  readonly sourcePreservingRoundTrip: boolean;
+  readonly validationOracle: boolean;
+  readonly productionDefault: boolean;
+  readonly maturity: 'production' | 'experimental' | 'oracle' | 'partial';
+}
+
+export type KicadApiTargetFormat =
+  | 'kicad-symbol-lib'
+  | 'gsch-symbol-lib'
+  | 'kicad-schematic'
+  | 'symbol-ir-json'
+  | 'schematic-ir-json';
+
+export interface KicadImportRequestDto {
+  readonly source: string;
+  readonly fileName?: string;
+  readonly providerId?: KicadParseProviderId;
+  readonly maxSourceBytes?: number;
+}
+
+export type KicadImportResultDto =
+  | {
+      readonly ok: true;
+      readonly parseProviderId: KicadParseProviderId;
+      readonly sourceHash: string;
+      readonly capabilities: KicadParseProviderCapabilities;
+      readonly document: KicadRuntimeDocument;
+      readonly metrics: KicadRuntimeMetrics;
+      readonly diagnostics: readonly KicadApiDiagnostic[];
+    }
+  | {
+      readonly ok: false;
+      readonly parseProviderId: KicadParseProviderId;
+      readonly sourceHash?: string;
+      readonly capabilities: KicadParseProviderCapabilities;
+      readonly diagnostics: readonly KicadApiDiagnostic[];
+      readonly metrics?: KicadRuntimeMetrics;
+    };
+
+export interface KicadExampleDto {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: KicadDocumentKind;
+  readonly fileName: string;
+  readonly description?: string;
+}
+
+export interface KicadExamplesResultDto {
+  readonly examples: readonly KicadExampleDto[];
+}
+
+export type KicadExampleImportResultDto = KicadImportResultDto & {
+  readonly example: KicadExampleDto;
+  readonly sourceText: string;
+};
+
 export interface KicadExportRequestDto {
-  readonly designId: string;
-  readonly revisionId: string;
   readonly kind: KicadDocumentKind;
   readonly ir: SymbolLibraryIR | SchematicIR;
+  readonly targetFormat: KicadApiTargetFormat;
+  readonly fileName?: string;
+  readonly sourceText?: string;
+  readonly preserveSourceText?: boolean;
+  readonly providerId?: KicadParseProviderId;
 }
 
 export interface KicadArtifactDto {
@@ -75,7 +155,50 @@ export interface KicadArtifactDto {
   readonly contentType: string;
   readonly sizeBytes: number;
   readonly createdAt: string;
+  readonly content?: string;
 }
+
+export type KicadExportResultDto =
+  | {
+      readonly ok: true;
+      readonly parseProviderId: KicadParseProviderId;
+      readonly capabilities: KicadParseProviderCapabilities;
+      readonly artifact: KicadArtifactDto;
+      readonly diagnostics: readonly KicadApiDiagnostic[];
+    }
+  | {
+      readonly ok: false;
+      readonly parseProviderId: KicadParseProviderId;
+      readonly capabilities: KicadParseProviderCapabilities;
+      readonly diagnostics: readonly KicadApiDiagnostic[];
+    };
+
+export interface KicadValidateRequestDto {
+  readonly source?: string;
+  readonly kind?: KicadDocumentKind;
+  readonly ir?: SymbolLibraryIR | SchematicIR;
+  readonly fileName?: string;
+  readonly providerId?: KicadParseProviderId;
+  readonly checks?: readonly ('parse' | 'serialize' | 'kicad-cli')[];
+}
+
+export type KicadValidateResultDto =
+  | {
+      readonly ok: true;
+      readonly parseProviderId: KicadParseProviderId;
+      readonly sourceHash?: string;
+      readonly capabilities: KicadParseProviderCapabilities;
+      readonly diagnostics: readonly KicadApiDiagnostic[];
+      readonly metrics?: KicadRuntimeMetrics;
+    }
+  | {
+      readonly ok: false;
+      readonly parseProviderId: KicadParseProviderId;
+      readonly sourceHash?: string;
+      readonly capabilities: KicadParseProviderCapabilities;
+      readonly diagnostics: readonly KicadApiDiagnostic[];
+      readonly metrics?: KicadRuntimeMetrics;
+    };
 
 export type KicadJobStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 

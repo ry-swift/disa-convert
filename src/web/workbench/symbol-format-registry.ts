@@ -1,22 +1,30 @@
-import type { KicadSdkArtifactFormatId, KicadSdkSourceFormatId } from '../../sdk.js';
-import {
-  GSCH_SYMBOL_LIBRARY_DIALECT,
-  KICAD_SYMBOL_LIBRARY_DIALECT
-} from '../../kicad/index.js';
-import {
-  DISA_SYMBOL_PACKAGE_JSON_MIME_TYPE,
-  DISA_SYMBOL_PACKAGE_XML_MIME_TYPE
-} from '../../disa/symbol-package-format.js';
-
 const SYMBOL_IR_JSON_CONTENT_TYPE = 'application/json;charset=utf-8';
 const SYMBOL_SVG_CONTENT_TYPE = 'image/svg+xml;charset=utf-8';
+const KICAD_SYMBOL_LIBRARY_CONTENT_TYPE = 'application/x-kicad-symbol-library;charset=utf-8';
+const GSCH_SYMBOL_LIBRARY_CONTENT_TYPE = 'application/x-gsch-symbol-library;charset=utf-8';
+const DISA_SYMBOL_PACKAGE_XML_MIME_TYPE = 'application/xml;charset=utf-8';
+const DISA_SYMBOL_PACKAGE_JSON_MIME_TYPE = 'application/json;charset=utf-8';
+
+export type WebSymbolArtifactFormatId =
+  | 'kicad-symbol-lib'
+  | 'gsch-symbol-lib'
+  | 'symbol-ir-json'
+  | 'symbol-svg'
+  | 'disa-xml-dsym'
+  | 'disa-json-dsym';
+
+export type WebSymbolSourceFormatId =
+  | 'kicad-symbol-lib'
+  | 'gsch-symbol-lib'
+  | 'disa-xml-dsym'
+  | 'disa-json-dsym';
 
 export interface SymbolExportFormat {
   readonly target: string;
   readonly label: string;
   readonly buttonLabel: string;
-  readonly artifactFormat?: KicadSdkArtifactFormatId | 'symbol-svg';
-  readonly sourceFormat?: KicadSdkSourceFormatId | 'disa-json-dsym';
+  readonly artifactFormat?: WebSymbolArtifactFormatId;
+  readonly sourceFormat?: WebSymbolSourceFormatId;
   readonly extensions: readonly string[];
   readonly contentTypes: readonly string[];
 }
@@ -24,12 +32,12 @@ export interface SymbolExportFormat {
 export const SYMBOL_EXPORT_FORMATS = [
   {
     target: 'symbol-kicad',
-    label: KICAD_SYMBOL_LIBRARY_DIALECT.primaryExtension,
+    label: '.kicad_sym',
     buttonLabel: '导出',
     artifactFormat: 'kicad-symbol-lib',
     sourceFormat: 'kicad-symbol-lib',
-    extensions: KICAD_SYMBOL_LIBRARY_DIALECT.extensions,
-    contentTypes: [KICAD_SYMBOL_LIBRARY_DIALECT.contentType]
+    extensions: ['.kicad_sym'],
+    contentTypes: [KICAD_SYMBOL_LIBRARY_CONTENT_TYPE]
   },
   {
     target: 'symbol-gsch',
@@ -37,8 +45,8 @@ export const SYMBOL_EXPORT_FORMATS = [
     buttonLabel: '导出 GSch',
     artifactFormat: 'gsch-symbol-lib',
     sourceFormat: 'gsch-symbol-lib',
-    extensions: GSCH_SYMBOL_LIBRARY_DIALECT.extensions,
-    contentTypes: [GSCH_SYMBOL_LIBRARY_DIALECT.contentType]
+    extensions: ['.gsch_symbol_lib'],
+    contentTypes: [GSCH_SYMBOL_LIBRARY_CONTENT_TYPE]
   },
   {
     target: 'symbol-disa',
@@ -88,7 +96,7 @@ export function getSymbolExportFormat(target: SymbolExportTarget): (typeof SYMBO
  * 将 SDK 识别出的来源格式映射回 Web 默认导出目标，保证导入后的 round-trip 入口一致。
  */
 export function symbolExportTargetForSourceFormat(
-  sourceFormat: KicadSdkSourceFormatId | 'disa-json-dsym'
+  sourceFormat: WebSymbolSourceFormatId
 ): SymbolExportTarget {
   return SYMBOL_EXPORT_FORMATS.find((format) =>
     'sourceFormat' in format && format.sourceFormat === sourceFormat

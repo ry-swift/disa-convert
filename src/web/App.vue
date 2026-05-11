@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, shallowRef, watch } from 'vue';
 import {
   CopyOutlined,
   DownloadOutlined,
@@ -7,29 +7,27 @@ import {
   FileTextOutlined,
   UploadOutlined
 } from '@ant-design/icons-vue';
-import {
-  applySchematicEditCommand,
-  materializeKicadSymbolLibraryFromIR,
-  materializeKicadSchematicFromIR,
-  parseKicadSchematic,
-  SchematicEditError,
-  toSchematicIR,
-  translateSymbolElementIR,
-  updateSymbolElementIR,
-  type EditableSymbolElementPatch,
-  type EditableSymbolElementRef,
-  type EditableSchematicElementKind,
-  type KicadSchematic,
-  type KicadPoint,
-  type SchematicIR,
-  type SymbolIR,
-  type SymbolLibraryIR
+import type {
+  EditableSymbolElementPatch,
+  EditableSymbolElementRef,
+  KicadPoint,
+  SchematicIR,
+  SymbolIR,
+  SymbolLibraryIR
 } from '../kicad/index.js';
-import { useKicadSymbolExport } from './composables/use-kicad-symbol-export.js';
-import type { GschSymbolExportPayload } from './export/kicad-symbol-export.js';
+import { downloadPayload, sanitizeExportBaseName, type WebExportPayload } from './export/download.js';
+import {
+  KicadApiClientError,
+  apiArtifactToWebPayload,
+  createApiExportRequest,
+  exportKicadArtifactViaApi,
+  importKicadDocumentViaApi,
+  importResultToSymbolWorkbenchPayload,
+  loadKicadExampleDocumentViaApi,
+  type WebKicadImportPayload
+} from './api/kicad-api-client.js';
 import type { SchematicElementSelectEvent, SchematicElementTranslateEvent } from './pixi/SchematicCanvas.js';
 import type { SymbolCanvasMode, SymbolElementTranslateEvent } from './pixi/SymbolCanvas.js';
-import { tlp250IR, tlp250Library } from './sample/tlp250.js';
 import {
   KICAD_WORKSHEET_VERSION,
   PIN_ELECTRICAL_TYPES,
@@ -68,7 +66,12 @@ import {
   isPrimarySegmentPointer,
   segmentedEventOption
 } from './workbench/segmented-control.js';
-import myStm32SchematicSource from '../../MY-STM32/MY-STM32.kicad_sch?raw';
+import {
+  applySchematicEditCommand,
+  translateSymbolElementIR,
+  updateSymbolElementIR,
+  type WebSchematicEditCommand
+} from './workbench/ir-edit.js';
 
 const loadSymbolCanvas = () => import('./pixi/SymbolCanvas.js').then((module) => module.SymbolCanvas);
 const loadSchematicCanvas = () => import('./pixi/SchematicCanvas.js').then((module) => module.SchematicCanvas);
@@ -86,31 +89,22 @@ const renderedCanvasMode = ref<SymbolCanvasMode>(DEFAULT_SYMBOL_CANVAS_MODE);
 const schematicRenderMode = ref<SchematicRenderMode>(DEFAULT_SCHEMATIC_RENDER_MODE);
 const renderedSchematicRenderMode = ref<SchematicRenderMode>(DEFAULT_SCHEMATIC_RENDER_MODE);
 const exportTarget = ref<ExportTarget>('symbol-kicad');
-const editableIR = ref<SymbolLibraryIR>(tlp250IR);
+const editableIR = ref<SymbolLibraryIR>(emptySymbolLibraryIR());
 const symbolImportInput = ref<HTMLInputElement>();
 const symbolImportStatus = ref('');
 const symbolSourceBaseName = ref('TLP250');
+const symbolSourceText = ref('');
 const isTextImportOpen = ref(false);
 const textImportFilename = ref('pasted-gsch-symbols');
 const textImportContent = ref('');
 const isGschExportPreviewOpen = ref(false);
-const gschExportPreview = shallowRef<GschSymbolExportPayload>();
-const schematicDocument: KicadSchematic = parseKicadSchematic(myStm32SchematicSource);
-const editableSchematicIR = ref<SchematicIR>(toSchematicIR(schematicDocument));
+const gschExportPreview = shallowRef<WebExportPayload>();
+const schematicSourceText = ref('');
+const editableSchematicIR = ref<SchematicIR>(emptySchematicIR());
 const selectedElement = ref<EditableSymbolElementRef>();
 const selectedSchematicElement = ref<SchematicElementSelectEvent>();
 const schematicEditDiagnostics = ref('');
-const {
-  exportStatus,
-  exportLibrary,
-  exportGschLibrary,
-  exportJson,
-  exportDisaBundle,
-  exportSvg,
-  exportSchematic,
-  exportSchematicJson,
-  exportSchematicSvg
-} = useKicadSymbolExport();
+const exportStatus = ref('');
 const symbol = computed(() => editableIR.value.symbols[0]);
 const schematicIR = computed<SchematicIR>(() => editableSchematicIR.value);
 const selectedElementId = computed(() => selectedElement.value?.id ?? '');
@@ -246,6 +240,61 @@ let schematicSvgRenderRequest = 0;
 let workbenchRenderRequest = 0;
 let pendingWorkbenchRenderState: WorkbenchRenderState | undefined;
 
+onMounted(() => {
+  void loadInitialWorkbenchDocuments();
+});
+
+async function loadInitialWorkbenchDocuments(): Promise<void> {
+  try {
+    const [symbolExample, schematicExample] = await Promise.all([
+      loadKicadExampleDocumentViaApi('tlp250-symbol'),
+      loadKicadExampleDocumentViaApi('my-stm32-schematic')
+    ]);
+    if (!symbolExample.ok || symbolExample.document.kind !== 'symbol-library') {
+      throw new Error(symbolExample.diagnostics[0]?.message ?? '符号样例解析失败');
+    }
+    if (!schematicExample.ok || schematicExample.document.kind !== 'schematic') {
+      throw new Error(schematicExample.diagnostics[0]?.message ?? '原理图样例解析失败');
+    }
+
+    editableIR.value = symbolExample.document.ir;
+    symbolSourceText.value = symbolExample.sourceText;
+    symbolSourceBaseName.value = symbolExample.document.ir.symbols[0]?.name ?? 'TLP250';
+    editableSchematicIR.value = schematicExample.document.ir;
+    schematicSourceText.value = schematicExample.sourceText;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '未知错误';
+    symbolImportStatus.value = `Node KiCad API 未连接，无法加载初始样例：${message}`;
+    console.error('[Workbench Initial Load] failed', error);
+  }
+}
+
+function emptySymbolLibraryIR(): SymbolLibraryIR {
+  return {
+    symbols: []
+  };
+}
+
+function emptySchematicIR(): SchematicIR {
+  return {
+    libSymbols: [],
+    symbols: [],
+    wires: [],
+    buses: [],
+    busEntries: [],
+    junctions: [],
+    noConnects: [],
+    labels: [],
+    globalLabels: [],
+    hierarchicalLabels: [],
+    sheets: [],
+    sheetInstances: {
+      paths: [],
+      projects: []
+    }
+  };
+}
+
 /**
  * 读取当前业务状态对应的重型内容渲染目标。
  */
@@ -369,7 +418,22 @@ watch(
  * 导出当前编辑态物化后的 KiCad 符号库文件。
  */
 function exportCurrentLibrary(): void {
-  void exportLibrary(materializeKicadSymbolLibraryFromIR(tlp250Library, editableIR.value));
+  void exportCurrentLibraryAsync();
+}
+
+async function exportCurrentLibraryAsync(): Promise<void> {
+  const payload = await exportArtifactViaApi({
+    kind: 'symbol-library',
+    ir: editableIR.value,
+    targetFormat: 'kicad-symbol-lib',
+    fileName: symbolSourceBaseName.value,
+    ...(symbolSourceText.value ? { sourceText: symbolSourceText.value } : {})
+  });
+  if (payload) {
+    downloadPayload(payload);
+    exportStatusMessage(`${payload.filename} 已生成`);
+    return;
+  }
 }
 
 // JSON 导出不经过 KiCad AST 物化，确保文件内容反映当前 Web 编辑态 IR。
@@ -377,21 +441,49 @@ function exportCurrentLibrary(): void {
  * 导出当前 SymbolLibraryIR JSON 快照。
  */
 function exportCurrentJson(): void {
-  void exportJson(editableIR.value, { filename: symbolSourceBaseName.value });
+  void exportCurrentJsonAsync();
+}
+
+async function exportCurrentJsonAsync(): Promise<void> {
+  const payload = await exportArtifactViaApi({
+    kind: 'symbol-library',
+    ir: editableIR.value,
+    targetFormat: 'symbol-ir-json',
+    fileName: symbolSourceBaseName.value
+  });
+  if (payload) {
+    downloadPayload(payload);
+    exportStatusMessage(`${payload.filename} 已生成`);
+    return;
+  }
 }
 
 /**
  * 导出当前 SymbolLibraryIR 为 `gsch_symbol_lib`，由 SDK artifact contract 负责生成格式 metadata。
  */
 function exportCurrentGschLibrary(): void {
-  void exportGschLibrary(editableIR.value, { filename: symbolSourceBaseName.value });
+  void exportCurrentGschLibraryAsync();
+}
+
+async function exportCurrentGschLibraryAsync(): Promise<void> {
+  const payload = await exportArtifactViaApi({
+    kind: 'symbol-library',
+    ir: editableIR.value,
+    targetFormat: 'gsch-symbol-lib',
+    fileName: symbolSourceBaseName.value
+  });
+  if (payload) {
+    downloadPayload(payload);
+    exportStatusMessage(`${payload.filename} 已生成`);
+    return;
+  }
 }
 
 /**
  * 导出当前 SymbolLibraryIR 的 DISA SymbolPackage XML 与 JSON 双格式文件。
  */
 function exportCurrentDisaBundle(): void {
-  void exportDisaBundle(editableIR.value);
+  symbolImportStatus.value = 'Node KiCad API 暂未提供 DISA XML+JSON 导出端点，当前不会在浏览器本地序列化 DISA。';
 }
 
 /**
@@ -403,16 +495,54 @@ function exportCurrentSvg(): void {
 
 async function exportCurrentSvgAsync(): Promise<void> {
   await ensureSymbolSvgGlyphCoverage(editableIR.value);
-  void exportSvg(editableIR.value, { filename: symbolSourceBaseName.value });
+  const { renderSymbolLibraryToSvg } = await import('./render/svg-symbol-renderer.js');
+  const payload: WebExportPayload = {
+    filename: `${sanitizeExportBaseName(symbolSourceBaseName.value, ['.svg', '.kicad_sym'], 'symbol-library')}.svg`,
+    content: renderSymbolLibraryToSvg(editableIR.value),
+    mimeType: 'image/svg+xml;charset=utf-8',
+    sizeBytes: 0
+  };
+  const sizedPayload = { ...payload, sizeBytes: new TextEncoder().encode(payload.content).byteLength };
+  downloadPayload(sizedPayload);
+  exportStatusMessage(`${sizedPayload.filename} 已生成`);
 }
 
 async function exportCurrentSchematicSvg(): Promise<void> {
   await ensureSchematicSvgGlyphCoverage(schematicIR.value);
-  void exportSchematicSvg(schematicIR.value, {
-    filename: SCHEMATIC_FILE_NAME,
+  const { renderSchematicToSvg } = await import('./render/svg-schematic-renderer.js');
+  const content = renderSchematicToSvg(schematicIR.value, {
     fileName: SCHEMATIC_FILE_NAME,
     kicadVersion: KICAD_WORKSHEET_VERSION
   });
+  const payload: WebExportPayload = {
+    filename: `${sanitizeExportBaseName(SCHEMATIC_FILE_NAME, ['.svg', '.kicad_sch'], 'schematic')}.svg`,
+    content,
+    mimeType: 'image/svg+xml;charset=utf-8',
+    sizeBytes: new TextEncoder().encode(content).byteLength
+  };
+  downloadPayload(payload);
+  exportStatusMessage(`${payload.filename} 已生成`);
+}
+
+async function exportArtifactViaApi(
+  input: Parameters<typeof createApiExportRequest>[0]
+): Promise<WebExportPayload | undefined> {
+  try {
+    const result = await exportKicadArtifactViaApi(createApiExportRequest(input));
+    if (!result.ok) {
+      throw new Error(result.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking')?.message ?? 'API 导出失败');
+    }
+    return apiArtifactToWebPayload(result.artifact);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '未知错误';
+    symbolImportStatus.value = `Node KiCad API 未连接，无法导出官方格式：${message}`;
+    console.warn('[KiCad API Export] unavailable', error);
+    return undefined;
+  }
+}
+
+function exportStatusMessage(message: string): void {
+  symbolImportStatus.value = message;
 }
 
 /**
@@ -427,17 +557,10 @@ function exportCurrentTarget(): void {
     'symbol-json': exportCurrentJson,
     'symbol-svg': exportCurrentSvg,
     'schematic-kicad': () => {
-      try {
-        schematicEditDiagnostics.value = '';
-        void exportSchematic(materializeKicadSchematicFromIR(schematicDocument, editableSchematicIR.value), {
-          filename: SCHEMATIC_FILE_NAME
-        });
-      } catch (error) {
-        handleSchematicEditError(error);
-      }
+      void exportCurrentSchematicNative();
     },
     'schematic-json': () => {
-      void exportSchematicJson(schematicIR.value, { filename: SCHEMATIC_FILE_NAME });
+      void exportCurrentSchematicJson();
     },
     'schematic-svg': () => {
       void exportCurrentSchematicSvg();
@@ -445,12 +568,52 @@ function exportCurrentTarget(): void {
   });
 }
 
-async function refreshGschExportPreview(): Promise<GschSymbolExportPayload | undefined> {
+async function exportCurrentSchematicNative(): Promise<void> {
   try {
-    const { createGschSymbolExportPayload } = await import('./export/kicad-symbol-export.js');
-    const payload = createGschSymbolExportPayload(editableIR.value, { filename: symbolSourceBaseName.value });
-    gschExportPreview.value = payload;
-    return payload;
+    schematicEditDiagnostics.value = '';
+    const payload = await exportArtifactViaApi({
+      kind: 'schematic',
+      ir: schematicIR.value,
+      targetFormat: 'kicad-schematic',
+      fileName: SCHEMATIC_FILE_NAME,
+      sourceText: schematicSourceText.value
+    });
+    if (payload) {
+      downloadPayload(payload);
+      exportStatusMessage(`${payload.filename} 已生成`);
+      return;
+    }
+  } catch (error) {
+    handleSchematicEditError(error);
+  }
+}
+
+async function exportCurrentSchematicJson(): Promise<void> {
+  const payload = await exportArtifactViaApi({
+    kind: 'schematic',
+    ir: schematicIR.value,
+    targetFormat: 'schematic-ir-json',
+    fileName: SCHEMATIC_FILE_NAME
+  });
+  if (payload) {
+    downloadPayload(payload);
+    exportStatusMessage(`${payload.filename} 已生成`);
+    return;
+  }
+}
+
+async function refreshGschExportPreview(): Promise<WebExportPayload | undefined> {
+  try {
+    const apiPayload = await exportArtifactViaApi({
+      kind: 'symbol-library',
+      ir: editableIR.value,
+      targetFormat: 'gsch-symbol-lib',
+      fileName: symbolSourceBaseName.value
+    });
+    if (apiPayload) {
+      gschExportPreview.value = apiPayload;
+      return apiPayload;
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : '未知错误';
     symbolImportStatus.value = `导出失败：${message}`;
@@ -485,9 +648,17 @@ async function copyGschExportText(): Promise<void> {
 }
 
 async function downloadGschExportPreview(): Promise<void> {
-  const payload = await exportGschLibrary(editableIR.value, { filename: symbolSourceBaseName.value });
-  if (payload) {
-    gschExportPreview.value = payload;
+  const apiPayload = await exportArtifactViaApi({
+    kind: 'symbol-library',
+    ir: editableIR.value,
+    targetFormat: 'gsch-symbol-lib',
+    fileName: symbolSourceBaseName.value
+  });
+  if (apiPayload) {
+    downloadPayload(apiPayload);
+    gschExportPreview.value = apiPayload;
+    exportStatusMessage(`${apiPayload.filename} 已生成`);
+    return;
   }
 }
 
@@ -591,8 +762,7 @@ async function importSymbolFile(event: Event): Promise<void> {
  * 统一处理文件上传和粘贴文本导入，确保阻断诊断不会替换当前 SymbolLibraryIR。
  */
 async function importSymbolTextContent(content: string, filename: string): Promise<boolean> {
-  const { parseSymbolWorkbenchImportContent } = await import('./export/kicad-symbol-export.js');
-  const payload = parseSymbolWorkbenchImportContent(content, filename);
+  const payload = await importSymbolViaApi(content, filename);
   const blocking = payload.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking');
   if (blocking) {
     symbolImportStatus.value = `导入失败：${blocking.message}。当前符号库未被替换，请修正文本后重试。`;
@@ -600,12 +770,53 @@ async function importSymbolTextContent(content: string, filename: string): Promi
   }
 
   symbolSourceBaseName.value = payload.filename;
+  symbolSourceText.value = content;
   editableIR.value = payload.library;
   setWorkbenchMode('symbol');
   selectedElement.value = undefined;
   exportTarget.value = symbolExportTargetForSourceFormat(payload.sourceFormat);
   symbolImportStatus.value = `已导入 ${symbolImportSourceLabel(payload.sourceFormat)}：${payload.symbolCount} 个 symbol，${payload.diagnostics.length} 条诊断`;
   return true;
+}
+
+async function importSymbolViaApi(
+  content: string,
+  filename: string
+): Promise<WebKicadImportPayload> {
+  try {
+    const result = await importKicadDocumentViaApi(content, filename);
+    if (!result.ok) {
+      throw new KicadApiClientError(
+        400,
+        result.diagnostics.find((diagnostic) => diagnostic.severity === 'blocking')?.message ?? 'API 导入失败',
+        result
+      );
+    }
+    return importResultToSymbolWorkbenchPayload(result, content, filename);
+  } catch (error) {
+    if (error instanceof KicadApiClientError && error.status < 500) {
+      const diagnostics = error.result?.diagnostics ?? [{
+        severity: 'blocking' as const,
+        code: 'KICAD_API_IMPORT_FAILED',
+        category: 'parser' as const,
+        message: error.message
+      }];
+      return {
+        filename,
+        byteSize: new TextEncoder().encode(content).byteLength,
+        sourceFormat: 'kicad-symbol-lib',
+        library: emptySymbolLibraryIR(),
+        symbolCount: 0,
+        diagnostics,
+        parseProviderId: 'current-typescript',
+        sourceHash: ''
+      };
+    }
+    throw new KicadApiClientError(
+      503,
+      `Node KiCad API 未连接，无法导入官方格式：${error instanceof Error ? error.message : '未知错误'}`
+    );
+  }
 }
 
 function openTextImportDialog(): void {
@@ -788,7 +999,7 @@ function selectSchematicElement(event: SchematicElementSelectEvent): void {
  * 将 PixiJS 原理图拖拽事件应用为 SchematicIR 命令。
  */
 function translateSchematicElement(event: SchematicElementTranslateEvent): void {
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'translate',
     ref: event.ref,
     deltaMm: event.deltaMm
@@ -803,8 +1014,12 @@ function translateSchematicElement(event: SchematicElementTranslateEvent): void 
  * 将 PixiJS 拖拽事件转换为 IR 平移命令。
  */
 function translateElement(event: SymbolElementTranslateEvent): void {
-  editableIR.value = translateSymbolElementIR(editableIR.value, event.ref, event.deltaMm);
+  void translateElementAsync(event);
   selectedElement.value = event.ref;
+}
+
+async function translateElementAsync(event: SymbolElementTranslateEvent): Promise<void> {
+  editableIR.value = translateSymbolElementIR(editableIR.value, event.ref, event.deltaMm);
 }
 
 /**
@@ -814,7 +1029,14 @@ function updateSelectedElement(patch: EditableSymbolElementPatch): void {
   if (!selectedElement.value) {
     return;
   }
-  editableIR.value = updateSymbolElementIR(editableIR.value, selectedElement.value, patch);
+  void updateSelectedElementAsync(selectedElement.value, patch);
+}
+
+async function updateSelectedElementAsync(
+  ref: EditableSymbolElementRef,
+  patch: EditableSymbolElementPatch
+): Promise<void> {
+  editableIR.value = updateSymbolElementIR(editableIR.value, ref, patch);
 }
 
 /**
@@ -882,7 +1104,7 @@ function updateGraphicStrokeWidth(event: Event): void {
 /**
  * 对当前原理图编辑态应用命令，并把阻断诊断收敛为 inspector 文本。
  */
-function applySchematicCommand(command: Parameters<typeof applySchematicEditCommand>[1]): void {
+async function applySchematicCommand(command: WebSchematicEditCommand): Promise<void> {
   try {
     editableSchematicIR.value = applySchematicEditCommand(editableSchematicIR.value, command);
     schematicEditDiagnostics.value = '';
@@ -900,7 +1122,7 @@ function updateSchematicSymbolCoordinate(axis: SchematicAxis, event: Event): voi
   if (value === undefined || !target?.at) {
     return;
   }
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'update',
     ref: { kind: 'symbol-instance', id: target.id },
     patch: { at: updateAtAxis(target.at, axis, value) }
@@ -911,7 +1133,7 @@ function updateSchematicSymbolCoordinate(axis: SchematicAxis, event: Event): voi
  * 更新 schematic symbol instance property 值，包含隐藏属性。
  */
 function updateSchematicPropertyValue(propertyId: string, event: Event): void {
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'update',
     ref: { kind: 'property', id: propertyId },
     patch: { value: formValue(event) }
@@ -922,7 +1144,7 @@ function updateSchematicPropertyValue(propertyId: string, event: Event): void {
  * 更新选中 wire/bus 的指定端点坐标。
  */
 function updateSchematicPolylinePoint(
-  kind: Extract<EditableSchematicElementKind, 'wire' | 'bus'>,
+  kind: 'wire' | 'bus',
   id: string,
   pointIndex: number,
   point: KicadPoint,
@@ -933,7 +1155,7 @@ function updateSchematicPolylinePoint(
   if (value === undefined) {
     return;
   }
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'update',
     ref: { kind, id },
     patch: {
@@ -951,7 +1173,7 @@ function updateSelectedSchematicLabelValue(event: Event): void {
   if (!target) {
     return;
   }
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'update',
     ref: { kind: target.kind, id: target.item.id },
     patch: { value: formValue(event) }
@@ -967,7 +1189,7 @@ function updateSelectedSchematicLabelCoordinate(axis: SchematicAxis, event: Even
   if (value === undefined || !target?.item.at) {
     return;
   }
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'update',
     ref: { kind: target.kind, id: target.item.id },
     patch: { at: updateAtAxis(target.item.at, axis, value) }
@@ -983,7 +1205,7 @@ function updateSelectedSchematicPointNodeCoordinate(axis: SchematicAxis, event: 
   if (value === undefined || !target?.item.at) {
     return;
   }
-  applySchematicCommand({
+  void applySchematicCommand({
     type: 'update',
     ref: { kind: target.kind, id: target.item.id },
     patch: { at: updateAtAxis(target.item.at, axis, value) }
@@ -994,7 +1216,7 @@ function updateSelectedSchematicPointNodeCoordinate(axis: SchematicAxis, event: 
  * 把命令层诊断转换为用户可读文本；未知异常继续抛出以暴露真正程序错误。
  */
 function handleSchematicEditError(error: unknown): void {
-  if (error instanceof SchematicEditError) {
+  if (isSchematicEditError(error)) {
     schematicEditDiagnostics.value = error.diagnostics
       .map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`)
       .join('；');
@@ -1002,6 +1224,16 @@ function handleSchematicEditError(error: unknown): void {
     return;
   }
   throw error;
+}
+
+function isSchematicEditError(error: unknown): error is {
+  readonly name: 'SchematicEditError';
+  readonly diagnostics: readonly { readonly code: string; readonly message: string }[];
+} {
+  return typeof error === 'object'
+    && error !== null
+    && (error as { name?: unknown }).name === 'SchematicEditError'
+    && Array.isArray((error as { diagnostics?: unknown }).diagnostics);
 }
 
 </script>

@@ -81,6 +81,8 @@
     "build:package:esm": "node scripts/clean-production-output.mjs dist && tsc -p tsconfig.package.esm.json",
     "build:package:cjs": "node scripts/clean-production-output.mjs dist-cjs && tsc -p tsconfig.package.cjs.json && node scripts/write-cjs-package.mjs",
     "build:package:minify": "node scripts/minify-package-output.mjs",
+    "build:api": "tsc -p tsconfig.api.json",
+    "dev:api": "npm run build:api && node dist-api/api/cli.js",
     "build:exe:win": "node scripts/build-windows-exe.mjs",
     "build:web:modules": "node scripts/clean-production-output.mjs dist-web-modules && tsc -p tsconfig.web.modules.json",
     "build:web": "node scripts/clean-production-output.mjs dist-web && npm run typecheck && vite build && node scripts/performance-baseline.mjs --chunks-only",
@@ -115,6 +117,8 @@
     "vue-tsc": "^3.2.8"
   },
   "dependencies": {
+    "@fastify/multipart": "^9.0.0",
+    "fastify": "^5.0.0",
     "fast-xml-parser": "^5.7.3",
     "xmlbuilder2": "^3.1.1",
     "zod": "^4.4.3"

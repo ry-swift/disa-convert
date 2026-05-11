@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
-stopped_at: Completed quick task 260511-eyo: Rewrite PC usage guide for Windows single exe CLI distribution
-last_updated: "2026-05-11T10:48:44+08:00"
+stopped_at: Completed Phase 22 Node backend parser service and provider evaluation
+last_updated: "2026-05-11T00:00:00+08:00"
 last_activity: 2026-05-11
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 18
-  completed_plans: 18
+  total_phases: 7
+  completed_phases: 7
+  total_plans: 19
+  completed_plans: 19
   percent: 100
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-09)
 
 **Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 21 complete; ready for milestone audit/completion
+**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 22 complete; ready for milestone audit/completion
 
 ## Current Position
 
-Phase: 21 (text-upload-import-and-export-for-gsch-symbol-libraries) — COMPLETE
-Plan: 3 of 3
+Phase: 22 (node-backend-parser-service-and-parser-provider-evaluation) — COMPLETE
+Plan: 1 of 1
 Status: Verified; ready for milestone audit/completion
-Last activity: 2026-05-11 - Completed quick task 260511-cmc: 重写 PC 端集成使用指南，按团队 SOP 固化职责、sidecar 调用契约、stdout JSON、验收门禁和故障排查
+Last activity: 2026-05-11 - Completed Node API、worker pool、provider contract、Web API client and regression guards
 
 Progress: [██████████] 100%
 
@@ -125,6 +125,8 @@ Recent decisions affecting current work:
 - 2026-05-09: Phase 20 planned and completed, delivering release regression matrix, v2.2 release notes, aggregate regression tests, `release:matrix` script and final validation gate.
 - 2026-05-09: Phase 21 added for `4xxx` and `74xGxx` no-extension GSch text upload import, pasted text import and text export support.
 - 2026-05-09: Phase 21 completed and verified, delivering Web no-extension upload/paste import, GSch text preview/copy/download, source filename inheritance, and PC/CLI text file import/export regressions.
+- 2026-05-11: Phase 22 added and started for Node backend parser API, worker pool, provider evaluation layer and Web projection-only guardrails.
+- 2026-05-11: Phase 22 completed, delivering Fastify API import/export/validate routes, worker_threads pool, parser provider catalog, Web API client/fallback and production Web entry parser import guard.
 
 ### Pending Todos
 
