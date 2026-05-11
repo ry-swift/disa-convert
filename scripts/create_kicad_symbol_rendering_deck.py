@@ -453,11 +453,11 @@ def create_deck() -> tuple[Presentation, list[SlideBuilder]]:
     s.title("分层职责：每一层只做自己的事")
     table = [
         ["层级", "当前代码", "职责", "禁止越界"],
-        ["Tokenizer", "src/sexpr/tokenizer.ts", "识别括号、字符串、数字、符号，处理资源上限", "不理解 KiCad 语义"],
-        ["Parser / Printer", "src/sexpr/parser.ts", "生成 CST，保留 raw atom 和 source span", "不做布局或单位换算"],
-        ["KiCad AST", "src/kicad/parser.ts", "映射 symbol、property、graphic、pin、effects", "不依赖 DOM 或 PixiJS"],
-        ["Symbol IR", "src/kicad/ir.ts", "稳定 ID、编辑命令、renderer 无关模型", "不存渲染器状态"],
-        ["Layout", "src/web/render/symbol-layout.ts", "汇总图元、pin、标签、ref 和 bounds", "不修改 IR"],
+        ["Tokenizer", "packages/sexpr/src/tokenizer.ts", "识别括号、字符串、数字、符号，处理资源上限", "不理解 KiCad 语义"],
+        ["Parser / Printer", "packages/sexpr/src/parser.ts", "生成 CST，保留 raw atom 和 source span", "不做布局或单位换算"],
+        ["KiCad AST", "packages/kicad-symbol/src/parser.ts", "映射 symbol、property、graphic、pin、effects", "不依赖 DOM 或 PixiJS"],
+        ["Symbol IR", "packages/kicad-symbol/src/ir.ts", "稳定 ID、编辑命令、renderer 无关模型", "不存渲染器状态"],
+        ["Layout", "apps/web/src/renderers/symbol-layout.ts", "汇总图元、pin、标签、ref 和 bounds", "不修改 IR"],
         ["PixiJS", "SymbolCanvas.ts / App.vue", "场景投影、命中热区、Inspector、导出", "不成为持久化模型"],
     ]
     add_manual_table(s, 0.55, 1.35, [1.4, 2.55, 4.5, 3.4], [0.45] + [0.66] * 6, table, PALETTE["ink"])

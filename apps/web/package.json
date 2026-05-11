@@ -1,0 +1,29 @@
+{
+  "name": "@kicad-interop/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run typecheck && vite build --config vite.config.ts && node ../../scripts/performance-baseline.mjs --chunks-only",
+    "build:modules": "tsc -p tsconfig.modules.json",
+    "dev": "vite --config vite.config.ts --host 127.0.0.1",
+    "preview": "vite preview --config vite.config.ts --host 127.0.0.1",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
+    "@kicad-interop/schematic": "file:../../packages/kicad-schematic",
+    "@kicad-interop/sdk": "file:../../packages/sdk",
+    "@kicad-interop/symbol": "file:../../packages/kicad-symbol",
+    "ant-design-vue": "^4.2.6",
+    "pixi.js": "^8.18.1",
+    "vue": "^3.5.33"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "sass": "^1.99.0",
+    "typescript": "^5.4.2",
+    "vite": "^5.4.21",
+    "vue-tsc": "^3.2.8"
+  }
+}

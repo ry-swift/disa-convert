@@ -1,0 +1,34 @@
+{
+  "name": "@kicad-interop/symbol",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist-cjs/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist-cjs/index.js",
+      "default": "./dist/index.js"
+    },
+    "./disa": {
+      "types": "./dist/disa/index.d.ts",
+      "import": "./dist/disa/index.js",
+      "require": "./dist-cjs/disa/index.js",
+      "default": "./dist/disa/index.js"
+    }
+  },
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json"
+  },
+  "dependencies": {
+    "@kicad-interop/core": "file:../kicad-core",
+    "@kicad-interop/sexpr": "file:../sexpr",
+    "fast-xml-parser": "^5.7.3",
+    "xmlbuilder2": "^3.1.1",
+    "zod": "^4.4.3"
+  }
+}

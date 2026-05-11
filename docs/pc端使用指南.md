@@ -422,7 +422,7 @@ PC 团队接入完成前至少验证：
 Toolkit 仓库侧发布门禁：
 
 ```bash
-npm run build:package
+npm run build:packages
 npm run build:exe:win
 npm run pc:exe:smoke
 ```

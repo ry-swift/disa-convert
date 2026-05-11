@@ -34,7 +34,21 @@ if (!chunksOnly) {
 }
 
 function collectProductionOutputGate() {
-  const outputDirs = ['dist', 'dist-cjs', 'dist-web'];
+  const outputDirs = [
+    'packages/sexpr/dist',
+    'packages/sexpr/dist-cjs',
+    'packages/kicad-core/dist',
+    'packages/kicad-core/dist-cjs',
+    'packages/kicad-symbol/dist',
+    'packages/kicad-symbol/dist-cjs',
+    'packages/kicad-schematic/dist',
+    'packages/kicad-schematic/dist-cjs',
+    'packages/sdk/dist',
+    'packages/sdk/dist-cjs',
+    'apps/cli/dist',
+    'dist-api',
+    'dist-web'
+  ];
   const existingOutputDirs = outputDirs
     .map((dir) => join(rootDir, dir))
     .filter((dir) => existsSync(dir));
@@ -122,10 +136,11 @@ function assertProductionGate(gate) {
 }
 
 async function collectRuntimeBaseline() {
-  const distKicadPath = join(rootDir, 'dist/kicad/index.js');
-  const symbolRendererPath = join(rootDir, 'dist-web-modules/web/render/svg-symbol-renderer.js');
-  const schematicRendererPath = join(rootDir, 'dist-web-modules/web/render/svg-schematic-renderer.js');
-  for (const path of [distKicadPath, symbolRendererPath, schematicRendererPath]) {
+  const distSymbolPath = join(rootDir, 'packages/kicad-symbol/dist/index.js');
+  const distSchematicPath = join(rootDir, 'packages/kicad-schematic/dist/index.js');
+  const symbolRendererPath = join(rootDir, 'dist-web-modules/web/renderers/svg-symbol-renderer.js');
+  const schematicRendererPath = join(rootDir, 'dist-web-modules/web/renderers/svg-schematic-renderer.js');
+  for (const path of [distSymbolPath, distSchematicPath, symbolRendererPath, schematicRendererPath]) {
     if (!existsSync(path)) {
       throw new Error(`Missing built module: ${relative(rootDir, path)}. Run npm run perf:baseline first.`);
     }
@@ -135,10 +150,12 @@ async function collectRuntimeBaseline() {
   const schematicSource = readFileSync(join(rootDir, 'MY-STM32/MY-STM32.kicad_sch'), 'utf8');
   const {
     parseKicadSymbolLibrary,
+    toSymbolLibraryIR
+  } = await import(toFileUrl(distSymbolPath));
+  const {
     parseKicadSchematic,
-    toSymbolLibraryIR,
     toSchematicIR
-  } = await import(toFileUrl(distKicadPath));
+  } = await import(toFileUrl(distSchematicPath));
   const { renderSymbolLibraryToSvg } = await import(toFileUrl(symbolRendererPath));
   const { renderSchematicToSvg } = await import(toFileUrl(schematicRendererPath));
 

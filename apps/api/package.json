@@ -1,0 +1,23 @@
+{
+  "name": "@kicad-interop/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "node ../../dist-api/api/cli.js",
+    "smoke": "node ../../scripts/api-worker-pool-smoke.mjs"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^9.0.0",
+    "@kicad-interop/core": "file:../../packages/kicad-core",
+    "@kicad-interop/schematic": "file:../../packages/kicad-schematic",
+    "@kicad-interop/sdk": "file:../../packages/sdk",
+    "@kicad-interop/sexpr": "file:../../packages/sexpr",
+    "@kicad-interop/symbol": "file:../../packages/kicad-symbol",
+    "fastify": "^5.0.0",
+    "piscina": "^5.1.4"
+  }
+}

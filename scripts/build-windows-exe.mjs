@@ -42,7 +42,7 @@ console.log(`Built Windows x64 exe: ${relativeProjectPath(exePath)}`);
 
 async function bundleSeaEntrypoint() {
   await build({
-    entryPoints: [resolve(projectRoot, 'src/cli-exe.ts')],
+    entryPoints: [resolve(projectRoot, 'apps/cli/src/cli-exe.ts')],
     outfile: bundlePath,
     bundle: true,
     platform: 'node',

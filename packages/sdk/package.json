@@ -1,0 +1,27 @@
+{
+  "name": "@kicad-interop/sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist-cjs/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist-cjs/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "npm run build:esm && npm run build:cjs",
+    "build:esm": "tsc -p tsconfig.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json"
+  },
+  "dependencies": {
+    "@kicad-interop/core": "file:../kicad-core",
+    "@kicad-interop/schematic": "file:../kicad-schematic",
+    "@kicad-interop/sexpr": "file:../sexpr",
+    "@kicad-interop/symbol": "file:../kicad-symbol"
+  }
+}

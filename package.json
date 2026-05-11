@@ -4,104 +4,34 @@
   "description": "KiCad symbol library parser, IR foundation and web renderer pipeline.",
   "type": "module",
   "private": true,
-  "main": "./dist-cjs/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "bin": {
-    "kicad-symbol-toolkit": "./dist/cli.js"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist-cjs/index.js",
-      "default": "./dist/index.js"
-    },
-    "./sdk": {
-      "types": "./dist/sdk.d.ts",
-      "import": "./dist/sdk.js",
-      "require": "./dist-cjs/sdk.js",
-      "default": "./dist/sdk.js"
-    },
-    "./kicad": {
-      "types": "./dist/kicad/index.d.ts",
-      "import": "./dist/kicad/index.js",
-      "require": "./dist-cjs/kicad/index.js",
-      "default": "./dist/kicad/index.js"
-    },
-    "./disa": {
-      "types": "./dist/disa/index.d.ts",
-      "import": "./dist/disa/index.js",
-      "require": "./dist-cjs/disa/index.js",
-      "default": "./dist/disa/index.js"
-    },
-    "./sexpr": {
-      "types": "./dist/sexpr/index.d.ts",
-      "import": "./dist/sexpr/index.js",
-      "require": "./dist-cjs/sexpr/index.js",
-      "default": "./dist/sexpr/index.js"
-    },
-    "./browser": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
-    },
-    "./worker": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist/index.js",
-    "dist/index.d.ts",
-    "dist/sdk.js",
-    "dist/sdk.d.ts",
-    "dist/cli.js",
-    "dist/cli.d.ts",
-    "dist/cli-runner.js",
-    "dist/cli-runner.d.ts",
-    "dist/disa/*.js",
-    "dist/disa/*.d.ts",
-    "dist/kicad/*.js",
-    "dist/kicad/*.d.ts",
-    "dist/sexpr/*.js",
-    "dist/sexpr/*.d.ts",
-    "dist-cjs/index.js",
-    "dist-cjs/sdk.js",
-    "dist-cjs/package.json",
-    "dist-cjs/disa/*.js",
-    "dist-cjs/kicad/*.js",
-    "dist-cjs/sexpr/*.js"
+  "workspaces": [
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "build": "npm run build:package",
-    "build:package": "npm run build:package:esm && npm run build:package:cjs && npm run build:package:minify",
-    "build:package:esm": "node scripts/clean-production-output.mjs dist && tsc -p tsconfig.package.esm.json",
-    "build:package:cjs": "node scripts/clean-production-output.mjs dist-cjs && tsc -p tsconfig.package.cjs.json && node scripts/write-cjs-package.mjs",
-    "build:package:minify": "node scripts/minify-package-output.mjs",
+    "build": "npm run build:packages",
+    "build:packages": "npm -w @kicad-interop/sexpr run build && npm -w @kicad-interop/core run build && npm -w @kicad-interop/symbol run build && npm -w @kicad-interop/schematic run build && npm -w @kicad-interop/sdk run build && npm -w @kicad-interop/cli run build && node scripts/write-cjs-package.mjs",
     "build:api": "npm run build:api:compile && npm run build:api:minify",
-    "build:api:compile": "node scripts/clean-production-output.mjs dist-api && tsc -p tsconfig.api.json",
+    "build:api:compile": "node scripts/clean-production-output.mjs dist-api && npm -w @kicad-interop/api run build",
     "build:api:minify": "node scripts/minify-package-output.mjs dist-api",
     "dev:api": "npm run build:api && node dist-api/api/cli.js",
     "build:exe:win": "node scripts/build-windows-exe.mjs",
-    "build:web:modules": "node scripts/clean-production-output.mjs dist-web-modules && tsc -p tsconfig.web.modules.json",
-    "build:web": "node scripts/clean-production-output.mjs dist-web && npm run typecheck && vite build && node scripts/performance-baseline.mjs --chunks-only",
-    "dev": "vite --host 127.0.0.1",
+    "build:web:modules": "node scripts/clean-production-output.mjs dist-web-modules && npm -w @kicad-interop/web run build:modules",
+    "build:web": "node scripts/clean-production-output.mjs dist-web && npm -w @kicad-interop/web run build",
+    "dev": "npm -w @kicad-interop/web run dev",
     "golden:schematic": "node scripts/generate-kicad-schematic-golden.mjs",
-    "preview": "vite preview --host 127.0.0.1",
+    "preview": "npm -w @kicad-interop/web run preview",
     "api:worker:smoke": "npm run build:api && node scripts/api-worker-pool-smoke.mjs",
-    "pc:sidecar:smoke": "npm run build:package:esm && npm run build:package:minify && npm run pc:sidecar:smoke:dist",
+    "pc:sidecar:smoke": "npm run build:packages && npm run pc:sidecar:smoke:dist",
     "pc:sidecar:smoke:dist": "node scripts/pc-sidecar-smoke.mjs",
     "pc:exe:smoke": "node scripts/pc-exe-smoke.mjs",
-    "package:pc:dry-run": "npm run build:package && node scripts/validate-npm-pack-dry-run.mjs",
-    "package:pc:exe": "npm run build:package && npm run build:exe:win && npm run pc:exe:smoke",
-    "release:matrix": "npm run build:package && npm test && npm run pc:sidecar:smoke:dist && npm run build:web && node dist/cli.js inspect --input tlp250.kicad_sym",
-    "validate:schematic": "npm run build:package:esm && npm run build:package:minify && npm run build:web:modules && node scripts/validate-kicad-schematic-roundtrip.mjs",
-    "typecheck": "vue-tsc --noEmit",
+    "package:pc:dry-run": "npm run build:packages && node scripts/validate-npm-pack-dry-run.mjs apps/cli",
+    "package:pc:exe": "npm run build:packages && npm run build:exe:win && npm run pc:exe:smoke",
+    "release:matrix": "npm run build:packages && npm test && npm run pc:sidecar:smoke:dist && npm run build:web && node apps/cli/dist/cli.js inspect --input tlp250.kicad_sym",
+    "validate:schematic": "npm run build:packages && npm run build:web:modules && node scripts/validate-kicad-schematic-roundtrip.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && vue-tsc -p apps/web/tsconfig.json --noEmit",
     "test": "vitest run",
-    "perf:baseline": "npm run build:package:esm && npm run build:package:minify && npm run build:web:modules && npm run build:web && node scripts/performance-baseline.mjs"
+    "perf:baseline": "npm run build:packages && npm run build:web:modules && npm run build:web && node scripts/performance-baseline.mjs"
   },
   "devDependencies": {
     "@ant-design/icons-vue": "^7.0.1",
@@ -120,6 +50,12 @@
     "vue-tsc": "^3.2.8"
   },
   "dependencies": {
+    "@kicad-interop/cli": "file:apps/cli",
+    "@kicad-interop/core": "file:packages/kicad-core",
+    "@kicad-interop/schematic": "file:packages/kicad-schematic",
+    "@kicad-interop/sdk": "file:packages/sdk",
+    "@kicad-interop/sexpr": "file:packages/sexpr",
+    "@kicad-interop/symbol": "file:packages/kicad-symbol",
     "@fastify/multipart": "^9.0.0",
     "commander": "^14.0.3",
     "fast-xml-parser": "^5.7.3",

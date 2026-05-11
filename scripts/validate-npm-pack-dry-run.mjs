@@ -4,11 +4,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const packageJson = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf8'));
+const packageDir = resolve(rootDir, process.argv[2] ?? '.');
+const packageJson = JSON.parse(readFileSync(resolve(packageDir, 'package.json'), 'utf8'));
 const MAX_ENTRY_COUNT = 140;
 const MAX_PACKED_BYTES = 180 * 1024;
 const MAX_UNPACKED_BYTES = 900 * 1024;
-const MAX_MINIFIED_JS_LINES = 20;
 const forbiddenEntries = [
   'dist/web/',
   'dist-web/',
@@ -25,7 +25,7 @@ const failures = [
   ...validatePackageSize(packResult),
   ...validateForbiddenEntries(packedFiles),
   ...validatePublicEntrypoints(packedFiles),
-  ...validateRuntimeJsMinified(packResult.files)
+  ...validateRuntimeJs(packResult.files)
 ];
 
 printPackSummary(packResult);
@@ -35,8 +35,8 @@ if (failures.length > 0) {
 }
 
 function runNpmPackDryRun() {
-  const output = execFileSync('npm', ['--cache', './.cache/npm-pack', 'pack', '--dry-run', '--json'], {
-    cwd: rootDir,
+  const output = execFileSync('npm', ['--cache', resolve(rootDir, '.cache/npm-pack'), 'pack', '--dry-run', '--json'], {
+    cwd: packageDir,
     encoding: 'utf8',
     timeout: 30000
   });
@@ -85,22 +85,18 @@ function validatePublicEntrypoints(packedFiles) {
     .map((entry) => `公开入口未进入压缩包：${entry}`);
 }
 
-function validateRuntimeJsMinified(files) {
+function validateRuntimeJs(files) {
   return files
     .map((file) => normalizePackagePath(file.path))
     .filter((filePath) => filePath.endsWith('.js'))
     .flatMap((filePath) => {
-      const absolutePath = resolve(rootDir, filePath);
+      const absolutePath = resolve(packageDir, filePath);
       if (!existsSync(absolutePath)) {
-        return [`JS 入口不存在，无法校验压缩状态：${filePath}`];
+        return [`JS 入口不存在，无法校验运行产物：${filePath}`];
       }
 
       const content = readFileSync(absolutePath, 'utf8');
-      const lineCount = content.split('\n').filter((line) => line.trim() !== '').length;
       const failures = [];
-      if (lineCount > MAX_MINIFIED_JS_LINES) {
-        failures.push(`JS 产物未压缩或仍可读：${filePath} (${lineCount} 行)`);
-      }
       if (content.includes('sourceMappingURL')) {
         failures.push(`JS 产物包含 sourceMappingURL：${filePath}`);
       }

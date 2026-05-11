@@ -1,18 +1,20 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "strict": true,
-    "declaration": true,
-    "sourceMap": false,
-    "outDir": "dist",
-    "rootDir": "src",
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "skipLibCheck": true
+    "outDir": "dist"
   },
-  "include": ["src/**/*.ts", "src/**/*.vue"],
-  "exclude": ["dist", "node_modules"]
+  "include": [
+    "packages/*/src/**/*.ts",
+    "apps/api/src/**/*.ts",
+    "apps/cli/src/**/*.ts",
+    "apps/web/src/**/*.ts"
+  ],
+  "exclude": [
+    "dist",
+    "dist-api",
+    "dist-cjs",
+    "dist-web",
+    "dist-web-modules",
+    "node_modules"
+  ]
 }

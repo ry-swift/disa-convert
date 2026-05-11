@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(__dirname, '..');
-const cliPath = resolve(projectRoot, 'dist/cli.js');
+const cliPath = resolve(projectRoot, 'apps/cli/dist/cli.js');
 
 if (!existsSync(cliPath)) {
-  throw new Error('缺少构建后的 CLI：dist/cli.js。请先运行 npm run build:package:esm。');
+  throw new Error('缺少构建后的 CLI：apps/cli/dist/cli.js。请先运行 npm run build:packages。');
 }
 
 const tempDir = mkdtempSync(join(tmpdir(), 'kicad-pc-sidecar-'));

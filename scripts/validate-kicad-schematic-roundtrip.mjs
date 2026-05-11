@@ -13,8 +13,8 @@ const macosKiCadCli = '/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli';
 const {
   appendSchematicValidationStage,
   createKicadSchematicRoundTripReport
-} = await import('../dist/kicad/schematic-validation.js');
-const { renderSchematicToSvg } = await import('../dist-web-modules/web/render/svg-schematic-renderer.js');
+} = await import('../packages/kicad-schematic/dist/schematic-validation.js');
+const { renderSchematicToSvg } = await import('../dist-web-modules/web/renderers/svg-schematic-renderer.js');
 
 const args = parseArgs(process.argv.slice(2));
 const fixturePaths = args.inputs.length > 0 ? args.inputs : [defaultInput];

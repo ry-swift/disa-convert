@@ -19,12 +19,12 @@ v2.2 发布矩阵覆盖 Universal Symbol Dialect Toolkit 的核心路径：SDK p
 
 | Gate | Command |
 |------|---------|
-| SDK/CLI package build + Terser minify/mangle | `npm run build` |
+| SDK/CLI workspace build | `npm run build` |
 | Full regression tests | `npm test` |
 | PC sidecar real process smoke | `npm run pc:sidecar:smoke` |
 | npm package dry-run boundary | `npm run package:pc:dry-run` |
 | Web production build + chunk baseline | `npm run build:web` |
-| CLI smoke | `node dist/cli.js inspect --input tlp250.kicad_sym` |
+| CLI smoke | `node apps/cli/dist/cli.js inspect --input tlp250.kicad_sym` |
 | Combined release gate | `npm run release:matrix` |
 
 ## Security Gates
