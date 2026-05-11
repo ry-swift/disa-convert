@@ -53,9 +53,6 @@ node_modules/
 *.tsbuildinfo
 .eslintcache
 .stylelintcache
-
-MY-STM32/
-
 .planning/
 docs/
 
@@ -96,3 +93,6 @@ pnpm-debug.log*
 # 文档和演示稿编辑临时文件
 ~$*
 .~*
+
+dist
+dist-*
