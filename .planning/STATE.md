@@ -4,7 +4,7 @@ milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
 stopped_at: Completed Phase 22 Node backend parser service and provider evaluation
-last_updated: "2026-05-11T00:00:00+08:00"
+last_updated: "2026-05-11T14:12:50+08:00"
 last_activity: 2026-05-11
 progress:
   total_phases: 7
@@ -77,6 +77,9 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-11 | `260511-cmc-docs-pc-md` | 重写 PC 端集成使用指南，按团队 SOP 固化职责边界、sidecar 调用契约、stdout JSON 判断、验收门禁、故障排查和版本变更管理。 |
 | 2026-05-11 | `260511-eaq-implement-windows-x64-single-exe-packagi` | 增加 Windows x64 单 exe 打包链路，复用 CLI runner，通过 Node SEA、esbuild 和 postject 生成 `dist-exe/kicad-symbol-toolkit-win-x64.exe`。 |
 | 2026-05-11 | `260511-eyo-rewrite-pc-usage-guide-for-windows-singl` | 将 PC 端使用指南改写为 Windows x64 单 exe 使用指南，明确 `exePath` 调用、PowerShell 示例、stdout JSON 判断和验收清单。 |
+| 2026-05-11 | `260511-j06-replace-generic-handwritten-infrastructu` | 用 `sexpr-plus`、`commander` 和 `piscina` 替换通用解析、CLI 参数和 API worker pool 基础设施，保留 KiCad 领域 IR/渲染/互转语义与现有安全上限。 |
+| 2026-05-11 | `260511-jft-minify-and-compress-dist-api-build-outpu` | 将 `dist-api` 纳入 Terser 丑化压缩流程，`build:api` 现在清理、编译并压缩 API 产物，同时保持 package 压缩脚本兼容。 |
+| 2026-05-11 | `260511-jnw-build-and-verify-windows-x64-pc-exe-pack` | 生成 `dist-exe/kicad-symbol-toolkit-win-x64.exe` 和 `.zip` 交付产物，并完成 macOS 可执行的构建、CLI、测试和类型检查验证；Windows exe smoke 需在 Windows x64 机器补跑。 |
 
 ## Accumulated Context
 

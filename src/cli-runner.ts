@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import process from 'node:process';
+import { Command, CommanderError } from 'commander';
 import {
   exportKicadSdkArtifacts,
   inspectKicadSdkSource,
@@ -65,6 +66,16 @@ interface ParsedCliOptions {
   readonly output?: string;
   readonly inputFormat?: KicadSdkInputFormatId;
   readonly artifactFormats: readonly KicadSdkArtifactFormatId[];
+  readonly filename?: string;
+  readonly maxBytes: number;
+  readonly space?: number;
+}
+
+interface CommanderCliOptions {
+  readonly input?: string;
+  readonly output?: string;
+  readonly inputFormat?: KicadSdkInputFormatId;
+  readonly format?: readonly KicadSdkArtifactFormatId[];
   readonly filename?: string;
   readonly maxBytes: number;
   readonly space?: number;
@@ -294,64 +305,56 @@ async function readCliInput(options: ParsedCliOptions, io: KicadCliIo): Promise<
 }
 
 function parseCliArgs(argv: readonly string[]): ParsedCliOptions {
-  const [commandValue, ...rest] = argv;
-  if (!commandValue || commandValue === '--help' || commandValue === '-h') {
+  const program = createCliProgram();
+  try {
+    program.parse(['node', 'kicad-symbol-toolkit', ...argv], { from: 'node' });
+  } catch (error) {
+    throw usageErrorFromCommander(error);
+  }
+
+  const [commandValue] = program.args;
+  if (!commandValue) {
     throw new CliUsageError(usageText());
   }
   if (!isCliCommand(commandValue)) {
     throw new CliUsageError(`Unsupported command "${commandValue}".\n${usageText()}`);
   }
 
-  let input: string | undefined;
-  let output: string | undefined;
-  let inputFormat: KicadSdkInputFormatId | undefined;
-  let filename: string | undefined;
-  let maxBytes = KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES;
-  let space: number | undefined;
-  const artifactFormats: KicadSdkArtifactFormatId[] = [];
-
-  for (let index = 0; index < rest.length; index += 1) {
-    const arg = rest[index]!;
-    switch (arg) {
-      case '--input':
-      case '-i':
-        input = readOptionValue(rest, ++index, arg);
-        break;
-      case '--output':
-      case '-o':
-        output = readOptionValue(rest, ++index, arg);
-        break;
-      case '--input-format':
-        inputFormat = parseInputFormat(readOptionValue(rest, ++index, arg));
-        break;
-      case '--format':
-      case '-f':
-        artifactFormats.push(...parseArtifactFormats(readOptionValue(rest, ++index, arg)));
-        break;
-      case '--filename':
-        filename = readOptionValue(rest, ++index, arg);
-        break;
-      case '--max-bytes':
-        maxBytes = parsePositiveInteger(readOptionValue(rest, ++index, arg), arg);
-        break;
-      case '--space':
-        space = parsePositiveInteger(readOptionValue(rest, ++index, arg), arg);
-        break;
-      default:
-        throw new CliUsageError(`Unsupported option "${arg}".\n${usageText()}`);
-    }
-  }
+  const parsed = program.opts<CommanderCliOptions>();
+  const artifactFormats = parsed.format ?? [];
 
   return {
     command: commandValue,
-    ...(input === undefined ? {} : { input }),
-    ...(output === undefined ? {} : { output }),
-    ...(inputFormat === undefined ? {} : { inputFormat }),
+    ...(parsed.input === undefined ? {} : { input: parsed.input }),
+    ...(parsed.output === undefined ? {} : { output: parsed.output }),
+    ...(parsed.inputFormat === undefined ? {} : { inputFormat: parsed.inputFormat }),
     artifactFormats,
-    ...(filename === undefined ? {} : { filename }),
-    maxBytes,
-    ...(space === undefined ? {} : { space })
+    ...(parsed.filename === undefined ? {} : { filename: parsed.filename }),
+    maxBytes: parsed.maxBytes,
+    ...(parsed.space === undefined ? {} : { space: parsed.space })
   };
+}
+
+function createCliProgram(): Command {
+  return new Command()
+    .name('kicad-symbol-toolkit')
+    .usage('<inspect|import|export|convert|validate> [options]')
+    .description('KiCad symbol/schematic inspection, import, export and validation toolkit.')
+    .argument('[command]', 'inspect, import, export, convert, or validate')
+    .helpOption('-h, --help', 'Show CLI usage.')
+    .exitOverride()
+    .configureOutput({
+      writeOut: () => undefined,
+      writeErr: () => undefined,
+      outputError: () => undefined
+    })
+    .option('-i, --input <path|->', 'Read UTF-8 source from a file or stdin. Defaults to stdin.')
+    .option('-o, --output <path|->', 'Write artifacts to a file/directory, or include content in JSON stdout.')
+    .option('--input-format <format>', 'auto, kicad-symbol-lib, gsch-symbol-lib, kicad-schematic, disa-xml-dsym.', parseInputFormat)
+    .option('-f, --format <format>', 'Artifact format; repeat or comma-separate for multiple formats.', collectArtifactFormats, [])
+    .option('--filename <name>', 'Preferred artifact base filename.')
+    .option('--max-bytes <bytes>', `Input size limit. Defaults to ${KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES}.`, parseNonNegativeIntegerOption('--max-bytes'), KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES)
+    .option('--space <n>', 'JSON artifact indentation for SDK serializers.', parseNonNegativeIntegerOption('--space'));
 }
 
 function parseOptions(options: ParsedCliOptions, input: CliInput): {
@@ -448,20 +451,20 @@ function parseArtifactFormats(value: string): readonly KicadSdkArtifactFormatId[
   });
 }
 
-function parsePositiveInteger(value: string, option: string): number {
+function collectArtifactFormats(value: string, previous: readonly KicadSdkArtifactFormatId[] = []): readonly KicadSdkArtifactFormatId[] {
+  return [...previous, ...parseArtifactFormats(value)];
+}
+
+function parseNonNegativeIntegerOption(option: string): (value: string) => number {
+  return (value: string) => parseNonNegativeInteger(value, option);
+}
+
+function parseNonNegativeInteger(value: string, option: string): number {
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 0) {
     throw new CliUsageError(`${option} requires a non-negative integer.`);
   }
   return parsed;
-}
-
-function readOptionValue(args: readonly string[], index: number, option: string): string {
-  const value = args[index];
-  if (value === undefined || value.startsWith('--')) {
-    throw new CliUsageError(`${option} requires a value.`);
-  }
-  return value;
 }
 
 function isCliCommand(value: string): value is KicadCliCommand {
@@ -495,17 +498,22 @@ function byteLength(content: string): number {
 }
 
 function usageText(): string {
-  return [
-    'Usage: kicad-symbol-toolkit <inspect|import|export|convert|validate> [options]',
-    'Options:',
-    '  --input, -i <path|->       Read UTF-8 source from a file or stdin. Defaults to stdin.',
-    '  --output, -o <path|->      Write artifacts to a file/directory, or include content in JSON stdout.',
-    '  --input-format <format>    auto, kicad-symbol-lib, gsch-symbol-lib, kicad-schematic, disa-xml-dsym.',
-    '  --format, -f <format>      Artifact format; repeat or comma-separate for multiple formats.',
-    '  --filename <name>          Preferred artifact base filename.',
-    '  --max-bytes <bytes>        Input size limit. Defaults to 10485760.',
-    '  --space <n>                JSON artifact indentation for SDK serializers.'
-  ].join('\n');
+  return createCliProgram().helpInformation().trimEnd();
+}
+
+function usageErrorFromCommander(error: unknown): Error {
+  if (error instanceof CliUsageError) {
+    return error;
+  }
+
+  if (error instanceof CommanderError) {
+    if (error.code === 'commander.helpDisplayed') {
+      return new CliUsageError(usageText());
+    }
+    return new CliUsageError(`${error.message}\n${usageText()}`);
+  }
+
+  return error instanceof Error ? error : new CliUsageError(String(error));
 }
 
 class CliUsageError extends Error {}

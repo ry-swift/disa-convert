@@ -1,6 +1,4 @@
-import { tokenizeSExpr } from './tokenizer.js';
 import {
-  DEFAULT_SEXPR_PARSE_OPTIONS,
   SExprParseError,
   type SExprAtom,
   type SExprDocument,
@@ -8,9 +6,20 @@ import {
   type SExprNode,
   type SExprParseOptions
 } from './types.js';
+import {
+  atomNodeSpan,
+  locationToSpan,
+  parseWithSExprPlus,
+  resolveSExprParseLimits,
+  type SExprPlusAtomNode,
+  type SExprPlusListNode,
+  type SExprPlusNode
+} from './sexpr-plus-adapter.js';
 
-// 转换流程第二层：把 token 流组装成 CST。
-// CST 保留 atom 的 raw 文本和 source span，后续 KiCad parser 才会解释这些 list 的领域含义。
+const NUMBER_PATTERN = /^[+-]?(?:(?:\d+\.\d*)|(?:\d*\.\d+)|(?:\d+))(?:[eE][+-]?\d+)?$/;
+
+// 转换流程第二层：把 sexpr-plus 的通用语法树投影成项目 CST。
+// CST 仍保留 atom 的 raw 文本和 source span，后续 KiCad parser 才会解释这些 list 的领域含义。
 /**
  * 将 S-expression 文本解析为保留源码信息的 CST 文档。
  *
@@ -20,51 +29,9 @@ import {
  * @throws SExprParseError 当括号不匹配、嵌套过深或 tokenizer 发现非法输入时抛出。
  */
 export function parseSExprDocument(input: string, options: SExprParseOptions = {}): SExprDocument {
-  const limits = { ...DEFAULT_SEXPR_PARSE_OPTIONS, ...options };
-  const tokens = tokenizeSExpr(input, limits);
-  const expressions: SExprNode[] = [];
-  const stack: SExprList[] = [];
-
-  for (const token of tokens) {
-    if (token.kind === 'open') {
-      const list: SExprList = {
-        kind: 'list',
-        items: [],
-        span: { start: token.span.start, end: token.span.end },
-        ...(stack.length === 0 ? { sourceText: input } : {})
-      };
-      appendNode(stack, expressions, list);
-      stack.push(list);
-
-      if (stack.length > limits.maxDepth) {
-        throw new SExprParseError(`S-expression nesting exceeds ${limits.maxDepth}`, token.span.start);
-      }
-      continue;
-    }
-
-    if (token.kind === 'close') {
-      const list = stack.pop();
-      if (!list) {
-        throw new SExprParseError('Unexpected closing parenthesis', token.span.start);
-      }
-      list.span = { ...list.span, end: token.span.end };
-      continue;
-    }
-
-    const atom: SExprAtom = {
-      kind: 'atom',
-      atomType: token.atomType ?? 'symbol',
-      value: token.value ?? token.raw,
-      raw: token.raw,
-      span: token.span
-    };
-    appendNode(stack, expressions, atom);
-  }
-
-  const unclosed = stack.at(-1);
-  if (unclosed) {
-    throw new SExprParseError('Unclosed list', unclosed.span.start);
-  }
+  const limits = resolveSExprParseLimits(options);
+  const expressions = parseWithSExprPlus(input, limits)
+    .map((node) => convertNode(node, input, 1, limits.maxDepth));
 
   return {
     expressions,
@@ -72,14 +39,34 @@ export function parseSExprDocument(input: string, options: SExprParseOptions = {
   };
 }
 
-/**
- * 把新节点挂到当前栈顶 list；栈为空时表示该节点是顶层表达式。
- */
-function appendNode(stack: SExprList[], expressions: SExprNode[], node: SExprNode): void {
-  const parent = stack.at(-1);
-  if (parent) {
-    parent.items.push(node);
-    return;
+function convertNode(node: SExprPlusNode, input: string, depth: number, maxDepth: number): SExprNode {
+  if (node.type === 'list') {
+    return convertList(node, input, depth, maxDepth);
   }
-  expressions.push(node);
+  return convertAtom(node, input);
+}
+
+function convertList(node: SExprPlusListNode, input: string, depth: number, maxDepth: number): SExprList {
+  if (depth > maxDepth) {
+    throw new SExprParseError(`S-expression nesting exceeds ${maxDepth}`, node.location.start);
+  }
+
+  return {
+    kind: 'list',
+    items: node.content.map((item) => convertNode(item, input, depth + 1, maxDepth)),
+    span: locationToSpan(node.location),
+    ...(depth === 1 ? { sourceText: input } : {})
+  };
+}
+
+function convertAtom(node: SExprPlusAtomNode, input: string): SExprAtom {
+  const span = atomNodeSpan(input, node);
+  const raw = input.slice(span.start.offset, span.end.offset);
+  return {
+    kind: 'atom',
+    atomType: node.type === 'string' ? 'string' : NUMBER_PATTERN.test(node.content) ? 'number' : 'symbol',
+    value: node.content,
+    raw,
+    span
+  };
 }

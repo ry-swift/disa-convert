@@ -3,11 +3,11 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const ALLOWED_OUTPUT_DIRS = new Set(['dist', 'dist-cjs', 'dist-web', 'dist-web-modules']);
+const ALLOWED_OUTPUT_DIRS = new Set(['dist', 'dist-api', 'dist-cjs', 'dist-web', 'dist-web-modules']);
 
 const targets = process.argv.slice(2);
 if (targets.length === 0) {
-  throw new Error('请指定要清理的生产输出目录：dist、dist-cjs、dist-web 或 dist-web-modules。');
+  throw new Error('请指定要清理的生产输出目录：dist、dist-api、dist-cjs、dist-web 或 dist-web-modules。');
 }
 
 for (const target of targets) {

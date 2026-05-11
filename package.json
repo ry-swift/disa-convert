@@ -81,7 +81,9 @@
     "build:package:esm": "node scripts/clean-production-output.mjs dist && tsc -p tsconfig.package.esm.json",
     "build:package:cjs": "node scripts/clean-production-output.mjs dist-cjs && tsc -p tsconfig.package.cjs.json && node scripts/write-cjs-package.mjs",
     "build:package:minify": "node scripts/minify-package-output.mjs",
-    "build:api": "tsc -p tsconfig.api.json",
+    "build:api": "npm run build:api:compile && npm run build:api:minify",
+    "build:api:compile": "node scripts/clean-production-output.mjs dist-api && tsc -p tsconfig.api.json",
+    "build:api:minify": "node scripts/minify-package-output.mjs dist-api",
     "dev:api": "npm run build:api && node dist-api/api/cli.js",
     "build:exe:win": "node scripts/build-windows-exe.mjs",
     "build:web:modules": "node scripts/clean-production-output.mjs dist-web-modules && tsc -p tsconfig.web.modules.json",
@@ -89,6 +91,7 @@
     "dev": "vite --host 127.0.0.1",
     "golden:schematic": "node scripts/generate-kicad-schematic-golden.mjs",
     "preview": "vite preview --host 127.0.0.1",
+    "api:worker:smoke": "npm run build:api && node scripts/api-worker-pool-smoke.mjs",
     "pc:sidecar:smoke": "npm run build:package:esm && npm run build:package:minify && npm run pc:sidecar:smoke:dist",
     "pc:sidecar:smoke:dist": "node scripts/pc-sidecar-smoke.mjs",
     "pc:exe:smoke": "node scripts/pc-exe-smoke.mjs",
@@ -118,8 +121,11 @@
   },
   "dependencies": {
     "@fastify/multipart": "^9.0.0",
-    "fastify": "^5.0.0",
+    "commander": "^14.0.3",
     "fast-xml-parser": "^5.7.3",
+    "fastify": "^5.0.0",
+    "piscina": "^5.1.4",
+    "sexpr-plus": "^7.0.0",
     "xmlbuilder2": "^3.1.1",
     "zod": "^4.4.3"
   }

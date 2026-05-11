@@ -1,9 +1,11 @@
 import { getParserProvider } from './parser-provider.js';
 import type {
+  KicadApiDiagnostic,
   KicadExportRequestDto,
   KicadExportResultDto,
   KicadImportRequestDto,
   KicadImportResultDto,
+  KicadParseProviderCapabilities,
   KicadValidateRequestDto,
   KicadValidateResultDto
 } from '../kicad/index.js';
@@ -27,6 +29,18 @@ export type KicadWorkerResult =
   | KicadExportResultDto
   | KicadValidateResultDto;
 
+const failedWorkerCapabilities: KicadParseProviderCapabilities = {
+  parseSymbolLibrary: false,
+  parseSchematic: false,
+  serializeSymbolLibrary: false,
+  serializeSchematic: false,
+  preserveUnknownNodes: false,
+  sourcePreservingRoundTrip: false,
+  validationOracle: false,
+  productionDefault: false,
+  maturity: 'partial'
+};
+
 export function runKicadWorkerTask(task: KicadWorkerTask): KicadWorkerResult {
   const provider = getParserProvider(task.request.providerId);
   switch (task.kind) {
@@ -39,3 +53,17 @@ export function runKicadWorkerTask(task: KicadWorkerTask): KicadWorkerResult {
   }
 }
 
+export function createKicadWorkerFailureResult(code: string, message: string): KicadWorkerResult {
+  const diagnostic: KicadApiDiagnostic = {
+    severity: 'blocking',
+    code,
+    category: 'environment',
+    message
+  };
+  return {
+    ok: false,
+    parseProviderId: 'current-typescript',
+    capabilities: failedWorkerCapabilities,
+    diagnostics: [diagnostic]
+  };
+}

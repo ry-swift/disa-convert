@@ -4,7 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { minify } from 'terser';
 
 const rootDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const outputDirs = ['dist', 'dist-cjs'];
+const outputDirs = process.argv.slice(2);
+if (outputDirs.length === 0) {
+  outputDirs.push('dist', 'dist-cjs');
+}
+
 const jsFiles = outputDirs
   .map((dir) => resolve(rootDir, dir))
   .filter((dir) => existsSync(dir))
@@ -12,7 +16,7 @@ const jsFiles = outputDirs
   .filter((file) => extname(file) === '.js');
 
 if (jsFiles.length === 0) {
-  throw new Error('没有找到可压缩的 package JS 产物，请先运行 package build。');
+  throw new Error(`没有找到可压缩的 JS 产物：${outputDirs.join(', ')}。请先运行对应 build。`);
 }
 
 let originalBytes = 0;
@@ -30,13 +34,13 @@ for (const file of jsFiles) {
   writeFileSync(file, result.code, 'utf8');
 }
 
-console.log(`Minified ${jsFiles.length} package JS files: ${formatKb(originalBytes)}KB -> ${formatKb(minifiedBytes)}KB`);
+console.log(`Minified ${jsFiles.length} JS files in ${outputDirs.join(', ')}: ${formatKb(originalBytes)}KB -> ${formatKb(minifiedBytes)}KB`);
 
 function createTerserOptions(file) {
-  const isEsmOutput = file.startsWith(resolve(rootDir, 'dist') + '/');
+  const isCommonJsOutput = file.startsWith(resolve(rootDir, 'dist-cjs') + '/');
   return {
     ecma: 2022,
-    module: isEsmOutput,
+    module: !isCommonJsOutput,
     toplevel: true,
     sourceMap: false,
     compress: {
