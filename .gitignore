@@ -56,8 +56,6 @@ node_modules/
 .eslintcache
 .stylelintcache
 
-MY-STM32/
-
 .planning/
 docs/
 
