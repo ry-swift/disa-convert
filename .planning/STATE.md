@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
-stopped_at: Completed PC CLI sidecar integration guide rewrite
-last_updated: "2026-05-09T08:39:34.000Z"
-last_activity: 2026-05-09
+stopped_at: Completed quick task 260511-cmc: 重写 PC 端集成使用指南
+last_updated: "2026-05-11T09:09:18+08:00"
+last_activity: 2026-05-11
 progress:
   total_phases: 6
   completed_phases: 6
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-05-09)
 Phase: 21 (text-upload-import-and-export-for-gsch-symbol-libraries) — COMPLETE
 Plan: 3 of 3
 Status: Verified; ready for milestone audit/completion
-Last activity: 2026-05-09 - Completed quick task 260509-mzf: 重构 PC 端 CLI sidecar 集成指南，收敛为 Node runtime + dist + 生产依赖随包携带、子进程调用、stdout JSON 解析的主流程
+Last activity: 2026-05-11 - Completed quick task 260511-cmc: 重写 PC 端集成使用指南，按团队 SOP 固化职责、sidecar 调用契约、stdout JSON、验收门禁和故障排查
 
 Progress: [██████████] 100%
 
@@ -72,6 +72,9 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-09 | `260509-l52-sourcemap` | 移除生产 sourcemap，限制 PC npm 包文件与生产依赖，默认 SVG 首屏并按需加载 Pixi、DISA 重依赖和完整 NewStroke 字形。 |
 | 2026-05-09 | `260509-m7f-sdk-cli-web-npm-run-build-src-web` | 拆分 SDK/CLI package build 与 Web build，默认 `npm run build` 不再编译不发布的 `src/web`，并增加 Terser package JS 压缩/丑化和 npm pack dry-run 边界校验。 |
 | 2026-05-09 | `260509-mzf-pc-cli-sidecar` | 重构 PC 端集成合同为 CLI sidecar 优先指南，明确 PC 安装包随带 Node runtime、`dist` 产物和生产依赖，通过参数数组调用 `node dist/cli.js` 并解析 stdout JSON。 |
+| 2026-05-09 | `260509-o88-pc-gsch` | 精简 PC 端 GSch 导出工具调用指南，明确 `inspect -> validate -> convert -f gsch-symbol-lib`、`.gsch_symbol_lib` 输出和参数数组调用要求。 |
+| 2026-05-09 | `260509-oei-pc` | 补充 PC 端生产环境集成说明，明确导出按钮可调用随包 CLI sidecar 导出 `.gsch_symbol_lib` 或无后缀 GSch 文本文件。 |
+| 2026-05-11 | `260511-cmc-docs-pc-md` | 重写 PC 端集成使用指南，按团队 SOP 固化职责边界、sidecar 调用契约、stdout JSON 判断、验收门禁、故障排查和版本变更管理。 |
 
 ## Accumulated Context
 
