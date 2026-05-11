@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
-stopped_at: Completed quick task 260511-cmc: 重写 PC 端集成使用指南
-last_updated: "2026-05-11T09:09:18+08:00"
+stopped_at: Completed quick task 260511-eyo: Rewrite PC usage guide for Windows single exe CLI distribution
+last_updated: "2026-05-11T10:48:44+08:00"
 last_activity: 2026-05-11
 progress:
   total_phases: 6
@@ -75,6 +75,8 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-09 | `260509-o88-pc-gsch` | 精简 PC 端 GSch 导出工具调用指南，明确 `inspect -> validate -> convert -f gsch-symbol-lib`、`.gsch_symbol_lib` 输出和参数数组调用要求。 |
 | 2026-05-09 | `260509-oei-pc` | 补充 PC 端生产环境集成说明，明确导出按钮可调用随包 CLI sidecar 导出 `.gsch_symbol_lib` 或无后缀 GSch 文本文件。 |
 | 2026-05-11 | `260511-cmc-docs-pc-md` | 重写 PC 端集成使用指南，按团队 SOP 固化职责边界、sidecar 调用契约、stdout JSON 判断、验收门禁、故障排查和版本变更管理。 |
+| 2026-05-11 | `260511-eaq-implement-windows-x64-single-exe-packagi` | 增加 Windows x64 单 exe 打包链路，复用 CLI runner，通过 Node SEA、esbuild 和 postject 生成 `dist-exe/kicad-symbol-toolkit-win-x64.exe`。 |
+| 2026-05-11 | `260511-eyo-rewrite-pc-usage-guide-for-windows-singl` | 将 PC 端使用指南改写为 Windows x64 单 exe 使用指南，明确 `exePath` 调用、PowerShell 示例、stdout JSON 判断和验收清单。 |
 
 ## Accumulated Context
 
