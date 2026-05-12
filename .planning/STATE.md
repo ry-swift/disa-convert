@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
-stopped_at: Completed Phase 22 Node backend parser service and provider evaluation
-last_updated: "2026-05-12T10:58:45+08:00"
+stopped_at: Completed quick task 260512-foy: 修复 Windows pnpm dev:api 工作区解析错误
+last_updated: "2026-05-12T11:34:34+08:00"
 last_activity: 2026-05-12
 progress:
   total_phases: 7
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-05-09)
 Phase: 22 (node-backend-parser-service-and-parser-provider-evaluation) — COMPLETE
 Plan: 1 of 1
 Status: Verified; ready for milestone audit/completion
-Last activity: 2026-05-12 - Completed quick task 260512-f4a: dev:api 构建前安全清理项目缓存
+Last activity: 2026-05-12 - Completed quick task 260512-foy: 修复 Windows pnpm dev:api 工作区解析错误
 
 Progress: [██████████] 100%
 
@@ -84,6 +84,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-11 | `260511-lhf-tlp250-my-stm32-loading` | 为 TLP250 符号样例和 MY-STM32 原理图样例的初始加载状态增加可见 loading 指示，并保留减弱动画支持。 |
 | 2026-05-11 | `260511-qwj-svg` | 恢复符号库和原理图工作台的默认视图首项策略，避免首次进入或切换工作台时错误默认选中 SVG。 |
 | 2026-05-12 | `260512-f4a-dev-api` | 为 `dev:api` 增加项目内安全构建缓存清理，清除白名单构建产物、工具缓存和 `*.tsbuildinfo` 后再执行 API 构建启动链路。 |
+| 2026-05-12 | `260512-foy-windows-pnpm-dev-api` | 统一内部依赖到 pnpm workspace 链接，根脚本和子包构建脚本改用 pnpm，生成 `pnpm-lock.yaml` 并验证 `dev:api` 清理后可构建启动。 |
 
 ## Accumulated Context
 

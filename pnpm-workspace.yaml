@@ -1,3 +1,10 @@
 packages:
   - "packages/*"
   - "apps/*"
+
+onlyBuiltDependencies:
+  - "@parcel/watcher"
+  - "esbuild"
+
+ignoredBuiltDependencies:
+  - "core-js"

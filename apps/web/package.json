@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run typecheck && vite build --config vite.config.ts && node ../../scripts/performance-baseline.mjs --chunks-only",
+    "build": "pnpm run typecheck && vite build --config vite.config.ts && node ../../scripts/performance-baseline.mjs --chunks-only",
     "build:modules": "tsc -p tsconfig.modules.json",
     "dev": "vite --config vite.config.ts --host 127.0.0.1",
     "preview": "vite preview --config vite.config.ts --host 127.0.0.1",
@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
-    "@kicad-interop/schematic": "file:../../packages/kicad-schematic",
-    "@kicad-interop/sdk": "file:../../packages/sdk",
-    "@kicad-interop/symbol": "file:../../packages/kicad-symbol",
+    "@kicad-interop/schematic": "workspace:*",
+    "@kicad-interop/sdk": "workspace:*",
+    "@kicad-interop/symbol": "workspace:*",
     "ant-design-vue": "^4.2.6",
     "pixi.js": "^8.18.1",
     "vue": "^3.5.33"

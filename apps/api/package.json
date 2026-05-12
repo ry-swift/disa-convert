@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@fastify/multipart": "^9.0.0",
-    "@kicad-interop/core": "file:../../packages/kicad-core",
-    "@kicad-interop/schematic": "file:../../packages/kicad-schematic",
-    "@kicad-interop/sdk": "file:../../packages/sdk",
-    "@kicad-interop/sexpr": "file:../../packages/sexpr",
-    "@kicad-interop/symbol": "file:../../packages/kicad-symbol",
+    "@kicad-interop/core": "workspace:*",
+    "@kicad-interop/schematic": "workspace:*",
+    "@kicad-interop/sdk": "workspace:*",
+    "@kicad-interop/sexpr": "workspace:*",
+    "@kicad-interop/symbol": "workspace:*",
     "fastify": "^5.0.0",
     "piscina": "^5.1.4"
   }

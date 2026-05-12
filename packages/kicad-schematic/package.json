@@ -14,13 +14,13 @@
     }
   },
   "scripts": {
-    "build": "npm run build:esm && npm run build:cjs",
+    "build": "pnpm run build:esm && pnpm run build:cjs",
     "build:esm": "tsc -p tsconfig.json",
     "build:cjs": "tsc -p tsconfig.cjs.json"
   },
   "dependencies": {
-    "@kicad-interop/core": "file:../kicad-core",
-    "@kicad-interop/sexpr": "file:../sexpr",
-    "@kicad-interop/symbol": "file:../kicad-symbol"
+    "@kicad-interop/core": "workspace:*",
+    "@kicad-interop/sexpr": "workspace:*",
+    "@kicad-interop/symbol": "workspace:*"
   }
 }
