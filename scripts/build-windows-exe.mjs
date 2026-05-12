@@ -51,8 +51,33 @@ async function bundleSeaEntrypoint() {
     sourcemap: false,
     minify: true,
     legalComments: 'none',
-    logLevel: 'info'
+    logLevel: 'info',
+    plugins: [workspaceCjsEntrypointsPlugin()]
   });
+}
+
+function workspaceCjsEntrypointsPlugin() {
+  const aliases = new Map([
+    ['@kicad-interop/sdk', resolve(projectRoot, 'packages/sdk/dist-cjs/index.js')],
+    ['@kicad-interop/schematic', resolve(projectRoot, 'packages/kicad-schematic/dist-cjs/index.js')],
+    ['@kicad-interop/symbol/disa', resolve(projectRoot, 'packages/kicad-symbol/dist-cjs/disa/index.js')],
+    ['@kicad-interop/symbol', resolve(projectRoot, 'packages/kicad-symbol/dist-cjs/index.js')],
+    ['@kicad-interop/core', resolve(projectRoot, 'packages/kicad-core/dist-cjs/index.js')],
+    ['@kicad-interop/sexpr', resolve(projectRoot, 'packages/sexpr/dist-cjs/index.js')]
+  ]);
+
+  return {
+    name: 'workspace-cjs-entrypoints',
+    setup(buildContext) {
+      for (const [specifier, path] of aliases) {
+        buildContext.onResolve({ filter: exactSpecifierPattern(specifier) }, () => ({ path }));
+      }
+    }
+  };
+}
+
+function exactSpecifierPattern(specifier) {
+  return new RegExp(`^${specifier.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}$`, 'u');
 }
 
 function writeSeaConfig() {
