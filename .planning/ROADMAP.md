@@ -153,11 +153,11 @@ Success criteria:
 **Goal:** 建立 `4xxx.kicad_sym` 的 KiCad native -> DISA XML/JSON -> KiCad native 或 `gsch_symbol_lib` 往返对比门禁，定位并修复 DISA 往返导致的内容差异；无法由 DISA 表达的字段必须给出显式诊断，不能静默声称严格一致。
 **Requirements:** QA-01, QA-04, DIALECT-04, DIALECT-05, SDK-02, CLI-01
 **Depends on:** Phase 22
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [x] 23-01-PLAN.md — 4xxx DISA round-trip validation harness and report.
-- [ ] 23-02-PLAN.md — DISA/API/native export parity fixes and diagnostics.
+- [x] 23-02-PLAN.md — DISA/API/native export parity fixes and diagnostics.
 - [ ] 23-03-PLAN.md — CLI, sidecar, release matrix and final validation evidence.
 
 Success criteria:
