@@ -45,7 +45,7 @@
 - [x] **QA-01**: `4xxx`、`74xGxx`、`tlp250.kicad_sym` 和 DISA fixtures 必须覆盖 parse、IR projection、serialize、round-trip 和 semantic diff。
 - [x] **QA-02**: 新增方言不得破坏现有 `.kicad_sym`、`.kicad_sch`、DISA XML/JSON、SVG、PixiJS 和性能基线测试。
 - [x] **QA-03**: 发布前必须验证 package entrypoints、CLI help、CLI conversion smoke tests 和 Web build。
-- [ ] **QA-04**: `4xxx.kicad_sym` 必须覆盖 KiCad native -> DISA XML/JSON -> KiCad native 或 `gsch_symbol_lib` 的严格往返对比；若 DISA 路径无法字节级还原原始文件，必须输出精确差异和 blocking/警告诊断，且受支持字段的 canonical diff 与 semantic diff 必须为零。
+- [x] **QA-04**: `4xxx.kicad_sym` 必须覆盖 KiCad native -> DISA XML/JSON -> KiCad native 或 `gsch_symbol_lib` 的严格往返对比；若 DISA 路径无法字节级还原原始文件，必须输出精确差异和 blocking/警告诊断，且受支持字段的 canonical diff 与 semantic diff 必须为零。
 - [x] **SEC-01**: 所有宿主入口必须复用现有输入大小、token 数、嵌套深度、URL/SVG sanitization 和 unsafe export guardrails。
 - [x] **SEC-02**: CLI/sidecar 不能执行输入文件中的任何外部命令、路径引用或 URL；输出路径必须由调用方显式传入并规范化。
 

@@ -59,6 +59,18 @@ node_modules/
 .planning/
 docs/
 
+# GSD Phase 23 交付证据准入；其他 .planning 草稿继续忽略。
+!.planning/
+.planning/*
+!.planning/phases/
+!.planning/validation/
+.planning/phases/*
+.planning/validation/*
+!.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/
+.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/*
+!.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/*-SUMMARY.md
+!.planning/validation/disa-symbol-roundtrip-report.json
+
 # 测试源码、快照、覆盖率和测试报告
 tests/
 test/
@@ -80,9 +92,10 @@ playwright-report/
 test-results/
 vitest-*.json
 
-# 已跟踪/新增的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
+# 本阶段新增的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
 !tests/
-!tests/**/*.test.ts
+tests/*
+!tests/disa-symbol-roundtrip.test.ts
 
 # 日志文件
 logs/
