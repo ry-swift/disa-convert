@@ -178,7 +178,7 @@ describe('Node CLI / PC integration contract', () => {
     expect(output).toContain('74AUC1G74');
   });
 
-  it('Phase 23 convert 覆盖 4xxx.kicad_sym DISA strict round-trip 输出', async () => {
+  it('Phase 23 convert 覆盖 4xxx.kicad_sym DISA extension-preserved semantic round-trip 输出', async () => {
     const outDir = createTempDir();
     const harness = createCliHarness();
     const exitCode = await runKicadCli([

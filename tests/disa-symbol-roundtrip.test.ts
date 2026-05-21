@@ -19,8 +19,8 @@ const source = readFileSync(sourcePath, 'utf8');
 const disaFormats = ['disa-json-dsym', 'disa-xml-dsym'] as const;
 const targetFormats = ['kicad-symbol-lib', 'gsch-symbol-lib'] as const;
 
-describe('4xxx.kicad_sym DISA strict round-trip parity', () => {
-  it('covers DISA JSON/XML routes back to KiCad native and GSch targets', () => {
+describe('4xxx.kicad_sym DISA supported semantics through project DISA extension', () => {
+  it('preserves supported SymbolLibraryIR semantics through DISA JSON/XML routes', () => {
     const routes = collectRoutes();
     const routeNames = routes.map((route) => route.name);
 

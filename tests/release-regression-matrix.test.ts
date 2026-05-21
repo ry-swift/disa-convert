@@ -108,7 +108,7 @@ describe('v2.2 release regression matrix', () => {
     expect(sourceIR.symbols.find((symbol) => symbol.name === '74AUC1G74')).toBeDefined();
   });
 
-  it('Phase 23 覆盖 4xxx.kicad_sym DISA strict round-trip parity gate', () => {
+  it('Phase 23 覆盖 4xxx.kicad_sym DISA extension-preserved semantic parity gate', () => {
     const report = createDisaSymbolRoundTripReport({ input: '4xxx.kicad_sym' });
     const routeIds = report.routes.map((route) => `${route.disaFormat}->${route.targetFormat}`).sort();
 
@@ -215,7 +215,9 @@ describe('v2.2 release regression matrix', () => {
     expect(packageJson.scripts?.['validate:disa-symbol-roundtrip']).toContain('validate-disa-symbol-roundtrip.mjs');
     expect(matrix).toContain('4xxx');
     expect(matrix).toContain('4xxx.kicad_sym');
-    expect(matrix).toContain('DISA strict round-trip');
+    expect(matrix).toContain('supported `SymbolLibraryIR` semantic parity');
+    expect(matrix).toContain('`KicadSymbolIr` DISA 扩展');
+    expect(matrix).toContain('byte/canonical 差异可作为 info');
     expect(matrix).toContain('pnpm run validate:disa-symbol-roundtrip');
     expect(matrix).toContain('74xGxx');
     expect(matrix).toContain('npm run pc:sidecar:smoke');
