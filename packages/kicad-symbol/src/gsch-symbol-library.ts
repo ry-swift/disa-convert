@@ -18,7 +18,7 @@ import type {
   PinDisplayOptions,
   TextEffects
 } from './types.js';
-export { serializeGschSymbolLibraryFromIR } from './gsch-symbol-library-serializer.js';
+export { serializeGschSymbolLibraryFromIR, serializeKicadSymbolLibraryFromIR } from './gsch-symbol-library-serializer.js';
 
 export interface UnsupportedGschUnknownEntry {
   readonly path: string;
@@ -30,11 +30,13 @@ export interface ParsedSymbolLibraryByDialect {
   readonly library: KicadSymbolLibrary;
 }
 
-export interface GschSymbolLibrarySerializeOptions {
+export interface SymbolLibraryIRSerializeOptions {
   readonly trailingNewline?: boolean;
   readonly version?: number;
   readonly generator?: string;
 }
+
+export interface GschSymbolLibrarySerializeOptions extends SymbolLibraryIRSerializeOptions {}
 
 /**
  * 解析 `gsch_symbol_lib` 文本，并通过 root normalization 复用 KiCad symbol parser。

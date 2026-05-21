@@ -8,7 +8,13 @@ import type { KicadSchematic, SchematicIR } from '@kicad-interop/schematic';
 import type { SourcePosition } from '@kicad-interop/sexpr';
 import type { KicadRuntimeParseOptions } from './runtime-contracts.js';
 
-export type KicadSdkInputFormatId = 'auto' | 'kicad-symbol-lib' | 'gsch-symbol-lib' | 'kicad-schematic' | 'disa-xml-dsym';
+export type KicadSdkInputFormatId =
+  | 'auto'
+  | 'kicad-symbol-lib'
+  | 'gsch-symbol-lib'
+  | 'kicad-schematic'
+  | 'disa-json-dsym'
+  | 'disa-xml-dsym';
 
 export type KicadSdkSourceFormatId = Exclude<KicadSdkInputFormatId, 'auto'>;
 
@@ -79,7 +85,7 @@ export interface KicadSdkInspectResult {
 
 export interface KicadSdkSymbolLibraryDocument {
   readonly kind: 'symbol-library';
-  readonly formatId: 'kicad-symbol-lib' | 'gsch-symbol-lib' | 'disa-xml-dsym';
+  readonly formatId: 'kicad-symbol-lib' | 'gsch-symbol-lib' | 'disa-json-dsym' | 'disa-xml-dsym';
   readonly ast?: KicadSymbolLibrary;
   readonly disaPackageJson?: DisaSymbolPackageJson;
   readonly ir: SymbolLibraryIR;

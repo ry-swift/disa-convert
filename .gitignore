@@ -31,6 +31,7 @@ fp-info-cache
 
 # 通用临时目录
 tmp/
+tmp-disa-check/
 temp/
 .tmp/
 .temp/

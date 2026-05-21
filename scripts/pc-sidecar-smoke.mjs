@@ -17,6 +17,7 @@ const tempDir = mkdtempSync(join(tmpdir(), 'kicad-pc-sidecar-'));
 
 try {
   await verifyGschFileExport();
+  await verifyDisaJsonSymbolExport();
   await verifyStdoutArtifactExport();
   await verifyErrorExitCodes();
   console.log('PC sidecar smoke passed.');
@@ -55,6 +56,35 @@ async function verifyGschFileExport() {
   assert.ok((result.outputFiles?.[0]?.sizeBytes ?? 0) > 0);
   assert.match(output, /\(gsch_symbol_lib/u);
   assert.match(output, /74AUC1G74/u);
+}
+
+async function verifyDisaJsonSymbolExport() {
+  const outputPath = join(tempDir, 'video_schlib_VCC.kicad_sym');
+  const invocation = await runCli([
+    'convert',
+    '--input',
+    'video_schlib_VCC.json.dsym',
+    '--format',
+    'kicad-symbol-lib',
+    '--filename',
+    'video_schlib_VCC',
+    '--output',
+    outputPath
+  ]);
+  const result = parseJsonResult(invocation);
+  const output = readFileSync(outputPath, 'utf8');
+
+  assert.equal(invocation.exitCode, 0);
+  assert.equal(invocation.stderr, '');
+  assert.equal(result.ok, true);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.command, 'convert');
+  assert.equal(result.formatId, 'disa-json-dsym');
+  assert.equal(result.outputFiles?.[0]?.path, outputPath);
+  assert.equal(result.outputFiles?.[0]?.filename, 'video_schlib_VCC.kicad_sym');
+  assert.equal(result.outputFiles?.[0]?.formatId, 'kicad-symbol-lib');
+  assert.match(output, /\(kicad_symbol_lib/u);
+  assert.match(output, /\(symbol\s+"video_schlib_VCC"/u);
 }
 
 async function verifyStdoutArtifactExport() {

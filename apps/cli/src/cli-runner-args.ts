@@ -13,6 +13,7 @@ const INPUT_FORMATS = new Set<KicadSdkInputFormatId>([
   'kicad-symbol-lib',
   'gsch-symbol-lib',
   'kicad-schematic',
+  'disa-json-dsym',
   'disa-xml-dsym'
 ]);
 
@@ -76,7 +77,7 @@ function createCliProgram(): Command {
     })
     .option('-i, --input <path|->', 'Read UTF-8 source from a file or stdin. Defaults to stdin.')
     .option('-o, --output <path|->', 'Write artifacts to a file/directory, or include content in JSON stdout.')
-    .option('--input-format <format>', 'auto, kicad-symbol-lib, gsch-symbol-lib, kicad-schematic, disa-xml-dsym.', parseInputFormat)
+    .option('--input-format <format>', 'auto, kicad-symbol-lib, gsch-symbol-lib, kicad-schematic, disa-json-dsym, disa-xml-dsym.', parseInputFormat)
     .option('-f, --format <format>', 'Artifact format; repeat or comma-separate for multiple formats.', collectArtifactFormats, [])
     .option('--filename <name>', 'Preferred artifact base filename.')
     .option('--max-bytes <bytes>', `Input size limit. Defaults to ${KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES}.`, parseNonNegativeIntegerOption('--max-bytes'), KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES)

@@ -1,231 +1,443 @@
-# Windows 单 exe 使用指南
+# PC 端 Windows 单 exe 使用指南
 
-本文面向 PC 客户端、联调、测试和发布团队，说明如何使用 `kicad-symbol-toolkit-win-x64.exe` 在 Windows PC 上导入、校验和转换 KiCad/GSch 符号库文件。
+本文说明 PC 端如何使用 `kicad-symbol-toolkit-win-x64.exe` 完成 KiCad 符号库、GSch 符号库和 DISA 符号包之间的导入、校验与转换。
 
-核心结论：
+## 1. 核心结论
 
-- PC 使用方只需要一个 Windows x64 控制台程序：`kicad-symbol-toolkit-win-x64.exe`。
-- 目标电脑不需要安装 Node.js、npm、npx，也不需要配置 PATH。
-- 这是命令行工具，不是 GUI 程序；不要让终端用户双击运行，应由 PowerShell/CMD 或 PC 软件进程 API 调用。
-- 标准业务链路固定为 `inspect -> validate -> convert --format gsch-symbol-lib`。
-- stdout 是唯一机器结果通道，必须解析 JSON；stderr 只作为短错误摘要和日志。
-- PC 代码必须通过进程 API 的参数数组启动 exe，禁止拼接 shell 字符串。
+- 交付给 Windows PC 的唯一运行程序是 `kicad-symbol-toolkit-win-x64.exe`。
+- 目标机器不需要安装 Node.js、pnpm、npm 或源码仓库。
+- 这是 Windows x64 控制台程序，不是 GUI 程序。不要让终端用户双击运行，应由 PowerShell、CMD 或 PC 客户端进程 API 调用。
+- 机器可读结果固定输出到 stdout，格式为 JSON。
+- stderr 只用于短错误摘要和日志，不应作为业务结果来源。
+- PC 客户端必须用进程 API 的参数数组调用 exe，禁止拼接 shell 字符串。
 
-## 1. 交付物
+## 2. 当前支持范围
 
-当前 Windows 单 exe 交付物位于：
+### 2.1 支持的输入格式
+
+| 输入格式 | `--input-format` | 典型文件 |
+| --- | --- | --- |
+| 自动识别 | `auto` | 推荐用于普通文件导入 |
+| KiCad 符号库 | `kicad-symbol-lib` | `.kicad_sym` |
+| GSch 符号库 | `gsch-symbol-lib` | `.gsch_symbol_lib` 或无扩展名文本 |
+| DISA JSON 符号包 | `disa-json-dsym` | `.json.dsym` |
+| DISA XML 符号包 | `disa-xml-dsym` | `.xml.dsym` |
+| KiCad 原理图 | `kicad-schematic` | `.kicad_sch` |
+
+注意：DISA JSON 输入支持标准 JSON，也兼容常见 `.json.dsym` 样例中的 `//` / `/* */` 注释和尾逗号。已知场景建议显式传 `--input-format disa-json-dsym`。
+
+### 2.2 支持的输出格式
+
+| 输出格式 | `--format` | 典型文件 |
+| --- | --- | --- |
+| KiCad 符号库 | `kicad-symbol-lib` | `.kicad_sym` |
+| GSch 符号库 | `gsch-symbol-lib` | `.gsch_symbol_lib` |
+| DISA JSON 符号包 | `disa-json-dsym` | `.json.dsym` |
+| DISA XML 符号包 | `disa-xml-dsym` | `.xml.dsym` |
+| 符号库 IR JSON | `symbol-ir-json` | `.json` |
+| KiCad 原理图 | `kicad-schematic` | `.kicad_sch` |
+| 原理图 IR JSON | `schematic-ir-json` | `.json` |
+
+符号库主链路支持：
 
 ```text
-dist-exe/
-  kicad-symbol-toolkit-win-x64.exe
-  kicad-symbol-toolkit-win-x64.zip
+KiCad .kicad_sym -> GSch .gsch_symbol_lib / DISA JSON / DISA XML
+GSch .gsch_symbol_lib -> KiCad .kicad_sym / DISA JSON / DISA XML
+DISA XML .xml.dsym -> KiCad .kicad_sym / GSch .gsch_symbol_lib
+DISA JSON .json.dsym -> KiCad .kicad_sym / GSch .gsch_symbol_lib / DISA XML
 ```
 
-其中：
+## 3. 交付物与安装位置
 
-- `kicad-symbol-toolkit-win-x64.exe` 是实际可执行文件。
-- `kicad-symbol-toolkit-win-x64.zip` 只用于分发压缩，解压后得到同一个 exe。
-- `dist-exe/` 是构建产物目录，不应提交到 Git。
-
-建议 PC 安装包内目录：
+构建产物位于：
 
 ```text
-<安装目录>/
-  tools/
-    kicad-symbol-toolkit/
+dist-exe/kicad-symbol-toolkit-win-x64.exe
+```
+
+建议 PC 安装包内放置为：
+
+```text
+<安装目录>\
+  tools\
+    kicad-symbol-toolkit\
       kicad-symbol-toolkit-win-x64.exe
 ```
 
-PC 程序启动时解析并缓存绝对路径：
+PC 客户端启动时解析绝对路径，例如：
 
 ```text
-exePath = <安装目录>/tools/kicad-symbol-toolkit/kicad-symbol-toolkit-win-x64.exe
+exePath = <安装目录>\tools\kicad-symbol-toolkit\kicad-symbol-toolkit-win-x64.exe
 ```
 
-## 2. 快速手工验证
+不要依赖用户配置 PATH。
 
-在 Windows PowerShell 中进入 exe 所在目录：
+## 4. 命令总览
+
+通用命令格式：
 
 ```powershell
-.\kicad-symbol-toolkit-win-x64.exe inspect --input tlp250.kicad_sym
+.\kicad-symbol-toolkit-win-x64.exe <command> [options]
 ```
 
-转换 KiCad 符号库为 GSch：
+支持的命令：
+
+| 命令 | 用途 |
+| --- | --- |
+| `inspect` | 识别输入格式、文档类型、符号数量和诊断信息 |
+| `validate` | 校验输入是否能被解析为内部文档 |
+| `import` | 导入输入并在 stdout JSON 中返回 IR |
+| `export` | 按默认格式导出，符号库默认导出 `symbol-ir-json` |
+| `convert` | 显式指定目标格式并导出，PC 业务优先使用此命令 |
+
+通用选项：
+
+| 选项 | 说明 |
+| --- | --- |
+| `-i, --input <path|->` | 输入路径。省略或使用 `-` 时从 stdin 读取 UTF-8 文本 |
+| `-o, --output <path|->` | 输出文件或输出目录。省略或使用 `-` 时把 artifact 内容放入 stdout JSON |
+| `--input-format <format>` | 输入格式。建议已知场景显式指定，不确定时使用 `auto` |
+| `-f, --format <format>` | 输出格式。`convert` 必须至少指定一个，多个格式可逗号分隔 |
+| `--filename <name>` | 输出 artifact 的基础文件名 |
+| `--max-bytes <bytes>` | 输入大小限制，默认 `10485760` |
+| `--space <n>` | JSON / DISA 序列化缩进空格数 |
+| `-h, --help` | 输出帮助信息 |
+
+## 5. 快速验证
+
+在 Windows PowerShell 中进入 exe 所在目录。
+
+识别 KiCad 符号库：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe inspect `
+  --input tlp250.kicad_sym `
+  --input-format kicad-symbol-lib
+```
+
+校验 GSch 符号库：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe validate `
+  --input 74xGxx `
+  --input-format gsch-symbol-lib
+```
+
+识别 DISA XML 符号包：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe inspect `
+  --input video_schlib_VCC.xml.dsym `
+  --input-format disa-xml-dsym
+```
+
+识别 DISA JSON 符号包：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe inspect `
+  --input video_schlib_VCC.json.dsym `
+  --input-format disa-json-dsym
+```
+
+如果输入文件扩展名可靠，也可以用自动识别：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe inspect `
+  --input tlp250.kicad_sym `
+  --input-format auto
+```
+
+## 6. KiCad、GSch 与 DISA 互转示例
+
+### 6.1 KiCad `.kicad_sym` 转 GSch 与 DISA
+
+一次输出 GSch、DISA JSON 和 DISA XML：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input tlp250.kicad_sym `
+  --input-format kicad-symbol-lib `
+  --format gsch-symbol-lib,disa-json-dsym,disa-xml-dsym `
+  --filename tlp250 `
+  --output out
+```
+
+输出目录示例：
+
+```text
+out\
+  tlp250.gsch_symbol_lib
+  tlp250.json.dsym
+  tlp250.xml.dsym
+```
+
+只导出 GSch：
 
 ```powershell
 .\kicad-symbol-toolkit-win-x64.exe convert `
   --input tlp250.kicad_sym `
   --input-format kicad-symbol-lib `
   --format gsch-symbol-lib `
-  --filename TLP250 `
-  --output TLP250.gsch_symbol_lib
+  --filename tlp250 `
+  --output out\tlp250.gsch_symbol_lib
 ```
 
-转换无扩展名 GSch fixture：
+### 6.2 GSch `.gsch_symbol_lib` 转 KiCad 与 DISA
+
+一次输出 KiCad、DISA JSON 和 DISA XML：
 
 ```powershell
 .\kicad-symbol-toolkit-win-x64.exe convert `
   --input 74xGxx `
   --input-format gsch-symbol-lib `
-  --format gsch-symbol-lib `
+  --format kicad-symbol-lib,disa-json-dsym,disa-xml-dsym `
   --filename 74xGxx `
-  --output "$env:TEMP\74xGxx.gsch_symbol_lib"
+  --output out
 ```
 
-CMD 写法：
+输出说明：
 
-```bat
-kicad-symbol-toolkit-win-x64.exe inspect --input tlp250.kicad_sym
+- `kicad-symbol-lib` 会生成一个 `.kicad_sym` 符号库文件。
+- `disa-json-dsym` 和 `disa-xml-dsym` 会按符号逐个生成 DISA 符号包。
+- 当一个输入库包含多个符号时，`--output` 应传目录，而不是单个文件路径。
+
+只导出 KiCad：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input 74xGxx `
+  --input-format gsch-symbol-lib `
+  --format kicad-symbol-lib `
+  --filename 74xGxx `
+  --output out\74xGxx.kicad_sym
 ```
 
-双击 exe 通常只会看到窗口一闪而过，因为它需要命令行参数并把 JSON 结果输出到 stdout。
+### 6.3 DISA XML `.xml.dsym` 转 KiCad 与 GSch
 
-## 3. 适用范围
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input video_schlib_VCC.xml.dsym `
+  --input-format disa-xml-dsym `
+  --format kicad-symbol-lib,gsch-symbol-lib `
+  --filename video_schlib_VCC `
+  --output out
+```
 
-本指南覆盖：
-
-- Windows x64 PC 软件随安装包携带单 exe。
-- KiCad `.kicad_sym` 导入、校验并导出为 `.gsch_symbol_lib`。
-- 无扩展名 GSch 文本，例如 `4xxx`、`74xGxx`，按内容识别后导入和导出。
-- Node/Electron、Qt/C++、C#/.NET、Rust、Python 等宿主进程调用 exe。
-
-不在本指南范围内：
-
-- Windows 安装包制作、代码签名和自动更新。
-- macOS/Linux 可执行文件。
-- PCB、footprint、SPICE、ERC replacement 或多人协同。
-- native dynamic library、WASM component 或长期 daemon。
-
-## 4. 标准业务链路
-
-推荐 PC 端把“导出 GSch”按钮封装为一个服务，例如 `SymbolExportService`：
+输出目录示例：
 
 ```text
-用户点击“导出 GSch”
-  -> PC 主进程生成受控输入路径和输出路径
-  -> inspect 识别格式和文件规模
-  -> validate 校验输入可解析、可转换
-  -> convert --format gsch-symbol-lib 写出 GSch 文件
-  -> 解析 stdout JSON
-  -> 按 ok / exitCode / diagnostics / outputFiles 更新 UI
+out\
+  video_schlib_VCC.kicad_sym
+  video_schlib_VCC.gsch_symbol_lib
 ```
 
-识别输入格式和规模：
+只导出 GSch：
 
 ```powershell
-& $exePath inspect --input $inputPath --input-format auto
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input video_schlib_VCC.xml.dsym `
+  --input-format disa-xml-dsym `
+  --format gsch-symbol-lib `
+  --filename video_schlib_VCC `
+  --output out\video_schlib_VCC.gsch_symbol_lib
 ```
 
-校验输入是否可解析、可转换：
+### 6.4 DISA JSON `.json.dsym` 转 KiCad 与 GSch
 
 ```powershell
-& $exePath validate --input $inputPath --input-format auto
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input video_schlib_VCC.json.dsym `
+  --input-format disa-json-dsym `
+  --format kicad-symbol-lib,gsch-symbol-lib `
+  --filename video_schlib_VCC `
+  --output out
 ```
 
-已知输入是 KiCad `.kicad_sym`，导出 `.gsch_symbol_lib`：
+输出目录示例：
+
+```text
+out\
+  video_schlib_VCC.kicad_sym
+  video_schlib_VCC.gsch_symbol_lib
+```
+
+只导出 KiCad：
 
 ```powershell
-& $exePath convert `
-  --input $inputPath `
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input video_schlib_VCC.json.dsym `
+  --input-format disa-json-dsym `
+  --format kicad-symbol-lib `
+  --filename video_schlib_VCC `
+  --output out\video_schlib_VCC.kicad_sym
+```
+
+### 6.5 输出到 stdout
+
+省略 `--output` 或设置 `--output -` 时，artifact 内容会包含在 stdout JSON 的 `artifacts[].content` 中。
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input tlp250.kicad_sym `
   --input-format kicad-symbol-lib `
   --format gsch-symbol-lib `
-  --filename $outputName `
-  --output $outputPath
+  --filename tlp250
 ```
 
-输入格式不确定时，让工具按内容自动识别：
+适合调试和小文件，不建议 PC 客户端在大文件场景使用。
+
+## 7. 输出规则
+
+### 7.1 单 artifact
+
+如果只生成一个 artifact，并且传入 `--output out\file.ext`，工具会把内容写入该文件。
+
+示例：
 
 ```powershell
-& $exePath convert `
-  --input $inputPath `
-  --input-format auto `
-  --format gsch-symbol-lib `
-  --filename $outputName `
-  --output $outputPath
-```
-
-业务需要无后缀 GSch 文本文件时，只改输出路径：
-
-```powershell
-& $exePath convert `
-  --input $inputPath `
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input tlp250.kicad_sym `
   --input-format kicad-symbol-lib `
   --format gsch-symbol-lib `
-  --filename $outputName `
-  --output $outputName
+  --filename tlp250 `
+  --output out\tlp250.gsch_symbol_lib
 ```
 
-是否导出 GSch 只由 `--format gsch-symbol-lib` 决定，不依赖输出路径扩展名。推荐扩展名是 `.gsch_symbol_lib`，但可以按 PC 业务需要输出无后缀文本文件。
+### 7.2 多 artifact
 
-## 5. 宿主进程调用规范
+如果生成多个 artifact，`--output` 会被解释为目录。
 
-所有宿主语言都遵循同一契约：
+示例：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input tlp250.kicad_sym `
+  --input-format kicad-symbol-lib `
+  --format gsch-symbol-lib,disa-xml-dsym `
+  --filename tlp250 `
+  --output out
+```
+
+### 7.3 文件名规则
+
+- `--filename` 是基础名称，不需要带扩展名。
+- KiCad 输出自动加 `.kicad_sym`。
+- GSch 输出自动加 `.gsch_symbol_lib`。
+- DISA JSON 输出自动加 `.json.dsym`。
+- DISA XML 输出自动加 `.xml.dsym`。
+- 当 DISA 输出来自多符号库时，工具按每个符号名称生成独立 DISA 文件。
+
+## 8. stdout JSON 契约
+
+所有命令都会向 stdout 输出 JSON。PC 客户端必须解析 JSON 后再判断业务结果。
+
+成功结果示例：
+
+```json
+{
+  "schemaVersion": "1.0",
+  "command": "convert",
+  "ok": true,
+  "exitCode": 0,
+  "formatId": "kicad-symbol-lib",
+  "kind": "symbol-library",
+  "diagnostics": [],
+  "artifacts": [
+    {
+      "formatId": "gsch-symbol-lib",
+      "filename": "tlp250.gsch_symbol_lib",
+      "contentType": "application/x-gsch-symbol-library;charset=utf-8",
+      "sizeBytes": 9526,
+      "diagnostics": []
+    }
+  ],
+  "outputFiles": [
+    {
+      "path": "C:\\work\\out\\tlp250.gsch_symbol_lib",
+      "filename": "tlp250.gsch_symbol_lib",
+      "formatId": "gsch-symbol-lib",
+      "sizeBytes": 9526
+    }
+  ]
+}
+```
+
+关键字段：
+
+| 字段 | 说明 |
+| --- | --- |
+| `schemaVersion` | 输出 JSON schema 版本 |
+| `command` | 本次执行命令 |
+| `ok` | 业务是否成功 |
+| `exitCode` | 工具建议进程退出码 |
+| `formatId` | 识别到的输入格式 |
+| `kind` | 文档类型，符号库为 `symbol-library` |
+| `metrics` | 输入规模和诊断数量 |
+| `diagnostics` | 全局诊断 |
+| `artifacts` | 导出的 artifact 摘要，stdout 输出时可能含 `content` |
+| `outputFiles` | 写入磁盘的文件列表 |
+
+## 9. 退出码与错误处理
+
+| 退出码 | 含义 | PC 端处理 |
+| --- | --- | --- |
+| `0` | 成功 | 读取 `outputFiles` 或 `artifacts` |
+| `1` | 输入可读但解析、校验或转换失败 | 展示 `diagnostics`，允许用户修正输入 |
+| `2` | 命令行参数错误 | 记录为客户端调用 bug |
+| `3` | IO 或未捕获执行错误 | 提示重试并记录日志 |
+
+不要只看进程退出码。推荐同时检查：
 
 ```text
-program   = exePath
-arguments = [...toolArgs]
-shell     = false
-stdin     = ignore 或受控 UTF-8 文本
-stdout    = pipe，必须解析 JSON
-stderr    = pipe，仅作为短日志
+processExitCode == 0
+stdoutJson.ok == true
+stdoutJson.exitCode == 0
+stdoutJson.diagnostics 中没有 severity == "blocking"
 ```
 
-通用导出参数：
+## 10. PC 宿主进程调用规范
+
+所有宿主语言都应遵循同一规则：
 
 ```text
-toolArgs = [
-  'convert',
-  '--input', inputPath,
-  '--input-format', 'kicad-symbol-lib',
-  '--format', 'gsch-symbol-lib',
-  '--filename', outputName,
-  '--output', outputPath
-]
+program = exePath
+arguments = 参数数组
+shell = false
+stdin = ignore 或受控 UTF-8 文本
+stdout = pipe，必须解析 JSON
+stderr = pipe，只做日志
+timeout = 由 PC 客户端设置
+workingDirectory = 由 PC 客户端设置为受控目录
 ```
 
-如果不能确定输入格式，把 `--input-format` 改为 `auto`。
+不要这样做：
 
-### 5.1 Node / Electron
+```text
+cmd.exe /c "<exePath> convert --input " + userInput
+```
+
+应使用参数数组，避免路径空格、转义错误和命令注入。
+
+### 10.1 Node / Electron
 
 ```ts
 import { spawn } from 'node:child_process';
 
-function runToolkit(toolArgs: string[]) {
-  return spawn(exePath, toolArgs, {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-    shell: false
-  });
-}
-
-const child = runToolkit([
+const child = spawn(exePath, [
   'convert',
   '--input', inputPath,
   '--input-format', 'kicad-symbol-lib',
   '--format', 'gsch-symbol-lib',
   '--filename', outputName,
   '--output', outputPath
-]);
+], {
+  stdio: ['ignore', 'pipe', 'pipe'],
+  windowsHide: true,
+  shell: false
+});
 ```
 
-### 5.2 Qt / C++
-
-```cpp
-QStringList arguments;
-arguments << "convert"
-          << "--input" << inputPath
-          << "--input-format" << "kicad-symbol-lib"
-          << "--format" << "gsch-symbol-lib"
-          << "--filename" << outputName
-          << "--output" << outputPath;
-
-QProcess process;
-process.setProgram(exePath);
-process.setArguments(arguments);
-process.start();
-```
-
-### 5.3 C# / .NET
+### 10.2 C# / .NET
 
 ```csharp
 var startInfo = new ProcessStartInfo {
@@ -247,10 +459,27 @@ foreach (var arg in new[] {
     startInfo.ArgumentList.Add(arg);
 }
 
-var process = Process.Start(startInfo);
+using var process = Process.Start(startInfo);
 ```
 
-### 5.4 Rust
+### 10.3 Qt / C++
+
+```cpp
+QStringList arguments;
+arguments << "convert"
+          << "--input" << inputPath
+          << "--input-format" << "kicad-symbol-lib"
+          << "--format" << "gsch-symbol-lib"
+          << "--filename" << outputName
+          << "--output" << outputPath;
+
+QProcess process;
+process.setProgram(exePath);
+process.setArguments(arguments);
+process.start();
+```
+
+### 10.4 Rust
 
 ```rust
 let output = std::process::Command::new(exe_path)
@@ -265,194 +494,65 @@ let output = std::process::Command::new(exe_path)
     .output()?;
 ```
 
-### 5.5 Python
+## 11. 推荐业务流程
 
-```python
-result = subprocess.run(
-    [
-        exe_path,
-        "convert",
-        "--input", input_path,
-        "--input-format", "kicad-symbol-lib",
-        "--format", "gsch-symbol-lib",
-        "--filename", output_name,
-        "--output", output_path,
-    ],
-    check=False,
-    capture_output=True,
-    text=True,
-)
-```
-
-不要把整条命令拼成字符串交给 shell。路径里有空格、括号或非 ASCII 字符时，参数数组调用仍应正常工作；shell 字符串是这类问题的主要来源。
-
-## 6. 命令、参数和格式 ID
-
-支持的命令：
-
-| 命令 | 用途 |
-| --- | --- |
-| `inspect` | 识别输入格式、文档类型、规模和诊断信息。 |
-| `validate` | 校验输入是否可解析、可用于后续转换。 |
-| `convert` | 读取输入并写出指定格式 artifact，PC 导出 GSch 时最常用。 |
-| `import` | 把输入转换为 stdout JSON 中的 IR 文档。 |
-| `export` | 根据输入导出默认或指定 artifact。 |
-
-PC 端常用格式 ID：
-
-| Format ID | 用途 |
-| --- | --- |
-| `auto` | 自动识别 KiCad/GSch/DISA 等受支持文本，推荐用于 `inspect` 和 `validate`。 |
-| `kicad-symbol-lib` | KiCad `.kicad_sym` 符号库。已知输入是 KiCad 文件时使用。 |
-| `gsch-symbol-lib` | GSch 符号库文本。导出 GSch 时 `--format` 固定传这个值。 |
-
-常用参数：
-
-| 参数 | 说明 |
-| --- | --- |
-| `--input, -i <path|->` | 输入文件路径；传 `-` 时从 stdin 读取 UTF-8。 |
-| `--input-format <format>` | 输入格式，PC 端优先用 `auto` 或 `kicad-symbol-lib`。 |
-| `--format, -f <format>` | 导出格式；GSch 固定传 `gsch-symbol-lib`。 |
-| `--filename <name>` | 输出文件基础名，建议使用不带扩展名的符号库名。 |
-| `--output, -o <path|->` | 输出路径；传 `-` 或省略时 artifact 内容进入 stdout JSON。 |
-| `--max-bytes <bytes>` | 输入大小限制，默认 `10485760`。 |
-| `--space <n>` | JSON artifact 缩进空格数，只影响可读性。 |
-
-大输出建议始终使用 `--output <path>` 写文件，不要把完整 GSch 内容塞进 stdout JSON 或 UI IPC。
-
-## 7. stdout JSON 判断规则
-
-所有业务命令都会把机器可读结果写到 stdout。失败时 PC 端也应优先解析 stdout JSON，再结合子进程退出码和 stderr 日志。
-
-PC 端必读字段：
-
-| 字段 | 判断方式 |
-| --- | --- |
-| `schemaVersion` | 当前为 `1.0`，用于未来兼容判断。 |
-| `command` | 本次执行的命令，例如 `inspect`、`validate`、`convert`。 |
-| `ok` | `true` 表示没有阻断级诊断；`false` 时不要继续导出或提示成功。 |
-| `exitCode` | 工具约定退出码，应与子进程退出码一致。 |
-| `diagnostics` | 结构化诊断列表，失败和警告展示优先读取它。 |
-| `artifacts` | stdout 输出模式或导出元信息；未写文件时内容可能在这里。 |
-| `outputFiles` | 使用 `--output <path>` 写文件时返回实际输出路径、格式和字节数。 |
-
-GSch 文件写出成功的最小判断：
+PC 客户端的“转换符号库”功能建议封装为服务：
 
 ```text
-processExitCode === 0
-json.ok === true
-json.exitCode === 0
-json.outputFiles 中存在 formatId === 'gsch-symbol-lib' 的文件
+用户选择输入文件
+  -> PC 客户端复制到受控临时目录或校验路径
+  -> inspect 识别格式和规模
+  -> validate 校验可解析
+  -> convert 写入目标格式
+  -> 解析 stdout JSON
+  -> 展示成功文件列表或 diagnostics
 ```
 
-典型成功结果：
+KiCad / GSch / DISA XML / DISA JSON 已知格式场景，建议显式传 `--input-format`。用户上传未知格式时，先用 `inspect --input-format auto`。
 
-```json
-{
-  "schemaVersion": "1.0",
-  "command": "convert",
-  "ok": true,
-  "exitCode": 0,
-  "diagnostics": [],
-  "outputFiles": [
-    {
-      "path": "C:\\Users\\demo\\Desktop\\TLP250.gsch_symbol_lib",
-      "filename": "TLP250.gsch_symbol_lib",
-      "formatId": "gsch-symbol-lib",
-      "sizeBytes": 1234
-    }
-  ]
-}
+## 12. 安全与稳定性要求
+
+- 输入文件必须来自用户明确选择或 PC 客户端受控目录。
+- 输出路径必须位于 PC 客户端允许写入的目录。
+- 给进程设置超时，避免异常大文件或损坏输入导致长时间等待。
+- 保留 stdout JSON、stderr 和退出码作为联调日志。
+- 生产环境不要把用户输入路径拼接进 shell 命令。
+- `--max-bytes` 默认限制是 `10485760` 字节，超大文件需由产品流程明确允许后再提高。
+
+## 13. 发布与限制
+
+- 当前 exe 是 Windows x64 控制台程序，只能在 Windows x64 上直接运行。
+- macOS 或 Linux 只能用于构建、打包和检查 PE 文件，不能直接执行该 exe。
+- 当前 exe 未做代码签名，发布给外部用户前应补充签名流程，否则可能被 SmartScreen 或企业安全策略拦截。
+- DISA XML 和 DISA JSON 都支持输入和输出；DISA 输出仍按单个符号生成 `.xml.dsym` 或 `.json.dsym`。
+- PCB、封装、仿真、ERC 和完整原理图编辑不属于本 exe 的符号库互转能力。
+
+## 14. 常见问题
+
+### 双击 exe 没反应
+
+这是正常现象。该程序需要命令行参数，并把结果输出到 stdout。请在 PowerShell、CMD 或 PC 客户端进程 API 中调用。
+
+### 为什么多符号库导出 DISA 会生成很多文件
+
+DISA 符号包是按单个符号导出的。一个 GSch 或 KiCad 符号库如果包含多个符号，导出 DISA JSON/XML 时会为每个符号生成一个 `.json.dsym` 或 `.xml.dsym` 文件。
+
+### 输出路径带不带扩展名是否影响格式
+
+不影响。实际输出格式由 `--format` 决定。扩展名只影响保存路径和用户识别。
+
+### 能否读取 DISA JSON
+
+可以。使用 `--input-format disa-json-dsym` 显式读取 `.json.dsym`，也可以在文件扩展名为 `.json.dsym` 或内容以 `{` 开头时交给 `--input-format auto` 自动识别。
+
+### 如何判断转换成功
+
+同时满足：
+
+```text
+进程退出码为 0
+stdout JSON 中 ok 为 true
+stdout JSON 中 exitCode 为 0
+diagnostics 没有 blocking
+需要写文件时 outputFiles 列表非空且目标文件存在
 ```
-
-退出码约定：
-
-| Code | 含义 | PC 处理 |
-| --- | --- | --- |
-| `0` | 成功。 | 读取 `outputFiles`，提示导出完成。 |
-| `1` | 解析、校验或导出出现阻断级诊断。 | 展示 `diagnostics`，阻断当前动作。 |
-| `2` | 命令参数错误。 | 记录为 PC 集成代码问题，通常不展示为用户文件错误。 |
-| `3` | 文件读写、权限、编码或大小限制错误。 | 检查路径、权限、UTF-8 和 `--max-bytes`。 |
-
-诊断项通常包含 `severity`、`code`、`message`、`formatId`、`path`、`position`、`details`。PC 界面优先展示 `severity`、`code`、`message`，有 `position` 时可定位到源文件行列。
-
-## 8. Windows 分发注意事项
-
-- 当前 exe 是 Windows x64 控制台程序，只面向 64 位 Windows。
-- 当前 exe 未代码签名，首次运行可能出现 Windows Defender、SmartScreen 或杀毒软件的未知发布者提示。
-- 如果客户环境拦截未签名 exe，应追加代码签名或安装包白名单策略。
-- 不要要求用户安装 Node.js；exe 内已经包含所需 Node runtime 和业务代码。
-- 不要依赖当前工作目录。PC 程序应传入绝对输入路径和绝对输出路径。
-
-## 9. 安全和稳定性要求
-
-PC 生产代码禁止：
-
-- 调用 `npm`、`npx`、全局命令或用户机器 PATH。
-- 使用 shell 字符串，例如 `"kicad-symbol-toolkit-win-x64.exe convert ..."`。
-- 让 WebView 或渲染进程直接拼接命令、访问任意路径或启动工具。
-- 把输入文件里的 URL、路径或文本内容当作命令执行。
-
-PC 端必须实现：
-
-- 输入输出统一按 UTF-8 处理。
-- 使用绝对路径或 PC 应用生成的受控路径。
-- 设置超时，建议从 15 秒开始；超时后终止子进程并展示可恢复错误。
-- 设置并发上限，批量导出不要无限并发。
-- stdout/stderr 设置合理内存上限，避免异常大输出耗尽内存。
-- 大文件导入按产品限制显式设置 `--max-bytes`，默认上限是 10 MiB。
-- 日志记录 exe 路径、参数、exit code、stderr 摘要和 diagnostics code，但不要记录用户敏感文件内容。
-
-## 10. 验收清单
-
-PC 团队接入完成前至少验证：
-
-- `inspect --input <input> --input-format auto` 返回合法 stdout JSON。
-- `validate --input <input> --input-format auto` 返回合法 stdout JSON。
-- `convert --input <input.kicad_sym> --input-format kicad-symbol-lib --format gsch-symbol-lib --filename <name> --output <name>.gsch_symbol_lib` 能写出文件。
-- `convert --input <input.kicad_sym> --input-format kicad-symbol-lib --format gsch-symbol-lib --filename <name> --output <name>` 能写出无后缀 GSch 文本文件。
-- 无扩展名 `4xxx`、`74xGxx` 可以通过 `--input-format auto` 或 `gsch-symbol-lib` 导入和导出。
-- 成功导出时 `ok === true`、`exitCode === 0`，且 `outputFiles` 包含 `formatId === 'gsch-symbol-lib'`。
-- 参数错误返回 `exitCode === 2`，stdout 仍是 JSON。
-- 超过 `--max-bytes` 返回 `exitCode === 3` 或等价 I/O 错误诊断。
-- Windows 路径包含空格时仍能正常处理。
-- 失败路径优先展示 stdout JSON 的 `diagnostics`。
-- 在无 Node.js 环境的干净 Windows x64 机器上可以直接运行 exe。
-
-Toolkit 仓库侧发布门禁：
-
-```bash
-npm run build:packages
-npm run build:exe:win
-npm run pc:exe:smoke
-```
-
-如果在非 Windows 机器上只做 SEA 预检查，可运行：
-
-```bash
-npm run build:exe:win -- --prep-only
-node dist-exe/sea-main.cjs inspect --input tlp250.kicad_sym
-```
-
-最终 exe 运行验证必须在 Windows x64 上执行。
-
-## 11. 故障排查
-
-| 现象 | 常见原因 | 处理方式 |
-| --- | --- | --- |
-| 双击后一闪而过 | exe 是 CLI，不是 GUI。 | 用 PowerShell/CMD 或 PC 软件进程 API 调用。 |
-| stdout 不是 JSON | 调错文件、进程被系统拦截、把 stderr 当 stdout、shell 启动失败。 | 确认入口是 `kicad-symbol-toolkit-win-x64.exe`，分离 stdout/stderr，记录原始 exit code。 |
-| `exitCode === 2` | 参数名、格式 ID 或命令拼错。 | 视为 PC 集成代码缺陷，修正 wrapper 参数。 |
-| `exitCode === 3` | 路径不存在、权限不足、输出目录不可写或超过 `--max-bytes`。 | 检查受控路径、权限、文件大小和 UTF-8 输入。 |
-| `ok === false` 且 `exitCode === 1` | 输入格式无法解析或存在阻断诊断。 | 把 `diagnostics` 展示给用户，不继续 convert。 |
-| 没有 `outputFiles` | 未传 `--output`、传了 `--output -`，或导出内容进入 `artifacts.content`。 | PC 文件导出场景固定传具体输出路径。 |
-| 路径有空格时失败 | 使用了 shell 字符串或手工转义错误。 | 改成进程 API 参数数组。 |
-| Windows 提示未知发布者 | exe 未代码签名。 | 内部测试可允许运行；正式客户分发建议补代码签名。 |
-| UI 卡住或批量导出卡死 | 未设置超时、并发上限或 stdout 内存上限。 | 在 PC wrapper 中加入超时、队列和输出大小限制。 |
-
-## 12. 版本和变更管理
-
-- 当前 toolkit 版本为 `0.1.0`，PC 集成时应记录 exe 或 zip 文件来源、版本和 SHA256。
-- CLI JSON `schemaVersion` 当前为 `1.0`，PC wrapper 应保留兼容判断入口。
-- 新增或修改格式 ID、命令、退出码、JSON 字段时，必须同步更新本指南、发布回归矩阵和 exe smoke。
-- 交付给 PC 团队的新 exe 必须重新跑 Windows smoke，不能只替换旧文件。

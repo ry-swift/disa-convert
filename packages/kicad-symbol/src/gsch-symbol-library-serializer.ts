@@ -1,5 +1,5 @@
 import { printSExprDocument, type SExprList } from '@kicad-interop/sexpr';
-import { GSCH_SYMBOL_LIBRARY_DIALECT } from './symbol-dialects.js';
+import { GSCH_SYMBOL_LIBRARY_DIALECT, KICAD_SYMBOL_LIBRARY_DIALECT, type KicadSymbolLibraryDialect } from './symbol-dialects.js';
 import type {
   FillStyle,
   GraphicItemIR,
@@ -21,7 +21,7 @@ import {
   createStringAtom,
   createSymbolAtom
 } from './gsch-sexpr-factory.js';
-import type { GschSymbolLibrarySerializeOptions } from './gsch-symbol-library.js';
+import type { GschSymbolLibrarySerializeOptions, SymbolLibraryIRSerializeOptions } from './gsch-symbol-library.js';
 
 /**
  * 将当前 SymbolLibraryIR 导出为 GSch 兼容的 S-expression 文本。
@@ -33,10 +33,25 @@ export function serializeGschSymbolLibraryFromIR(
   library: SymbolLibraryIR,
   options: GschSymbolLibrarySerializeOptions = {}
 ): string {
+  return serializeSymbolLibraryFromIR(library, GSCH_SYMBOL_LIBRARY_DIALECT, options);
+}
+
+export function serializeKicadSymbolLibraryFromIR(
+  library: SymbolLibraryIR,
+  options: SymbolLibraryIRSerializeOptions = {}
+): string {
+  return serializeSymbolLibraryFromIR(library, KICAD_SYMBOL_LIBRARY_DIALECT, options);
+}
+
+function serializeSymbolLibraryFromIR(
+  library: SymbolLibraryIR,
+  dialect: KicadSymbolLibraryDialect,
+  options: SymbolLibraryIRSerializeOptions
+): string {
   const root = createList([
-    createSymbolAtom(GSCH_SYMBOL_LIBRARY_DIALECT.rootToken),
+    createSymbolAtom(dialect.rootToken),
     createList([createSymbolAtom('version'), createNumberAtom(options.version ?? library.version ?? 20211014)]),
-    createList([createSymbolAtom('generator'), createSymbolAtom(options.generator ?? GSCH_SYMBOL_LIBRARY_DIALECT.defaultGenerator)]),
+    createList([createSymbolAtom('generator'), createSymbolAtom(options.generator ?? dialect.defaultGenerator)]),
     ...library.symbols.map(symbolToList)
   ]);
 
@@ -44,7 +59,7 @@ export function serializeGschSymbolLibraryFromIR(
     { expressions: [root] },
     {
       trailingNewline: options.trailingNewline ?? true,
-      style: GSCH_SYMBOL_LIBRARY_DIALECT.serializerStyle
+      style: dialect.serializerStyle
     }
   );
 }

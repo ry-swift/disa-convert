@@ -10,6 +10,7 @@ import {
   serializeDisaSymbolPackageJson,
   serializeDisaSymbolPackageXml,
   serializeGschSymbolLibraryFromIR,
+  serializeKicadSymbolLibraryFromIR,
   serializeKicadSymbolLibrary,
   serializeSymbolLibraryJson,
   type DisaSymbolPackageWarning,
@@ -96,13 +97,17 @@ function exportKicadSymbolArtifact(
   readonly artifacts: readonly KicadSdkArtifact[];
   readonly diagnostics: readonly KicadSdkDiagnostic[];
 } {
-  if (document.kind !== 'symbol-library' || !document.ast) {
-    return unsupportedExport('kicad-symbol-lib', document.kind, 'KiCad symbol export requires a KiCad symbol AST source.');
+  if (document.kind !== 'symbol-library') {
+    return unsupportedExport('kicad-symbol-lib', document.kind, 'KiCad symbol export requires a symbol library document.');
   }
 
-  const content = serializeKicadSymbolLibrary(document.ast, {
-    trailingNewline: options.trailingNewline ?? true
-  });
+  const content = document.ast
+    ? serializeKicadSymbolLibrary(document.ast, {
+      trailingNewline: options.trailingNewline ?? true
+    })
+    : serializeKicadSymbolLibraryFromIR(document.ir, {
+      trailingNewline: options.trailingNewline ?? true
+    });
   parseKicadSymbolLibrary(content);
   return {
     artifacts: [createArtifact({

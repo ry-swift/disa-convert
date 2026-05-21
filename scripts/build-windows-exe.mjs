@@ -177,6 +177,8 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     switch (arg) {
+      case '--':
+        break;
       case '--help':
       case '-h':
         parsed.help = true;

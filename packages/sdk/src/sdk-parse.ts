@@ -2,6 +2,7 @@ import { parseKicadDocumentRoot } from '@kicad-interop/core';
 import {
   parseGschSymbolLibrary,
   parseKicadSymbolLibrary,
+  parseDisaSymbolPackageJson,
   parseDisaSymbolPackageXml,
   toSymbolLibraryIR,
   toSymbolLibraryIRFromDisa
@@ -57,6 +58,10 @@ export function inspectKicadSdkSource(source: string, options: KicadSdkInspectOp
  */
 export function parseKicadSdkDocument(source: string, options: KicadSdkParseOptions = {}): KicadSdkParseResult {
   const format = options.format ?? 'auto';
+  if (format === 'disa-json-dsym') {
+    return parseDisaJsonSdkDocument(source);
+  }
+
   if (format === 'disa-xml-dsym') {
     return parseDisaXmlSdkDocument(source);
   }
@@ -82,6 +87,9 @@ export function parseKicadSdkDocument(source: string, options: KicadSdkParseOpti
     }
     return parseKicadSchematicSdkDocument(source, options);
   } catch (error) {
+    if (looksLikeDisaJson(source, options.fileName)) {
+      return parseDisaJsonSdkDocument(source);
+    }
     if (looksLikeXml(source)) {
       return parseDisaXmlSdkDocument(source);
     }
@@ -209,6 +217,37 @@ function parseKicadSchematicSdkDocument(source: string, options: KicadSdkParseOp
   }
 }
 
+function parseDisaJsonSdkDocument(source: string): KicadSdkParseResult {
+  const parsed = parseDisaSymbolPackageJson(source);
+  const imported = toSymbolLibraryIRFromDisa(parsed.packageJson);
+  const diagnostics = [
+    ...parsed.diagnostics.map(disaDiagnosticToSdk),
+    ...imported.diagnostics.map(disaDiagnosticToSdk)
+  ];
+  const metrics = symbolMetrics(byteLength(source), imported.library, diagnostics);
+  if (diagnostics.some((diagnostic) => diagnostic.severity === 'blocking')) {
+    return {
+      ok: false,
+      diagnostics,
+      metrics
+    };
+  }
+
+  return {
+    ok: true,
+    document: {
+      kind: 'symbol-library',
+      formatId: 'disa-json-dsym',
+      disaPackageJson: parsed.packageJson,
+      ir: imported.library,
+      metrics,
+      diagnostics
+    },
+    diagnostics,
+    metrics
+  };
+}
+
 function parseDisaXmlSdkDocument(source: string): KicadSdkParseResult {
   const parsed = parseDisaSymbolPackageXml(source);
   const imported = toSymbolLibraryIRFromDisa(parsed.packageJson);
@@ -238,4 +277,11 @@ function parseDisaXmlSdkDocument(source: string): KicadSdkParseResult {
     diagnostics,
     metrics
   };
+}
+
+function looksLikeDisaJson(source: string, fileName?: string): boolean {
+  if (fileName?.toLowerCase().endsWith('.json.dsym')) {
+    return true;
+  }
+  return source.trimStart().startsWith('{');
 }
