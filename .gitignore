@@ -64,12 +64,18 @@ docs/
 .planning/*
 !.planning/phases/
 !.planning/validation/
+!.planning/milestones/
 .planning/phases/*
 .planning/validation/*
 !.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/
 .planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/*
 !.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/*-SUMMARY.md
+!.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-VERIFICATION.md
 !.planning/validation/disa-symbol-roundtrip-report.json
+!.planning/milestones/v2.2-ROADMAP.md
+!.planning/milestones/v2.2-REQUIREMENTS.md
+!.planning/milestones/v2.2-MILESTONE-AUDIT.md
+!.planning/RETROSPECTIVE.md
 
 # 测试源码、快照、覆盖率和测试报告
 tests/

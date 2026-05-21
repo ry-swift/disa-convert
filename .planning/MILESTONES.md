@@ -1,5 +1,22 @@
 # Milestones
 
+## v2.2 Universal Symbol Dialect Toolkit (Shipped: 2026-05-21)
+
+**Phases completed:** 8 phases, 22 plans, 14 tasks
+
+**Known deferred items at close:** 10 quick-task artifacts acknowledged and deferred; see `.planning/STATE.md` Deferred Items.
+
+**Key accomplishments:**
+
+- Web 符号工作台现在支持无扩展名 GSch 文件和粘贴文本共用同一条受保护导入链路。
+- GSch 文本导出现在继承导入来源名，并提供预览、复制和下载三种用户可见出口。
+- PC/CLI 和 release matrix 现在覆盖 `74xGxx` 文本文件导入、实际 GSch 文本文件导出和 Web Phase 21 聚合门禁。
+- 4xxx KiCad symbol library now has a focused DISA JSON/XML round-trip regression and a machine-readable parity report.
+- 4xxx.kicad_sym now round-trips through DISA JSON/XML with zero supported semantic changes, and API native export no longer overclaims pure IR preservation.
+- Phase 23 DISA extension-preserved semantic round-trip is now wired into CLI/sidecar smoke, the release regression matrix, and a checked validation report.
+
+---
+
 ## v2.0 KiCad Schematic Web Interop (Shipped: 2026-05-08)
 
 **Phases completed:** 8 phases, 28 plans, 40 tasks

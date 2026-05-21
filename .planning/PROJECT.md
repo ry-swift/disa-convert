@@ -14,8 +14,8 @@
 
 ## Current State
 
-**Latest completed milestone:** v2.1 Web Performance Optimization, completed 2026-05-08 and ready for formal archival.
-**Active milestone:** v2.2 Universal Symbol Dialect Toolkit, started 2026-05-09.
+**Latest completed milestone:** v2.2 Universal Symbol Dialect Toolkit, shipped 2026-05-21.
+**Active milestone:** none; the next milestone should start from fresh requirements.
 
 **Milestone status:**
 
@@ -24,8 +24,13 @@
 - v2.0 requirements: 35/35 satisfied.
 - v2.0 audit: PASS, see `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
 - v2.1 focus: reduce Web initial payload risk, eliminate PixiJS interaction redraw churn, and add reproducible performance budgets for symbol/schematic render paths.
-- v2.2 focus: turn the existing KiCad/DISA export logic into a cross-platform core SDK + CLI + Web adapter, then add the `gsch_symbol_lib` KiCad-like symbol dialect used by the `4xxx` and `74xGxx` fixtures.
+- v2.2 phases: 8/8 complete.
+- v2.2 plans: 22/22 complete.
+- v2.2 requirements: 25/25 satisfied.
+- v2.2 audit: PASS, see `.planning/milestones/v2.2-MILESTONE-AUDIT.md`.
+- v2.2 shipped a cross-platform core SDK + CLI + Web adapter, `gsch_symbol_lib` dialect support, Node API parser boundary, PC sidecar contract and DISA semantic round-trip gate.
 - Full v2.0 roadmap and requirements are archived in `.planning/milestones/v2.0-ROADMAP.md` and `.planning/milestones/v2.0-REQUIREMENTS.md`.
+- Full v2.2 roadmap and requirements are archived in `.planning/milestones/v2.2-ROADMAP.md` and `.planning/milestones/v2.2-REQUIREMENTS.md`.
 
 ## Validated Capabilities
 
@@ -40,33 +45,20 @@
 - `SchematicIR` 可推导 NetGraph，并对视觉编辑后的 KiCad 连接语义进行诊断和快照差异比较 — v2.0 Phase 12.
 - 导出的 `.kicad_sch` 可通过 TypeScript parser、serializer、renderer、NetGraph、equivalent analyzer 和 KiCad CLI 10.0.1 验证 — v2.0 Phase 13.
 - 原理图输入安全限制、SVG/URL sanitization、大图 PixiJS 分层策略、中文支持矩阵和架构文档已经建立 — v2.0 Phase 14.
+- 纯 TypeScript SDK package boundary、ESM/CJS/types exports 和 package boundary regression guards 已建立 — v2.2 Phase 16.
+- `gsch_symbol_lib` 已作为 KiCad-like symbol dialect 接入 registry，`4xxx` 和 `74xGxx` 可导入到 `SymbolLibraryIR` 并导出回目标文本格式 — v2.2 Phase 17.
+- Web 符号工作台通过 format registry 暴露 GSch 导入/导出，支持无扩展名上传、粘贴文本导入、source filename 继承、文本预览/复制/下载 — v2.2 Phase 18/21.
+- Node CLI / PC sidecar contract 已覆盖 `import`、`export`、`convert`、`inspect`、`validate`，并支持 stdin/stdout、文件路径和结构化 diagnostics — v2.2 Phase 19.
+- Node API + worker parser boundary 已建立，Web 在配置 API base 时走后端解析/导出，小文件 fallback 保持受控 — v2.2 Phase 22.
+- `4xxx.kicad_sym` 通过 DISA JSON/XML 回转到 KiCad native 或 GSch 时保持受支持 `SymbolLibraryIR` 语义，四条 route 的 `semanticChangeCount` 为 0 — v2.2 Phase 23.
 
 ## Active Work
 
-### v2.2 Universal Symbol Dialect Toolkit
-
-Phase 16-20 turn the current Web-only export surface into a reusable conversion toolkit. The milestone keeps the existing KiCad IR as the only business truth, and adds a format dialect layer so KiCad native files, DISA DSYM, JSON/SVG projections, and the PC software's `gsch_symbol_lib` text format can share parsing, validation and export guardrails.
-
-Primary outcomes:
-
-- Extract a pure TypeScript core SDK that has no Vue、PixiJS、DOM 或 Node 文件系统依赖，供浏览器、Worker、Node、桌面 sidecar 和后续服务端复用。
-- Add a declarative symbol dialect registry, first-class `gsch_symbol_lib` parser/serializer support, and fixtures for `4xxx` / `74xGxx`.
-- Provide stable public APIs for import/export/diagnostics and a Node CLI contract that PC software can call on Windows、macOS 和 Linux.
-- Keep `.kicad_sym` / `.kicad_sch` / DISA / JSON / SVG behavior intact while adding the new dialect.
-- Establish release, compatibility and regression gates before treating the toolkit as an embeddable dependency.
+No active milestone. Start the next milestone with `$gsd-new-milestone` so the next requirements and roadmap are scoped from current product state instead of extending v2.2 in place.
 
 ## Requirements
 
-Active v2.2 requirements are tracked in `.planning/REQUIREMENTS.md`:
-
-- SDK-01: pure cross-runtime core package boundary.
-- SDK-02: stable public import/export API with explicit diagnostics.
-- DIALECT-01: symbol dialect registry for KiCad-like text formats.
-- DIALECT-02: `gsch_symbol_lib` import/export compatibility for `4xxx` and `74xGxx`.
-- WEB-01: Web workbench can expose the new dialect without duplicating export logic.
-- CLI-01: PC software can call a documented cross-platform CLI contract.
-- QA-01: fixture, round-trip, semantic diff and packaging regression gates.
-- SEC-01: resource limits and unsafe output guardrails remain enforced across all hosts.
+v2.2 requirements are archived in `.planning/milestones/v2.2-REQUIREMENTS.md`. The next milestone should create a fresh `.planning/REQUIREMENTS.md`.
 
 ## Future Candidates
 
@@ -112,8 +104,10 @@ Active v2.2 requirements are tracked in `.planning/REQUIREMENTS.md`:
 | KiCad CLI 是黄金渲染源，TypeScript equivalent analyzer 是当前语义分析基线 | CLI 验证 KiCad 可读可渲染；equivalent analyzer 在 Python kicad-happy 接入前提供稳定 components/nets/pins 检查 | Good |
 | DISA XML `.xml.dsym` 是主互操作格式，JSON `.json.dsym` 保留为调试格式 | XML 是外部互操作主交付物；JSON 更适合开发检查和对象池调试 | Good |
 | Web-only 构造默认禁止导出到 KiCad 文件 | KiCad 文件表达不了的内容不能静默丢失或伪装成合法电路 | Good |
-| 新增 KiCad-like 文本格式采用 dialect adapter，不 fork KiCad parser | `4xxx` / `74xGxx` 与 `.kicad_sym` 主要差异在根节点和少量关键字，复用 CST/AST/IR 能降低回归风险 | Planned |
-| PC 端优先通过 SDK/CLI/sidecar 调用，不优先做 native in-process 插件 | 文本转换任务适合进程边界，跨 Windows/macOS/Linux 分发和故障隔离更可控；原生动态库可作为后续增强 | Planned |
+| 新增 KiCad-like 文本格式采用 dialect adapter，不 fork KiCad parser | `4xxx` / `74xGxx` 与 `.kicad_sym` 主要差异在根节点和少量关键字，复用 CST/AST/IR 能降低回归风险 | Good |
+| PC 端优先通过 SDK/CLI/sidecar 调用，不优先做 native in-process 插件 | 文本转换任务适合进程边界，跨 Windows/macOS/Linux 分发和故障隔离更可控；原生动态库可作为后续增强 | Good |
+| DISA round-trip gate 以受支持 `SymbolLibraryIR` 语义为准，不承诺字节级或纯 canonical 对象池无损 | DISA 不能保存 KiCad source CST/格式细节；项目 `KicadSymbolIr` 扩展可保存本项目支持的语义 | Good |
+| Node API parser boundary 用 worker/provider contract 隔离重型解析 | Web 入口保持轻量，后端可统一 import/export/validate、资源限制和 provider 评估 | Good |
 
 ## Evolution
 
@@ -127,4 +121,4 @@ After each new milestone:
 4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation and backend service work do not leak into schematic interop maintenance.
 
 ---
-*Last updated: 2026-05-09 after starting v2.2 Universal Symbol Dialect Toolkit milestone*
+*Last updated: 2026-05-21 after shipping v2.2 Universal Symbol Dialect Toolkit milestone*

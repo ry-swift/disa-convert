@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
-status: verifying
-stopped_at: Completed Phase 23
-last_updated: "2026-05-21T13:53:29.800Z"
+status: complete
+stopped_at: Completed milestone v2.2
+last_updated: "2026-05-21T15:23:39.429Z"
 last_activity: 2026-05-21
 progress:
   total_phases: 8
@@ -18,23 +18,24 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-09)
+See: .planning/PROJECT.md (updated 2026-05-21)
 
 **Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** Phase 23 — disa-round-trip-strict-parity-for-4xxx-kicad-symbols
+**Current focus:** Planning next milestone
 
 ## Current Position
 
-Phase: 23 (disa-round-trip-strict-parity-for-4xxx-kicad-symbols) — VERIFYING
-Plan: 3 of 3
-Status: Phase complete — ready for verification
+Milestone: v2.2 Universal Symbol Dialect Toolkit — SHIPPED
+Phase: none active
+Plan: none active
+Status: Milestone archived; ready for next milestone definition
 Last activity: 2026-05-21
 
 Progress: [██████████] 100%
 
 ## Milestone v2.2 Scope
 
-This milestone turns the current KiCad Web interop project into a reusable cross-platform toolkit and adds the `gsch_symbol_lib` KiCad-like symbol dialect used by the `4xxx` and `74xGxx` fixtures.
+Milestone v2.2 turned the current KiCad Web interop project into a reusable cross-platform toolkit and added the `gsch_symbol_lib` KiCad-like symbol dialect used by the `4xxx` and `74xGxx` fixtures.
 
 Target outcomes:
 
@@ -44,7 +45,7 @@ Target outcomes:
 - Cross-platform CLI/sidecar contract for PC software on Windows、macOS、Linux.
 - Fixture, semantic diff, package entrypoint, CLI smoke and security regression matrix.
 - Web text upload/paste import and copyable/downloadable text export for no-extension `4xxx` / `74xGxx` GSch symbol libraries.
-- Strict DISA round-trip parity gate for `4xxx.kicad_sym` before final v2.2 audit/completion.
+- DISA semantic round-trip gate for `4xxx.kicad_sym`, scoped to supported `SymbolLibraryIR` semantics preserved through the project `KicadSymbolIr` DISA extension.
 
 ## Quick Tasks Completed
 
@@ -138,11 +139,14 @@ Recent decisions affecting current work:
 - 2026-05-11: Phase 22 added and started for Node backend parser API, worker pool, provider evaluation layer and Web projection-only guardrails.
 - 2026-05-11: Phase 22 completed, delivering Fastify API import/export/validate routes, worker_threads pool, parser provider catalog, Web API client/fallback and production Web entry parser import guard.
 - 2026-05-21: Phase 23 added for `4xxx.kicad_sym` KiCad native -> DISA XML/JSON -> KiCad native or `gsch_symbol_lib` strict round-trip parity and diff diagnostics.
+- 2026-05-21: Phase 23 completed and verified, delivering DISA JSON/XML semantic round-trip report, `KicadSymbolIr` extension preservation, CLI/sidecar coverage and release matrix gate.
+- 2026-05-21: Milestone v2.2 audit passed with 25/25 requirements satisfied, 8/8 phases verified, and `pnpm run release:matrix` passing.
+- 2026-05-21: Milestone v2.2 archived to `.planning/milestones/v2.2-ROADMAP.md`, `.planning/milestones/v2.2-REQUIREMENTS.md` and `.planning/milestones/v2.2-MILESTONE-AUDIT.md`.
 
 ### Pending Todos
 
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
-- Plan and execute Phase 23, then run v2.2 milestone audit/completion.
+- Start the next milestone with fresh requirements when ready.
 
 ### Blockers/Concerns
 
@@ -160,6 +164,16 @@ Recent decisions affecting current work:
 | Simulation | Full SPICE/ERC replacement | Future milestone | v2.0 scoping |
 | Native Embedding | C/C++ dynamic library or WASM component | Future milestone | v2.2 scoping |
 | Dialects | Additional KiCad-like symbol dialects beyond `gsch_symbol_lib` | Future milestone | v2.2 scoping |
+| quick_task | `260508-qqb-toolbar-button-states` | missing | v2.2 milestone close |
+| quick_task | `260509-l52-sourcemap` | missing | v2.2 milestone close |
+| quick_task | `260509-m7f-sdk-cli-web-npm-run-build-src-web` | missing | v2.2 milestone close |
+| quick_task | `260511-hyr-node` | unknown | v2.2 milestone close |
+| quick_task | `260511-lhf-tlp250-my-stm32-loading` | missing | v2.2 milestone close |
+| quick_task | `260511-ohw-code-review-line-cap-remediation` | missing | v2.2 milestone close |
+| quick_task | `260511-rer-eslint-unused-cleanup-and-lint-baseline` | missing | v2.2 milestone close |
+| quick_task | `260521-jhq-package-json-windows-exe-disa` | incomplete | v2.2 milestone close |
+| quick_task | `260521-k0g-windows-exe-build-plan` | incomplete | v2.2 milestone close |
+| quick_task | `260521-w43-disa` | missing | v2.2 milestone close |
 
 ## Session Continuity
 
