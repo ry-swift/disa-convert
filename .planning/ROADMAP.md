@@ -8,7 +8,7 @@
 
 ## Milestone v2.2 Universal Symbol Dialect Toolkit
 
-**Status:** active; Phase 22 completed for backend parse boundary and parser provider evaluation; ready for milestone audit/completion.
+**Status:** active; Phase 22 completed for backend parse boundary and parser provider evaluation; Phase 23 added for DISA strict round-trip parity before milestone audit/completion.
 **Scope:** 将当前 Web 端 `.kicad_sym`、`.kicad_sch`、SVG、DISA、JSON 导出能力抽成跨端工具包，并新增 `4xxx` / `74xGxx` 使用的 `gsch_symbol_lib` KiCad-like 符号文本格式。Phase 21 补齐无扩展名文本库的上传导入、粘贴导入和文本导出体验。Phase 22 把重型 KiCad 解析/序列化迁到 Node API + worker 边界，并为第三方 parser 建立 provider 评估层。
 
 ### Phase 16: Core SDK And Package Boundary
@@ -148,6 +148,26 @@ Success criteria:
 4. Web 导入/导出在 `VITE_KICAD_API_BASE` 存在时默认走 API；API 不可用时只允许小文件动态 fallback。
 5. 生产 Web 入口不得静态 import `src/sexpr/**` 或 KiCad parser 语义层。
 
+### Phase 23: DISA Round Trip Strict Parity For 4xxx KiCad Symbols
+
+**Goal:** 建立 `4xxx.kicad_sym` 的 KiCad native -> DISA XML/JSON -> KiCad native 或 `gsch_symbol_lib` 往返对比门禁，定位并修复 DISA 往返导致的内容差异；无法由 DISA 表达的字段必须给出显式诊断，不能静默声称严格一致。
+**Requirements:** QA-01, QA-04, DIALECT-04, DIALECT-05, SDK-02, CLI-01
+**Depends on:** Phase 22
+**Plans:** 3/3 planned
+
+Plans:
+- [ ] 23-01-PLAN.md — 4xxx DISA round-trip validation harness and report.
+- [ ] 23-02-PLAN.md — DISA/API/native export parity fixes and diagnostics.
+- [ ] 23-03-PLAN.md — CLI, sidecar, release matrix and final validation evidence.
+
+Success criteria:
+
+1. 能用脚本或测试从本地 `4xxx.kicad_sym` 生成 DISA XML 与 DISA JSON，再导入并导出 `.kicad_sym` 或 `gsch_symbol_lib`。
+2. 对比报告同时包含 byte diff、canonical S-expression diff 和 `symbol-library-diff` 语义 diff，并能定位到 symbol/property/pin/graphic 层级。
+3. 所有受支持字段在 DISA 往返后 canonical diff 与 semantic diff 为零；若 byte-for-byte 原文不一致，报告必须明确差异来源。
+4. 若 DISA 模型无法承载 KiCad 原始字段、格式、未知 CST 或精度信息，导出路径必须给出 blocking/警告诊断，不能静默丢失。
+5. Phase 23 验证命令纳入最小回归集，不破坏现有 release matrix、CLI sidecar 和 Web/API 导出行为。
+
 ## Milestone v2.1 Web Performance Optimization
 
 **Status:** completed 2026-05-08; ready for formal archival.
@@ -201,7 +221,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 ## Current Status
 
 **Latest completed milestone:** v2.1 Web Performance Optimization, completed 2026-05-08.
-**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 22 complete and ready for milestone audit/completion.
+**Active milestone:** v2.2 Universal Symbol Dialect Toolkit; Phase 23 added for DISA strict round-trip parity before milestone audit/completion.
 
 **Milestone evidence:**
 
@@ -222,7 +242,7 @@ Completed. Full details are archived in `.planning/milestones/v2.0-ROADMAP.md`.
 
 ## Next Phase
 
-Run v2.2 milestone audit/completion.
+Plan and execute Phase 23, then re-run v2.2 milestone audit/completion.
 
 ## Future Candidates
 

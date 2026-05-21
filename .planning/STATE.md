@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
-status: verifying
-stopped_at: Completed quick task 260521-l89: 修复 Windows CLI 在 --output 指向目录时单文件导出 EISDIR
-last_updated: "2026-05-21T15:17:07+08:00"
-last_activity: 2026-05-21
+status: executing
+stopped_at: Phase 23 planning complete; ready to execute 23-01
+last_updated: "2026-05-21T13:15:43.855Z"
+last_activity: 2026-05-21 -- Phase 23 planning complete
 progress:
-  total_phases: 7
+  total_phases: 8
   completed_phases: 7
-  total_plans: 19
+  total_plans: 22
   completed_plans: 19
-  percent: 100
+  percent: 86
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-05-09)
 
 **Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 22 complete; ready for milestone audit/completion
+**Current focus:** v2.2 Universal Symbol Dialect Toolkit — Phase 23 ready to execute for DISA strict round-trip parity before milestone audit/completion
 
 ## Current Position
 
-Phase: 22 (node-backend-parser-service-and-parser-provider-evaluation) — COMPLETE
-Plan: 1 of 1
-Status: Verified; ready for milestone audit/completion
-Last activity: 2026-05-21 - Completed quick task 260521-l89: 修复 Windows CLI 在 --output 指向目录时单文件导出 EISDIR
+Phase: 23 (disa-round-trip-strict-parity-for-4xxx-kicad-symbols) — READY TO EXECUTE
+Plan: 0 of 3
+Status: Ready to execute
+Last activity: 2026-05-21 -- Phase 23 planning complete
 
-Progress: [██████████] 100%
+Progress: [████████░░] 86%
 
 ## Milestone v2.2 Scope
 
@@ -44,6 +44,7 @@ Target outcomes:
 - Cross-platform CLI/sidecar contract for PC software on Windows、macOS、Linux.
 - Fixture, semantic diff, package entrypoint, CLI smoke and security regression matrix.
 - Web text upload/paste import and copyable/downloadable text export for no-extension `4xxx` / `74xGxx` GSch symbol libraries.
+- Strict DISA round-trip parity gate for `4xxx.kicad_sym` before final v2.2 audit/completion.
 
 ## Quick Tasks Completed
 
@@ -136,11 +137,12 @@ Recent decisions affecting current work:
 - 2026-05-09: Phase 21 completed and verified, delivering Web no-extension upload/paste import, GSch text preview/copy/download, source filename inheritance, and PC/CLI text file import/export regressions.
 - 2026-05-11: Phase 22 added and started for Node backend parser API, worker pool, provider evaluation layer and Web projection-only guardrails.
 - 2026-05-11: Phase 22 completed, delivering Fastify API import/export/validate routes, worker_threads pool, parser provider catalog, Web API client/fallback and production Web entry parser import guard.
+- 2026-05-21: Phase 23 added for `4xxx.kicad_sym` KiCad native -> DISA XML/JSON -> KiCad native or `gsch_symbol_lib` strict round-trip parity and diff diagnostics.
 
 ### Pending Todos
 
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
-- Run v2.2 milestone audit/completion after Phase 21 verification.
+- Plan and execute Phase 23, then run v2.2 milestone audit/completion.
 
 ### Blockers/Concerns
 
