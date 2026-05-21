@@ -32,6 +32,7 @@
     "package:pc:exe": "pnpm run build:packages && pnpm run build:exe:win && pnpm run pc:exe:smoke",
     "release:matrix": "pnpm run build:packages && pnpm run test && pnpm run pc:sidecar:smoke:dist && pnpm run build:web && node apps/cli/dist/cli.js inspect --input tlp250.kicad_sym",
     "validate:schematic": "pnpm run build:packages && pnpm run build:web:modules && node scripts/validate-kicad-schematic-roundtrip.mjs",
+    "validate:disa-symbol-roundtrip": "pnpm run build:packages && node scripts/validate-disa-symbol-roundtrip.mjs",
     "check:line-count": "node scripts/check-source-line-count.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && vue-tsc -p apps/web/tsconfig.json --noEmit",
     "test": "vitest run",
