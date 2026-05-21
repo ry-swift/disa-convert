@@ -204,12 +204,12 @@ describe('v2.2 release regression matrix', () => {
     const matrix = readFileSync(resolve(projectRoot, 'docs/release-regression-matrix.md'), 'utf8');
     const notes = readFileSync(resolve(projectRoot, 'docs/release-notes-v2.2.md'), 'utf8');
 
-    expect(packageJson.scripts?.['pc:sidecar:smoke']).toContain('npm run build:packages');
+    expect(packageJson.scripts?.['pc:sidecar:smoke']).toContain('pnpm run build:packages');
     expect(packageJson.scripts?.['pc:sidecar:smoke']).toContain('pc:sidecar:smoke:dist');
     expect(packageJson.scripts?.['pc:sidecar:smoke:dist']).toContain('scripts/pc-sidecar-smoke.mjs');
-    expect(packageJson.scripts?.['release:matrix']).toContain('npm run build:packages');
+    expect(packageJson.scripts?.['release:matrix']).toContain('pnpm run build:packages');
     expect(packageJson.scripts?.['release:matrix']).toContain('pc:sidecar:smoke:dist');
-    expect(packageJson.scripts?.['release:matrix']).toContain('npm run build:web');
+    expect(packageJson.scripts?.['release:matrix']).toContain('pnpm run build:web');
     expect(packageJson.scripts?.['package:pc:dry-run']).toContain('validate-npm-pack-dry-run.mjs apps/cli');
     expect(packageJson.scripts?.['release:matrix']).toContain('node apps/cli/dist/cli.js inspect');
     expect(packageJson.scripts?.['validate:disa-symbol-roundtrip']).toContain('validate-disa-symbol-roundtrip.mjs');
@@ -220,7 +220,7 @@ describe('v2.2 release regression matrix', () => {
     expect(matrix).toContain('byte/canonical 差异可作为 info');
     expect(matrix).toContain('pnpm run validate:disa-symbol-roundtrip');
     expect(matrix).toContain('74xGxx');
-    expect(matrix).toContain('npm run pc:sidecar:smoke');
+    expect(matrix).toContain('pnpm run pc:sidecar:smoke');
     expect(matrix).toContain('video_schlib_VCC.json.dsym');
     expect(matrix).toContain('MY-STM32/MY-STM32.kicad_sch');
     expect(notes).toContain('Workspace API');

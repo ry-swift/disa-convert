@@ -67,7 +67,7 @@
     "fastify": "^5.0.0",
     "piscina": "^5.1.4",
     "sexpr-plus": "^7.0.0",
-    "xmlbuilder2": "^3.1.1",
+    "xmlbuilder2": "^4.0.3",
     "zod": "^4.4.3"
   }
 }

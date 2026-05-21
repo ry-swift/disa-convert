@@ -39,6 +39,7 @@ type KicadApiResult = KicadWorkerResult | KicadExampleImportResultDto;
 
 export async function createKicadApiServer(options: KicadApiServerOptions = {}): Promise<FastifyInstance> {
   const limits = options.limits ?? DEFAULT_LIMITS;
+  const ownsWorkerPool = options.workerPool === undefined;
   const pool = options.workerPool ?? new KicadWorkerPool(options.workerPoolOptions);
   const runTask: KicadTaskRunner = (task) => pool.run(task);
   const app = fastify({
@@ -56,11 +57,18 @@ export async function createKicadApiServer(options: KicadApiServerOptions = {}):
   await app.register(multipart, {
     limits: {
       fileSize: limits.maxSourceBytes,
+      fieldSize: limits.maxSourceBytes,
       files: limits.maxFiles,
       fields: limits.maxFields,
       parts: limits.maxParts
     }
   });
+
+  if (ownsWorkerPool) {
+    app.addHook('onClose', async () => {
+      await pool.close();
+    });
+  }
 
   app.get('/api/health', async () => ({ ok: true }));
 
@@ -255,6 +263,9 @@ async function readMultipartImportRequest(
         throw new ApiHttpError(413, `Only ${limits.maxFields} fields are allowed.`);
       }
       const field = part as MultipartValue;
+      if (field.valueTruncated) {
+        throw new ApiHttpError(413, `Input exceeds ${limits.maxSourceBytes} bytes.`);
+      }
       if (field.fieldname === 'source' && typeof field.value === 'string') {
         source = field.value;
       }

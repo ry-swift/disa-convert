@@ -28,7 +28,7 @@
     "@kicad-interop/core": "workspace:*",
     "@kicad-interop/sexpr": "workspace:*",
     "fast-xml-parser": "^5.7.3",
-    "xmlbuilder2": "^3.1.1",
+    "xmlbuilder2": "^4.0.3",
     "zod": "^4.4.3"
   }
 }

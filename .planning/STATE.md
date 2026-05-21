@@ -29,7 +29,7 @@ Milestone: v2.2 Universal Symbol Dialect Toolkit — SHIPPED
 Phase: none active
 Plan: none active
 Status: Milestone archived; ready for next milestone definition
-Last activity: 2026-05-21
+Last activity: 2026-05-21 - Completed quick task 260521-wzh: 修复 API 导出校验、multipart 边界、worker 生命周期、依赖漏洞和回归文件跟踪
 
 Progress: [██████████] 100%
 
@@ -88,6 +88,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-12 | `260512-f4a-dev-api` | 为 `dev:api` 增加项目内安全构建缓存清理，清除白名单构建产物、工具缓存和 `*.tsbuildinfo` 后再执行 API 构建启动链路。 |
 | 2026-05-12 | `260512-foy-windows-pnpm-dev-api` | 统一内部依赖到 pnpm workspace 链接，根脚本和子包构建脚本改用 pnpm，生成 `pnpm-lock.yaml` 并验证 `dev:api` 清理后可构建启动。 |
 | 2026-05-21 | `260521-l89-windows-cli-output-eisdir` | 修复 CLI 单 artifact 输出到已存在目录时的 `EISDIR`，自动写入目录内 artifact 文件名，并补充 sidecar/exe smoke 覆盖。 |
+| 2026-05-21 | `260521-wzh-api-multipart-worker` | 修复 API 未知导出格式运行时误成功、multipart 文本字段默认截断、自建 worker pool 关闭泄漏、`xmlbuilder2` 生产依赖漏洞和回归文件准入。 |
 
 ## Accumulated Context
 

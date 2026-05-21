@@ -39,6 +39,8 @@ export function createExportArtifact(request: KicadExportRequestDto): KicadArtif
     case 'kicad-schematic':
       assertKind(request.kind, 'schematic', request.targetFormat);
       return kicadSchematicArtifact(request);
+    default:
+      throw unsupportedExportTarget(request.targetFormat);
   }
 }
 
@@ -103,6 +105,12 @@ function assertKind(actual: string, expected: string, targetFormat: KicadApiTarg
 
 function unsupportedNativeExport(targetFormat: KicadApiTargetFormat): Error {
   const error = new Error(`${targetFormat} export requires sourceText so unknown KiCad nodes can be preserved.`);
+  error.name = 'KicadApiUnsupportedExportError';
+  return error;
+}
+
+function unsupportedExportTarget(targetFormat: string): Error {
+  const error = new Error(`Unsupported KiCad API export targetFormat: ${targetFormat}.`);
   error.name = 'KicadApiUnsupportedExportError';
   return error;
 }

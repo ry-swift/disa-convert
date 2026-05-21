@@ -20,14 +20,14 @@ v2.2 发布矩阵覆盖 Universal Symbol Dialect Toolkit 的核心路径：SDK p
 
 | Gate | Command |
 |------|---------|
-| SDK/CLI workspace build | `npm run build` |
-| Full regression tests | `npm test` |
-| PC sidecar real process smoke | `npm run pc:sidecar:smoke` |
+| SDK/CLI workspace build | `pnpm run build` |
+| Full regression tests | `pnpm run test` |
+| PC sidecar real process smoke | `pnpm run pc:sidecar:smoke` |
 | DISA supported `SymbolLibraryIR` semantic parity | `pnpm run validate:disa-symbol-roundtrip -- --input 4xxx.kicad_sym --report .planning/validation/disa-symbol-roundtrip-report.json` |
-| npm package dry-run boundary | `npm run package:pc:dry-run` |
-| Web production build + chunk baseline | `npm run build:web` |
+| npm package dry-run boundary | `pnpm run package:pc:dry-run` |
+| Web production build + chunk baseline | `pnpm run build:web` |
 | CLI smoke | `node apps/cli/dist/cli.js inspect --input tlp250.kicad_sym` |
-| Combined release gate | `npm run release:matrix` |
+| Combined release gate | `pnpm run release:matrix` |
 
 ## Security Gates
 

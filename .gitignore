@@ -58,6 +58,11 @@ node_modules/
 .stylelintcache
 .planning/
 docs/
+!docs/
+docs/*
+!docs/pc-integration-contract.md
+!docs/release-notes-v2.2.md
+!docs/release-regression-matrix.md
 
 # GSD Phase 23 交付证据准入；其他 .planning 草稿继续忽略。
 !.planning/
@@ -98,11 +103,13 @@ playwright-report/
 test-results/
 vitest-*.json
 
-# 本阶段新增的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
+# 本阶段回归所需的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
 !tests/
 tests/*
 !tests/cli-contract.test.ts
 !tests/disa-symbol-roundtrip.test.ts
+!tests/kicad-api.test.ts
+!tests/kicad-api-regressions.test.ts
 !tests/release-regression-matrix.test.ts
 
 # 日志文件
