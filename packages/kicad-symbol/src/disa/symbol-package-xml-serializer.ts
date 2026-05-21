@@ -88,7 +88,7 @@ function xmlFieldOrder(name: string, value: Record<string, unknown>): readonly s
     case 'Text2D':
       return ['ID', 'FontDefinition', 'FontSize', 'Mirror', 'OriginPoint', 'Rotation', 'Text'];
     case 'Symbol':
-      return ['ID', 'IsHomogeneous', 'Name', 'Purpose', 'SubPart', 'Tolerance'];
+      return ['ID', 'IsHomogeneous', 'KicadSymbolIr', 'Name', 'Purpose', 'SubPart', 'Tolerance'];
     case 'SubPart':
       return ['Name', 'Shapes'];
     case 'Tolerance':

@@ -151,9 +151,11 @@ function parseText2D(element: XmlElement, diagnostics: DisaSymbolPackageDiagnost
 }
 
 function parseSymbol(element: XmlElement, diagnostics: DisaSymbolPackageDiagnostic[]): DisaSymbol {
+  const kicadSymbolIr = stringField(element, 'KicadSymbolIr');
   return {
     ID: stringField(element, 'ID'),
     IsHomogeneous: booleanField(element, 'IsHomogeneous'),
+    ...(kicadSymbolIr ? { KicadSymbolIr: kicadSymbolIr } : {}),
     Name: stringField(element, 'Name'),
     Purpose: stringField(element, 'Purpose') as DisaSymbol['Purpose'],
     SubPart: childElements(element, 'SubPart').map((child) => parseSubPart(child)),

@@ -74,6 +74,7 @@ export function toDisaSymbolPackageJson(
   state.symbols.push({
     ID: state.ids.next(),
     IsHomogeneous: false,
+    KicadSymbolIr: encodeURIComponent(JSON.stringify(symbol)),
     Name: symbol.name,
     Purpose: inferSymbolPurpose(symbol),
     SubPart: subParts,

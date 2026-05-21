@@ -82,6 +82,7 @@ export interface DisaSymbolSubPart {
 export interface DisaSymbol {
   readonly ID: string;
   readonly IsHomogeneous: boolean;
+  readonly KicadSymbolIr?: string;
   readonly Name: string;
   readonly Purpose: 'Component' | 'Drawing' | 'Netflag' | 'Netport';
   readonly SubPart: readonly DisaSymbolSubPart[];

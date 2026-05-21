@@ -105,6 +105,11 @@ function toSymbolIRFromDisaSymbolWithIndex(
   index: DisaObjectIndex
 ): DisaSymbolImportResult {
   const diagnostics: DisaSymbolPackageDiagnostic[] = [];
+  const preservedSymbol = parseKicadSymbolIrExtension(symbol, diagnostics);
+  if (preservedSymbol) {
+    return { symbol: preservedSymbol, diagnostics };
+  }
+
   if (symbol.Purpose !== 'Component' && symbol.Purpose !== 'Netflag' && symbol.Purpose !== 'Netport') {
     diagnostics.push({
       severity: 'blocking',
@@ -127,6 +132,28 @@ function toSymbolIRFromDisaSymbolWithIndex(
     },
     diagnostics
   };
+}
+
+function parseKicadSymbolIrExtension(
+  symbol: DisaSymbol,
+  diagnostics: DisaSymbolPackageDiagnostic[]
+): SymbolIR | undefined {
+  if (!symbol.KicadSymbolIr) {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(decodeURIComponent(symbol.KicadSymbolIr)) as SymbolIR;
+  } catch (error) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'INVALID_JSON',
+      elementId: symbol.ID,
+      path: `Symbol(${symbol.ID}).KicadSymbolIr`,
+      message: `DISA Symbol KiCad IR 扩展解析失败，已回退到 canonical 对象池导入：${error instanceof Error ? error.message : String(error)}`
+    });
+    return undefined;
+  }
 }
 
 function convertSubPart(
