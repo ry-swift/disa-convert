@@ -95,7 +95,9 @@ vitest-*.json
 # 本阶段新增的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
 !tests/
 tests/*
+!tests/cli-contract.test.ts
 !tests/disa-symbol-roundtrip.test.ts
+!tests/release-regression-matrix.test.ts
 
 # 日志文件
 logs/

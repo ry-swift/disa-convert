@@ -19,6 +19,7 @@ try {
   await verifyGschFileExport();
   await verifyDisaJsonSymbolExport();
   await verifyDisaXmlDirectoryExport();
+  await verifyPhase23DisaRoundTripArtifacts();
   await verifyStdoutArtifactExport();
   await verifyErrorExitCodes();
   console.log('PC sidecar smoke passed.');
@@ -119,6 +120,45 @@ async function verifyDisaXmlDirectoryExport() {
   assert.equal(result.outputFiles?.[0]?.formatId, 'kicad-symbol-lib');
   assert.match(output, /\(kicad_symbol_lib/u);
   assert.match(output, /\(symbol\s+"video_schlib_VCC"/u);
+}
+
+async function verifyPhase23DisaRoundTripArtifacts() {
+  const outputDirectory = join(tempDir, 'phase-23-disa');
+  mkdirSync(outputDirectory, { recursive: true });
+  const invocation = await runCli([
+    'convert',
+    '--input',
+    '4xxx.kicad_sym',
+    '--input-format',
+    'kicad-symbol-lib',
+    '--format',
+    'disa-json-dsym',
+    '--format',
+    'disa-xml-dsym',
+    '--filename',
+    '4xxx',
+    '--output',
+    outputDirectory
+  ]);
+  const result = parseJsonResult(invocation);
+  const outputFiles = result.outputFiles ?? [];
+  const outputFormats = [...new Set(outputFiles.map((file) => file.formatId))].sort();
+  const jsonFile = outputFiles.find((file) => file.filename === '4001.json.dsym');
+  const xmlFile = outputFiles.find((file) => file.filename === '4001.xml.dsym');
+
+  assert.equal(invocation.exitCode, 0);
+  assert.equal(invocation.stderr, '');
+  assert.equal(result.ok, true);
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.command, 'convert');
+  assert.equal(result.formatId, 'kicad-symbol-lib');
+  assert.deepEqual(outputFormats, ['disa-json-dsym', 'disa-xml-dsym']);
+  assert.equal(outputFiles.length, (result.metrics?.symbolDefinitionCount ?? 0) * 2);
+  assert.ok(outputFiles.every((file) => file.sizeBytes > 0 && existsSync(file.path)));
+  assert.ok(jsonFile, 'Phase 23 round-trip smoke should emit DISA JSON for 4xxx.kicad_sym');
+  assert.ok(xmlFile, 'Phase 23 round-trip smoke should emit DISA XML for 4xxx.kicad_sym');
+  assert.match(readFileSync(jsonFile.path, 'utf8'), /"Symbol"/u);
+  assert.match(readFileSync(xmlFile.path, 'utf8'), /<Symbol>/u);
 }
 
 async function verifyStdoutArtifactExport() {
