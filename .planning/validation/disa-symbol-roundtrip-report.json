@@ -1,0 +1,104 @@
+{
+  "source": "4xxx.kicad_sym",
+  "sourceSizeBytes": 304767,
+  "ok": true,
+  "generatedAt": "2026-05-21T13:47:47.519Z",
+  "routes": [
+    {
+      "disaFormat": "disa-json-dsym",
+      "targetFormat": "kicad-symbol-lib",
+      "ok": true,
+      "byteEqual": false,
+      "canonicalEqual": false,
+      "semanticChangeCount": 0,
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "BYTE_DIFF",
+          "message": "DISA round-trip did not preserve byte-for-byte source text."
+        },
+        {
+          "severity": "info",
+          "code": "CANONICAL_DIFF",
+          "message": "DISA round-trip canonical text differs from source canonical text."
+        }
+      ],
+      "firstDifference": {
+        "gate": "byte",
+        "path": "$"
+      }
+    },
+    {
+      "disaFormat": "disa-json-dsym",
+      "targetFormat": "gsch-symbol-lib",
+      "ok": true,
+      "byteEqual": false,
+      "canonicalEqual": false,
+      "semanticChangeCount": 0,
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "BYTE_DIFF",
+          "message": "DISA round-trip did not preserve byte-for-byte source text."
+        },
+        {
+          "severity": "info",
+          "code": "CANONICAL_DIFF",
+          "message": "DISA round-trip canonical text differs from source canonical text."
+        }
+      ],
+      "firstDifference": {
+        "gate": "byte",
+        "path": "$"
+      }
+    },
+    {
+      "disaFormat": "disa-xml-dsym",
+      "targetFormat": "kicad-symbol-lib",
+      "ok": true,
+      "byteEqual": false,
+      "canonicalEqual": false,
+      "semanticChangeCount": 0,
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "BYTE_DIFF",
+          "message": "DISA round-trip did not preserve byte-for-byte source text."
+        },
+        {
+          "severity": "info",
+          "code": "CANONICAL_DIFF",
+          "message": "DISA round-trip canonical text differs from source canonical text."
+        }
+      ],
+      "firstDifference": {
+        "gate": "byte",
+        "path": "$"
+      }
+    },
+    {
+      "disaFormat": "disa-xml-dsym",
+      "targetFormat": "gsch-symbol-lib",
+      "ok": true,
+      "byteEqual": false,
+      "canonicalEqual": false,
+      "semanticChangeCount": 0,
+      "diagnostics": [
+        {
+          "severity": "info",
+          "code": "BYTE_DIFF",
+          "message": "DISA round-trip did not preserve byte-for-byte source text."
+        },
+        {
+          "severity": "info",
+          "code": "CANONICAL_DIFF",
+          "message": "DISA round-trip canonical text differs from source canonical text."
+        }
+      ],
+      "firstDifference": {
+        "gate": "byte",
+        "path": "$"
+      }
+    }
+  ]
+}

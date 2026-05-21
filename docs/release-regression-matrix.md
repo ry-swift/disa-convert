@@ -9,6 +9,7 @@ v2.2 发布矩阵覆盖 Universal Symbol Dialect Toolkit 的核心路径：SDK p
 | Fixture | Format | Required Gates |
 |---------|--------|----------------|
 | `tlp250.kicad_sym` | KiCad native symbol library | SDK auto parse、Symbol IR JSON export、KiCad symbol export、GSch export、DISA XML/JSON export、Web export payload。 |
+| `4xxx.kicad_sym` | KiCad native symbol library | DISA strict round-trip 覆盖 `disa-json-dsym` / `disa-xml-dsym` 到 `kicad-symbol-lib` / `gsch-symbol-lib` 四条路线，必须记录 byte、canonical 和 `semanticChangeCount` gate；阻断诊断或语义变化均不允许发布。 |
 | `4xxx` | `gsch_symbol_lib` | GSch parse、Symbol IR projection、GSch export、semantic diff smoke、CLI import/convert、no-extension Web upload/paste import、source filename export。 |
 | `74xGxx` | `gsch_symbol_lib` | GSch parse、extends/hidden pin coverage、GSch export round-trip、semantic diff smoke、CLI stdin/stdout、PC 文本文件路径导入和 `74xGxx.gsch_symbol_lib` 文本文件导出。 |
 | `video_schlib_VCC.xml.dsym` | DISA XML DSYM | DISA XML parse、canonical JSON validation、Symbol IR import、Web DISA import compatibility。 |
@@ -22,6 +23,7 @@ v2.2 发布矩阵覆盖 Universal Symbol Dialect Toolkit 的核心路径：SDK p
 | SDK/CLI workspace build | `npm run build` |
 | Full regression tests | `npm test` |
 | PC sidecar real process smoke | `npm run pc:sidecar:smoke` |
+| DISA strict round-trip parity | `pnpm run validate:disa-symbol-roundtrip -- --input 4xxx.kicad_sym --report .planning/validation/disa-symbol-roundtrip-report.json` |
 | npm package dry-run boundary | `npm run package:pc:dry-run` |
 | Web production build + chunk baseline | `npm run build:web` |
 | CLI smoke | `node apps/cli/dist/cli.js inspect --input tlp250.kicad_sym` |
@@ -46,6 +48,16 @@ Phase 21 发布前必须覆盖无扩展名 GSch 文本文件导入和导出：
 - Clipboard 失败必须保留 manual-copy fallback，让用户仍能在 readonly textarea 中手动复制。
 - 来源 filename/path segments 必须继续通过已有 sanitize/payload helper 生成 `4xxx.gsch_symbol_lib` 和 `74xGxx.gsch_symbol_lib`。
 - PC 端集成必须同时覆盖 stdin/stdout 和文本文件路径：可以从 no-extension `74xGxx` 导入，并导出实际 `74xGxx.gsch_symbol_lib` 文本文件。
+
+## DISA Strict Round-Trip Gate
+
+Phase 23 发布前必须把 `4xxx.kicad_sym` 作为 KiCad native source fixture 执行 DISA strict round-trip：
+
+- 输入固定为 `4xxx.kicad_sym`，中间 DISA 格式固定为 `disa-json-dsym` 和 `disa-xml-dsym`。
+- 每个 DISA 中间产物必须分别回写为 `kicad-symbol-lib` 和 `gsch-symbol-lib`，共四条路线。
+- 报告必须包含 byte diff、canonical diff、`semanticChangeCount` 和所有 diagnostics；byte/canonical 差异可作为 info 记录，blocking diagnostics 或非零 `semanticChangeCount` 必须阻断发布。
+- CLI/PC sidecar smoke 必须证明真实进程可以从 `4xxx.kicad_sym` 输出 per-symbol DISA JSON/XML DSYM 文件集合，例如 `4001.json.dsym` 与 `4001.xml.dsym`。
+- 标准命令：`pnpm run validate:disa-symbol-roundtrip -- --input 4xxx.kicad_sym --report .planning/validation/disa-symbol-roundtrip-report.json`。
 
 ## Release Decision
 
