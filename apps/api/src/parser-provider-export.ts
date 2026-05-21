@@ -8,7 +8,6 @@ import {
   parseKicadSchematic,
   parseKicadSymbolLibrary,
   serializeGschSymbolLibraryFromIR,
-  serializeKicadSymbolLibraryFromIR,
   serializeKicadSchematic,
   serializeKicadSymbolLibrary,
   serializeSchematicJson,
@@ -51,10 +50,7 @@ function gschArtifact(ir: SymbolLibraryIR, fileName?: string): KicadArtifactDto 
 
 function kicadSymbolArtifact(request: KicadExportRequestDto): KicadArtifactDto {
   if (request.sourceText === undefined) {
-    const ir = request.ir as SymbolLibraryIR;
-    const content = serializeKicadSymbolLibraryFromIR(ir, { trailingNewline: true });
-    parseKicadSymbolLibrary(content);
-    return artifactFromContent('kicad-symbol-lib', `${baseName(request.fileName ?? ir.symbols[0]?.name ?? 'symbol-library', ['.kicad_sym'])}.kicad_sym`, KICAD_SYMBOL_LIBRARY_CONTENT_TYPE, content);
+    throw unsupportedNativeExport('kicad-symbol-lib');
   }
   const baseLibrary = parseKicadSymbolLibrary(request.sourceText);
   const materialized = materializeKicadSymbolLibraryFromIR(baseLibrary, request.ir as SymbolLibraryIR);
