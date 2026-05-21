@@ -80,6 +80,10 @@ playwright-report/
 test-results/
 vitest-*.json
 
+# 已跟踪/新增的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
+!tests/
+!tests/**/*.test.ts
+
 # 日志文件
 logs/
 *.log
