@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: verifying
-stopped_at: Completed quick task 260512-foy: 修复 Windows pnpm dev:api 工作区解析错误
-last_updated: "2026-05-12T11:34:34+08:00"
-last_activity: 2026-05-12
+stopped_at: Completed quick task 260521-l89: 修复 Windows CLI 在 --output 指向目录时单文件导出 EISDIR
+last_updated: "2026-05-21T15:17:07+08:00"
+last_activity: 2026-05-21
 progress:
   total_phases: 7
   completed_phases: 7
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-05-09)
 Phase: 22 (node-backend-parser-service-and-parser-provider-evaluation) — COMPLETE
 Plan: 1 of 1
 Status: Verified; ready for milestone audit/completion
-Last activity: 2026-05-12 - Completed quick task 260512-foy: 修复 Windows pnpm dev:api 工作区解析错误
+Last activity: 2026-05-21 - Completed quick task 260521-l89: 修复 Windows CLI 在 --output 指向目录时单文件导出 EISDIR
 
 Progress: [██████████] 100%
 
@@ -85,6 +85,7 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-11 | `260511-qwj-svg` | 恢复符号库和原理图工作台的默认视图首项策略，避免首次进入或切换工作台时错误默认选中 SVG。 |
 | 2026-05-12 | `260512-f4a-dev-api` | 为 `dev:api` 增加项目内安全构建缓存清理，清除白名单构建产物、工具缓存和 `*.tsbuildinfo` 后再执行 API 构建启动链路。 |
 | 2026-05-12 | `260512-foy-windows-pnpm-dev-api` | 统一内部依赖到 pnpm workspace 链接，根脚本和子包构建脚本改用 pnpm，生成 `pnpm-lock.yaml` 并验证 `dev:api` 清理后可构建启动。 |
+| 2026-05-21 | `260521-l89-windows-cli-output-eisdir` | 修复 CLI 单 artifact 输出到已存在目录时的 `EISDIR`，自动写入目录内 artifact 文件名，并补充 sidecar/exe smoke 覆盖。 |
 
 ## Accumulated Context
 

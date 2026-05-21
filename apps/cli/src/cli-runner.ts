@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import process from 'node:process';
 import {
@@ -196,7 +196,7 @@ async function writeCliArtifacts(
   const cwd = io.cwd ?? process.cwd();
   if (artifacts.length === 1) {
     const artifact = artifacts[0]!;
-    const outputPath = resolve(cwd, options.output);
+    const outputPath = await resolveSingleArtifactOutputPath(resolve(cwd, options.output), artifact);
     await writeTextFile(outputPath, artifact.content);
     return [{
       path: outputPath,
@@ -220,6 +220,18 @@ async function writeCliArtifacts(
     });
   }
   return outputFiles;
+}
+
+async function resolveSingleArtifactOutputPath(outputPath: string, artifact: KicadSdkArtifact): Promise<string> {
+  try {
+    const outputStat = await stat(outputPath);
+    return outputStat.isDirectory() ? resolve(outputPath, artifact.filename) : outputPath;
+  } catch (error) {
+    if (isFileNotFoundError(error)) {
+      return outputPath;
+    }
+    throw new CliIoError(`Failed to inspect output path "${outputPath}": ${errorMessage(error)}`);
+  }
 }
 
 async function readCliInput(options: ParsedCliOptions, io: KicadCliIo): Promise<CliInput> {
@@ -328,6 +340,10 @@ function firstDiagnosticMessage(diagnostics: readonly KicadSdkDiagnostic[], fall
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function isFileNotFoundError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
 function byteLength(content: string): number {
