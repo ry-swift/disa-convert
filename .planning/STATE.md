@@ -4,8 +4,8 @@ milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: complete
 stopped_at: Completed milestone v2.2
-last_updated: "2026-05-21T15:23:39.429Z"
-last_activity: 2026-05-21
+last_updated: "2026-05-22T12:01:35+08:00"
+last_activity: 2026-05-22
 progress:
   total_phases: 8
   completed_phases: 8
@@ -29,7 +29,7 @@ Milestone: v2.2 Universal Symbol Dialect Toolkit — SHIPPED
 Phase: none active
 Plan: none active
 Status: Milestone archived; ready for next milestone definition
-Last activity: 2026-05-21 - Completed quick task 260521-wzh: 修复 API 导出校验、multipart 边界、worker 生命周期、依赖漏洞和回归文件跟踪
+Last activity: 2026-05-22 - Completed quick task 260522-g75: DISA 批量转回 KiCad 并做语义校验
 
 Progress: [██████████] 100%
 
@@ -53,6 +53,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-05-22 | `260522-g75-disa-kicad` | 支持 DISA JSON/XML DSYM 目录批量转回 `.kicad_sym`，并用 `--compare-source` 在写出前阻断语义差异。 |
 | 2026-04-29 | `260429-hox-kicad-sym` | 为浏览器工作台增加当前 KiCad 符号库的 `.kicad_sym` 下载导出入口。 |
 | 2026-04-29 | `260429-k31-web-kicad-ir` | 支持 Web 端选择拖拽 KiCad 符号局部元素，将坐标回写到可导出的 `.kicad_sym`。 |
 | 2026-04-29 | `260429-kqb-kicad-web-kicad-sym` | 支持 Web 端编辑符号文本、属性和 pin 关键参数。 |

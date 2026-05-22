@@ -31,7 +31,6 @@ fp-info-cache
 
 # 通用临时目录
 tmp/
-tmp-disa-check/
 temp/
 .tmp/
 .temp/
@@ -107,6 +106,7 @@ vitest-*.json
 !tests/
 tests/*
 !tests/cli-contract.test.ts
+!tests/cli-disa-batch-contract.test.ts
 !tests/disa-symbol-roundtrip.test.ts
 !tests/kicad-api.test.ts
 !tests/kicad-api-regressions.test.ts

@@ -52,6 +52,7 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliOptions {
     ...(parsed.output === undefined ? {} : { output: parsed.output }),
     ...(parsed.inputFormat === undefined ? {} : { inputFormat: parsed.inputFormat }),
     artifactFormats,
+    ...(parsed.compareSource === undefined ? {} : { compareSource: parsed.compareSource }),
     ...(parsed.filename === undefined ? {} : { filename: parsed.filename }),
     maxBytes: parsed.maxBytes,
     ...(parsed.space === undefined ? {} : { space: parsed.space })
@@ -79,6 +80,7 @@ function createCliProgram(): Command {
     .option('-o, --output <path|->', 'Write artifacts to a file/directory, or include content in JSON stdout.')
     .option('--input-format <format>', 'auto, kicad-symbol-lib, gsch-symbol-lib, kicad-schematic, disa-json-dsym, disa-xml-dsym.', parseInputFormat)
     .option('-f, --format <format>', 'Artifact format; repeat or comma-separate for multiple formats.', collectArtifactFormats, [])
+    .option('--compare-source <path>', 'Original KiCad .kicad_sym source used to block DISA directory rebuilds with semantic differences.')
     .option('--filename <name>', 'Preferred artifact base filename.')
     .option('--max-bytes <bytes>', `Input size limit. Defaults to ${KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES}.`, parseNonNegativeIntegerOption('--max-bytes'), KICAD_CLI_DEFAULT_MAX_SOURCE_BYTES)
     .option('--space <n>', 'JSON artifact indentation for SDK serializers.', parseNonNegativeIntegerOption('--space'));

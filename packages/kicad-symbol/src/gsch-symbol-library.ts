@@ -34,6 +34,7 @@ export interface SymbolLibraryIRSerializeOptions {
   readonly trailingNewline?: boolean;
   readonly version?: number;
   readonly generator?: string;
+  readonly generatorVersion?: string;
 }
 
 export interface GschSymbolLibrarySerializeOptions extends SymbolLibraryIRSerializeOptions {}

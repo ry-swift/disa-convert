@@ -52,6 +52,7 @@ function serializeSymbolLibraryFromIR(
     createSymbolAtom(dialect.rootToken),
     createList([createSymbolAtom('version'), createNumberAtom(options.version ?? library.version ?? 20211014)]),
     createList([createSymbolAtom('generator'), createSymbolAtom(options.generator ?? dialect.defaultGenerator)]),
+    ...optionalList(generatorVersionToList(options.generatorVersion ?? library.generatorVersion)),
     ...library.symbols.map(symbolToList)
   ]);
 
@@ -62,6 +63,12 @@ function serializeSymbolLibraryFromIR(
       style: dialect.serializerStyle
     }
   );
+}
+
+function generatorVersionToList(generatorVersion: string | undefined): SExprList | undefined {
+  return generatorVersion === undefined
+    ? undefined
+    : createList([createSymbolAtom('generator_version'), createStringAtom(generatorVersion)]);
 }
 
 function symbolToList(symbol: SymbolIR): SExprList {

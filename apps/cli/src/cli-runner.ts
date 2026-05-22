@@ -12,6 +12,8 @@ import {
   type KicadSdkInputFormatId,
   type KicadSdkMetrics
 } from '@kicad-interop/sdk';
+import { convertDisaBatchToKicadSymbolLibrary, isDisaBatchInput } from './cli-disa-batch.js';
+import { readDisaBatchDirectoryInput } from './cli-disa-batch-input.js';
 import { parseCliArgs } from './cli-runner-args.js';
 import {
   CliIoError,
@@ -153,6 +155,17 @@ async function exportOrConvertCommand(
     throw new CliUsageError('convert requires at least one --format value.');
   }
 
+  if (isDisaBatchInput(input)) {
+    if (!requireExplicitFormat) {
+      throw new CliUsageError('DISA directory input requires convert --format kicad-symbol-lib.');
+    }
+    return exportDisaBatchCommand(options, input, io);
+  }
+
+  if (options.compareSource !== undefined) {
+    throw new CliUsageError('--compare-source is only supported for DISA directory input.');
+  }
+
   const parsed = parseKicadSdkDocument(input.source, parseOptions(options, input));
   if (!parsed.ok) {
     return failedSdkResult(requireExplicitFormat ? 'convert' : 'export', parsed.diagnostics, parsed.metrics);
@@ -179,6 +192,34 @@ async function exportOrConvertCommand(
     kind: parsed.document.kind,
     metrics: parsed.metrics,
     diagnostics,
+    artifacts,
+    ...(outputFiles.length === 0 ? {} : { outputFiles })
+  };
+}
+
+async function exportDisaBatchCommand(
+  options: ParsedCliOptions,
+  input: Parameters<typeof convertDisaBatchToKicadSymbolLibrary>[1],
+  io: KicadCliIo
+): Promise<KicadCliJsonResult> {
+  const converted = await convertDisaBatchToKicadSymbolLibrary(options, input, io.cwd ?? process.cwd());
+  if (!converted.ok) {
+    return converted.result;
+  }
+
+  const outputFiles = await writeCliArtifacts(converted.exported.artifacts, options, io);
+  const includeContent = options.output === undefined || options.output === '-';
+  const artifacts = converted.exported.artifacts.map((artifact) => artifactToCliArtifact(artifact, includeContent));
+  const ok = converted.diagnostics.every((diagnostic) => diagnostic.severity !== 'blocking');
+  return {
+    schemaVersion: KICAD_CLI_SCHEMA_VERSION,
+    command: 'convert',
+    ok,
+    exitCode: ok ? 0 : 1,
+    formatId: converted.document.formatId,
+    kind: converted.document.kind,
+    metrics: converted.metrics,
+    diagnostics: converted.diagnostics,
     artifacts,
     ...(outputFiles.length === 0 ? {} : { outputFiles })
   };
@@ -236,9 +277,17 @@ async function resolveSingleArtifactOutputPath(outputPath: string, artifact: Kic
 
 async function readCliInput(options: ParsedCliOptions, io: KicadCliIo): Promise<CliInput> {
   const inputPath = options.input;
+  const cwd = io.cwd ?? process.cwd();
+  if (inputPath !== undefined && inputPath !== '-') {
+    const batchInput = await readDisaBatchDirectoryInput(inputPath, options, cwd);
+    if (batchInput) {
+      return batchInput;
+    }
+  }
+
   const source = inputPath === undefined || inputPath === '-'
     ? await readStdin(io)
-    : await readTextFile(resolve(io.cwd ?? process.cwd(), inputPath));
+    : await readTextFile(resolve(cwd, inputPath));
   const sourceBytes = byteLength(source);
   if (sourceBytes > options.maxBytes) {
     throw new CliIoError(`Input exceeds ${options.maxBytes} bytes: ${sourceBytes} bytes received.`);

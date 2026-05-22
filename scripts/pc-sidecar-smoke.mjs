@@ -20,6 +20,7 @@ try {
   await verifyDisaJsonSymbolExport();
   await verifyDisaXmlDirectoryExport();
   await verifyPhase23DisaRoundTripArtifacts();
+  await verifyDisaDirectoryRebuildWithCompareSource();
   await verifyStdoutArtifactExport();
   await verifyErrorExitCodes();
   console.log('PC sidecar smoke passed.');
@@ -159,6 +160,59 @@ async function verifyPhase23DisaRoundTripArtifacts() {
   assert.ok(xmlFile, 'Phase 23 round-trip smoke should emit DISA XML for 4xxx.kicad_sym');
   assert.match(readFileSync(jsonFile.path, 'utf8'), /"Symbol"/u);
   assert.match(readFileSync(xmlFile.path, 'utf8'), /<Symbol>/u);
+}
+
+async function verifyDisaDirectoryRebuildWithCompareSource() {
+  const disaDirectory = join(tempDir, 'disa-json-batch');
+  mkdirSync(disaDirectory, { recursive: true });
+  const exportInvocation = await runCli([
+    'convert',
+    '--input',
+    '4xxx.kicad_sym',
+    '--input-format',
+    'kicad-symbol-lib',
+    '--format',
+    'disa-json-dsym',
+    '--filename',
+    '4xxx',
+    '--output',
+    disaDirectory
+  ]);
+  const exportResult = parseJsonResult(exportInvocation);
+  assert.equal(exportInvocation.exitCode, 0);
+  assert.equal(exportInvocation.stderr, '');
+  assert.equal(exportResult.ok, true);
+  assert.ok((exportResult.outputFiles?.length ?? 0) > 20);
+
+  const outputPath = join(tempDir, '4xxx.rebuilt.kicad_sym');
+  const rebuildInvocation = await runCli([
+    'convert',
+    '--input',
+    disaDirectory,
+    '--input-format',
+    'disa-json-dsym',
+    '--format',
+    'kicad-symbol-lib',
+    '--filename',
+    '4xxx',
+    '--compare-source',
+    '4xxx.kicad_sym',
+    '--output',
+    outputPath
+  ]);
+  const rebuildResult = parseJsonResult(rebuildInvocation);
+  const output = readFileSync(outputPath, 'utf8');
+
+  assert.equal(rebuildInvocation.exitCode, 0);
+  assert.equal(rebuildInvocation.stderr, '');
+  assert.equal(rebuildResult.ok, true);
+  assert.equal(rebuildResult.exitCode, 0);
+  assert.equal(rebuildResult.formatId, 'disa-json-dsym');
+  assert.equal(rebuildResult.outputFiles?.[0]?.path, outputPath);
+  assert.equal(rebuildResult.outputFiles?.[0]?.filename, '4xxx.kicad_sym');
+  assert.equal(rebuildResult.outputFiles?.[0]?.formatId, 'kicad-symbol-lib');
+  assert.match(output, /\(kicad_symbol_lib/u);
+  assert.match(output, /\(symbol\s+"4001"/u);
 }
 
 async function verifyStdoutArtifactExport() {

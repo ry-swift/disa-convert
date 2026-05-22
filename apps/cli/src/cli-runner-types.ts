@@ -58,6 +58,7 @@ export interface ParsedCliOptions {
   readonly output?: string;
   readonly inputFormat?: KicadSdkInputFormatId;
   readonly artifactFormats: readonly KicadSdkArtifactFormatId[];
+  readonly compareSource?: string;
   readonly filename?: string;
   readonly maxBytes: number;
   readonly space?: number;
@@ -68,6 +69,7 @@ export interface CommanderCliOptions {
   readonly output?: string;
   readonly inputFormat?: KicadSdkInputFormatId;
   readonly format?: readonly KicadSdkArtifactFormatId[];
+  readonly compareSource?: string;
   readonly filename?: string;
   readonly maxBytes: number;
   readonly space?: number;
@@ -76,6 +78,16 @@ export interface CommanderCliOptions {
 export interface CliInput {
   readonly source: string;
   readonly fileName?: string;
+  readonly sourceBytes: number;
+  readonly batchFormat?: Extract<KicadSdkInputFormatId, 'disa-json-dsym' | 'disa-xml-dsym'>;
+  readonly directoryName?: string;
+  readonly files?: readonly CliInputFile[];
+}
+
+export interface CliInputFile {
+  readonly fileName: string;
+  readonly path: string;
+  readonly source: string;
   readonly sourceBytes: number;
 }
 
