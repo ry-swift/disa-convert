@@ -1,15 +1,18 @@
-# PC 端 Windows 单 exe 使用指南
+# PC 端工具使用指南（Windows 单 exe 优先）
 
-本文说明 PC 端如何使用 `kicad-symbol-toolkit-win-x64.exe` 完成 KiCad 符号库、GSch 符号库和 DISA 符号包之间的导入、校验与转换，并覆盖 DISA 多文件目录批量回建 KiCad 符号库的调用方式。
+本文按 2026-05-22 当前源码和 CLI 合同更新，说明 PC 端如何使用 Windows x64 单 exe `kicad-symbol-toolkit-win-x64.exe` 完成 KiCad 符号库、GSch 符号库和 DISA 符号包之间的导入、校验与转换，并覆盖 DISA 多文件目录批量回建 KiCad 符号库的调用方式。
+
+如果 PC 产品仍采用 Node sidecar 形态，业务命令、参数、stdout JSON、stderr 和退出码合同与单 exe 保持一致；区别只在宿主进程启动方式，见第 10 节。
 
 ## 1. 核心结论
 
-- 交付给 Windows PC 的唯一运行程序是 `kicad-symbol-toolkit-win-x64.exe`。
-- 目标机器不需要安装 Node.js、pnpm、npm 或源码仓库。
+- Windows PC 推荐交付的主程序是 `kicad-symbol-toolkit-win-x64.exe`。
+- single exe 模式下，目标机器不需要安装 Node.js、pnpm、npm 或源码仓库；sidecar 模式下也应由安装包自带 Node runtime，不依赖用户全局环境。
 - 这是 Windows x64 控制台程序，不是 GUI 程序。不要让终端用户双击运行，应由 PowerShell、CMD 或 PC 客户端进程 API 调用。
+- Node sidecar 仍可作为跨平台或内部集成形态，PC 宿主用 `node.exe <cliPath> ...` 调用；业务参数从 `<command>` 开始与单 exe 完全一致。
 - 机器可读结果固定输出到 stdout，格式为 JSON。
 - stderr 只用于短错误摘要和日志，不应作为业务结果来源。
-- PC 客户端必须用进程 API 的参数数组调用 exe，禁止拼接 shell 字符串。
+- PC 客户端必须用进程 API 的参数数组调用工具进程，禁止拼接 shell 字符串。
 - DISA JSON/XML 目录输入只支持 `convert --format kicad-symbol-lib`；无损回建或回归校验场景建议配合 `--compare-source` 阻断语义差异。
 
 ## 2. 当前支持范围
@@ -53,7 +56,9 @@ DISA JSON .json.dsym -> KiCad .kicad_sym / GSch .gsch_sym / DISA XML
 DISA JSON/XML 目录 -> KiCad .kicad_sym
 ```
 
-## 3. 交付物与安装位置
+## 3. 交付物、构建与安装位置
+
+### 3.1 Windows single exe
 
 构建产物位于：
 
@@ -77,6 +82,45 @@ exePath = <安装目录>\tools\kicad-symbol-toolkit\kicad-symbol-toolkit-win-x64
 ```
 
 不要依赖用户配置 PATH。
+
+### 3.2 Node sidecar 形态
+
+如果当前 PC 产品还没有切到 single exe，也可以随安装包携带 Node runtime 和构建后的 CLI：
+
+```text
+<安装目录>\
+  tools\
+    kicad-symbol-toolkit\
+      node.exe
+      apps\
+        cli\
+          dist\
+            cli.js
+```
+
+宿主进程调用时：
+
+```text
+program = <安装目录>\tools\kicad-symbol-toolkit\node.exe
+arguments = [<安装目录>\tools\kicad-symbol-toolkit\apps\cli\dist\cli.js, <command>, ...options]
+shell = false
+```
+
+除 `program` 和 `arguments` 前缀不同外，后续命令参数、JSON 字段和退出码与 single exe 相同。
+
+### 3.3 构建与验收脚本
+
+开发或发布前建议使用以下脚本核对产物：
+
+| 场景 | 命令 | 说明 |
+| --- | --- | --- |
+| 构建 SDK/CLI 包 | `pnpm run build:packages` | 生成 `apps/cli/dist/cli.js` 和 workspace 包产物 |
+| 构建 Windows exe | `pnpm run build:exe:win` | 需要 Windows x64 `node.exe`；非 Windows 构建机可传 `--node-exe` 或设置 `KICAD_WINDOWS_NODE_EXE` |
+| 单 exe 打包验收 | `pnpm run package:pc:exe` | 构建包、生成 exe，并运行 Windows exe smoke；应在 Windows x64 环境执行 |
+| 单 exe smoke | `pnpm run pc:exe:smoke` | 只能在 Windows 上执行，可用 `KICAD_SYMBOL_TOOLKIT_EXE` 指向待测 exe |
+| Node sidecar smoke | `pnpm run pc:sidecar:smoke:dist` | 使用构建后的 `apps/cli/dist/cli.js` 模拟 PC sidecar 参数数组调用 |
+| 发布矩阵 | `pnpm run release:matrix` | 覆盖 package build、测试、sidecar smoke、Web build 和 CLI inspect smoke |
+| DISA 语义往返报告 | `pnpm run validate:disa-symbol-roundtrip -- --input 4xxx.kicad_sym --report .planning/validation/disa-symbol-roundtrip-report.json` | 检查 `4xxx.kicad_sym` 经 DISA JSON/XML 的 supported `SymbolLibraryIR` 语义保持 |
 
 ## 4. 命令总览
 
@@ -335,6 +379,8 @@ XML DSYM 目录回建 KiCad：
 
 如果只生成一个 artifact，并且传入 `--output out\file.ext`，工具会把内容写入该文件。
 
+如果只生成一个 artifact，但 `--output` 指向一个已经存在的目录，工具会把内容写入该目录下的默认 artifact 文件名。例如 `--output out` 已存在且导出 `gsch-symbol-lib` 时，会生成 `out\<filename>.gsch_sym`。
+
 示例：
 
 ```powershell
@@ -466,17 +512,42 @@ cmd.exe /c "<exePath> convert --input " + userInput
 
 ### 10.1 Node / Electron
 
+#### Windows single exe
+
 ```ts
 import { spawn } from 'node:child_process';
 
-const child = spawn(exePath, [
+const toolArgs = [
   'convert',
   '--input', inputPath,
   '--input-format', 'kicad-symbol-lib',
   '--format', 'gsch-symbol-lib',
   '--filename', outputName,
   '--output', outputPath
-], {
+];
+
+const child = spawn(exePath, toolArgs, {
+  stdio: ['ignore', 'pipe', 'pipe'],
+  windowsHide: true,
+  shell: false
+});
+```
+
+#### Node sidecar
+
+```ts
+import { spawn } from 'node:child_process';
+
+const toolArgs = [
+  'convert',
+  '--input', inputPath,
+  '--input-format', 'kicad-symbol-lib',
+  '--format', 'gsch-symbol-lib',
+  '--filename', outputName,
+  '--output', outputPath
+];
+
+const child = spawn(nodePath, [cliPath, ...toolArgs], {
   stdio: ['ignore', 'pipe', 'pipe'],
   windowsHide: true,
   shell: false
@@ -577,11 +648,13 @@ DISA 多文件目录无损回建 KiCad 的推荐流程：
 - `--max-bytes` 默认限制是 `10485760` 字节，超大文件需由产品流程明确允许后再提高。
 - DISA 目录输入时，`--max-bytes` 统计目录内被选中的 DSYM 文件总字节数；PC 客户端仍应限制目录来源和文件数量。
 
-## 13. 发布与限制
+## 13. 发布、验收与限制
 
 - 当前 exe 是 Windows x64 控制台程序，只能在 Windows x64 上直接运行。
 - macOS 或 Linux 只能用于构建、打包和检查 PE 文件，不能直接执行该 exe。
 - 当前 exe 未做代码签名，发布给外部用户前应补充签名流程，否则可能被 SmartScreen 或企业安全策略拦截。
+- `pc:exe:smoke` 必须在 Windows x64 环境运行；macOS/Linux 环境请用 `pc:sidecar:smoke:dist` 和静态 PE 检查覆盖非执行类验收。
+- `release:matrix` 当前覆盖 Node sidecar 真实进程 smoke、测试、Web build 和 CLI inspect smoke；Windows exe 发布还应单独补跑 `pnpm run package:pc:exe` 或等价 Windows CI job。
 - DISA XML 和 DISA JSON 都支持输入和输出；DISA 输出仍按单个符号生成 `.xml.dsym` 或 `.json.dsym`。
 - DISA JSON/XML 目录输入仅用于批量回建一个 KiCad `.kicad_sym`，不支持目录转 GSch、目录转 DISA 或目录转 IR JSON。
 - DISA 目录读取不递归子目录，只读取目录第一层普通文件。
@@ -593,6 +666,14 @@ DISA 多文件目录无损回建 KiCad 的推荐流程：
 
 这是正常现象。该程序需要命令行参数，并把结果输出到 stdout。请在 PowerShell、CMD 或 PC 客户端进程 API 中调用。
 
+### Windows single exe 和 Node sidecar 怎么选
+
+Windows 量产交付优先选 single exe，安装包里只需要带 `kicad-symbol-toolkit-win-x64.exe`。如果 PC 产品需要跨平台 sidecar、已有 Node runtime 分发体系，或当前阶段还没有 Windows exe 构建环境，可以继续用 Node sidecar；业务命令、stdout JSON、stderr 和退出码保持一致。
+
+### 为什么 `pc:exe:smoke` 在 macOS 或 Linux 上失败
+
+`pc:exe:smoke` 会真实启动 Windows `.exe`，因此只能在 Windows x64 环境执行。macOS/Linux 只能构建或检查 PE 文件，不能把 Windows exe 当成本机程序运行。
+
 ### 为什么多符号库导出 DISA 会生成很多文件
 
 DISA 符号包是按单个符号导出的。一个 GSch 或 KiCad 符号库如果包含多个符号，导出 DISA JSON/XML 时会为每个符号生成一个 `.json.dsym` 或 `.xml.dsym` 文件。
@@ -600,6 +681,10 @@ DISA 符号包是按单个符号导出的。一个 GSch 或 KiCad 符号库如�
 ### 输出路径带不带扩展名是否影响格式
 
 不影响。实际输出格式由 `--format` 决定。扩展名只影响保存路径和用户识别。
+
+### `--output` 指向目录时会怎样
+
+多 artifact 输出时，`--output` 一定被解释为目录。单 artifact 输出时，如果路径已经存在且是目录，工具会写入该目录下的默认 artifact 文件名；如果路径不存在，则按显式文件路径写入。
 
 ### 能否读取 DISA JSON
 
