@@ -1,6 +1,6 @@
 # PC 端 Windows 单 exe 使用指南
 
-本文说明 PC 端如何使用 `kicad-symbol-toolkit-win-x64.exe` 完成 KiCad 符号库、GSch 符号库和 DISA 符号包之间的导入、校验与转换。
+本文说明 PC 端如何使用 `kicad-symbol-toolkit-win-x64.exe` 完成 KiCad 符号库、GSch 符号库和 DISA 符号包之间的导入、校验与转换，并覆盖 DISA 多文件目录批量回建 KiCad 符号库的调用方式。
 
 ## 1. 核心结论
 
@@ -10,6 +10,7 @@
 - 机器可读结果固定输出到 stdout，格式为 JSON。
 - stderr 只用于短错误摘要和日志，不应作为业务结果来源。
 - PC 客户端必须用进程 API 的参数数组调用 exe，禁止拼接 shell 字符串。
+- DISA JSON/XML 目录输入只支持 `convert --format kicad-symbol-lib`；无损回建或回归校验场景建议配合 `--compare-source` 阻断语义差异。
 
 ## 2. 当前支持范围
 
@@ -22,9 +23,13 @@
 | GSch 符号库 | `gsch-symbol-lib` | `.gsch_symbol_lib` 或无扩展名文本 |
 | DISA JSON 符号包 | `disa-json-dsym` | `.json.dsym` |
 | DISA XML 符号包 | `disa-xml-dsym` | `.xml.dsym` |
+| DISA JSON 符号包目录 | `disa-json-dsym` 或 `auto` | 目录内多个 `.json.dsym` |
+| DISA XML 符号包目录 | `disa-xml-dsym` 或 `auto` | 目录内多个 `.xml.dsym` |
 | KiCad 原理图 | `kicad-schematic` | `.kicad_sch` |
 
 注意：DISA JSON 输入支持标准 JSON，也兼容常见 `.json.dsym` 样例中的 `//` / `/* */` 注释和尾逗号。已知场景建议显式传 `--input-format disa-json-dsym`。
+
+目录输入只用于 DISA 批量回建：`--input` 指向目录时，工具只读取该目录第一层的 `.json.dsym` 或 `.xml.dsym` 普通文件，不递归子目录。目录内同时存在 JSON 和 XML DSYM 时，`--input-format auto` 会失败，PC 客户端必须显式指定 `disa-json-dsym` 或 `disa-xml-dsym`。
 
 ### 2.2 支持的输出格式
 
@@ -45,6 +50,7 @@ KiCad .kicad_sym -> GSch .gsch_symbol_lib / DISA JSON / DISA XML
 GSch .gsch_symbol_lib -> KiCad .kicad_sym / DISA JSON / DISA XML
 DISA XML .xml.dsym -> KiCad .kicad_sym / GSch .gsch_symbol_lib
 DISA JSON .json.dsym -> KiCad .kicad_sym / GSch .gsch_symbol_lib / DISA XML
+DISA JSON/XML 目录 -> KiCad .kicad_sym
 ```
 
 ## 3. 交付物与安装位置
@@ -98,6 +104,7 @@ exePath = <安装目录>\tools\kicad-symbol-toolkit\kicad-symbol-toolkit-win-x64
 | `-o, --output <path|->` | 输出文件或输出目录。省略或使用 `-` 时把 artifact 内容放入 stdout JSON |
 | `--input-format <format>` | 输入格式。建议已知场景显式指定，不确定时使用 `auto` |
 | `-f, --format <format>` | 输出格式。`convert` 必须至少指定一个，多个格式可逗号分隔 |
+| `--compare-source <path>` | 仅用于 DISA 目录输入。指定原始 KiCad `.kicad_sym`，回建后做语义差异校验 |
 | `--filename <name>` | 输出 artifact 的基础文件名 |
 | `--max-bytes <bytes>` | 输入大小限制，默认 `10485760` |
 | `--space <n>` | JSON / DISA 序列化缩进空格数 |
@@ -272,7 +279,43 @@ out\
   --output out\video_schlib_VCC.kicad_sym
 ```
 
-### 6.5 输出到 stdout
+### 6.5 DISA 目录批量回建 KiCad `.kicad_sym`
+
+当 PC 端已经把一个 KiCad 多符号库导出为多个 DISA JSON/XML 文件，并希望把这些文件重新合并成一个 KiCad 符号库时，`--input` 可以传目录路径。
+
+JSON DSYM 目录无损回建 KiCad，并与原始 KiCad 文件做语义校验：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input out\disa-json `
+  --input-format disa-json-dsym `
+  --format kicad-symbol-lib `
+  --filename 4xxx `
+  --compare-source 4xxx.kicad_sym `
+  --output out\4xxx.rebuilt.kicad_sym
+```
+
+XML DSYM 目录回建 KiCad：
+
+```powershell
+.\kicad-symbol-toolkit-win-x64.exe convert `
+  --input out\disa-xml `
+  --input-format disa-xml-dsym `
+  --format kicad-symbol-lib `
+  --filename 4xxx `
+  --compare-source 4xxx.kicad_sym `
+  --output out\4xxx.rebuilt-xml.kicad_sym
+```
+
+目录输入规则：
+
+- 目录输入只支持 `convert` 命令。
+- 目录输入只支持输出 `--format kicad-symbol-lib`。
+- `--compare-source` 只支持 DISA 目录输入，不能用于普通单文件转换。
+- `--compare-source` 指向原始 KiCad 符号库时，工具会在写出前检查回建结果的符号语义；如果发现差异，stdout JSON 会包含 `SEMANTIC_DIFF` blocking diagnostic，进程退出码为 `1`，不会写出目标文件。该选项适合无损回建校验；如果业务允许用户主动修改符号语义，应把失败结果作为人工确认或审计信号。
+- 当目录内只有一种 DSYM 类型时，可以使用 `--input-format auto`；目录内同时存在 `.json.dsym` 和 `.xml.dsym` 时必须显式指定格式。
+
+### 6.6 输出到 stdout
 
 省略 `--output` 或设置 `--output -` 时，artifact 内容会包含在 stdout JSON 的 `artifacts[].content` 中。
 
@@ -326,6 +369,7 @@ out\
 - DISA JSON 输出自动加 `.json.dsym`。
 - DISA XML 输出自动加 `.xml.dsym`。
 - 当 DISA 输出来自多符号库时，工具按每个符号名称生成独立 DISA 文件。
+- 当 DISA 目录输入回建 KiCad 时，只会生成一个 `.kicad_sym`；未指定 `--filename` 时默认使用输入目录名作为基础文件名。
 
 ## 8. stdout JSON 契约
 
@@ -376,6 +420,8 @@ out\
 | `diagnostics` | 全局诊断 |
 | `artifacts` | 导出的 artifact 摘要，stdout 输出时可能含 `content` |
 | `outputFiles` | 写入磁盘的文件列表 |
+
+DISA 目录回建并启用 `--compare-source` 时，如果回建结果与原始 KiCad 符号库存在语义差异，`diagnostics` 中会出现 `code == "SEMANTIC_DIFF"`、`severity == "blocking"` 的条目，`details.changeCount` 和 `details.firstDifferencePath` 可用于定位首个差异。
 
 ## 9. 退出码与错误处理
 
@@ -510,6 +556,17 @@ PC 客户端的“转换符号库”功能建议封装为服务：
 
 KiCad / GSch / DISA XML / DISA JSON 已知格式场景，建议显式传 `--input-format`。用户上传未知格式时，先用 `inspect --input-format auto`。
 
+DISA 多文件目录无损回建 KiCad 的推荐流程：
+
+```text
+原始 KiCad .kicad_sym
+  -> convert 导出为 DISA JSON/XML 目录
+  -> PC 端或外部工具传递目录中的 DSYM 文件
+  -> convert 目录回建 KiCad .kicad_sym
+  -> 使用 --compare-source 指向原始 KiCad 文件
+  -> 若出现 SEMANTIC_DIFF，阻断覆盖并展示 diagnostics
+```
+
 ## 12. 安全与稳定性要求
 
 - 输入文件必须来自用户明确选择或 PC 客户端受控目录。
@@ -518,6 +575,7 @@ KiCad / GSch / DISA XML / DISA JSON 已知格式场景，建议显式传 `--inpu
 - 保留 stdout JSON、stderr 和退出码作为联调日志。
 - 生产环境不要把用户输入路径拼接进 shell 命令。
 - `--max-bytes` 默认限制是 `10485760` 字节，超大文件需由产品流程明确允许后再提高。
+- DISA 目录输入时，`--max-bytes` 统计目录内被选中的 DSYM 文件总字节数；PC 客户端仍应限制目录来源和文件数量。
 
 ## 13. 发布与限制
 
@@ -525,6 +583,8 @@ KiCad / GSch / DISA XML / DISA JSON 已知格式场景，建议显式传 `--inpu
 - macOS 或 Linux 只能用于构建、打包和检查 PE 文件，不能直接执行该 exe。
 - 当前 exe 未做代码签名，发布给外部用户前应补充签名流程，否则可能被 SmartScreen 或企业安全策略拦截。
 - DISA XML 和 DISA JSON 都支持输入和输出；DISA 输出仍按单个符号生成 `.xml.dsym` 或 `.json.dsym`。
+- DISA JSON/XML 目录输入仅用于批量回建一个 KiCad `.kicad_sym`，不支持目录转 GSch、目录转 DISA 或目录转 IR JSON。
+- DISA 目录读取不递归子目录，只读取目录第一层普通文件。
 - PCB、封装、仿真、ERC 和完整原理图编辑不属于本 exe 的符号库互转能力。
 
 ## 14. 常见问题
@@ -544,6 +604,18 @@ DISA 符号包是按单个符号导出的。一个 GSch 或 KiCad 符号库如�
 ### 能否读取 DISA JSON
 
 可以。使用 `--input-format disa-json-dsym` 显式读取 `.json.dsym`，也可以在文件扩展名为 `.json.dsym` 或内容以 `{` 开头时交给 `--input-format auto` 自动识别。
+
+### 如何把多个 DISA 文件合并回一个 KiCad 符号库
+
+把多个 `.json.dsym` 或 `.xml.dsym` 放在同一个目录中，然后执行 `convert --input <目录> --input-format disa-json-dsym|disa-xml-dsym --format kicad-symbol-lib`。如果这是从某个原始 KiCad 符号库导出的无损回建流程，建议同时传 `--compare-source <原始.kicad_sym>`。
+
+### 目录里同时有 JSON 和 XML DSYM 怎么办
+
+不要使用 `--input-format auto`。请按本次业务选择显式传 `--input-format disa-json-dsym` 或 `--input-format disa-xml-dsym`，工具只会读取对应扩展名的文件。
+
+### `--compare-source` 什么时候会失败
+
+当 DISA 目录回建出的 KiCad 符号库与 `--compare-source` 指定的原始 KiCad 符号库存在符号语义差异时会失败。stdout JSON 中会返回 `SEMANTIC_DIFF` blocking diagnostic。无损回建场景下，PC 客户端应阻止覆盖原文件；允许用户主动改符号语义的编辑场景下，应把差异摘要展示给用户或写入审计日志。
 
 ### 如何判断转换成功
 
