@@ -44,7 +44,7 @@ async function verifyInspect() {
 }
 
 async function verifyGschFileExport() {
-  const outputPath = join(tempDir, '74xGxx.gsch_symbol_lib');
+  const outputPath = join(tempDir, '74xGxx.gsch_sym');
   const invocation = await runExe([
     'convert',
     '--input',
@@ -69,7 +69,7 @@ async function verifyGschFileExport() {
   assert.equal(result.formatId, 'gsch-symbol-lib');
   assert.equal(result.artifacts?.[0]?.content, undefined);
   assert.equal(result.outputFiles?.[0]?.path, outputPath);
-  assert.equal(result.outputFiles?.[0]?.filename, '74xGxx.gsch_symbol_lib');
+  assert.equal(result.outputFiles?.[0]?.filename, '74xGxx.gsch_sym');
   assert.equal(result.outputFiles?.[0]?.formatId, 'gsch-symbol-lib');
   assert.ok((result.outputFiles?.[0]?.sizeBytes ?? 0) > 0);
   assert.match(output, /\(gsch_symbol_lib/u);

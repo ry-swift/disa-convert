@@ -47,7 +47,7 @@ export function createExportArtifact(request: KicadExportRequestDto): KicadArtif
 function gschArtifact(ir: SymbolLibraryIR, fileName?: string): KicadArtifactDto {
   const content = serializeGschSymbolLibraryFromIR(ir, { trailingNewline: true });
   parseGschSymbolLibrary(content);
-  return artifactFromContent('gsch-symbol-lib', `${baseName(fileName ?? ir.symbols[0]?.name ?? 'symbol-library', ['.gsch_symbol_lib', '.kicad_sym'])}.gsch_symbol_lib`, GSCH_SYMBOL_LIBRARY_CONTENT_TYPE, content);
+  return artifactFromContent('gsch-symbol-lib', `${baseName(fileName ?? ir.symbols[0]?.name ?? 'symbol-library', ['.gsch_sym', '.kicad_sym'])}.gsch_sym`, GSCH_SYMBOL_LIBRARY_CONTENT_TYPE, content);
 }
 
 function kicadSymbolArtifact(request: KicadExportRequestDto): KicadArtifactDto {

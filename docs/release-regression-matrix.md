@@ -11,7 +11,7 @@ v2.2 发布矩阵覆盖 Universal Symbol Dialect Toolkit 的核心路径：SDK p
 | `tlp250.kicad_sym` | KiCad native symbol library | SDK auto parse、Symbol IR JSON export、KiCad symbol export、GSch export、DISA XML/JSON export、Web export payload。 |
 | `4xxx.kicad_sym` | KiCad native symbol library | DISA extension-preserved semantic round-trip 覆盖 `disa-json-dsym` / `disa-xml-dsym` 到 `kicad-symbol-lib` / `gsch-symbol-lib` 四条路线；发布 gate 的 strict 口径是 supported `SymbolLibraryIR` semantic parity，必须记录 byte、canonical 和 `semanticChangeCount` gate；阻断诊断或语义变化均不允许发布。 |
 | `4xxx` | `gsch_symbol_lib` | GSch parse、Symbol IR projection、GSch export、semantic diff smoke、CLI import/convert、no-extension Web upload/paste import、source filename export。 |
-| `74xGxx` | `gsch_symbol_lib` | GSch parse、extends/hidden pin coverage、GSch export round-trip、semantic diff smoke、CLI stdin/stdout、PC 文本文件路径导入和 `74xGxx.gsch_symbol_lib` 文本文件导出。 |
+| `74xGxx` | `gsch_symbol_lib` | GSch parse、extends/hidden pin coverage、GSch export round-trip、semantic diff smoke、CLI stdin/stdout、PC 文本文件路径导入和 `74xGxx.gsch_sym` 文本文件导出。 |
 | `video_schlib_VCC.xml.dsym` | DISA XML DSYM | DISA XML parse、canonical JSON validation、Symbol IR import、Web DISA import compatibility。 |
 | `video_schlib_VCC.json.dsym` | DISA JSON DSYM | DISA JSON import compatibility、Web import blocking diagnostics for invalid JSON。 |
 | `MY-STM32/MY-STM32.kicad_sch` | KiCad schematic | SDK schematic parse、Schematic IR JSON export、schematic serializer/security regression、Web build. |
@@ -46,8 +46,8 @@ Phase 21 发布前必须覆盖无扩展名 GSch 文本文件导入和导出：
 - Web 粘贴导入必须复用同一 parse helper，并在 `blocking diagnostics` 出现时先阻断，再保持当前 `editableIR` 不被替换。
 - GSch 原始文本预览只允许 textarea/text binding，`v-html` 禁止用于 GSch text。
 - Clipboard 失败必须保留 manual-copy fallback，让用户仍能在 readonly textarea 中手动复制。
-- 来源 filename/path segments 必须继续通过已有 sanitize/payload helper 生成 `4xxx.gsch_symbol_lib` 和 `74xGxx.gsch_symbol_lib`。
-- PC 端集成必须同时覆盖 stdin/stdout 和文本文件路径：可以从 no-extension `74xGxx` 导入，并导出实际 `74xGxx.gsch_symbol_lib` 文本文件。
+- 来源 filename/path segments 必须继续通过已有 sanitize/payload helper 生成 `4xxx.gsch_sym` 和 `74xGxx.gsch_sym`。
+- PC 端集成必须同时覆盖 stdin/stdout 和文本文件路径：可以从 no-extension `74xGxx` 导入，并导出实际 `74xGxx.gsch_sym` 文本文件。
 
 ## DISA Supported SymbolLibraryIR Semantic Gate
 

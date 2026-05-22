@@ -4,7 +4,7 @@ milestone: v2.2
 milestone_name: Universal Symbol Dialect Toolkit
 status: complete
 stopped_at: Completed milestone v2.2
-last_updated: "2026-05-22T12:01:35+08:00"
+last_updated: "2026-05-22T12:37:37+08:00"
 last_activity: 2026-05-22
 progress:
   total_phases: 8
@@ -29,7 +29,7 @@ Milestone: v2.2 Universal Symbol Dialect Toolkit — SHIPPED
 Phase: none active
 Plan: none active
 Status: Milestone archived; ready for next milestone definition
-Last activity: 2026-05-22 - Completed quick task 260522-g75: DISA 批量转回 KiCad 并做语义校验
+Last activity: 2026-05-22 - Completed quick task 260522-hd7: GSch 导出后缀切换为 `.gsch_sym`
 
 Progress: [██████████] 100%
 
@@ -53,6 +53,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-05-22 | `260522-hd7-gsch-gsch-sym` | 将 GSch 文件后缀统一切换为 `.gsch_sym`，同步 SDK/API/Web/CLI、测试、文档和规划记录。 |
 | 2026-05-22 | `260522-g75-disa-kicad` | 支持 DISA JSON/XML DSYM 目录批量转回 `.kicad_sym`，并用 `--compare-source` 在写出前阻断语义差异。 |
 | 2026-04-29 | `260429-hox-kicad-sym` | 为浏览器工作台增加当前 KiCad 符号库的 `.kicad_sym` 下载导出入口。 |
 | 2026-04-29 | `260429-k31-web-kicad-ir` | 支持 Web 端选择拖拽 KiCad 符号局部元素，将坐标回写到可导出的 `.kicad_sym`。 |
@@ -75,8 +76,8 @@ The following v1 quick tasks remain relevant as foundation context:
 | 2026-05-09 | `260509-l52-sourcemap` | 移除生产 sourcemap，限制 PC npm 包文件与生产依赖，默认 SVG 首屏并按需加载 Pixi、DISA 重依赖和完整 NewStroke 字形。 |
 | 2026-05-09 | `260509-m7f-sdk-cli-web-npm-run-build-src-web` | 拆分 SDK/CLI package build 与 Web build，默认 `npm run build` 不再编译不发布的 `src/web`，并增加 Terser package JS 压缩/丑化和 npm pack dry-run 边界校验。 |
 | 2026-05-09 | `260509-mzf-pc-cli-sidecar` | 重构 PC 端集成合同为 CLI sidecar 优先指南，明确 PC 安装包随带 Node runtime、`dist` 产物和生产依赖，通过参数数组调用 `node dist/cli.js` 并解析 stdout JSON。 |
-| 2026-05-09 | `260509-o88-pc-gsch` | 精简 PC 端 GSch 导出工具调用指南，明确 `inspect -> validate -> convert -f gsch-symbol-lib`、`.gsch_symbol_lib` 输出和参数数组调用要求。 |
-| 2026-05-09 | `260509-oei-pc` | 补充 PC 端生产环境集成说明，明确导出按钮可调用随包 CLI sidecar 导出 `.gsch_symbol_lib` 或无后缀 GSch 文本文件。 |
+| 2026-05-09 | `260509-o88-pc-gsch` | 精简 PC 端 GSch 导出工具调用指南，明确 `inspect -> validate -> convert -f gsch-symbol-lib`、`.gsch_sym` 输出和参数数组调用要求。 |
+| 2026-05-09 | `260509-oei-pc` | 补充 PC 端生产环境集成说明，明确导出按钮可调用随包 CLI sidecar 导出 `.gsch_sym` 或无后缀 GSch 文本文件。 |
 | 2026-05-11 | `260511-cmc-docs-pc-md` | 重写 PC 端集成使用指南，按团队 SOP 固化职责边界、sidecar 调用契约、stdout JSON 判断、验收门禁、故障排查和版本变更管理。 |
 | 2026-05-11 | `260511-eaq-implement-windows-x64-single-exe-packagi` | 增加 Windows x64 单 exe 打包链路，复用 CLI runner，通过 Node SEA、esbuild 和 postject 生成 `dist-exe/kicad-symbol-toolkit-win-x64.exe`。 |
 | 2026-05-11 | `260511-eyo-rewrite-pc-usage-guide-for-windows-singl` | 将 PC 端使用指南改写为 Windows x64 单 exe 使用指南，明确 `exePath` 调用、PowerShell 示例、stdout JSON 判断和验收清单。 |
@@ -154,7 +155,7 @@ Recent decisions affecting current work:
 
 - The requirement “all KiCad schematics” must be implemented as full KiCad 6+ `.kicad_sch` coverage over multiple phases, with unknown/future nodes preserved read-only until explicitly supported.
 - KiCad visual fidelity and KiCad net semantics are separate gates; both must pass before claiming schematic interop.
-- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; Web import must not rely solely on `.gsch_symbol_lib` file suffix filtering.
+- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; Web import must not rely solely on `.gsch_sym` file suffix filtering.
 
 ## Deferred Items
 

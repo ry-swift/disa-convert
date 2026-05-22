@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | 自动识别 | `auto` | 推荐用于普通文件导入 |
 | KiCad 符号库 | `kicad-symbol-lib` | `.kicad_sym` |
-| GSch 符号库 | `gsch-symbol-lib` | `.gsch_symbol_lib` 或无扩展名文本 |
+| GSch 符号库 | `gsch-symbol-lib` | `.gsch_sym` 或无扩展名文本 |
 | DISA JSON 符号包 | `disa-json-dsym` | `.json.dsym` |
 | DISA XML 符号包 | `disa-xml-dsym` | `.xml.dsym` |
 | DISA JSON 符号包目录 | `disa-json-dsym` 或 `auto` | 目录内多个 `.json.dsym` |
@@ -36,7 +36,7 @@
 | 输出格式 | `--format` | 典型文件 |
 | --- | --- | --- |
 | KiCad 符号库 | `kicad-symbol-lib` | `.kicad_sym` |
-| GSch 符号库 | `gsch-symbol-lib` | `.gsch_symbol_lib` |
+| GSch 符号库 | `gsch-symbol-lib` | `.gsch_sym` |
 | DISA JSON 符号包 | `disa-json-dsym` | `.json.dsym` |
 | DISA XML 符号包 | `disa-xml-dsym` | `.xml.dsym` |
 | 符号库 IR JSON | `symbol-ir-json` | `.json` |
@@ -46,10 +46,10 @@
 符号库主链路支持：
 
 ```text
-KiCad .kicad_sym -> GSch .gsch_symbol_lib / DISA JSON / DISA XML
-GSch .gsch_symbol_lib -> KiCad .kicad_sym / DISA JSON / DISA XML
-DISA XML .xml.dsym -> KiCad .kicad_sym / GSch .gsch_symbol_lib
-DISA JSON .json.dsym -> KiCad .kicad_sym / GSch .gsch_symbol_lib / DISA XML
+KiCad .kicad_sym -> GSch .gsch_sym / DISA JSON / DISA XML
+GSch .gsch_sym -> KiCad .kicad_sym / DISA JSON / DISA XML
+DISA XML .xml.dsym -> KiCad .kicad_sym / GSch .gsch_sym
+DISA JSON .json.dsym -> KiCad .kicad_sym / GSch .gsch_sym / DISA XML
 DISA JSON/XML 目录 -> KiCad .kicad_sym
 ```
 
@@ -173,7 +173,7 @@ exePath = <安装目录>\tools\kicad-symbol-toolkit\kicad-symbol-toolkit-win-x64
 
 ```text
 out\
-  tlp250.gsch_symbol_lib
+  tlp250.gsch_sym
   tlp250.json.dsym
   tlp250.xml.dsym
 ```
@@ -186,10 +186,10 @@ out\
   --input-format kicad-symbol-lib `
   --format gsch-symbol-lib `
   --filename tlp250 `
-  --output out\tlp250.gsch_symbol_lib
+  --output out\tlp250.gsch_sym
 ```
 
-### 6.2 GSch `.gsch_symbol_lib` 转 KiCad 与 DISA
+### 6.2 GSch `.gsch_sym` 转 KiCad 与 DISA
 
 一次输出 KiCad、DISA JSON 和 DISA XML：
 
@@ -235,7 +235,7 @@ out\
 ```text
 out\
   video_schlib_VCC.kicad_sym
-  video_schlib_VCC.gsch_symbol_lib
+  video_schlib_VCC.gsch_sym
 ```
 
 只导出 GSch：
@@ -246,7 +246,7 @@ out\
   --input-format disa-xml-dsym `
   --format gsch-symbol-lib `
   --filename video_schlib_VCC `
-  --output out\video_schlib_VCC.gsch_symbol_lib
+  --output out\video_schlib_VCC.gsch_sym
 ```
 
 ### 6.4 DISA JSON `.json.dsym` 转 KiCad 与 GSch
@@ -265,7 +265,7 @@ out\
 ```text
 out\
   video_schlib_VCC.kicad_sym
-  video_schlib_VCC.gsch_symbol_lib
+  video_schlib_VCC.gsch_sym
 ```
 
 只导出 KiCad：
@@ -343,7 +343,7 @@ XML DSYM 目录回建 KiCad：
   --input-format kicad-symbol-lib `
   --format gsch-symbol-lib `
   --filename tlp250 `
-  --output out\tlp250.gsch_symbol_lib
+  --output out\tlp250.gsch_sym
 ```
 
 ### 7.2 多 artifact
@@ -365,7 +365,7 @@ XML DSYM 目录回建 KiCad：
 
 - `--filename` 是基础名称，不需要带扩展名。
 - KiCad 输出自动加 `.kicad_sym`。
-- GSch 输出自动加 `.gsch_symbol_lib`。
+- GSch 输出自动加 `.gsch_sym`。
 - DISA JSON 输出自动加 `.json.dsym`。
 - DISA XML 输出自动加 `.xml.dsym`。
 - 当 DISA 输出来自多符号库时，工具按每个符号名称生成独立 DISA 文件。
@@ -389,7 +389,7 @@ XML DSYM 目录回建 KiCad：
   "artifacts": [
     {
       "formatId": "gsch-symbol-lib",
-      "filename": "tlp250.gsch_symbol_lib",
+      "filename": "tlp250.gsch_sym",
       "contentType": "application/x-gsch-symbol-library;charset=utf-8",
       "sizeBytes": 9526,
       "diagnostics": []
@@ -397,8 +397,8 @@ XML DSYM 目录回建 KiCad：
   ],
   "outputFiles": [
     {
-      "path": "C:\\work\\out\\tlp250.gsch_symbol_lib",
-      "filename": "tlp250.gsch_symbol_lib",
+      "path": "C:\\work\\out\\tlp250.gsch_sym",
+      "filename": "tlp250.gsch_sym",
       "formatId": "gsch-symbol-lib",
       "sizeBytes": 9526
     }

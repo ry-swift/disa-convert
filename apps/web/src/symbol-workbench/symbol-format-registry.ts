@@ -41,11 +41,11 @@ export const SYMBOL_EXPORT_FORMATS = [
   },
   {
     target: 'symbol-gsch',
-    label: 'GSch',
+    label: '.gsch_sym',
     buttonLabel: '导出 GSch',
     artifactFormat: 'gsch-symbol-lib',
     sourceFormat: 'gsch-symbol-lib',
-    extensions: ['.gsch_symbol_lib'],
+    extensions: ['.gsch_sym'],
     contentTypes: [GSCH_SYMBOL_LIBRARY_CONTENT_TYPE]
   },
   {

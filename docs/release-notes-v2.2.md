@@ -33,7 +33,7 @@
 
 ```bash
 kicad-symbol-toolkit inspect --input ./tlp250.kicad_sym
-kicad-symbol-toolkit export --input ./tlp250.kicad_sym --format gsch-symbol-lib --output ./TLP250.gsch_symbol_lib
+kicad-symbol-toolkit export --input ./tlp250.kicad_sym --format gsch-symbol-lib --output ./TLP250.gsch_sym
 ```
 
 Electron 主进程可以优先直接调用 npm SDK；需要进程隔离时再 spawn CLI，并解析 stdout JSON。

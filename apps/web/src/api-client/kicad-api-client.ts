@@ -143,7 +143,7 @@ function symbolSourceFormatFromSource(source: string): WebSymbolSourceFormatId {
 
 function sanitizeSymbolImportFilename(filename: string): string {
   return sanitizeExportBaseName(filename, [
-    '.gsch_symbol_lib',
+    '.gsch_sym',
     '.kicad_sym',
     '.xml.dsym',
     '.json.dsym',

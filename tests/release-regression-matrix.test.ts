@@ -144,8 +144,8 @@ describe('v2.2 release regression matrix', () => {
   it('Phase 21 覆盖无扩展名 Node API 文本导入和 GSch 文本导出 filename contract', () => {
     const provider = getParserProvider();
     for (const fixture of [
-      { source: fourXxxSource, filename: '4xxx', output: '4xxx.gsch_symbol_lib' },
-      { source: seventyFourSource, filename: '74xGxx', output: '74xGxx.gsch_symbol_lib' }
+      { source: fourXxxSource, filename: '4xxx', output: '4xxx.gsch_sym' },
+      { source: seventyFourSource, filename: '74xGxx', output: '74xGxx.gsch_sym' }
     ]) {
       const importPayload = provider.parse({ source: fixture.source, fileName: fixture.filename });
       expect(importPayload.ok).toBe(true);

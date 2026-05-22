@@ -30,8 +30,8 @@ export const GSCH_SYMBOL_LIBRARY_DIALECT: KicadSymbolLibraryDialect = {
   label: 'GSch Symbol Library',
   rootToken: 'gsch_symbol_lib',
   defaultGenerator: 'gsch_symbol_editor',
-  primaryExtension: '.gsch_symbol_lib',
-  extensions: ['.gsch_symbol_lib'],
+  primaryExtension: '.gsch_sym',
+  extensions: ['.gsch_sym'],
   contentType: GSCH_SYMBOL_LIBRARY_CONTENT_TYPE,
   serializerStyle: 'compact'
 };

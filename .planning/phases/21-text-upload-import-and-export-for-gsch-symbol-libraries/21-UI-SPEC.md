@@ -156,7 +156,7 @@ Visual hierarchy: the main screen focus remains the symbol canvas or SVG preview
 ### File Upload Import
 
 1. User clicks existing `导入`.
-2. File picker must not rely on `.gsch_symbol_lib` only; it must allow the no-extension fixtures `4xxx` and `74xGxx` through either broader text accept hints or a companion text import path.
+2. File picker must not rely on `.gsch_sym` only; it must allow the no-extension fixtures `4xxx` and `74xGxx` through either broader text accept hints or a companion text import path.
 3. App reads file via `await file.text()` and calls `parseSymbolWorkbenchImportContent(content, file.name)`.
 4. Blocking diagnostic check happens before any `editableIR` mutation.
 5. On blocking diagnostic, keep current workbench state and show `导入失败：{message}。当前符号库未被替换，请修正文本后重试。`.
@@ -179,7 +179,7 @@ Visual hierarchy: the main screen focus remains the symbol canvas or SVG preview
 4. Preview displays SDK artifact `content`, `filename`, `mimeType`, and `sizeBytes`; metadata uses `{filename} · {mimeType} · {sizeBytes} bytes`; content is rendered only as textarea value/text binding, never `v-html`.
 5. `复制文本` calls `navigator.clipboard.writeText(payload.content)` only on user action and catches all failures.
 6. Clipboard failure keeps the preview visible and shows `复制失败：浏览器拒绝访问剪贴板，请在文本框中手动复制。`.
-7. `下载 GSch` downloads the same payload metadata/content as the preview; filename must be `4xxx.gsch_symbol_lib` or `74xGxx.gsch_symbol_lib` after those source imports.
+7. `下载 GSch` downloads the same payload metadata/content as the preview; filename must be `4xxx.gsch_sym` or `74xGxx.gsch_sym` after those source imports.
 
 ---
 

@@ -70,7 +70,7 @@ describe('KiCad Node API parser provider', () => {
     }
     expect(json.artifact.fileName).toBe('74xGxx.json');
     expect(json.artifact.content).not.toContain('sourceText');
-    expect(gsch.artifact.fileName).toBe('74xGxx.gsch_symbol_lib');
+    expect(gsch.artifact.fileName).toBe('74xGxx.gsch_sym');
     expect(gsch.artifact.content).toContain('(gsch_symbol_lib');
   });
 
@@ -136,7 +136,7 @@ describe('KiCad Node API parser provider', () => {
     if (!exportBody.ok) {
       throw new Error('Expected API export to succeed');
     }
-    expect(exportBody.artifact.fileName).toBe('tlp250.gsch_symbol_lib');
+    expect(exportBody.artifact.fileName).toBe('tlp250.gsch_sym');
     expect(exportBody.artifact.content).toContain('(gsch_symbol_lib');
   });
 

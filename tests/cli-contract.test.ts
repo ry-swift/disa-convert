@@ -64,7 +64,7 @@ describe('Node CLI / PC integration contract', () => {
 
   it('export 可把 artifact 写入显式文件路径', async () => {
     const outDir = createTempDir();
-    const outputPath = join(outDir, 'TLP250.gsch_symbol_lib');
+    const outputPath = join(outDir, 'TLP250.gsch_sym');
     const harness = createCliHarness();
     const exitCode = await runKicadCli([
       'export',
@@ -83,7 +83,7 @@ describe('Node CLI / PC integration contract', () => {
     expect(result.artifacts?.[0]?.content).toBeUndefined();
     expect(result.outputFiles?.[0]).toMatchObject({
       path: outputPath,
-      filename: 'TLP250.gsch_symbol_lib',
+      filename: 'TLP250.gsch_sym',
       formatId: 'gsch-symbol-lib'
     });
     expect(output).toContain('(gsch_symbol_lib');
@@ -138,7 +138,7 @@ describe('Node CLI / PC integration contract', () => {
     expect(result.ok).toBe(true);
     expect(artifact).toMatchObject({
       formatId: 'gsch-symbol-lib',
-      filename: '74xGxx.gsch_symbol_lib',
+      filename: '74xGxx.gsch_sym',
       contentType: 'application/x-gsch-symbol-library;charset=utf-8'
     });
     expect(artifact?.content).toContain('(gsch_symbol_lib');
@@ -147,7 +147,7 @@ describe('Node CLI / PC integration contract', () => {
 
   it('convert 支持 74xGxx 文本文件路径导入并导出 GSch 文本文件', async () => {
     const outDir = createTempDir();
-    const outputPath = join(outDir, '74xGxx.gsch_symbol_lib');
+    const outputPath = join(outDir, '74xGxx.gsch_sym');
     const harness = createCliHarness();
     const exitCode = await runKicadCli([
       'convert',
@@ -171,7 +171,7 @@ describe('Node CLI / PC integration contract', () => {
     expect(result.artifacts?.[0]?.content).toBeUndefined();
     expect(result.outputFiles?.[0]).toMatchObject({
       path: outputPath,
-      filename: '74xGxx.gsch_symbol_lib',
+      filename: '74xGxx.gsch_sym',
       formatId: 'gsch-symbol-lib'
     });
     expect(output).toContain('(gsch_symbol_lib');

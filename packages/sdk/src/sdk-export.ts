@@ -157,7 +157,7 @@ function exportGschSymbolArtifact(
   return {
     artifacts: [createArtifact({
       formatId: 'gsch-symbol-lib',
-      filename: `${symbolBaseName(document.ir, options.filename, ['.gsch_symbol_lib', '.kicad_sym'])}.gsch_symbol_lib`,
+      filename: `${symbolBaseName(document.ir, options.filename, ['.gsch_sym', '.kicad_sym'])}.gsch_sym`,
       contentType: GSCH_SYMBOL_LIBRARY_CONTENT_TYPE,
       content,
       diagnostics: []

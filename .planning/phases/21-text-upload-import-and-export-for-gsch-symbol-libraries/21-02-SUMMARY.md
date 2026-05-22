@@ -47,7 +47,7 @@ completed: 2026-05-09
 ## Accomplishments
 
 - `exportCurrentGschLibrary`、`exportCurrentJson`、`exportCurrentSvg` 都传入 `symbolSourceBaseName`，避免多符号库回退到首个 symbol 名称。
-- `tests/kicad-symbol-export.test.ts` 锁定 `4xxx.gsch_symbol_lib` 与 `74xGxx.gsch_symbol_lib` payload contract，覆盖 MIME、sizeBytes、trailing newline 和 reparse。
+- `tests/kicad-symbol-export.test.ts` 锁定 `4xxx.gsch_sym` 与 `74xGxx.gsch_sym` payload contract，覆盖 MIME、sizeBytes、trailing newline 和 reparse。
 - Web 工具栏在 GSch 导出目标下增加 `预览 GSch 文本`，内容由 SDK payload 生成并显示为 readonly textarea。
 - 复制按钮捕获 Clipboard API 失败，显示固定中文 fallback，文本仍可手动选择。
 

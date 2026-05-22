@@ -48,8 +48,8 @@ completed: 2026-05-09
 
 ## Accomplishments
 
-- `tests/cli-contract.test.ts` 新增 `74xGxx` stdin/stdout round-trip，验证 explicit `--filename 74xGxx` 生成 `74xGxx.gsch_symbol_lib`。
-- 同一测试文件新增 PC 文本文件路径场景：从真实无扩展名 `74xGxx` 导入，并写出实际 `74xGxx.gsch_symbol_lib` 文本文件。
+- `tests/cli-contract.test.ts` 新增 `74xGxx` stdin/stdout round-trip，验证 explicit `--filename 74xGxx` 生成 `74xGxx.gsch_sym`。
+- 同一测试文件新增 PC 文本文件路径场景：从真实无扩展名 `74xGxx` 导入，并写出实际 `74xGxx.gsch_sym` 文本文件。
 - `tests/release-regression-matrix.test.ts` 新增 Phase 21 聚合测试，覆盖 `4xxx` / `74xGxx` no-extension Web import helper 与 GSch export filename contract。
 - `docs/release-regression-matrix.md` 记录 Text Upload Import Export gates，包括 no-extension、粘贴、`v-html` 禁用、blocking diagnostics、clipboard fallback、manual-copy 和 PC text file round-trip。
 
@@ -77,7 +77,7 @@ completed: 2026-05-09
 **1. [Rule 2 - Missing Critical] 补充 PC 文本文件路径导入/导出回归**
 - **Found during:** 用户澄清 Phase 21 PC 端需求
 - **Issue:** 原计划只写明 `74xGxx` stdin/stdout round-trip，不能充分证明 PC 端支持文本文件导入和导出。
-- **Fix:** 扩展 21-03 PLAN 与 CLI 测试，新增真实 `74xGxx` 文件路径输入和实际 `.gsch_symbol_lib` 文件输出。
+- **Fix:** 扩展 21-03 PLAN 与 CLI 测试，新增真实 `74xGxx` 文件路径输入和实际 `.gsch_sym` 文件输出。
 - **Files modified:** `.planning/phases/21-text-upload-import-and-export-for-gsch-symbol-libraries/21-03-PLAN.md`, `tests/cli-contract.test.ts`, `docs/release-regression-matrix.md`
 - **Verification:** `npm test -- tests/cli-contract.test.ts` and `npm run release:matrix` passed.
 - **Committed in:** `951c8fc`
