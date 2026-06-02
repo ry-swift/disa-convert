@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 30-04-PLAN.md; waiting for Windows x64 smoke evidence
-last_updated: "2026-06-02T13:59:43.000Z"
+stopped_at: Phase 30 UAT partial; waiting for Windows x64 smoke evidence
+last_updated: "2026-06-02T14:07:07.000Z"
 last_activity: 2026-06-02
 progress:
   total_phases: 8
@@ -28,8 +28,9 @@ See: .planning/PROJECT.md (updated 2026-06-02)
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 30 (pc-release-gate-and-docs) — EXECUTING
 Plan: 4 of 4
-Status: Waiting for Windows x64 smoke evidence
+Status: Phase 30 UAT partial; waiting for Windows x64 smoke evidence
 Last activity: 2026-06-02
+UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
 
@@ -173,7 +174,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Execute Phase 30 PC Release Gate And Docs.
+- Collect Windows x64 smoke evidence for Phase 30 REL-02.
 - Keep TypeScript oracle available until Phase 30 release gate passes.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 
@@ -208,6 +209,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-06-02T13:59:43.000Z
-Stopped at: Completed 30-04-PLAN.md; waiting for Windows x64 smoke evidence
-Resume file: docs/windows-cpp-release-smoke.md
+Last session: 2026-06-02T14:07:07.000Z
+Stopped at: Phase 30 UAT partial; waiting for Windows x64 smoke evidence
+Resume file: .planning/phases/30-pc-release-gate-and-docs/30-UAT.md

@@ -115,7 +115,7 @@ Plans:
 **Goal:** 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。
 **Requirements**: REL-01, REL-02, REL-03, REL-04
 **Depends on:** Phase 29
-**Plans:** 4/4 plans executed; REL-02 pending Windows x64 smoke evidence
+**Plans:** 4/4 plans executed; UAT partial with REL-02 pending Windows x64 smoke evidence
 
 Plans:
 - [x] 30-01 C++ Release Matrix Gate
@@ -145,7 +145,7 @@ Plans:
 
 ## Current Phase
 
-**Phase 29: Schematic Export Matrix** is complete. Next up is **Phase 30: PC Release Gate And Docs**.
+**Phase 30: PC Release Gate And Docs** is in UAT. Plans 30-01 through 30-04 have executed, local release gates pass, and the remaining blocker is REL-02 Windows x64 native executable smoke evidence.
 
 ## Historical Milestones
 
