@@ -6,6 +6,8 @@
 namespace kicad_interop {
 namespace {
 
+// IR id 采用可读路径而不是随机值，便于 stdout JSON、语义 diff 和 PC 侧日志指向同一领域对象。
+// 名称里的 "/" 必须转义，否则会和 id 层级分隔符混淆。
 std::string encode_id_segment(std::string_view segment) {
   std::string encoded;
   encoded.reserve(segment.size());
@@ -42,7 +44,8 @@ std::string pin_id(std::string_view unit_id, const SymbolPinAst& pin) {
 }
 
 std::optional<bool> effective_property_hidden(const SymbolPropertyAst& property) {
-  // KiCad/GSch 会把隐藏语义写在 property 级 `hide` 或 `effects hide`；IR 只暴露有效结果。
+  // KiCad/GSch 可以把隐藏语义写在 property 级 hide，也可以写在 effects hide；IR 只暴露最终有效
+  // 结果，调用方不需要重复理解两种源格式写法。
   if (property.hidden == true || (property.effects && property.effects->hidden == true)) {
     return true;
   }
@@ -61,7 +64,8 @@ PropertyIR to_property_ir(const std::string& symbol_id, const SymbolPropertyAst&
 }
 
 GraphicItemIR to_graphic_ir(const std::string& unit_id, const SymbolGraphicAst& graphic, std::size_t index) {
-  // 图元 IR 暂时持有 AST 副本，避免当前阶段提前压扁 KiCad 几何语义。
+  // 图元 IR 暂时持有 AST 副本，因为当前阶段还没有把所有 KiCad 几何细节抽成独立领域模型；过早压扁
+  // 会降低后续 source-preserving 和 diff 的信息量。
   return {.id = graphic_id(unit_id, graphic, index), .kind = graphic.kind, .ast = graphic};
 }
 
@@ -106,7 +110,8 @@ SymbolIR to_symbol_ir(const SymbolAst& symbol) {
   for (const auto& property : symbol.properties) {
     result.properties.push_back(to_property_ir(id, property));
   }
-  // 顶层 graphics/pins 是 KiCad 的合法写法；IR 提升为虚拟 unit，后续路径只处理 unit。
+  // KiCad 允许 symbol 顶层直接出现 graphics/pins。IR 将它们提升为虚拟 unit，让后续 JSON、diff 和
+  // exporter 只处理统一的 unit 路径。
   if (!symbol.graphics.empty() || !symbol.pins.empty()) {
     result.units.push_back(to_unit_ir(id, symbol.name, symbol.graphics, symbol.pins));
   }

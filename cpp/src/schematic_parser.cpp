@@ -6,6 +6,8 @@
 
 namespace kicad_interop {
 namespace {
+// schematic parser 复用 symbol.hpp 的通用几何、文本样式和 unknown entry 结构，但只解释当前导出矩阵
+// 已覆盖的原理图节点。未知 list 继续进入 unknown_entries，至少能被 source-preserving 路径保留下来。
 bool list_has_head(const SExprNode& node, std::string_view head) {
   return node.is_list() && !node.items.empty() && node.items.front().is_atom() &&
          node.items.front().value == head;
@@ -348,6 +350,8 @@ SchematicLibrarySymbolsAst parse_lib_symbols(const SExprNode& list) {
   root.kind = SExprNodeKind::List;
   root.span = list.span;
   root.source_text = list.source_text;
+  // KiCad schematic 的 lib_symbols 内部没有 kicad_symbol_lib 根。这里临时包一层 root 复用符号库 parser，
+  // 避免嵌入符号和独立符号库维护两套会逐渐分叉的字段规则。
   root.items.push_back(SExprNode{.kind = SExprNodeKind::Atom, .atom_type = SExprAtomType::Symbol, .value = "kicad_symbol_lib"});
   for (std::size_t index = 1; index < list.items.size(); ++index) {
     if (list_has_head(list.items[index], "symbol")) root.items.push_back(list.items[index]);
@@ -369,6 +373,8 @@ KicadSchematicAst parse_kicad_schematic(const SExprDocument& document) {
   schematic.root_token = "kicad_sch";
   schematic.format_id = "kicad-schematic";
   schematic.source = source_ref(root);
+  // exporter 优先复用 source_text 进行原文回写；source_node 是缺少完整原文时的兜底 CST，不应被当作
+  // 新的领域语义扩展入口。
   schematic.source_node = root;
   for (std::size_t index = 1; index < root.items.size(); ++index) {
     const auto& child = root.items[index];

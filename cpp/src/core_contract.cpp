@@ -15,6 +15,8 @@
 namespace kicad_interop {
 namespace {
 
+// core_contract 聚合各格式命令结果，并输出 PC 团队依赖的 stdout JSON。这里保持手写序列化，是为了
+// 固定字段顺序、减少 CLI 运行期依赖面，并避免把 nlohmann/json 扩散成所有核心路径的隐式前提。
 std::string trim_left(std::string_view value) {
   const auto first = std::find_if_not(value.begin(), value.end(), [](unsigned char ch) {
     return ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t';
@@ -126,6 +128,8 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
   bool semantic_parsed = false;
   result.metrics.source_bytes = source.size();
 
+  // auto-detect 只参考第一个有效字符和格式自身根节点；文件名可以用于日志，但不能参与格式判定。
+  // PC 集成会传入 stdin 和无扩展名 GSch fixture，后缀在这些场景中没有语义价值。
   const std::string trimmed = trim_left(source);
   if (starts_with(trimmed, "(")) {
     try {
@@ -133,7 +137,8 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
       const auto root = detect_document_root(document);
       if (root) {
         if (root->kind == "symbol-library") {
-          // Phase 28 开始 symbol-library route 必须真的进入领域 IR；否则 PC 侧 metrics 会误导调用方。
+          // symbol-library inspect 必须真正进入领域 IR 后再填 metrics；只识别外壳会让 PC 侧误以为
+          // 符号数量、诊断和后续转换能力都已经可用。
           const auto library = parse_symbol_library(document);
           const auto ir = to_symbol_library_ir(library);
           result.metrics.symbol_definition_count = ir.symbols.size();
@@ -199,6 +204,8 @@ std::string result_to_json(const InspectResult& result) {
   const std::size_t diagnostic_count = result.diagnostics.size();
   const std::size_t blocking_diagnostic_count = blocking_count(result.diagnostics);
 
+  // diagnosticCount/blockingDiagnosticCount 在序列化前按最终 diagnostics 重新计算；后续 command 层
+  // 可能追加诊断，不能把 inspect 阶段的旧计数原样暴露给调用方。
   out << '{';
   append_json_string_field(out, "schemaVersion", result.schema_version.empty() ? "1.0" : result.schema_version);
   out << ',';
@@ -316,18 +323,6 @@ CliResult version_result() {
   result.document_json = std::string("{\"name\":\"kicad-symbol-toolkit\",\"version\":\"") +
                          KICAD_INTEROP_CPP_VERSION + "\",\"target\":\"native-cpp\"}";
   return result;
-}
-
-std::string unavailable_command_json(std::string_view command) {
-  return result_to_json(unavailable_command_result(command));
-}
-
-std::string process_json_request(std::string_view request_json) {
-  // Phase 26 只固定 JSON 字符串入口；真正 JSON 解析会在引入 nlohmann/json 后实现。
-  if (request_json.find("\"command\":\"inspect\"") != std::string_view::npos) {
-    return inspect_source_json(request_json, {});
-  }
-  return unavailable_command_json("json-request");
 }
 
 }  // namespace kicad_interop

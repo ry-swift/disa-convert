@@ -6,7 +6,7 @@
 kicad-symbol-toolkit-win-x64.exe
 ```
 
-TypeScript、Web、API、WASM、旧 Node 单 exe 或 sidecar 路径只保留为 Phase 31 前的迁移期 oracle 或历史对照，不作为 PC 产品出货调用入口。
+TypeScript、Web、API、WASM、旧 Node 单 exe 或 sidecar 路径已经退出生产仓库，不作为 PC 产品出货调用入口或回滚目标。
 
 ## 调用方式
 
@@ -101,10 +101,10 @@ CLI 内部还会执行路径、大小、S-expression 深度/token、DISA 目录�
 
 ## rollback
 
-当 `release:cpp`、Windows x64 smoke 或 PC 文档审查失败时：
+当本地 CMake/CTest release gate、Windows x64 smoke 或 PC 文档审查失败时：
 
 - 暂停发布 `kicad-symbol-toolkit-win-x64.exe`。
-- 保留 TypeScript oracle 做差异定位，直到 Phase 31 开始前都可以用它比较 JSON、diagnostics、artifacts 和 semantic diff。
+- 保留上一版已签收的 C++ CLI artifact 作为回滚目标。
 - 不要把旧 Node/Web/API/WASM 路径静默切回 PC 出货调用入口。
 - 修复后重新运行 C++ release gate 和 Windows x64 smoke，再恢复发布流程。
 

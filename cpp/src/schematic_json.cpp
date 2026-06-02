@@ -5,6 +5,8 @@
 
 namespace kicad_interop {
 namespace {
+// Schematic IR JSON 为 PC 侧 inspect/import 提供可读投影，覆盖当前支持的连接节点、嵌入符号和图纸
+// 结构摘要。它故意不输出 unknown_entries，避免调用方把 JSON 投影当作可无损回写的编辑格式。
 std::string json_escape(std::string_view value) {
   std::ostringstream out;
   for (const char ch : value) {

@@ -1,0 +1,162 @@
+{
+  "generatedAt": "2026-05-12T02:40:08.724Z",
+  "runtime": {
+    "node": "v22.22.2",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "operations": [
+    {
+      "name": "symbol parse + IR",
+      "iterations": 80,
+      "meanMs": 1.979,
+      "totalMs": 158.298
+    },
+    {
+      "name": "symbol SVG render",
+      "iterations": 80,
+      "meanMs": 0.543,
+      "totalMs": 43.452
+    },
+    {
+      "name": "schematic parse + IR",
+      "iterations": 40,
+      "meanMs": 24.9,
+      "totalMs": 996.013
+    },
+    {
+      "name": "schematic SVG render",
+      "iterations": 20,
+      "meanMs": 9.08,
+      "totalMs": 181.608
+    }
+  ],
+  "productionGate": {
+    "outputDirs": [
+      "packages/sexpr/dist",
+      "packages/sexpr/dist-cjs",
+      "packages/kicad-core/dist",
+      "packages/kicad-core/dist-cjs",
+      "packages/kicad-symbol/dist",
+      "packages/kicad-symbol/dist-cjs",
+      "packages/kicad-schematic/dist",
+      "packages/kicad-schematic/dist-cjs",
+      "packages/sdk/dist",
+      "packages/sdk/dist-cjs",
+      "apps/cli/dist",
+      "dist-api",
+      "dist-web"
+    ],
+    "sourceMapFiles": [],
+    "sourceMappingUrlFiles": [],
+    "initialPreload": {
+      "indexHtml": "dist-web/index.html",
+      "jsFiles": [
+        "assets/index-BC-PfW2P.js",
+        "assets/vue-kuXjsvhH.js",
+        "assets/ant-design-vue-CpKAgsQs.js"
+      ],
+      "gzipKb": 159.092,
+      "budgetKb": 220,
+      "forbiddenPreloads": []
+    }
+  },
+  "topChunks": [
+    {
+      "file": "assets/pixi-vAHGiWHb.js",
+      "label": "pixi-vAHGiWHb.js",
+      "bytes": 477345,
+      "gzipBytes": 136176,
+      "sizeKb": 466.157,
+      "gzipKb": 132.984
+    },
+    {
+      "file": "assets/ant-design-vue-CpKAgsQs.js",
+      "label": "ant-design-vue-CpKAgsQs.js",
+      "bytes": 362640,
+      "gzipBytes": 112354,
+      "sizeKb": 354.141,
+      "gzipKb": 109.721
+    },
+    {
+      "file": "assets/vue-kuXjsvhH.js",
+      "label": "vue-kuXjsvhH.js",
+      "bytes": 81484,
+      "gzipBytes": 32385,
+      "sizeKb": 79.574,
+      "gzipKb": 31.626
+    },
+    {
+      "file": "assets/index-BC-PfW2P.js",
+      "label": "index-BC-PfW2P.js",
+      "bytes": 63810,
+      "gzipBytes": 18171,
+      "sizeKb": 62.314,
+      "gzipKb": 17.745
+    },
+    {
+      "file": "assets/SchematicCanvas-BQ3a2cCi.js",
+      "label": "SchematicCanvas-BQ3a2cCi.js",
+      "bytes": 15902,
+      "gzipBytes": 5862,
+      "sizeKb": 15.529,
+      "gzipKb": 5.725
+    },
+    {
+      "file": "assets/SymbolCanvas-CVja_7xh.js",
+      "label": "SymbolCanvas-CVja_7xh.js",
+      "bytes": 13628,
+      "gzipBytes": 5416,
+      "sizeKb": 13.309,
+      "gzipKb": 5.289
+    },
+    {
+      "file": "assets/svg-symbol-renderer-Biw3NHg4.js",
+      "label": "svg-symbol-renderer-Biw3NHg4.js",
+      "bytes": 13294,
+      "gzipBytes": 4672,
+      "sizeKb": 12.982,
+      "gzipKb": 4.563
+    },
+    {
+      "file": "assets/index-C-Moc49Q.css",
+      "label": "index-C-Moc49Q.css",
+      "bytes": 11805,
+      "gzipBytes": 2861,
+      "sizeKb": 11.528,
+      "gzipKb": 2.794
+    },
+    {
+      "file": "assets/svg-schematic-renderer-DldYu9ng.js",
+      "label": "svg-schematic-renderer-DldYu9ng.js",
+      "bytes": 9577,
+      "gzipBytes": 3402,
+      "sizeKb": 9.353,
+      "gzipKb": 3.322
+    },
+    {
+      "file": "assets/newstroke-text-DpHv3Cth.js",
+      "label": "newstroke-text-DpHv3Cth.js",
+      "bytes": 5691,
+      "gzipBytes": 3000,
+      "sizeKb": 5.558,
+      "gzipKb": 2.93
+    },
+    {
+      "file": "assets/schematic-symbol-display-RTxDpKZ3.js",
+      "label": "schematic-symbol-display-RTxDpKZ3.js",
+      "bytes": 3718,
+      "gzipBytes": 1562,
+      "sizeKb": 3.631,
+      "gzipKb": 1.525
+    },
+    {
+      "file": "assets/pixi-drawing-utils-Csw2jOd9.js",
+      "label": "pixi-drawing-utils-Csw2jOd9.js",
+      "bytes": 3307,
+      "gzipBytes": 1527,
+      "sizeKb": 3.229,
+      "gzipKb": 1.491
+    }
+  ]
+}

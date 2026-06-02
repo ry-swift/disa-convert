@@ -8,6 +8,8 @@
 namespace kicad_interop {
 namespace {
 
+// tokenizer 只识别 KiCad S-expression 的通用语法字符，并在最底层执行输入大小、token 数、嵌套深度
+// 和 UTF-8 合法性限制。领域层拿到的应当已经是受控 token 流，不再重复承担资源防护。
 std::string format_error_message(std::string_view message, const std::optional<SourcePosition>& position) {
   if (!position) {
     return std::string(message);
@@ -113,7 +115,8 @@ class Scanner {
   }
 
   void advance_codepoint() {
-    // 只把 ASCII 括号/空白当语法字符；非 ASCII 仍做 UTF-8 校验并按一个源码列推进。
+    // 只有 ASCII 括号、空白和分号参与 S-expression 语法识别；非 ASCII 文本仍必须通过 UTF-8 校验，
+    // 并按一个源码列推进，便于错误位置和 KiCad 文本内容保持一致。
     const auto byte = static_cast<unsigned char>(source_[offset_]);
     const std::size_t length = utf8_sequence_length(byte);
     if (length == 0U || offset_ + length > source_.size()) {
@@ -161,7 +164,8 @@ void check_token_count(std::size_t count, const SExprParseLimits& limits, const 
 }
 
 SExprToken scan_string(Scanner& scanner) {
-  // 字符串 token 的 raw 包含引号，value 保存反转义后的内容，方便 printer 重新安全转义。
+  // 字符串 token 的 raw 保留含引号的原始文本，value 保存反转义后的内容；printer 可以据此安全
+  // 重新转义，而不需要猜测源文件中使用了哪种转义写法。
   const SourcePosition start = scanner.position();
   std::string value;
   scanner.advance_codepoint();
@@ -202,7 +206,8 @@ SExprToken scan_string(Scanner& scanner) {
 }
 
 SExprToken scan_atom(Scanner& scanner) {
-  // 非字符串 atom 的 raw 必须保留，避免把 KiCad 原始数值格式改写成新的浮点表示。
+  // 非字符串 atom 的 raw 必须保留，尤其是数字；否则未编辑的 KiCad 数值可能被规范化成另一种浮点
+  // 表示，破坏 source-preserving 回写。
   const SourcePosition start = scanner.position();
   while (!scanner.done() && !is_delimiter(scanner.peek_ascii())) {
     if (scanner.position().offset - start.offset >= scanner.limits().max_atom_bytes) {
@@ -231,6 +236,8 @@ std::vector<SExprToken> tokenize_s_expr(std::string_view source, const SExprPars
   std::vector<SExprToken> tokens;
   std::vector<SourcePosition> open_lists;
 
+  // open_lists 同时承担括号匹配和深度限制；未闭合错误定位到打开括号处，便于 PC 侧日志直接指向
+  // 源文件中需要修复的位置。
   while (!scanner.done()) {
     scanner.skip_ws_and_comments();
     if (scanner.done()) break;

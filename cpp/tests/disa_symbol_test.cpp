@@ -43,6 +43,21 @@ bool has_diagnostic_code(const kicad_interop::DisaSymbolPackage& package, const 
   return false;
 }
 
+bool has_result_diagnostic_code(const kicad_interop::CliResult& result, const std::string& code) {
+  for (const auto& diagnostic : result.diagnostics) {
+    if (diagnostic.code == code && diagnostic.severity == "blocking") return true;
+  }
+  return false;
+}
+
+const kicad_interop::Artifact& artifact_with_format(const kicad_interop::CliResult& result,
+                                                    const std::string& format_id) {
+  for (const auto& artifact : result.artifacts) {
+    if (artifact.format_id == format_id) return artifact;
+  }
+  throw std::runtime_error("Expected artifact format: " + format_id);
+}
+
 void parses_disa_json_and_xml_fixtures_into_ir() {
   const auto json_package = kicad_interop::parse_disa_symbol_package_json(read_fixture("video_schlib_VCC.json.dsym"));
   require(!kicad_interop::has_blocking_disa_diagnostic(json_package), "Expected valid DISA JSON fixture.");
@@ -126,6 +141,131 @@ void routes_cli_disa_convert_to_symbol_ir_json() {
           "Expected symbol name in artifact.");
 }
 
+void round_trips_kicad_through_disa_json_and_xml_losslessly() {
+  const auto source = read_fixture("tlp250.kicad_sym");
+  const kicad_interop::SymbolCommandRequest export_request{
+      .command = "convert",
+      .input = "tlp250.kicad_sym",
+      .formats = {"disa-json-dsym", "disa-xml-dsym"},
+      .filename = "tlp250",
+      .space = 2,
+  };
+  const auto exported = kicad_interop::run_symbol_command(export_request, source);
+  require(exported.ok, "Expected KiCad to DISA export success.");
+  const auto& json = artifact_with_format(exported, "disa-json-dsym").content;
+  const auto& xml = artifact_with_format(exported, "disa-xml-dsym").content;
+  require(json.find("KicadInteropLossless") != std::string::npos, "Expected JSON lossless extension.");
+  require(xml.find("KicadInteropLossless") != std::string::npos, "Expected XML lossless extension.");
+
+  const kicad_interop::SymbolCommandRequest json_back_request{
+      .command = "convert",
+      .input = "tlp250.json.dsym",
+      .input_format = "disa-json-dsym",
+      .formats = {"kicad-symbol-lib"},
+      .compare_source = source,
+      .compare_source_name = "tlp250.kicad_sym",
+      .space = 2,
+  };
+  const auto json_back = kicad_interop::run_symbol_command(json_back_request, json);
+  require(json_back.ok, "Expected DISA JSON to KiCad compare-source success.");
+
+  const kicad_interop::SymbolCommandRequest xml_back_request{
+      .command = "convert",
+      .input = "tlp250.xml.dsym",
+      .input_format = "disa-xml-dsym",
+      .formats = {"kicad-symbol-lib"},
+      .compare_source = source,
+      .compare_source_name = "tlp250.kicad_sym",
+      .space = 2,
+  };
+  const auto xml_back = kicad_interop::run_symbol_command(xml_back_request, xml);
+  require(xml_back.ok, "Expected DISA XML to KiCad compare-source success.");
+}
+
+void cross_round_trips_disa_json_and_xml_with_lossless_source() {
+  const auto source = read_fixture("tlp250.kicad_sym");
+  const auto exported = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250.kicad_sym",
+      .formats = {"disa-json-dsym", "disa-xml-dsym"},
+      .filename = "tlp250",
+      .space = 2,
+  }, source);
+  require(exported.ok, "Expected initial DISA export success.");
+  const auto& json = artifact_with_format(exported, "disa-json-dsym").content;
+  const auto& xml = artifact_with_format(exported, "disa-xml-dsym").content;
+
+  const auto xml_from_json = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250.json.dsym",
+      .input_format = "disa-json-dsym",
+      .formats = {"disa-xml-dsym"},
+      .filename = "tlp250-from-json",
+      .space = 2,
+  }, json);
+  require(xml_from_json.ok, "Expected DISA JSON to XML success.");
+  const auto xml_to_kicad = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250-from-json.xml.dsym",
+      .input_format = "disa-xml-dsym",
+      .formats = {"kicad-symbol-lib"},
+      .compare_source = source,
+      .compare_source_name = "tlp250.kicad_sym",
+      .space = 2,
+  }, artifact_with_format(xml_from_json, "disa-xml-dsym").content);
+  require(xml_to_kicad.ok, "Expected DISA JSON to XML to KiCad compare-source success.");
+
+  const auto json_from_xml = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250.xml.dsym",
+      .input_format = "disa-xml-dsym",
+      .formats = {"disa-json-dsym"},
+      .filename = "tlp250-from-xml",
+      .space = 2,
+  }, xml);
+  require(json_from_xml.ok, "Expected DISA XML to JSON success.");
+  const auto json_to_kicad = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250-from-xml.json.dsym",
+      .input_format = "disa-json-dsym",
+      .formats = {"kicad-symbol-lib"},
+      .compare_source = source,
+      .compare_source_name = "tlp250.kicad_sym",
+      .space = 2,
+  }, artifact_with_format(json_from_xml, "disa-json-dsym").content);
+  require(json_to_kicad.ok, "Expected DISA XML to JSON to KiCad compare-source success.");
+}
+
+void blocks_tampered_lossless_json_summary() {
+  const auto source = read_fixture("tlp250.kicad_sym");
+  const auto exported = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250.kicad_sym",
+      .formats = {"disa-json-dsym"},
+      .filename = "tlp250",
+      .space = 2,
+  }, source);
+  require(exported.ok, "Expected DISA JSON export success.");
+  std::string tampered = artifact_with_format(exported, "disa-json-dsym").content;
+  const std::string needle = "\"Name\": \"TLP250\"";
+  const auto position = tampered.find(needle);
+  require(position != std::string::npos, "Expected generated JSON symbol name.");
+  tampered.replace(position, needle.size(), "\"Name\": \"BROKEN\"");
+
+  const auto result = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tampered.json.dsym",
+      .input_format = "disa-json-dsym",
+      .formats = {"kicad-symbol-lib"},
+      .compare_source = source,
+      .compare_source_name = "tlp250.kicad_sym",
+      .space = 2,
+  }, tampered);
+  require(!result.ok, "Expected tampered lossless summary to fail.");
+  require(has_result_diagnostic_code(result, "LOSSLESS_EXTENSION_MISMATCH"),
+          "Expected LOSSLESS_EXTENSION_MISMATCH diagnostic.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -134,6 +274,13 @@ TEST(DisaSymbol, ReportsBlockingDisaInputDiagnostics) { reports_blocking_disa_in
 TEST(DisaSymbol, ExportsDisaArtifactsAndReparsesThem) { exports_disa_artifacts_and_reparses_them(); }
 TEST(DisaSymbol, BlocksEmptyDisaExport) { blocks_empty_disa_export(); }
 TEST(DisaSymbol, RoutesCliDisaConvertToSymbolIrJson) { routes_cli_disa_convert_to_symbol_ir_json(); }
+TEST(DisaSymbol, RoundTripsKicadThroughDisaJsonAndXmlLosslessly) {
+  round_trips_kicad_through_disa_json_and_xml_losslessly();
+}
+TEST(DisaSymbol, CrossRoundTripsDisaJsonAndXmlWithLosslessSource) {
+  cross_round_trips_disa_json_and_xml_with_lossless_source();
+}
+TEST(DisaSymbol, BlocksTamperedLosslessJsonSummary) { blocks_tampered_lossless_json_summary(); }
 #else
 int main() {
   try {
@@ -142,6 +289,9 @@ int main() {
     exports_disa_artifacts_and_reparses_them();
     blocks_empty_disa_export();
     routes_cli_disa_convert_to_symbol_ir_json();
+    round_trips_kicad_through_disa_json_and_xml_losslessly();
+    cross_round_trips_disa_json_and_xml_with_lossless_source();
+    blocks_tampered_lossless_json_summary();
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     return 1;

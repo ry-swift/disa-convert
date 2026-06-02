@@ -8,6 +8,8 @@
 namespace kicad_interop {
 namespace {
 
+// parser 从 token 组装 CST，不解释 KiCad 字段语义。source_text 只挂在顶层表达式上，既能让未编辑
+// 文档按原格式回写，又避免每个子节点都复制整份源文件。
 SExprNode atom_from_token(const SExprToken& token) {
   SExprNode node;
   node.kind = SExprNodeKind::Atom;
@@ -46,7 +48,7 @@ SExprNode parse_node(const std::vector<SExprToken>& tokens, std::size_t& index, 
   list.span.end = tokens[index].span.end;
   ++index;
   if (top_level) {
-    // 顶层节点带完整原文，后续 typed AST 可以在未编辑时按原格式保真回写。
+    // 顶层节点带完整原文，后续 typed AST 在未编辑场景下可以直接走 source-preserving 回写路径。
     list.source_text = std::string(source);
   }
   return list;
@@ -77,7 +79,7 @@ SExprDocument parse_s_expr_document(std::string_view source, const SExprParseLim
 }
 
 std::optional<DocumentRoot> detect_document_root(const SExprDocument& document) {
-  // 文件扩展名不可靠：4xxx/74xGxx 这类无扩展名 fixture 必须靠根 token 识别。
+  // 文件扩展名不可靠：stdin、4xxx 和 74xGxx 这类无扩展名输入必须靠根 token 识别格式。
   if (document.expressions.size() != 1U) {
     return std::nullopt;
   }

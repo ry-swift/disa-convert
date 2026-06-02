@@ -1,4 +1,4 @@
-# macOS
+# 操作系统本地文件
 .DS_Store
 ._*
 .AppleDouble
@@ -10,12 +10,19 @@ Desktop.ini
 # oh-my-codex 本地运行状态
 .omx/
 
-# 编辑器与本地工作区配置
+# 编辑器、IDE 与本地工作区配置
 .idea/
 .vscode/
+.vs/
 *.swp
 *.swo
 *~
+*.user
+*.suo
+*.vcxproj.user
+*.VC.db
+*.VC.VC.opendb
+*.sln.docstates
 
 # KiCad 本地状态和临时文件
 *.kicad_prl
@@ -29,21 +36,54 @@ fp-info-cache
 *.kicad_sch-bak
 *.kicad_pcb-bak
 
-# 通用临时目录
+# 本地环境变量和敏感配置
+.env
+.env.*
+!.env.example
+
+# 通用临时目录和日志
 tmp/
 temp/
 .tmp/
 .temp/
+logs/
+*.log
 
-# 构建产物
+# CMake、CTest 与 C/C++ 构建产物
 dist/
-dist-cjs/
-dist-web/
-dist-web-modules/
+dist-*/
+dist-cpp/
 build/
+**/build/
 out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+DartConfiguration.tcl
+Testing/
+_deps/
+compile_commands.json
+*.ninja
+.ninja_*
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.dSYM/
+*.gcda
+*.gcno
+*.profraw
+*.profdata
 
-# 依赖、包管理器和工具缓存
+# 旧 Node/前端本地缓存；当前 v3.0 生产仓库不再依赖这些路径。
 node_modules/
 .npm/
 .yarn/
@@ -55,20 +95,26 @@ node_modules/
 *.tsbuildinfo
 .eslintcache
 .stylelintcache
-.planning/
+
+# 当前只允许 PC 交付文档入库；其它文档草稿默认留在本地。
 docs/
 !docs/
 docs/*
 !docs/pc-integration-contract.md
 !docs/windows-cpp-release-smoke.md
 !docs/cpp-release-gate.md
-!docs/release-notes-v2.2.md
 !docs/release-regression-matrix.md
+!docs/pc端使用指南.md
 
-# GSD 交付证据准入；其他 .planning 草稿继续忽略。
+# GSD 交付证据准入；其它 .planning 草稿继续忽略。
 !.planning/
 .planning/*
+!.planning/MILESTONES.md
+!.planning/PROJECT.md
 !.planning/REQUIREMENTS.md
+!.planning/RETROSPECTIVE.md
+!.planning/ROADMAP.md
+!.planning/STATE.md
 !.planning/phases/
 !.planning/validation/
 !.planning/milestones/
@@ -80,13 +126,20 @@ docs/*
 !.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-VERIFICATION.md
 !.planning/phases/24-cpp-architecture-and-migration-baseline/
 !.planning/phases/24-cpp-architecture-and-migration-baseline/*.md
+!.planning/phases/29-schematic-export-matrix/
+!.planning/phases/29-schematic-export-matrix/*.md
+!.planning/phases/30-pc-release-gate-and-docs/
+!.planning/phases/30-pc-release-gate-and-docs/*.md
 !.planning/validation/disa-symbol-roundtrip-report.json
+!.planning/validation/cpp-release-matrix-report.json
+!.planning/validation/performance-baseline.json
+!.planning/validation/schematic-roundtrip-report.json
+!.planning/validation/windows-cpp-smoke-report.json
 !.planning/milestones/v2.2-ROADMAP.md
 !.planning/milestones/v2.2-REQUIREMENTS.md
 !.planning/milestones/v2.2-MILESTONE-AUDIT.md
-!.planning/RETROSPECTIVE.md
 
-# 测试源码、快照、覆盖率和测试报告
+# 测试源码、夹具、快照、覆盖率和测试报告
 tests/
 test/
 __tests__/
@@ -107,34 +160,20 @@ playwright-report/
 test-results/
 vitest-*.json
 
-# 本阶段回归所需的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
-!tests/
-tests/*
+# 当前生产测试只保留 C++ tests；覆盖率、快照和报告仍按上方规则忽略。
 !cpp/tests/
-!cpp/tests/*.cpp
-!tests/cli-contract.test.ts
-!tests/cli-disa-batch-contract.test.ts
-!tests/disa-symbol-roundtrip.test.ts
-!tests/kicad-api.test.ts
-!tests/kicad-api-regressions.test.ts
-!tests/release-regression-matrix.test.ts
-
-# 日志文件
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# 本地环境变量和敏感配置
-.env
-.env.*
-!.env.example
+!cpp/tests/**/*.cpp
+!cpp/tests/**/*.hpp
+!cpp/tests/**/*.h
+!cpp/tests/fixtures/
+!cpp/tests/fixtures/**
 
 # 文档和演示稿编辑临时文件
 ~$*
 .~*
 
-dist
-dist-*
+# 旧 Node 工具日志只作为本地调试信息保留。
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

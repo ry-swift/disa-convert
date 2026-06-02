@@ -6,6 +6,8 @@
 namespace kicad_interop {
 namespace {
 
+// 语义 diff 用确定性 JSON 片段表达 before/after，方便 CLI 诊断直接落到 stdout。它只比较当前 IR
+// 已支持的语义，不覆盖 unknown_entries、原始字段顺序或 KiCad 排版差异。
 std::string json_escape(std::string_view value) {
   std::string out;
   for (const char ch : value) {
@@ -159,6 +161,8 @@ void compare_pin(std::vector<SymbolSemanticChange>& changes, const PinIR& before
 template <typename Item, typename CompareFn>
 void compare_array(std::vector<SymbolSemanticChange>& changes, const std::vector<Item>& before,
                    const std::vector<Item>& after, const std::string& path, CompareFn compare) {
+  // 当前 IR 把数组顺序视为语义的一部分；如果未来改为按 id 匹配，必须同步更新 diff 诊断含义和
+  // 回归 fixture，避免调用方误读变化路径。
   add_change(changes, path + ".length", number_json(static_cast<double>(before.size())),
              number_json(static_cast<double>(after.size())));
   const std::size_t count = std::min(before.size(), after.size());

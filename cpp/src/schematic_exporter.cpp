@@ -7,6 +7,8 @@
 
 namespace kicad_interop {
 namespace {
+// schematic exporter 当前以 source-preserving 回写为主：有原文就直接返回原文；必须重排时只用摘要
+// 验证防止支持节点数量和关键元数据明显变化，不声称已经完成完整 net 语义 diff。
 std::string apply_trailing_newline_policy(std::string text, bool trailing_newline) {
   while (!trailing_newline && !text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
   if (trailing_newline && (text.empty() || text.back() != '\n')) text.push_back('\n');
@@ -86,6 +88,8 @@ SchematicExportResult export_schematic_artifacts(const KicadSchematicAst& ast, c
   SchematicExportResult result;
   const auto base = schematic_artifact_base_name(ast, options);
   const auto before = summarize(ast);
+  // summary gate 是当前阶段的最低安全线：可以阻断明显丢节点或改元数据，但不能替代未来 schematic
+  // semantic diff。因此 command 层仍拒绝 --compare-source。
   for (const auto& format : options.formats) {
     if (format == "schematic-ir-json") {
       result.artifacts.push_back({base + ".json", format, "schematic",

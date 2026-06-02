@@ -7,10 +7,10 @@ project(kicad_interop_cpp
 
 option(KICAD_INTEROP_CPP_BUILD_CLI "Build the native CLI baseline." ON)
 option(KICAD_INTEROP_CPP_BUILD_TESTS "Build CTest/GoogleTest contract tests." ON)
-option(KICAD_INTEROP_CPP_BUILD_WASM "Build the Emscripten embind baseline target." OFF)
 option(KICAD_INTEROP_CPP_FETCH_GTEST "Fetch GoogleTest when it is not installed locally." OFF)
 
 include(cmake/KicadInteropDependencies.cmake)
+kicad_interop_configure_production_deps()
 
 add_library(kicad_interop_cpp_core STATIC
   src/sexpr_tokenizer.cpp
@@ -25,14 +25,14 @@ add_library(kicad_interop_cpp_core STATIC
   src/symbol_json.cpp
   src/symbol_exporter.cpp
   src/symbol_diff.cpp
+  src/lossless_symbol.cpp
   src/gsch_symbol.cpp
   src/disa_json.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
   src/symbol_command.cpp
   src/schematic_command.cpp
-  src/core_contract.cpp
-  src/c_api.cpp)
+  src/core_contract.cpp)
 
 target_compile_features(kicad_interop_cpp_core PUBLIC cxx_std_20)
 target_include_directories(kicad_interop_cpp_core
@@ -42,6 +42,10 @@ target_include_directories(kicad_interop_cpp_core
 target_compile_definitions(kicad_interop_cpp_core
   PUBLIC
     KICAD_INTEROP_CPP_VERSION="${PROJECT_VERSION}")
+target_link_libraries(kicad_interop_cpp_core
+  PRIVATE
+    nlohmann_json::nlohmann_json
+    pugixml::pugixml)
 
 if(MSVC)
   target_compile_options(kicad_interop_cpp_core PRIVATE /W4 /permissive-)
@@ -52,20 +56,11 @@ endif()
 add_library(KicadInterop::CppCore ALIAS kicad_interop_cpp_core)
 
 if(KICAD_INTEROP_CPP_BUILD_CLI)
-  add_executable(kicad-symbol-toolkit cli/main.cpp cli/input_loader.cpp)
+  add_executable(kicad-symbol-toolkit
+    cli/artifact_filename.cpp
+    cli/input_loader.cpp
+    cli/main.cpp)
   target_link_libraries(kicad-symbol-toolkit PRIVATE KicadInterop::CppCore)
-endif()
-
-if(KICAD_INTEROP_CPP_BUILD_WASM)
-  if(NOT EMSCRIPTEN)
-    message(FATAL_ERROR "KICAD_INTEROP_CPP_BUILD_WASM requires configuring with emcmake.")
-  endif()
-  add_executable(kicad_interop_cpp_wasm wasm/wasm_bridge.cpp)
-  target_link_libraries(kicad_interop_cpp_wasm PRIVATE KicadInterop::CppCore)
-  target_link_options(kicad_interop_cpp_wasm PRIVATE
-    "-lembind"
-    "-sMODULARIZE=1"
-    "-sEXPORT_NAME=createKicadInteropCppModule")
 endif()
 
 if(KICAD_INTEROP_CPP_BUILD_TESTS)
@@ -191,12 +186,18 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_DISA_XML_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-xml-dir")
     set(KICAD_INTEROP_DISA_MIXED_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-mixed-dir")
     set(KICAD_INTEROP_DISA_EMPTY_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-empty-dir")
+    set(KICAD_INTEROP_DISA_DOUBLE_JSON_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase30-disa-double-json-dir")
+    file(SIZE "${KICAD_INTEROP_SAMPLE_DISA_JSON}" KICAD_INTEROP_SAMPLE_DISA_JSON_SIZE)
+    math(EXPR KICAD_INTEROP_DISA_TOTAL_LIMIT "${KICAD_INTEROP_SAMPLE_DISA_JSON_SIZE} + 1")
     file(MAKE_DIRECTORY "${KICAD_INTEROP_DISA_JSON_DIR}" "${KICAD_INTEROP_DISA_XML_DIR}"
-                        "${KICAD_INTEROP_DISA_MIXED_DIR}" "${KICAD_INTEROP_DISA_EMPTY_DIR}")
+                        "${KICAD_INTEROP_DISA_MIXED_DIR}" "${KICAD_INTEROP_DISA_EMPTY_DIR}"
+                        "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}")
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_JSON_DIR}/video_schlib_VCC.json.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_XML}" "${KICAD_INTEROP_DISA_XML_DIR}/video_schlib_VCC.xml.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_MIXED_DIR}/video_schlib_VCC.json.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_XML}" "${KICAD_INTEROP_DISA_MIXED_DIR}/video_schlib_VCC.xml.dsym" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}/a.json.dsym" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}/b.json.dsym" COPYONLY)
     file(WRITE "${KICAD_INTEROP_COMPARE_DIFFERENT}"
       "(kicad_symbol_lib\n"
       "  (version 20251024)\n"
@@ -228,6 +229,38 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               -DKICAD_INTEROP_EXPECTED_STDOUT=exitCode.:3
               -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:kicad-symbol-toolkit> inspect --input does-not-exist.kicad_sym)
+
+    add_test(NAME kicad_symbol_toolkit_input_format_mismatch_symbol
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --input-format gsch-symbol-lib)
+
+    add_test(NAME kicad_symbol_toolkit_input_format_mismatch_disa
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_SAMPLE_DISA_JSON}"
+              --input-format disa-xml-dsym)
+
+    add_test(NAME kicad_symbol_toolkit_space_limit
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=space.must.be.an.integer.between.0.and.8
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --space 9999999999)
+
+    add_test(NAME kicad_symbol_toolkit_unsafe_filename
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=reserved.Windows.device.name
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --format symbol-ir-json --filename CON)
 
     add_test(NAME kicad_symbol_toolkit_inspect_symbol
       COMMAND kicad-symbol-toolkit inspect --input "${KICAD_INTEROP_SAMPLE_SYMBOL}")
@@ -298,10 +331,16 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               $<TARGET_FILE:kicad-symbol-toolkit> inspect --input missing-schematic.kicad_sch)
 
     add_test(NAME kicad_symbol_toolkit_write_artifact
-      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_PHASE26_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_PRESENT="${KICAD_INTEROP_PHASE26_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_NONEMPTY="${KICAD_INTEROP_PHASE26_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=0
+              -DKICAD_INTEROP_EXPECTED_STDOUT=content.:\"\".*outputFiles.:\\[\".*phase26-symbol-ir\\.json\"\\]
+              -DKICAD_INTEROP_EXPECTED_STDOUT_ABSENT=symbols
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
               --format symbol-ir-json --filename phase26 --output "${KICAD_INTEROP_PHASE26_OUTPUT}")
-    set_tests_properties(kicad_symbol_toolkit_write_artifact PROPERTIES
-      PASS_REGULAR_EXPRESSION "\"outputFiles\":\\[\".*phase26-symbol-ir\\.json\"\\]")
 
     add_test(NAME kicad_symbol_toolkit_convert_symbol_json
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
@@ -367,6 +406,15 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DISA_EMPTY_DIR}"
               --format kicad-symbol-lib)
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_dir_total_size_error
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=3
+              -DKICAD_INTEROP_EXPECTED_STDOUT=CLI_IO_ERROR
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}"
+              --input-format disa-json-dsym --format kicad-symbol-lib
+              --max-bytes "${KICAD_INTEROP_DISA_TOTAL_LIMIT}")
 
     add_test(NAME kicad_symbol_toolkit_compare_source_success
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"

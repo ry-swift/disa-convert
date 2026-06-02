@@ -104,6 +104,31 @@ void routes_cli_symbol_convert_to_real_artifacts() {
           "Expected scaffold metadata to be gone.");
 }
 
+void round_trips_kicad_through_gsch_losslessly() {
+  const auto source = read_fixture("tlp250.kicad_sym");
+  const auto gsch = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250.kicad_sym",
+      .formats = {"gsch-symbol-lib"},
+      .filename = "tlp250",
+      .space = 2,
+  }, source);
+  require(gsch.ok, "Expected KiCad to GSch export success.");
+  require(gsch.artifacts.size() == 1U, "Expected one GSch artifact.");
+  require(gsch.artifacts.front().content.find("kicad_interop_lossless") != std::string::npos,
+          "Expected GSch lossless extension.");
+
+  const auto back = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "tlp250.gsch_sym",
+      .formats = {"kicad-symbol-lib"},
+      .compare_source = source,
+      .compare_source_name = "tlp250.kicad_sym",
+      .space = 2,
+  }, gsch.artifacts.front().content);
+  require(back.ok, "Expected GSch to KiCad compare-source success.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -113,6 +138,7 @@ TEST(SymbolExport, SerializesSymbolIrJsonWithoutParserInternals) {
 TEST(SymbolExport, ExportsKicadAndGschTextArtifacts) { exports_kicad_and_gsch_text_artifacts(); }
 TEST(SymbolExport, BlocksLossyGschUnknownExport) { blocks_lossy_gsch_unknown_export(); }
 TEST(SymbolExport, RoutesCliSymbolConvertToRealArtifacts) { routes_cli_symbol_convert_to_real_artifacts(); }
+TEST(SymbolExport, RoundTripsKicadThroughGschLosslessly) { round_trips_kicad_through_gsch_losslessly(); }
 #else
 int main() {
   try {
@@ -120,6 +146,7 @@ int main() {
     exports_kicad_and_gsch_text_artifacts();
     blocks_lossy_gsch_unknown_export();
     routes_cli_symbol_convert_to_real_artifacts();
+    round_trips_kicad_through_gsch_losslessly();
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     return 1;

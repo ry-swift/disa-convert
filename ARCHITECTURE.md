@@ -1,70 +1,62 @@
-# Monorepo Architecture
+# C++ Native CLI Architecture
 
 ## 目标
 
-本仓库按 KiCad 互操作领域拆成 npm workspaces。`KiCad IR` 仍是业务真相，Web、API、CLI、SVG、PixiJS 和 DISA 都只是围绕 IR 的输入、输出或投影。
-
-根包 `kicad-symbol-web-renderer` 只负责 npm workspaces 编排，不再提供旧 public API 入口。对外和跨模块代码应直接使用 `@kicad-interop/*` workspace 包，CLI 入口由 `apps/cli` 提供。
+本仓库现在只保留 v3.0 PC 交付范围：Windows x64 原生 C++ CLI `kicad-symbol-toolkit-win-x64.exe`。KiCad S-expression CST、typed AST 和 Domain IR 仍是语义真相；Web、API、Node、TypeScript package、WASM 和跨语言 C ABI 都已经退出生产路径。
 
 ## 目录职责
 
-| 目录 | 职责 |
+| 目录/文件 | 职责 |
 | --- | --- |
-| `packages/sexpr` | S-expression tokenizer/parser/printer，不理解 KiCad 语义。 |
-| `packages/kicad-core` | KiCad 通用 CST 工具、文档根识别、通用几何/样式类型。 |
-| `packages/kicad-symbol` | `.kicad_sym`、`gsch_symbol_lib`、Symbol AST/IR、serializer、semantic diff、DISA 子域。 |
-| `packages/kicad-schematic` | `.kicad_sch`、Schematic AST/IR、serializer、edit、netgraph、security、validation。 |
-| `packages/sdk` | 跨端 facade，聚合 symbol/schematic/DISA 的 parse、inspect、export 和 runtime/API DTO。 |
-| `apps/api` | Fastify API、worker pool、parser provider。只能调用 SDK 或明确的领域包。 |
-| `apps/cli` | CLI runner/bin 与 PC sidecar/exe 入口，stdout JSON 和退出码合同保持稳定。 |
-| `apps/web` | Vue/Pixi/SVG 工作台、API client、renderers、export helpers、shared UI。 |
-
-## 依赖方向
-
-允许方向：
-
-```text
-apps/web ─┐
-apps/api ─┼──> packages/sdk ───> packages/kicad-schematic ───> packages/kicad-symbol
-apps/cli ─┘          │                       │                         │
-                     └───────────────────────┴──────────────> packages/kicad-core
-                                                             packages/sexpr
-```
-
-禁止方向：
-
-- `packages/sexpr` 不依赖任何 KiCad、Web、Node app 或 DOM 能力。
-- `packages/kicad-core` 不依赖 `symbol`、`schematic`、`sdk` 或任何 `apps/*`。
-- `packages/kicad-symbol` 不依赖 `schematic`、`sdk` 或任何 `apps/*`。
-- `packages/kicad-schematic` 可以依赖 symbol 类型和 embedded `lib_symbols` 解析能力，但不依赖 `sdk` 或 `apps/*`。
-- 所有 `packages/*` 都禁止依赖 `apps/*`。
-- Web 渲染层不得静态引入 parser/materializer 重逻辑；导入和导出优先走 `apps/api` 的 API client 或已在浏览器边界显式允许的类型投影。
+| `cpp/` | C++20/CMake 原生 CLI、核心解析/IR/导出实现和 CTest/GoogleTest 测试。 |
+| `cpp/cli/` | 进程级 CLI 参数解析、输入加载、stdout JSON 和退出码合同。 |
+| `cpp/include/kicad_interop/` | C++ core 内部公共头文件；仅服务 CLI 和 C++ 测试，不对外承诺 SDK ABI。 |
+| `cpp/src/` | S-expression、KiCad symbol/schematic、GSch、DISA、导出和语义 diff 实现。 |
+| `cpp/tests/` | host-side C++ 回归测试和 CLI contract 测试。 |
+| `cpp/cmake/` | CMake 依赖边界、CTest helper 和 CLI 结果断言脚本。 |
+| 根目录 fixtures | `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/` 等冻结输入样例。 |
+| `docs/` | PC 集成合同、C++ release gate、Windows smoke 和发布矩阵。 |
+| `.planning/` | GSD 历史、决策和验证记录；只作为项目记忆，不是生产代码。 |
 
 ## 数据流
 
-1. 输入文本先进入 `packages/sexpr`，得到只描述括号、atom、字符串和 span 的 CST。
-2. `packages/kicad-core` 识别根节点和通用 KiCad 字段结构。
-3. `packages/kicad-symbol` 或 `packages/kicad-schematic` 将 CST 转成领域 AST，再投影成对应 IR。
-4. `packages/sdk` 根据格式自动路由，向 Web、API、CLI 和 PC sidecar 暴露稳定 DTO、diagnostics、metrics 和 artifact。
-5. `apps/web` 只持有工作台状态和渲染投影；SVG/PixiJS 不成为业务真相。
-6. `apps/api` 通过 worker pool 隔离解析/序列化任务，并统一资源上限、diagnostics 和 provider catalog。
-7. `apps/cli` 复用 SDK 生成 stdout JSON、文件 artifact 和稳定退出码。
+```text
+input file
+  -> cpp/cli/input_loader
+  -> format detection and source guards
+  -> S-expression / DISA parser
+  -> typed AST
+  -> Domain IR
+  -> command route
+  -> artifact writer or inline stdout artifact summary
+  -> stdout JSON + process exit code
+```
+
+业务真相只存在于 CST/AST/IR 和 source-preserving parser/exporter 中。CLI stdout JSON、文本 artifact、diagnostics 和 metrics 都从这些模型派生。
 
 ## 入口策略
 
-- 不保留根 `src/` 兼容入口；根包没有 `main`、`module`、`types`、`exports` 或 `bin`。
-- 领域代码使用 `@kicad-interop/sexpr`、`@kicad-interop/core`、`@kicad-interop/symbol`、`@kicad-interop/schematic`、`@kicad-interop/sdk`。
-- `@kicad-interop/symbol` 拥有 DISA 子域；`@kicad-interop/symbol/disa` 是语义子入口。
-- CLI/PC sidecar 使用 `@kicad-interop/cli`，构建产物位于 `apps/cli/dist`。
-- `apps/api` 和 `apps/web` 作为应用入口，不通过根包 facade 导出。
+- 生产入口只允许进程级 CLI：`kicad-symbol-toolkit` CMake target 和 Windows 发布名 `kicad-symbol-toolkit-win-x64.exe`。
+- PC 宿主通过 executable + argument array 调用 CLI，不拼接 shell 字符串。
+- 不暴露 public SDK、Node provider、API server、WASM component、C ABI dynamic library 或 in-process PC library。
+- C++ core library 是 CLI 内部复用单元，不作为稳定二进制 ABI 承诺。
 
 ## 验证边界
 
-`tests/package-boundary.test.ts` 覆盖：
+本地验证以 CMake/CTest 为准：
 
-- 根包 orchestration-only 约束。
-- workspace package exports。
-- workspace package、web、PC build 脚本职责拆分。
-- workspace package 源码禁止 Web、DOM download 和 Node filesystem 泄漏。
-- core/symbol/schematic/sdk 的依赖方向 guard。
-- workspace SDK facade 的 symbol、GSch、schematic parse/export smoke。
+```bash
+cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+cmake --build cpp/build
+ctest --test-dir cpp/build --output-on-failure
+```
+
+测试覆盖：
+
+- S-expression tokenizer/parser/printer。
+- `.kicad_sym`、`.kicad_sch`、GSch 和 DISA fixture 导入。
+- IR JSON、KiCad/GSch/DISA artifact 导出。
+- `--compare-source` semantic diff guard。
+- CLI stdout JSON、help/version、参数错误、IO 错误和 unsupported format 边界。
+
+Windows x64 发布前还必须在真实 Windows x64 主机上构建 Release target，并用 `docs/windows-cpp-release-smoke.md` 的命令完成 smoke。

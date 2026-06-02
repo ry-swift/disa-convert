@@ -108,7 +108,8 @@ void inspect_reports_symbol_metrics_without_baseline_warning() {
   require(result.ok, "Expected GSch symbol inspect success.");
   require(result.format_id == "gsch-symbol-lib", "Expected GSch format id.");
   require(result.metrics.symbol_definition_count == 1U, "Expected semantic symbol count.");
-  // symbol-library route 已完成 Phase 28 语义解析，不应再带 Phase 26 baseline warning。
+  // symbol-library 路线已经进入真实语义解析；inspect 不能再返回“只识别外壳”的 baseline warning，
+  // 否则 PC 侧会低估当前 C++ CLI 的可用语义能力。
   require(result.diagnostics.empty(), "Expected no baseline warning for parsed symbol library.");
 }
 

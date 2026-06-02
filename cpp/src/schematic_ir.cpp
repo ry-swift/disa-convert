@@ -5,6 +5,8 @@
 
 namespace kicad_interop {
 namespace {
+// uuid 是 KiCad 原理图对象最可靠的稳定键；缺失 uuid 时使用输入顺序兜底，保证同一次解析输出稳定。
+// 这种索引 id 只适合日志和本次结果比对，不能当作跨编辑版本的永久标识。
 std::string stable_node_id(std::string_view prefix, const std::optional<std::string>& uuid, std::size_t index) {
   return uuid ? std::string(prefix) + ":" + *uuid : std::string(prefix) + ":" + std::to_string(index);
 }
@@ -121,6 +123,8 @@ SchematicIR to_schematic_ir(const KicadSchematicAst& schematic) {
   library.unknown_entries = schematic.lib_symbols.unknown_entries;
   library.source = {.span = schematic.lib_symbols.source.span, .source_text = schematic.lib_symbols.source.source_text};
 
+  // lib_symbols 通过 SymbolLibraryIR 转换，保证原理图嵌入符号和独立符号库共享同一套 id、属性和
+  // pin 规则，避免 PC 侧看到两种不同符号模型。
   SchematicIR ir{
       .version = schematic.version,
       .generator = schematic.generator,

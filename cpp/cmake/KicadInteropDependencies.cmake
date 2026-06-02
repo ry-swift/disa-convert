@@ -1,8 +1,52 @@
 include_guard(GLOBAL)
 
-# Phase 28 DISA JSON/XML routes deliberately do not link nlohmann/json or pugixml yet.
-# The current implementation is fixture-scoped and keeps default C++ builds offline-only
-# until production dependency pinning, license audit and cache strategy are approved.
+option(KICAD_INTEROP_CPP_FETCH_DEPS "Fetch pinned production dependencies when local packages are unavailable." OFF)
+
+function(kicad_interop_configure_production_deps)
+  find_package(nlohmann_json 3.12.0 CONFIG QUIET)
+  find_package(pugixml 1.15 CONFIG QUIET)
+
+  if(NOT TARGET pugixml::pugixml AND TARGET pugixml)
+    add_library(pugixml::pugixml ALIAS pugixml)
+  endif()
+
+  if(TARGET nlohmann_json::nlohmann_json AND TARGET pugixml::pugixml)
+    return()
+  endif()
+
+  if(NOT KICAD_INTEROP_CPP_FETCH_DEPS)
+    message(FATAL_ERROR
+      "Required C++ production dependencies were not found. "
+      "Install nlohmann_json 3.12.0 and pugixml 1.15, or configure with "
+      "-DKICAD_INTEROP_CPP_FETCH_DEPS=ON to fetch the pinned releases.")
+  endif()
+
+  include(FetchContent)
+
+  if(NOT TARGET nlohmann_json::nlohmann_json)
+    FetchContent_Declare(
+      nlohmann_json
+      GIT_REPOSITORY https://github.com/nlohmann/json.git
+      GIT_TAG v3.12.0)
+    FetchContent_MakeAvailable(nlohmann_json)
+  endif()
+
+  if(NOT TARGET pugixml::pugixml)
+    FetchContent_Declare(
+      pugixml
+      GIT_REPOSITORY https://github.com/zeux/pugixml.git
+      GIT_TAG v1.15)
+    FetchContent_MakeAvailable(pugixml)
+  endif()
+
+  if(NOT TARGET pugixml::pugixml AND TARGET pugixml)
+    add_library(pugixml::pugixml ALIAS pugixml)
+  endif()
+
+  if(NOT TARGET nlohmann_json::nlohmann_json OR NOT TARGET pugixml::pugixml)
+    message(FATAL_ERROR "Pinned production dependency targets were not created by FetchContent.")
+  endif()
+endfunction()
 
 function(kicad_interop_configure_gtest)
   find_package(GTest CONFIG QUIET)

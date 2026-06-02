@@ -8,9 +8,13 @@
 
 namespace kicad_interop {
 
+// Symbol 头文件同时声明 KiCad/GSch typed AST、Domain IR 和导出合同。AST 保存源格式、span 和未知
+// 节点，IR 只承载当前 PC 合同已支持的业务语义；两层分开是为了让“可以导出”不被误解为“已经完整
+// 理解 KiCad 所有字段”。
 struct UnknownKiCadEntry {
   std::string head;
-  // 未知字段必须保留原始 CST，后续 exporter 才能在未理解新 KiCad/GSch 语义时避免静默丢失。
+  // 未知字段必须携带原始 CST；后续 source-preserving 或扩展路线才能在尚未理解新 KiCad/GSch 语义时
+  // 保留它们，而不是把未知 list 当作无关噪音丢弃。
   SExprNode source;
 };
 
@@ -61,6 +65,14 @@ struct PinDisplayOptions {
 struct SymbolSourceRef {
   SourceSpan span;
   std::string source_text;
+};
+
+// DISA 与 GSch 当前只能表达 KiCad 语义子集；lossless_source 用受控扩展保存原始受支持文本。
+// 回转 KiCad 前必须先校验摘要一致，再恢复完整内容，避免“转换成功”其实已经静默降级。
+struct LosslessSemanticSource {
+  std::string schema_version = "1.0";
+  std::string format_id;
+  std::string content;
 };
 
 struct SymbolPropertyAst {
@@ -139,11 +151,14 @@ struct SymbolLibraryAst {
   std::optional<double> version;
   std::optional<std::string> generator;
   std::optional<std::string> generator_version;
+  std::optional<LosslessSemanticSource> lossless_source;
   std::vector<SymbolAst> symbols;
   std::vector<UnknownKiCadEntry> unknown_entries;
   SymbolSourceRef source;
 };
 
+// Domain IR 是 stdout JSON、DISA 包和语义 diff 的共同 source of truth。它故意不保存 unknown_entries；
+// 未知字段的保真责任留给 AST/source-preserving 路线，防止调用方把 IR 误用成无损 KiCad 编辑模型。
 struct PropertyIR {
   std::string id;
   std::string key;
@@ -215,6 +230,9 @@ struct SymbolExportOptions {
   std::optional<std::string> filename;
   int space = 2;
   bool trailing_newline = true;
+  // 跨格式导出时由 command 层注入 lossless 源；exporter 只负责嵌入，不在格式化阶段重新判断原文件
+  // 是否值得保留。
+  std::optional<LosslessSemanticSource> lossless_source;
 };
 
 struct SymbolExportResult {
@@ -242,5 +260,9 @@ SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const Sy
                                            const SymbolExportOptions& options);
 std::vector<SymbolSemanticChange> diff_symbol_library_semantics(const SymbolLibraryIR& before,
                                                                 const SymbolLibraryIR& after);
+LosslessSemanticSource make_lossless_source(std::string_view format_id, std::string_view source);
+std::optional<SymbolLibraryIR> ir_from_lossless_source(const LosslessSemanticSource& source);
+std::vector<SymbolSemanticChange> validate_lossless_summary(const SymbolLibraryIR& summary,
+                                                            const SymbolLibraryIR& restored);
 
 }  // namespace kicad_interop

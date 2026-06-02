@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 30 UAT partial; waiting for Windows x64 smoke evidence
-last_updated: "2026-06-02T14:07:07.000Z"
+stopped_at: Phase 31 decommission applied early by direct user request; Windows x64 smoke evidence still pending
+last_updated: "2026-06-02T16:12:21.000Z"
 last_activity: 2026-06-02
 progress:
   total_phases: 8
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-02)
 
 **Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件。
-**Current focus:** Phase 30 — pc-release-gate-and-docs
+**Current focus:** Phase 31 — TypeScript/Web/API decommission applied early; Windows x64 smoke remains pending
 
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: 30 (pc-release-gate-and-docs) — EXECUTING
-Plan: 4 of 4
-Status: Phase 30 UAT partial; waiting for Windows x64 smoke evidence
+Phase: 31 (typescript-web-api-decommission) — EXECUTING
+Plan: quick decommission
+Status: Non-C++ production paths removed by direct user request; waiting for Windows x64 smoke evidence
 Last activity: 2026-06-02
 UAT: 3 passed, 1 blocked
 
@@ -36,7 +36,7 @@ Progress: [██████████] 95%
 
 ## Milestone v3.0 Scope
 
-Milestone v3.0 delivers a Windows x64 C++ native CLI export/conversion toolkit for the PC team. TypeScript, Web, API, WASM and Node provider implementations remain only as migration oracle or historical context until C++ CLI parity passes.
+Milestone v3.0 delivers a Windows x64 C++ native CLI export/conversion toolkit for the PC team. TypeScript, Web, API, WASM and Node provider implementations have been removed from the production tree; historical references remain only in GSD records and archived docs.
 
 Target outcomes:
 
@@ -69,6 +69,9 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-02 | `260603-04c-cpp-c` | 重写 `cpp/` 目录下 C++ 源码、头文件和相关测试的业务/维护注释，统一说明 CLI 安全边界、S-expression 保真、Domain IR、lossless 扩展、semantic diff 和 schematic 阶段能力，并通过本地 CMake/CTest 42/42。 |
+| 2026-06-02 | `260602-wuq-c-cli-io` | 修复 C++ CLI 输出/输入格式合同、DISA 目录 IO guardrail、artifact 文件名校验、依赖审计和基础 CMake/clang-format 配置，并通过本地 CMake/CTest 42/42。 |
+| 2026-06-02 | `260602-v5i-v3-0-c-c-cli-cmake-fixtures-pc-gsd` | 提前执行 v3.0 decommission，删除 TS/Web/API/Node/WASM/C ABI 生产路径，保留 C++ CLI、CMake、fixtures、PC docs 和 GSD history，并通过本地 CMake/CTest 37/37。 |
 | 2026-06-02 | `260602-nv7-active-v3-0-pc-windows-x64-c-cli` | 将 active v3.0 重规划为 PC Windows x64 C++ 原生 CLI Export Toolkit，冻结 CLI 合同、fixture matrix、Phase 26-31 路线和 decommission 路径。 |
 | 2026-06-02 | `260602-jvb-c-compile-commands-clangd-include` | 为 C++ 子树默认生成 `compile_commands.json`，新增仓库级 `.clangd` 并补齐直接 include，减少编辑器/clangd 误报爆红。 |
 | 2026-05-22 | `260522-hd7-gsch-gsch-sym` | 将 GSch 文件后缀统一切换为 `.gsch_sym`，同步 SDK/API/Web/CLI、测试、文档和规划记录。 |
@@ -125,8 +128,7 @@ Recent decisions affecting current work:
 - Use a dialect adapter for `gsch_symbol_lib` instead of forking the KiCad symbol parser.
 - v3.0 production deliverable is the Windows x64 native C++ CLI `kicad-symbol-toolkit-win-x64.exe`.
 - Keep the internal C++ core library for reuse, but do not expose public SDK, C ABI, WASM, Node provider or API server in active v3.0 scope.
-- Use TypeScript only as a temporary migration oracle until C++ CLI parity passes.
-- Delete TS/Web/API/Node/WASM production paths only after Phase 30 release gate passes.
+- TypeScript/Web/API/Node/WASM production paths were removed early by direct user request on 2026-06-02; GSD history remains for traceability.
 
 ### Roadmap Evolution
 
@@ -175,13 +177,12 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - Collect Windows x64 smoke evidence for Phase 30 REL-02.
-- Keep TypeScript oracle available until Phase 30 release gate passes.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 
 ### Blockers/Concerns
 
 - Do not expand active v3.0 back into Web/API/WASM/Node provider or public SDK work without an explicit new milestone decision.
-- Do not delete TypeScript/Web/API code before C++ CLI parity, Windows x64 smoke and PC release docs pass.
+- Windows x64 smoke evidence is still required before claiming Windows release readiness.
 - KiCad visual fidelity and KiCad net semantics remain separate gates; both must pass before claiming schematic export parity.
 - `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsch_sym` file suffix filtering.
 
@@ -209,6 +210,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-06-02T14:07:07.000Z
-Stopped at: Phase 30 UAT partial; waiting for Windows x64 smoke evidence
-Resume file: .planning/phases/30-pc-release-gate-and-docs/30-UAT.md
+Last session: 2026-06-02T14:25:48.000Z
+Stopped at: Phase 31 decommission applied early; Windows x64 smoke evidence still pending
+Resume file: .planning/quick/260602-v5i-v3-0-c-c-cli-cmake-fixtures-pc-gsd/SUMMARY.md

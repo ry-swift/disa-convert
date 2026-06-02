@@ -10,6 +10,17 @@
 namespace kicad_interop_cli {
 namespace {
 
+constexpr std::size_t kDisaDirectoryMaxFiles = 4096U;
+
+// 输入读取层是 CLI 接触外部文件系统的第一道边界：这里不解释 KiCad/DISA 业务格式，只把路径、
+// stdin 或 DSYM 目录收敛成受大小约束的内存文本。目录批处理同时限制文件数和总字节数，避免大量
+// 小 DSYM 文件绕过单文件 --max-bytes 限制。
+struct DirectoryListing {
+  bool ok = false;
+  std::string message;
+  std::vector<std::string> names;
+};
+
 LoadedInput failure(std::string message, bool argument_error = false) {
   LoadedInput input;
   input.message = std::move(message);
@@ -54,14 +65,40 @@ LoadedInput read_regular_file_bounded(const std::filesystem::path& path, std::si
   return input;
 }
 
-std::vector<std::string> directory_file_names(const std::filesystem::path& path) {
-  std::vector<std::string> names;
-  for (const auto& entry : std::filesystem::directory_iterator(path)) {
-    std::error_code error;
-    if (entry.is_regular_file(error)) names.push_back(entry.path().filename().string());
+DirectoryListing directory_file_names(const std::filesystem::path& path) {
+  DirectoryListing listing;
+  std::error_code error;
+  std::filesystem::directory_iterator iterator(path, error);
+  if (error) {
+    listing.message = "Unable to enumerate input directory: " + path.string() + ": " + error.message();
+    return listing;
   }
-  std::sort(names.begin(), names.end());
-  return names;
+  const std::filesystem::directory_iterator end;
+  // 目录遍历只记录文件名并做稳定排序，实际读取时再与原目录拼接；这样不同文件系统的遍历顺序
+  // 不会改变导出 artifact 顺序，也不会让回归测试依赖平台偶然行为。
+  while (iterator != end) {
+    std::error_code entry_error;
+    if (iterator->is_regular_file(entry_error)) {
+      if (listing.names.size() >= kDisaDirectoryMaxFiles) {
+        listing.message = "DISA directory exceeds file count limit: " +
+                          std::to_string(kDisaDirectoryMaxFiles) + " files.";
+        return listing;
+      }
+      listing.names.push_back(iterator->path().filename().string());
+    } else if (entry_error) {
+      listing.message = "Unable to inspect directory entry: " + iterator->path().string() + ": " +
+                        entry_error.message();
+      return listing;
+    }
+    iterator.increment(error);
+    if (error) {
+      listing.message = "Unable to enumerate input directory: " + path.string() + ": " + error.message();
+      return listing;
+    }
+  }
+  std::sort(listing.names.begin(), listing.names.end());
+  listing.ok = true;
+  return listing;
 }
 
 std::size_t count_extension(const std::vector<std::string>& names, std::string_view extension) {
@@ -73,6 +110,8 @@ std::size_t count_extension(const std::vector<std::string>& names, std::string_v
 std::optional<std::string> resolve_disa_batch_format(const InputLoadOptions& options,
                                                      const std::vector<std::string>& names,
                                                      std::string& message) {
+  // auto 模式必须从目录内容推导出唯一 DSYM 方言；JSON/XML 混用会让同一次 convert 请求对应两套
+  // 解析合同，因此要求调用方显式拆分或指定格式。
   const auto json_count = count_extension(names, ".json.dsym");
   const auto xml_count = count_extension(names, ".xml.dsym");
   if (options.input_format == "disa-json-dsym") {
@@ -100,8 +139,9 @@ std::optional<std::string> resolve_disa_batch_format(const InputLoadOptions& opt
 LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const InputLoadOptions& options) {
   if (options.command != "convert") return failure("Directory input is only supported for convert.", true);
   std::string message;
-  const auto names = directory_file_names(path);
-  const auto format = resolve_disa_batch_format(options, names, message);
+  const auto listing = directory_file_names(path);
+  if (!listing.ok) return failure(listing.message);
+  const auto format = resolve_disa_batch_format(options, listing.names, message);
   if (!format) return failure(message, true);
   const std::string extension = *format == "disa-json-dsym" ? ".json.dsym" : ".xml.dsym";
 
@@ -109,7 +149,9 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
   input.ok = true;
   input.batch_format = *format;
   input.directory_name = path.filename().string().empty() ? "disa-batch" : path.filename().string();
-  for (const auto& name : names) {
+  for (const auto& name : listing.names) {
+    // 每个 DSYM 先受单文件上限约束，再计入目录总量；两层限制分别覆盖单个异常大文件和大量
+    // 小文件累积耗尽内存这两类输入风险。
     if (!ends_with(lower_ascii(name), extension)) continue;
     auto file = read_regular_file_bounded(path / name, options.max_bytes);
     if (!file.ok) return file;
@@ -129,8 +171,12 @@ LoadedInput load_input_bounded(const InputLoadOptions& options) {
   if (options.input == "-") return read_stdin_bounded(options.max_bytes);
   const std::filesystem::path path(options.input);
   std::error_code error;
-  if (!std::filesystem::exists(path, error)) return failure("Input file does not exist: " + path.string());
+  if (!std::filesystem::exists(path, error)) {
+    if (error) return failure("Unable to inspect input path: " + path.string() + ": " + error.message());
+    return failure("Input file does not exist: " + path.string());
+  }
   if (std::filesystem::is_directory(path, error)) return read_disa_directory_bounded(path, options);
+  if (error) return failure("Unable to inspect input path: " + path.string() + ": " + error.message());
   return read_regular_file_bounded(path, options.max_bytes);
 }
 

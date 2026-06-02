@@ -8,6 +8,8 @@
 namespace kicad_interop {
 namespace {
 
+// DISA -> KiCad 电气类型映射采用保守默认：未知类型落到 unspecified。这样不会把外部未识别类型
+// 错误提升为 power/input 等更强语义。
 std::string encode_id_component(std::string value) {
   std::string out;
   for (const char ch : value) {
@@ -63,6 +65,14 @@ bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package) {
 }
 
 SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
+  // 如果 DSYM 携带且通过校验的 KiCad/GSch lossless 源，优先恢复完整 IR；否则只能使用 DISA 原生
+  // 子集，避免把缺失的 KiCad 几何或高级属性凭空补出来。
+  if (package.lossless_source && !has_blocking_disa_diagnostic(package)) {
+    if (const auto restored = ir_from_lossless_source(*package.lossless_source)) {
+      return *restored;
+    }
+  }
+
   SymbolLibraryIR library;
   library.generator = "disa-symbol-package";
   for (const auto& source_symbol : package.symbols) {
@@ -103,18 +113,21 @@ SymbolExportResult export_disa_symbol_artifacts(const SymbolLibraryIR& ir, const
 
   const bool single_symbol = ir.symbols.size() == 1U;
   for (const auto& symbol : ir.symbols) {
+    // 多符号库导出为多个 DSYM artifact；强行把多个 KiCad symbol 塞进单个外部符号对象会让对象身份、
+    // 文件名和回转语义都变得含糊。
     std::string content;
     std::string filename;
     if (format_id == "disa-json-dsym") {
       filename = artifact_filename(symbol, options, ".json.dsym", single_symbol);
-      content = serialize_disa_symbol_package_json(symbol, options.space, options.trailing_newline);
+      content = serialize_disa_symbol_package_json(symbol, options.space, options.trailing_newline,
+                                                   options.lossless_source);
       if (has_blocking_disa_diagnostic(parse_disa_symbol_package_json(content))) {
         result.diagnostics.push_back(blocking("GENERATED_DISA_INVALID", "Generated DISA JSON DSYM did not reparse."));
         continue;
       }
     } else if (format_id == "disa-xml-dsym") {
       filename = artifact_filename(symbol, options, ".xml.dsym", single_symbol);
-      content = serialize_disa_symbol_package_xml(symbol, options.trailing_newline);
+      content = serialize_disa_symbol_package_xml(symbol, options.trailing_newline, options.lossless_source);
       if (has_blocking_disa_diagnostic(parse_disa_symbol_package_xml(content))) {
         result.diagnostics.push_back(blocking("GENERATED_DISA_INVALID", "Generated DISA XML DSYM did not reparse."));
         continue;

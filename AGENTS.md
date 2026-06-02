@@ -5,18 +5,18 @@
 
 这是一个面向 PC 团队交付的 KiCad/GSch/DISA 文件导出与转换工具项目。v3.0 的 active scope 已从 Web/API/WASM/provider 扩展路线收敛为 Windows x64 C++ 原生 CLI：PC 团队应能随产品携带一个自包含可执行文件，稳定导入、校验、转换并导出受支持的 KiCad、GSch、DISA 和内部 IR 文件。
 
-系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API 和 WASM 都不再是 v3.0 生产交付目标。TypeScript 实现只在迁移期临时保留为 oracle 和回归对照，C++ CLI parity 通过后必须从生产 build/release 路径中移除 TS/Web/API 部分。
+系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API、WASM 和 TypeScript 实现都已经退出 v3.0 生产树。历史实现只保留在 GSD 记录、里程碑归档和 Git 历史中，不作为 build/release 路径。
 
 **Core Value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，且受支持语义不会在目标格式之间静默丢失。
 
 ### Constraints
 
-- **CLI first**: active scope 只面向进程级 C++ CLI；Web/API/WASM/Node provider 只能作为历史实现或迁移期 oracle。
+- **CLI first**: active scope 只面向进程级 C++ CLI；Web/API/WASM/Node provider 只能作为历史实现，不作为生产或回滚入口。
 - **格式兼容**: `.kicad_sym` 和 `.kicad_sch` 必须按 KiCad S-expression 语义解析和生成，不能用正则或画布状态拼接文件。
 - **数据真相**: KiCad Domain IR 是业务真相；CLI JSON、文本 artifact 和 diagnostics 都从 IR 或 source-preserving AST 派生。
 - **无损保留**: 已知字段进入 typed AST/IR；未知字段和未来 KiCad 节点必须保留 CST 并随回写保留，不能静默丢弃。
 - **安全边界**: 外部输入、嵌入文本、URL、SVG 输出、大文件、未知节点和 DSYM 目录都必须经过大小限制、深度/token 限制、转义、路径归一化和导出 guardrail。
-- **退役路径**: C++ CLI parity 通过后删除 `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts、Node single-exe packaging、WASM/C ABI targets；保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling。
+- **已退役路径**: `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts、Node single-exe packaging、WASM/C ABI targets 已从生产树移除；保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling。
 <!-- GSD:project-end -->
 
 <!-- GSD:stack-start source:research/STACK.md -->
@@ -32,7 +32,6 @@
 | Parser | 自研 S-expression CST/AST parser | `.kicad_sym`、`.kicad_sch` 和 `gsch_symbol_lib` 需要 token、span、sourceText、未知节点保留和资源限制 | High |
 | Domain Model | KiCad Domain IR | 作为 KiCad/GSch/DISA/IR 互转和 diagnostics 的统一 source of truth | High |
 | Test Runner | CTest + GoogleTest | C++ parser/exporter/CLI contract 需要 host-side 单元测试和可集成到 CMake 的回归测试 | High |
-| Migration Oracle | TypeScript CLI | 迁移期比较 JSON schema、diagnostics、artifacts 和 semantic diff；C++ parity 后从生产路径移除 | High |
 | Golden Oracle | KiCad CLI 10.0.1 | 验证受支持 KiCad native artifacts 可读、可导出 | High |
 ## What Not To Use
 - 不把 TypeScript SDK、Vue/Vite/Pixi、Fastify API、Node single-exe packaging 作为 v3.0 最终生产路径。

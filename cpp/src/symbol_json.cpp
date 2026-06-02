@@ -6,6 +6,8 @@
 namespace kicad_interop {
 namespace {
 
+// Symbol IR JSON 是 PC stdout/document 的稳定业务投影，不是 KiCad 文件的无损 JSON 表示。手写 writer
+// 只输出存在的字段，避免 null 噪音和字段顺序漂移改变调用方已经建立的合同。
 std::string json_escape(std::string_view value) {
   std::ostringstream out;
   for (const char ch : value) {

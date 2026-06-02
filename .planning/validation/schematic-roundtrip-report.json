@@ -1,0 +1,3074 @@
+{
+  "schemaVersion": "1.0",
+  "status": "pass",
+  "kicadCli": {
+    "path": "/Users/renyuxiao/.local/bin/kicad-cli",
+    "version": "10.0.1"
+  },
+  "fixtures": [
+    {
+      "schemaVersion": "1.0",
+      "fixtureName": "MY-STM32.kicad_sch",
+      "status": "pass",
+      "stages": [
+        {
+          "name": "parser",
+          "status": "pass",
+          "message": "TypeScript parser accepted schematic source.",
+          "details": {
+            "libSymbols": 11,
+            "symbols": 15,
+            "wires": 57,
+            "buses": 0,
+            "busEntries": 0,
+            "junctions": 9,
+            "noConnects": 0,
+            "labels": 0,
+            "globalLabels": 0,
+            "hierarchicalLabels": 0,
+            "sheets": 0,
+            "version": 20260306,
+            "generator": "eeschema"
+          }
+        },
+        {
+          "name": "serializer",
+          "status": "pass",
+          "message": "Serialized schematic reparsed with stable structural counts.",
+          "details": {
+            "serializedBytes": 114768,
+            "counts": {
+              "libSymbols": 11,
+              "symbols": 15,
+              "wires": 57,
+              "buses": 0,
+              "busEntries": 0,
+              "junctions": 9,
+              "noConnects": 0,
+              "labels": 0,
+              "globalLabels": 0,
+              "hierarchicalLabels": 0,
+              "sheets": 0
+            }
+          }
+        },
+        {
+          "name": "renderer",
+          "status": "pass",
+          "message": "Renderer callback produced SVG output.",
+          "details": {
+            "svgBytes": 356826
+          }
+        },
+        {
+          "name": "netgraph",
+          "status": "pass",
+          "message": "NetGraph derived schematic connectivity without blocking diagnostics.",
+          "details": {
+            "netCount": 112,
+            "diagnosticCount": 0,
+            "snapshotNodeCount": 262
+          }
+        },
+        {
+          "name": "analyzer",
+          "status": "pass",
+          "message": "Equivalent analyzer extracted components and nets.",
+          "details": {
+            "componentCount": 15,
+            "netCount": 112,
+            "diagnosticCount": 0
+          }
+        },
+        {
+          "name": "kicad-cli",
+          "status": "pass",
+          "message": "KiCad CLI exported schematic SVG successfully.",
+          "details": {
+            "cliPath": "/Users/renyuxiao/.local/bin/kicad-cli",
+            "cliVersion": "10.0.1",
+            "outputFiles": [
+              "MY-STM32.svg"
+            ]
+          }
+        },
+        {
+          "name": "cpp-schematic-export",
+          "status": "pass",
+          "message": "C++ exported schematic and KiCad CLI read it successfully.",
+          "details": {
+            "cppCliPath": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/kicad-symbol-toolkit",
+            "outputPath": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase29-validate/phase29-MY-STM32.kicad_sch",
+            "artifactFormats": [
+              "kicad-schematic"
+            ],
+            "kicadCli": {
+              "cliPath": "/Users/renyuxiao/.local/bin/kicad-cli",
+              "cliVersion": "10.0.1",
+              "outputFiles": [
+                "phase29-MY-STM32.svg"
+              ]
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "sourceBytes": 114768,
+        "symbolCount": 15,
+        "wireCount": 57,
+        "serializedBytes": 114768,
+        "netCount": 112,
+        "blockingDiagnosticCount": 0
+      },
+      "analysis": {
+        "source": "typescript-netgraph-equivalent",
+        "components": [
+          {
+            "id": "schematic-symbol:c53fd0bc-a0b3-4280-8d51-ba418b181b8c",
+            "libId": "Device:C",
+            "reference": "C1",
+            "value": "C",
+            "footprint": "",
+            "uuid": "c53fd0bc-a0b3-4280-8d51-ba418b181b8c",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:e2c75cd5-8d92-4cb3-9171-0bd5a7c8bf36",
+            "libId": "Device:D_Zener",
+            "reference": "D1",
+            "value": "D_Zener",
+            "footprint": "",
+            "uuid": "e2c75cd5-8d92-4cb3-9171-0bd5a7c8bf36",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:042e2a9c-0b1a-4b7e-8d47-55df32abe202",
+            "libId": "Device:R",
+            "reference": "R1",
+            "value": "330",
+            "footprint": "",
+            "uuid": "042e2a9c-0b1a-4b7e-8d47-55df32abe202",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:2520fe66-b29b-4290-acf3-cc0a03701c6b",
+            "libId": "Device:R",
+            "reference": "R2",
+            "value": "22",
+            "footprint": "",
+            "uuid": "2520fe66-b29b-4290-acf3-cc0a03701c6b",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:8da73707-aaef-421a-800e-9209abfe2e7b",
+            "libId": "Device:R",
+            "reference": "R3",
+            "value": "15k",
+            "footprint": "",
+            "uuid": "8da73707-aaef-421a-800e-9209abfe2e7b",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+            "libId": "Driver_FET:TLP250",
+            "reference": "U1",
+            "value": "TLP250",
+            "footprint": "Package_DIP:DIP-8_W7.62mm",
+            "uuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:49e688c2-c79c-42fa-b35b-120a6fa753ab",
+            "libId": "Converter_DCDC:IH0515S",
+            "reference": "U2",
+            "value": "IH0515S",
+            "footprint": "Converter_DCDC:Converter_DCDC_XP_POWER-IHxxxxS_THT",
+            "uuid": "49e688c2-c79c-42fa-b35b-120a6fa753ab",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:84853a74-f1a5-40c8-bb8d-3de5ae535181",
+            "libId": "74xx:74AHC04",
+            "reference": "U3",
+            "value": "74AHC04",
+            "footprint": "",
+            "uuid": "84853a74-f1a5-40c8-bb8d-3de5ae535181",
+            "unit": 2,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:ab5a5bbb-4f63-4d8c-b1d3-1bfce4256204",
+            "libId": "74xx:74AHC04",
+            "reference": "U3",
+            "value": "74AHC04",
+            "footprint": "",
+            "uuid": "ab5a5bbb-4f63-4d8c-b1d3-1bfce4256204",
+            "unit": 3,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:fec34d58-b2a3-4cdd-99e1-ddb3751d7417",
+            "libId": "74xx:74AHC04",
+            "reference": "U3",
+            "value": "74AHC04",
+            "footprint": "",
+            "uuid": "fec34d58-b2a3-4cdd-99e1-ddb3751d7417",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+            "libId": "74xx:74AHC240",
+            "reference": "U4",
+            "value": "74AHC240",
+            "footprint": "",
+            "uuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+            "libId": "74xx:74CBTD16210DGV",
+            "reference": "U5",
+            "value": "74CBTD16210DGV",
+            "footprint": "Package_SO:TSSOP-48_4.4x9.7mm_P0.4mm",
+            "uuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+            "libId": "74xx:74469",
+            "reference": "U6",
+            "value": "74469",
+            "footprint": "",
+            "uuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+            "libId": "74xx_IEEE:74HC237",
+            "reference": "U7",
+            "value": "74HC237",
+            "footprint": "",
+            "uuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+            "unit": 1,
+            "bodyStyle": 1
+          },
+          {
+            "id": "schematic-symbol:351aea3c-7d8b-4d5e-99c7-98c232a4a58a",
+            "libId": "74xx:74HC14",
+            "reference": "U8",
+            "value": "74HC14",
+            "footprint": "",
+            "uuid": "351aea3c-7d8b-4d5e-99c7-98c232a4a58a",
+            "unit": 1,
+            "bodyStyle": 1
+          }
+        ],
+        "nets": [
+          {
+            "id": "net:1",
+            "nodeCount": 6,
+            "coordinateKeys": [
+              "102.87,30.48",
+              "102.87,53.34",
+              "130.81,30.48"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:042e2a9c-0b1a-4b7e-8d47-55df32abe202",
+                "instanceUuid": "042e2a9c-0b1a-4b7e-8d47-55df32abe202",
+                "libId": "Device:R",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "5591293b-a9af-43b4-a679-23ca4bc97e23",
+                "symbolPinId": "symbol:Device:R/unit:R_1_1/pin:2:"
+              },
+              {
+                "instanceId": "schematic-symbol:49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "instanceUuid": "49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "libId": "Converter_DCDC:IH0515S",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "09757b96-8649-4913-9423-2a07015ba709",
+                "symbolPinId": "symbol:Converter_DCDC:IH0515S/unit:IH0515S_0_0/pin:1:+Vin"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:10",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,128.27"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "9",
+                "pinUuid": "0d1fcdb4-7c89-4fc9-ac95-a7a9209db39b",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:9:1A7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:100",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,88.9"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "7",
+                "pinUuid": "99c12655-a97b-497a-8fba-86156d0c97bc",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:7:Y7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:101",
+            "nodeCount": 6,
+            "coordinateKeys": [
+              "31.75,125.73",
+              "31.75,154.94",
+              "39.37,154.94"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:84853a74-f1a5-40c8-bb8d-3de5ae535181",
+                "instanceUuid": "84853a74-f1a5-40c8-bb8d-3de5ae535181",
+                "libId": "74xx:74AHC04",
+                "unit": 2,
+                "bodyStyle": 1,
+                "pinNumber": "3",
+                "pinUuid": "4a1942a5-8e2e-45a6-b145-9805412d307d",
+                "symbolPinId": "symbol:74xx:74AHC04/unit:74AHC04_2_0/pin:3:"
+              },
+              {
+                "instanceId": "schematic-symbol:fec34d58-b2a3-4cdd-99e1-ddb3751d7417",
+                "instanceUuid": "fec34d58-b2a3-4cdd-99e1-ddb3751d7417",
+                "libId": "74xx:74AHC04",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "1a66b30b-a8da-4303-9d67-478382030c77",
+                "symbolPinId": "symbol:74xx:74AHC04/unit:74AHC04_1_0/pin:1:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:102",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "34.29,16.51"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "20",
+                "pinUuid": "e884afe8-1887-4cdb-b65d-a8c862ac7ab3",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:20:VCC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:103",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "34.29,57.15"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "10",
+                "pinUuid": "23ccb956-7095-4349-9ee8-70f557fe0bc2",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:10:GND"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:104",
+            "nodeCount": 10,
+            "coordinateKeys": [
+              "46.99,125.73",
+              "46.99,41.91",
+              "81.28,125.73",
+              "81.28,166.37"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "9",
+                "pinUuid": "d297fcb1-fe16-495e-a798-1991450a0337",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:9:2Y3"
+              },
+              {
+                "instanceId": "schematic-symbol:ab5a5bbb-4f63-4d8c-b1d3-1bfce4256204",
+                "instanceUuid": "ab5a5bbb-4f63-4d8c-b1d3-1bfce4256204",
+                "libId": "74xx:74AHC04",
+                "unit": 3,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "bf5db508-1d53-48a5-af48-4d7c22312cb5",
+                "symbolPinId": "symbol:74xx:74AHC04/unit:74AHC04_3_0/pin:6:"
+              },
+              {
+                "instanceId": "schematic-symbol:fec34d58-b2a3-4cdd-99e1-ddb3751d7417",
+                "instanceUuid": "fec34d58-b2a3-4cdd-99e1-ddb3751d7417",
+                "libId": "74xx:74AHC04",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "105065d1-e975-4bac-99c4-79bbf0725c3b",
+                "symbolPinId": "symbol:74xx:74AHC04/unit:74AHC04_1_0/pin:2:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:105",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "46.99,26.67"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "16",
+                "pinUuid": "a9857cfe-1dd9-4de9-acc3-774ef115c0a8",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:16:1Y1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:106",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "46.99,29.21"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "14",
+                "pinUuid": "9f171d64-fb58-4e33-8714-de7e6740cd4b",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:14:1Y2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:107",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "46.99,34.29"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "3",
+                "pinUuid": "dbb77a77-eeba-4bf6-97fa-393d75a38588",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:3:2Y0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:108",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "46.99,36.83"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "3994286f-2f7b-4c82-9a67-f90c8deeaf03",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:5:2Y1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:109",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "46.99,39.37"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "7",
+                "pinUuid": "c715386a-107a-4bff-9683-d0abfed3bc22",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:7:2Y2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:11",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,130.81"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "10",
+                "pinUuid": "eed4a386-7f30-4ad5-a44d-6a7abafd13bd",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:10:1A8"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:110",
+            "nodeCount": 6,
+            "coordinateKeys": [
+              "54.61,154.94",
+              "66.04,154.94",
+              "66.04,166.37"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:84853a74-f1a5-40c8-bb8d-3de5ae535181",
+                "instanceUuid": "84853a74-f1a5-40c8-bb8d-3de5ae535181",
+                "libId": "74xx:74AHC04",
+                "unit": 2,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "6018b49a-1e45-4d05-ac52-02d9da433c79",
+                "symbolPinId": "symbol:74xx:74AHC04/unit:74AHC04_2_0/pin:4:"
+              },
+              {
+                "instanceId": "schematic-symbol:ab5a5bbb-4f63-4d8c-b1d3-1bfce4256204",
+                "instanceUuid": "ab5a5bbb-4f63-4d8c-b1d3-1bfce4256204",
+                "libId": "74xx:74AHC04",
+                "unit": 3,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "1c590ad9-a121-410d-8a24-33dc16bba9a9",
+                "symbolPinId": "symbol:74xx:74AHC04/unit:74AHC04_3_0/pin:5:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:111",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "76.2,43.18"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:351aea3c-7d8b-4d5e-99c7-98c232a4a58a",
+                "instanceUuid": "351aea3c-7d8b-4d5e-99c7-98c232a4a58a",
+                "libId": "74xx:74HC14",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "31cd7f9b-5eb8-49a7-aced-9143472bcfb8",
+                "symbolPinId": "symbol:74xx:74HC14/unit:74HC14_1_0/pin:1:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:112",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "91.44,43.18"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:351aea3c-7d8b-4d5e-99c7-98c232a4a58a",
+                "instanceUuid": "351aea3c-7d8b-4d5e-99c7-98c232a4a58a",
+                "libId": "74xx:74HC14",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "65e5f970-453a-4e7f-be7f-3685fc7f44fe",
+                "symbolPinId": "symbol:74xx:74HC14/unit:74HC14_1_0/pin:2:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:12",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,133.35"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "11",
+                "pinUuid": "48893a44-0691-480d-abda-a5efe1d9f02a",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:11:1A9"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:13",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,135.89"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "12",
+                "pinUuid": "4c57add8-2b1e-4627-913b-b11aae2008c8",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:12:1A10"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:14",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,140.97"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "13",
+                "pinUuid": "f4442387-10de-45b7-a327-e27d91184fd7",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:13:2A1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:15",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,143.51"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "14",
+                "pinUuid": "2c4660f7-4053-46d9-a86f-90c443d49be4",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:14:2A2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:16",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,146.05"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "16",
+                "pinUuid": "0107eda1-1d20-40d3-9419-1c982248a1c0",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:16:2A3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:17",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,148.59"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "18",
+                "pinUuid": "9ce0186a-3c16-4843-b741-199e1be647f9",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:18:2A4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:18",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,151.13"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "19",
+                "pinUuid": "790890c4-dcbf-48c1-a92a-14eb63b89d15",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:19:2A5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:19",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,153.67"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "20",
+                "pinUuid": "bbc6afd3-b018-48f2-9e09-e8cfdf674067",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:20:2A6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:2",
+            "nodeCount": 17,
+            "coordinateKeys": [
+              "110.49,53.34",
+              "118.11,53.34",
+              "118.11,85.09",
+              "129.54,100.33",
+              "129.54,35.56",
+              "129.54,85.09",
+              "130.81,35.56"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:042e2a9c-0b1a-4b7e-8d47-55df32abe202",
+                "instanceUuid": "042e2a9c-0b1a-4b7e-8d47-55df32abe202",
+                "libId": "Device:R",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "099d566e-3927-4478-ae10-6fd741a277ce",
+                "symbolPinId": "symbol:Device:R/unit:R_1_1/pin:1:"
+              },
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "a75eb853-c401-4c23-b27b-4e6dc87b96bb",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:2:A"
+              },
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "3",
+                "pinUuid": "17002fe9-5f8d-4833-893a-97986ee0e596",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:3:C"
+              },
+              {
+                "instanceId": "schematic-symbol:49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "instanceUuid": "49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "libId": "Converter_DCDC:IH0515S",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "1c81af21-38f4-418e-8dc2-f556ad6367bd",
+                "symbolPinId": "symbol:Converter_DCDC:IH0515S/unit:IH0515S_0_0/pin:2:-Vin"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:20",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,156.21"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "21",
+                "pinUuid": "0551c6fe-b19b-4a94-acde-9d6d59fe98d9",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:21:2A7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:21",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,158.75"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "22",
+                "pinUuid": "0e5df81f-9a29-4890-81cd-6d9188bef970",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:22:2A8"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:22",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,161.29"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "23",
+                "pinUuid": "9a755000-f5eb-4f95-9b22-f4a2a365db75",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:23:2A9"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:23",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,163.83"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "24",
+                "pinUuid": "ce472281-860e-4dba-9d86-2bd320a8915d",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:24:2A10"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:24",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,168.91"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "48",
+                "pinUuid": "4afbb99e-5bb4-4508-b023-625b3d1e9962",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:48:1~{OE}"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:25",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "132.08,90.17"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "c8efe4d8-b331-4b8c-9d27-f5f97fe4d1e6",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:1:NC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:26",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "132.08,95.25"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "185f9e84-bb02-44ea-849e-eb925fc28346",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:4:NC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:27",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "139.7,107.95"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "15",
+                "pinUuid": "a0b84dc0-5f73-45c2-8e7d-5323fa319600",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:15:VCC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:28",
+            "nodeCount": 4,
+            "coordinateKeys": [
+              "139.7,176.53"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "17",
+                "pinUuid": "27a0a089-43e3-4ea3-841a-579e96aedb21",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:17:GND"
+              },
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "32",
+                "pinUuid": "4b417a1e-f421-4f7d-b46b-659859ae1a96",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:32:GND"
+              },
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "41",
+                "pinUuid": "4db6b39d-9e4c-49b2-821e-5ae21d17a163",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:41:GND"
+              },
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "8",
+                "pinUuid": "3e17720a-2ea5-4289-a0dd-000342b756a4",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:8:GND"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:29",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "147.32,171.45"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "84ce77a1-b9e5-4d52-8018-333c5e3be80a",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_1/pin:1:NC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:3",
+            "nodeCount": 19,
+            "coordinateKeys": [
+              "115.57,172.72",
+              "116.84,171.45",
+              "116.84,172.72",
+              "129.54,171.45",
+              "46.99,31.75",
+              "62.23,119.38",
+              "62.23,31.75",
+              "91.44,119.38",
+              "91.44,171.45"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "12",
+                "pinUuid": "bd177f9c-ce77-4f6f-a3fe-a263602b2858",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:12:1Y3"
+              },
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "47",
+                "pinUuid": "0e9508e1-d6f1-4a92-b691-e4e97918052f",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:47:2~{OE}"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:30",
+            "nodeCount": 42,
+            "coordinateKeys": [
+              "149.86,100.33",
+              "149.86,72.39",
+              "149.86,85.09",
+              "149.86,90.17",
+              "149.86,95.25",
+              "151.13,33.02",
+              "151.13,35.56",
+              "151.13,90.17",
+              "162.56,53.34",
+              "162.56,57.15",
+              "162.56,85.09",
+              "165.1,53.34",
+              "172.72,72.39",
+              "185.42,35.56",
+              "185.42,74.93"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "1f8bfec8-a8c2-48e4-9bf0-f813467e099d",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:5:VEE"
+              },
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "5b881fdf-de67-4ee8-be6e-408e8d2a25d4",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:6:VO"
+              },
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "7",
+                "pinUuid": "2899861d-9926-4a06-8efc-a8851bfdf180",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:7:VO"
+              },
+              {
+                "instanceId": "schematic-symbol:1c9268e2-d325-4259-91c4-b7d2665be767",
+                "instanceUuid": "1c9268e2-d325-4259-91c4-b7d2665be767",
+                "libId": "Driver_FET:TLP250",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "8",
+                "pinUuid": "efc65d35-e95f-4564-ba19-e5833d2107eb",
+                "symbolPinId": "symbol:Driver_FET:TLP250/unit:TLP250_1_1/pin:8:VCC"
+              },
+              {
+                "instanceId": "schematic-symbol:2520fe66-b29b-4290-acf3-cc0a03701c6b",
+                "instanceUuid": "2520fe66-b29b-4290-acf3-cc0a03701c6b",
+                "libId": "Device:R",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "35deaae4-819c-4d41-8c5e-31351909e3df",
+                "symbolPinId": "symbol:Device:R/unit:R_1_1/pin:2:"
+              },
+              {
+                "instanceId": "schematic-symbol:49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "instanceUuid": "49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "libId": "Converter_DCDC:IH0515S",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "2e05b973-a56b-40ec-a8fa-8c3b922c6173",
+                "symbolPinId": "symbol:Converter_DCDC:IH0515S/unit:IH0515S_0_0/pin:4:-Vout"
+              },
+              {
+                "instanceId": "schematic-symbol:49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "instanceUuid": "49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "libId": "Converter_DCDC:IH0515S",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "b28839b5-3e93-4872-8a00-61c572a72a29",
+                "symbolPinId": "symbol:Converter_DCDC:IH0515S/unit:IH0515S_0_0/pin:5:0V"
+              },
+              {
+                "instanceId": "schematic-symbol:8da73707-aaef-421a-800e-9209abfe2e7b",
+                "instanceUuid": "8da73707-aaef-421a-800e-9209abfe2e7b",
+                "libId": "Device:R",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "8be27217-d2f2-4949-be7e-6fb3573c5c09",
+                "symbolPinId": "symbol:Device:R/unit:R_1_1/pin:2:"
+              },
+              {
+                "instanceId": "schematic-symbol:c53fd0bc-a0b3-4280-8d51-ba418b181b8c",
+                "instanceUuid": "c53fd0bc-a0b3-4280-8d51-ba418b181b8c",
+                "libId": "Device:C",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "78f8f029-39c7-452d-bbf4-d4eb5157b675",
+                "symbolPinId": "symbol:Device:C/unit:C_1_1/pin:2:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:31",
+            "nodeCount": 12,
+            "coordinateKeys": [
+              "149.86,113.03",
+              "199.39,113.03",
+              "199.39,114.3",
+              "199.39,86.36",
+              "217.17,86.36"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "46",
+                "pinUuid": "44f89cec-5a29-4a69-a113-5534e693d9db",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:46:1B1"
+              },
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "3",
+                "pinUuid": "2f4eef8b-3552-4ef8-9d60-ac0d851ecba4",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:3:A2"
+              },
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "3",
+                "pinUuid": "3f410787-c629-41d4-a6c3-f731cbca645d",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:3:D0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:32",
+            "nodeCount": 12,
+            "coordinateKeys": [
+              "149.86,115.57",
+              "168.91,115.57",
+              "168.91,119.38",
+              "179.07,116.84",
+              "179.07,119.38",
+              "199.39,116.84"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "45",
+                "pinUuid": "2923eee7-d0c8-4891-a5a7-5c84111ad036",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:45:1B2"
+              },
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "616a98ce-2b6b-4cbb-94b9-ec7596b2c568",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:4:D1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:33",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,118.11"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "44",
+                "pinUuid": "feabded9-ac96-457c-9e7b-319682842b3b",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:44:1B3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:34",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,120.65"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "43",
+                "pinUuid": "c662e504-b9ee-4255-9bf3-aadfc7a4aadb",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:43:1B4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:35",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,123.19"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "42",
+                "pinUuid": "77451ac2-04f9-4a59-9b68-8ba870f9dd8f",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:42:1B5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:36",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,125.73"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "40",
+                "pinUuid": "f9b5a47b-0759-4197-a7d5-9b898c91e9df",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:40:1B6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:37",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,128.27"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "39",
+                "pinUuid": "d5dd8943-9aba-413b-833b-d02a78d8ef65",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:39:1B7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:38",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,130.81"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "38",
+                "pinUuid": "0646c0f2-6ab6-4cca-ae48-a843d7a699cc",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:38:1B8"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:39",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,133.35"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "37",
+                "pinUuid": "1a6cfdb6-e837-44fe-9b3f-e4bd7f198132",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:37:1B9"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:4",
+            "nodeCount": 12,
+            "coordinateKeys": [
+              "129.54,113.03",
+              "46.99,24.13",
+              "67.31,24.13",
+              "67.31,69.85",
+              "83.82,113.03",
+              "83.82,69.85"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "18",
+                "pinUuid": "f695b5dd-973b-44ff-aa6e-9eae43560080",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:18:1Y0"
+              },
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "03af740b-a634-445a-8b68-6a231e17255f",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:2:1A1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:40",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,135.89"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "36",
+                "pinUuid": "8667676b-7e61-4bdb-8afd-55c2e5d2db9f",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:36:1B10"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:41",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,140.97"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "35",
+                "pinUuid": "744ef37c-a681-4078-96f0-d59d439620af",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:35:2B1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:42",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,143.51"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "34",
+                "pinUuid": "fcdbceeb-3a29-459a-8bd0-c0f6e2d8735f",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:34:2B2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:43",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,146.05"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "33",
+                "pinUuid": "f5b93ae2-54ed-4b76-902f-3e220e954d19",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:33:2B3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:44",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,148.59"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "31",
+                "pinUuid": "5f5eafed-c753-486d-814b-2478f9ff9eb4",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:31:2B4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:45",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,151.13"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "30",
+                "pinUuid": "cfd0625f-ec63-4ea5-8a80-e9a3216d947a",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:30:2B5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:46",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,153.67"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "29",
+                "pinUuid": "9053efaf-75e2-47f1-bd9e-73442cd0f839",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:29:2B6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:47",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,156.21"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "28",
+                "pinUuid": "efcbd682-aed0-4ec8-bf8e-82a944818d98",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:28:2B7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:48",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,158.75"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "27",
+                "pinUuid": "82f9524d-ad64-4d53-84b1-090fe3fa8fe4",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:27:2B8"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:49",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,161.29"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "26",
+                "pinUuid": "704e11bc-d4ff-441d-9535-153ddff6b483",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:26:2B9"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:5",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,115.57"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "3",
+                "pinUuid": "e8e45a8b-3a4c-4a18-856b-e30e69a5b487",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:3:1A2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:50",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "149.86,163.83"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "25",
+                "pinUuid": "79a810ad-fe09-4989-b04b-65d46f2c8feb",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:25:2B10"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:51",
+            "nodeCount": 6,
+            "coordinateKeys": [
+              "151.13,30.48",
+              "172.72,30.48",
+              "172.72,64.77"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "instanceUuid": "49e688c2-c79c-42fa-b35b-120a6fa753ab",
+                "libId": "Converter_DCDC:IH0515S",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "19a2898e-9007-4cb7-9b33-72d646aa7921",
+                "symbolPinId": "symbol:Converter_DCDC:IH0515S/unit:IH0515S_0_0/pin:6:+Vout"
+              },
+              {
+                "instanceId": "schematic-symbol:c53fd0bc-a0b3-4280-8d51-ba418b181b8c",
+                "instanceUuid": "c53fd0bc-a0b3-4280-8d51-ba418b181b8c",
+                "libId": "Device:C",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "b29dced8-75c2-4815-abfd-919584a9e1d0",
+                "symbolPinId": "symbol:Device:C/unit:C_1_1/pin:1:"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:52",
+            "nodeCount": 6,
+            "coordinateKeys": [
+              "170.18,57.15",
+              "189.23,57.15",
+              "189.23,58.42"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:2520fe66-b29b-4290-acf3-cc0a03701c6b",
+                "instanceUuid": "2520fe66-b29b-4290-acf3-cc0a03701c6b",
+                "libId": "Device:R",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "b9376c32-4466-472f-b6b3-cb915a7dc815",
+                "symbolPinId": "symbol:Device:R/unit:R_1_1/pin:1:"
+              },
+              {
+                "instanceId": "schematic-symbol:e2c75cd5-8d92-4cb3-9171-0bd5a7c8bf36",
+                "instanceUuid": "e2c75cd5-8d92-4cb3-9171-0bd5a7c8bf36",
+                "libId": "Device:D_Zener",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "23c10f09-b106-4383-b259-efb8425bf2b0",
+                "symbolPinId": "symbol:Device:D_Zener/unit:D_Zener_1_1/pin:1:K"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:53",
+            "nodeCount": 6,
+            "coordinateKeys": [
+              "185.42,82.55",
+              "189.23,66.04",
+              "189.23,82.55"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:8da73707-aaef-421a-800e-9209abfe2e7b",
+                "instanceUuid": "8da73707-aaef-421a-800e-9209abfe2e7b",
+                "libId": "Device:R",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "3d0a7255-7f2a-4b02-b55a-c92f682a61c7",
+                "symbolPinId": "symbol:Device:R/unit:R_1_1/pin:1:"
+              },
+              {
+                "instanceId": "schematic-symbol:e2c75cd5-8d92-4cb3-9171-0bd5a7c8bf36",
+                "instanceUuid": "e2c75cd5-8d92-4cb3-9171-0bd5a7c8bf36",
+                "libId": "Device:D_Zener",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "f0319985-e268-4c73-b4d4-42731e394017",
+                "symbolPinId": "symbol:Device:D_Zener/unit:D_Zener_1_1/pin:2:A"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:54",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,119.38"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "c447a4b2-9644-4454-926c-2723f3f3dc3d",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:5:D2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:55",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,121.92"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "83cdb0e6-8f8d-4e7d-98fa-eb94f6f855c1",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:6:D3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:56",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,124.46"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "7",
+                "pinUuid": "1fe77a2a-bccc-43c4-ad69-413cf48dbf69",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:7:D4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:57",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,127"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "8",
+                "pinUuid": "293835f9-98f8-4d28-9149-612f46dffea5",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:8:D5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:58",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,129.54"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "9",
+                "pinUuid": "7b059e2f-1744-450b-829a-9478c1158595",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:9:D6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:59",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,132.08"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "10",
+                "pinUuid": "e0e91481-5630-48d9-866f-0ea1c50a6039",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:10:D7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:6",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,118.11"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "19697416-fa35-4207-8112-49993980e914",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:4:1A3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:60",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,137.16"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "639705e5-9973-454b-b81a-8728b0b6c6a7",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:1:CLK"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:61",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,139.7"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "0a74ec01-d317-450e-8727-0661b203db48",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:2:LD"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:62",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,142.24"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "11",
+                "pinUuid": "3f616c8f-e4fd-4783-89b8-50c838cade52",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:11:UD"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:63",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "199.39,144.78"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "23",
+                "pinUuid": "3afc8cee-35f1-447d-b12f-5653463e14fc",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:23:CBI"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:64",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,24.13"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "7024ad79-7641-447e-a9b2-3e0ab0b5a2a5",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:2:1A0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:65",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,26.67"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "1a93411c-7205-49fd-8409-651d5d0a227b",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:4:1A1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:66",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,29.21"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "aa94541f-a1ce-4681-b18a-6d6fb27e7302",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:6:1A2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:67",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,31.75"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "8",
+                "pinUuid": "2d0efe5f-ca99-46b1-a0b9-68b7ef36353d",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:8:1A3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:68",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,34.29"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "17",
+                "pinUuid": "0a771330-e3ce-4374-8aad-bf51fdb2d02f",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:17:2A0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:69",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,36.83"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "15",
+                "pinUuid": "94697554-c060-41fe-9de3-c7bfe0361b2a",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:15:2A1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:7",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,120.65"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "e3aa9bfd-9516-41fa-b0ce-e6cbe3de789d",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:5:1A4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:70",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,39.37"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "13",
+                "pinUuid": "5088e4f5-ec95-4dcf-a710-f06d0dee2131",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:13:2A2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:71",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,41.91"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "11",
+                "pinUuid": "b02c7064-5246-4755-b36b-737cba16deba",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:11:2A3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:72",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,46.99"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "aee2504d-82cc-4cea-8430-60e9ca54427a",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:1:1OE"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:73",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "21.59,49.53"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "instanceUuid": "1e1c64b0-0ab4-4534-8ca8-2feeafc71189",
+                "libId": "74xx:74AHC240",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "19",
+                "pinUuid": "87c6a519-2aeb-4639-948e-918cd19e3d84",
+                "symbolPinId": "symbol:74xx:74AHC240/unit:74AHC240_1_0/pin:19:2OE"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:74",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "212.09,106.68"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "24",
+                "pinUuid": "c4202e3e-a31a-403c-8f7a-dbe5d20b3cad",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:24:VCC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:75",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "212.09,152.4"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "12",
+                "pinUuid": "dbcfd9da-00d6-4d5e-be5a-0c1af15d605b",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:12:GND"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:76",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "217.17,53.34"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "4",
+                "pinUuid": "59cb30c7-cba1-44c7-be41-c0d67e0ad827",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:4:~{GL}"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:77",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "217.17,58.42"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "5",
+                "pinUuid": "20a85de1-cc6c-4e25-b033-8640aae9f9e4",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:5:~{G2}"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:78",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "217.17,66.04"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "d11ce824-f9be-4cc5-960e-1e6423d0fee9",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:6:G1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:79",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "217.17,76.2"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "1",
+                "pinUuid": "4639ec88-8a34-4285-bce5-bf6b1b0093e5",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:1:A0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:8",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,123.19"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "6",
+                "pinUuid": "65e5f100-4b63-475a-bf9f-924aad86d807",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:6:1A5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:80",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "217.17,81.28"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "2",
+                "pinUuid": "ec7a86d7-3e03-49a1-a9b7-493e8369cbd0",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:2:A1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:81",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,114.3"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "22",
+                "pinUuid": "d7abb113-6d71-49ae-b6dd-3c6db09b6859",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:22:Q0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:82",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,116.84"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "21",
+                "pinUuid": "8ed65ee5-212d-4327-a819-c39d5ab9cf7c",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:21:Q1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:83",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,119.38"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "20",
+                "pinUuid": "0f8113fa-2ca8-4e7f-8397-c7637364fe9c",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:20:Q2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:84",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,121.92"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "19",
+                "pinUuid": "5a00b307-6d2c-4a76-98d1-df8c3f11cd4f",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:19:Q3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:85",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,124.46"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "18",
+                "pinUuid": "175f026c-069f-420d-90de-52f0b140cbb7",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:18:Q4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:86",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,127"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "17",
+                "pinUuid": "57d2b3bb-b9c3-434d-9956-70c06bf42181",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:17:Q5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:87",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,129.54"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "16",
+                "pinUuid": "c6da80f4-cd49-4ca8-b3a9-b4056cdba956",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:16:Q6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:88",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,132.08"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "15",
+                "pinUuid": "d6225cde-04f3-4dd0-9c31-ecb67702732a",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:15:Q7"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:89",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,137.16"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "13",
+                "pinUuid": "1bb9ab0a-6ab5-4fbe-a7fd-cb54545b2f32",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:13:OE"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:9",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "129.54,125.73"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "instanceUuid": "676d7f27-ab8b-44f8-9e5c-5a8c5e7b2e31",
+                "libId": "74xx:74CBTD16210DGV",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "7",
+                "pinUuid": "28fbeb0f-22ae-4f0b-a380-0009153bc1cd",
+                "symbolPinId": "symbol:74xx:74CBTD16210DGV/unit:74CBTD16210DGV_1_0/pin:7:1A6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:90",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "224.79,139.7"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "instanceUuid": "ae3c0701-5576-4642-b98d-9ae83ca218e7",
+                "libId": "74xx:74469",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "14",
+                "pinUuid": "6c768b9e-a11b-42d1-9e90-6c8b6761eb86",
+                "symbolPinId": "symbol:74xx:74469/unit:74469_1_0/pin:14:CBO"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:91",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "237.49,43.18"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "16",
+                "pinUuid": "bf0e56e0-98cc-4815-9704-7c424dc0ca1f",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_0_0/pin:16:VCC"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:92",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "237.49,99.06"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "8",
+                "pinUuid": "7062b21c-4de5-4bbb-8243-4e21fce3cbe3",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_0_1/pin:8:GND"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:93",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,53.34"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "15",
+                "pinUuid": "712b8136-e6cd-4817-a4cf-edfa4ae5a187",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:15:Y0"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:94",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,58.42"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "14",
+                "pinUuid": "c7f518bc-5e7b-42cc-86d3-88410c1c959a",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:14:Y1"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:95",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,63.5"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "13",
+                "pinUuid": "f609c96a-0586-411d-8e59-687c1a51eddc",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:13:Y2"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:96",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,68.58"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "12",
+                "pinUuid": "87cb2f8e-cfe4-4b6b-9e52-02039a46de93",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:12:Y3"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:97",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,73.66"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "11",
+                "pinUuid": "055410d8-ad02-4f71-a2c7-0c065a0e7add",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:11:Y4"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:98",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,78.74"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "10",
+                "pinUuid": "7e9667f5-22ed-495e-b2e4-cce1ccf63896",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:10:Y5"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          },
+          {
+            "id": "net:99",
+            "nodeCount": 1,
+            "coordinateKeys": [
+              "257.81,83.82"
+            ],
+            "pins": [
+              {
+                "instanceId": "schematic-symbol:a18666f7-2ce7-4ebf-badc-550d030af374",
+                "instanceUuid": "a18666f7-2ce7-4ebf-badc-550d030af374",
+                "libId": "74xx_IEEE:74HC237",
+                "unit": 1,
+                "bodyStyle": 1,
+                "pinNumber": "9",
+                "pinUuid": "91cec29b-460e-4c7e-8ca5-04faf98d25ff",
+                "symbolPinId": "symbol:74xx_IEEE:74HC237/unit:74HC237_1_1/pin:9:Y6"
+              }
+            ],
+            "labels": [],
+            "sheetPins": [],
+            "noConnectCount": 0
+          }
+        ],
+        "diagnostics": []
+      }
+    }
+  ]
+}

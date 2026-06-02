@@ -8,6 +8,9 @@
 
 namespace kicad_interop {
 
+// Schematic AST 覆盖 KiCad 原理图中当前导出矩阵支持的节点，并沿用 symbol.hpp 的 UnknownKiCadEntry。
+// 当前阶段 native 导出仍优先走 source_node/source_text 保真路径；IR 主要服务稳定 JSON 投影和导出摘要
+// 验证，不代表完整 netlist 或 ERC 语义模型。
 struct SchematicSourceRef {
   SourceSpan span;
   std::string source_text;
@@ -191,6 +194,8 @@ struct KicadSchematicAst {
   SExprNode source_node;
 };
 
+// Schematic IR 使用 uuid 优先、输入顺序索引兜底的稳定 id，便于 PC 侧比对和日志定位。它不是完整
+// KiCad netlist 或 ERC 模型，连接语义仍限制在当前已覆盖节点的可读摘要。
 struct SchematicSymbolPinIR {
   std::string number;
   std::optional<std::string> uuid;

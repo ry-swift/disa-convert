@@ -6,6 +6,9 @@
 
 namespace kicad_interop {
 namespace {
+// symbol parser 只解释当前支持的 KiCad/GSch 字段，并把其余 list 原样保存到 UnknownKiCadEntry。
+// 这种“认识的字段进入 typed AST，不认识的字段保留 CST”的策略，是未来 KiCad 版本兼容和 GSch
+// 回写保真的基础。
 bool list_has_head(const SExprNode& node, std::string_view head) {
   return node.is_list() && !node.items.empty() && node.items.front().is_atom() &&
          node.items.front().value == head;
@@ -108,6 +111,25 @@ std::vector<UnknownKiCadEntry> collect_unknown_entries(
 }
 SymbolSourceRef source_ref(const SExprNode& list) {
   return {.span = list.span, .source_text = list.source_text};
+}
+LosslessSemanticSource parse_lossless_source(const SExprNode& list) {
+  // lossless 扩展必须显式声明 schema、format 和 content；任意未知 KiCad 节点不能被自动当成可恢复
+  // 原文，否则未来字段可能被错误解释为跨格式回转凭据。
+  const auto* schema_version = first_child_list(list, "schema_version");
+  const auto* format_id = first_child_list(list, "format_id");
+  const auto* content = first_child_list(list, "content");
+  auto schema_value = schema_version ? atom_value(*schema_version, 1) : std::optional<std::string>("1.0");
+  auto format_value = format_id ? atom_value(*format_id, 1) : std::nullopt;
+  auto content_value = content ? atom_value(*content, 1) : std::nullopt;
+  if (!schema_value || !format_value || !content_value || *schema_value != "1.0" || format_value->empty() ||
+      content_value->empty()) {
+    throw SExprParseError("Invalid kicad_interop_lossless extension", list.span.start);
+  }
+  return {
+      .schema_version = *schema_value,
+      .format_id = *format_value,
+      .content = *content_value,
+  };
 }
 std::optional<KicadPoint> parse_point(const SExprNode& list) {
   const auto x = number_value(list, 1);
@@ -244,6 +266,8 @@ SymbolGraphicAst parse_graphic(const SExprNode& list) {
     graphic.value = atom_value(list, 1).value_or("");
     if (const auto* at = first_child_list(list, "at")) graphic.at = parse_at(*at);
   } else {
+    // 图元类型不是普通未知字段，而是 exporter 当前无法建模的核心绘图语义；继续导出会让 PC 侧以为
+    // 图形完整保留，因此在解析阶段直接阻断。
     throw SExprParseError("Unsupported symbol graphic item", list.span.start);
   }
   return graphic;
@@ -358,6 +382,8 @@ SymbolLibraryAst parse_symbol_library(const SExprDocument& document) {
   SymbolLibraryAst library;
   library.root_token = root_token;
   library.format_id = root_token == "gsch_symbol_lib" ? "gsch-symbol-lib" : "kicad-symbol-lib";
+  // root.source_text 是原格式回写的关键；只在根节点保存完整文本，子节点通过 span 和 unknown CST
+  // 定位，避免每个节点都复制整份源文件。
   library.source = source_ref(root);
   for (std::size_t index = 1; index < root.items.size(); ++index) {
     const auto& child = root.items[index];
@@ -368,11 +394,14 @@ SymbolLibraryAst parse_symbol_library(const SExprDocument& document) {
       library.generator = atom_value(child, 1);
     } else if (head == "generator_version") {
       library.generator_version = atom_value(child, 1);
+    } else if (head == "kicad_interop_lossless") {
+      library.lossless_source = parse_lossless_source(child);
     } else if (head == "symbol") {
       library.symbols.push_back(parse_symbol(child));
     }
   }
-  library.unknown_entries = collect_unknown_entries(root, {"version", "generator", "generator_version", "symbol"});
+  library.unknown_entries = collect_unknown_entries(
+      root, {"version", "generator", "generator_version", "kicad_interop_lossless", "symbol"});
   return library;
 }
 }  // namespace kicad_interop

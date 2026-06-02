@@ -8,6 +8,8 @@
 namespace kicad_interop {
 namespace {
 
+// printer 用于新构造或必须重排的 CST。若 AST 持有 source_text，调用方应优先复用原文；这里的 KiCad
+// 风格只是稳定输出策略，不尝试复刻 KiCad GUI 的全部格式化细节。
 std::string repeated(std::string_view value, std::size_t count) {
   std::string result;
   for (std::size_t i = 0; i < count; ++i) {
@@ -49,7 +51,8 @@ std::string print_atom(const SExprNode& node) {
   if (node.atom_type == SExprAtomType::String) {
     return "\"" + escape_string(node.value) + "\"";
   }
-  // 已解析的 symbol/number 优先复用 raw，避免 canonical 输出污染未改动的 KiCad 数值。
+  // 已解析的 symbol/number 优先复用 raw；只有新构造节点才走 canonical 输出，避免未改动的 KiCad
+  // 数值格式被工具重写。
   return node.raw.empty() ? node.value : node.raw;
 }
 
@@ -126,7 +129,7 @@ std::string print_s_expr_document(const SExprDocument& document, const SExprPrin
 }
 
 std::string format_s_expr_decimal(double value) {
-  // 新构造的坐标/尺寸最多四位小数；解析自源文件的数字仍由 raw 保真输出。
+  // 新构造的坐标和尺寸最多保留四位小数；解析自源文件的数字仍由 raw 保真输出，不经过这里规范化。
   const double rounded = std::round(value * 10000.0) / 10000.0;
   const double normalized = std::abs(rounded) < 0.00005 ? 0.0 : rounded;
 

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "status": "skipped",
+  "message": "Windows x64 smoke requires win32/x64; current host is darwin/arm64.",
+  "platform": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "exePath": "/Users/renyuxiao/Documents/KiCad/MY-STM32/dist-cpp/kicad-symbol-toolkit-win-x64.exe",
+  "plannedStageCount": 17,
+  "plannedStages": [
+    "help",
+    "version",
+    "tlp250 inspect",
+    "tlp250 kicad export",
+    "4xxx inspect",
+    "4xxx gsch export",
+    "74xGxx inspect",
+    "74xGxx symbol json",
+    "DISA JSON inspect",
+    "DISA JSON to KiCad symbol",
+    "DISA XML inspect",
+    "DISA XML to KiCad symbol",
+    "MY-STM32 schematic inspect",
+    "MY-STM32 native schematic",
+    "unsupported export exits 1",
+    "unknown argument exits 2",
+    "missing input exits 3"
+  ],
+  "stageCount": 0,
+  "passedCount": 0,
+  "stages": []
+}

@@ -1,4 +1,5 @@
 #include "kicad_interop/core_contract.hpp"
+#include "artifact_filename.hpp"
 #include "input_loader.hpp"
 
 #include <cctype>
@@ -14,11 +15,12 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
 namespace {
 
 constexpr std::size_t kDefaultMaxBytes = 10U * 1024U * 1024U;
 
+// CLI 参数解析保持零外部依赖，目的不是追求完整命令行框架能力，而是固定 Windows x64 自包含
+// 可执行文件的错误文案、stdout JSON 和 exit code 合同。
 struct CliOptions {
   std::string command = "inspect";
   std::string input = "-";
@@ -45,7 +47,10 @@ bool is_command(std::string_view value) {
 }
 
 bool is_option(std::string_view value) { return !value.empty() && value[0] == '-'; }
-
+bool is_input_format(std::string_view value) {
+  return value == "auto" || value == "kicad-symbol-lib" || value == "gsch-symbol-lib" ||
+         value == "kicad-schematic" || value == "disa-json-dsym" || value == "disa-xml-dsym";
+}
 void split_formats(std::string_view value, std::vector<std::string>& formats) {
   std::string current;
   for (const char ch : value) {
@@ -118,6 +123,8 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
   bool seen_space = false;
   bool seen_compare_source = false;
 
+  // 参数错误在 parse_args 内统一转成 CliResult，main 只负责 emit；这样即使参数非法，PC 调用方也
+  // 能稳定收到 stdout JSON，而不是只能解析 stderr 文本。
   for (; index < args.size() && !outcome.has_error; ++index) {
     const std::string& arg = args[index];
     if (arg == "--help") {
@@ -150,6 +157,12 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
       seen_input_format = true;
       const auto value = require_value(index, arg);
       if (!value) break;
+      if (!is_input_format(*value)) {
+        outcome.has_error = true;
+        outcome.error = kicad_interop::argument_error_result(
+            outcome.options.command, "Unsupported --input-format value: " + *value);
+        break;
+      }
       outcome.options.input_format = *value;
       ++index;
     } else if (arg == "--format" || arg == "-f") {
@@ -162,6 +175,12 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
       seen_filename = true;
       const auto value = require_value(index, arg);
       if (!value) break;
+      if (const auto error = kicad_interop_cli::artifact_filename_error(*value)) {
+        outcome.has_error = true;
+        outcome.error = kicad_interop::argument_error_result(
+            outcome.options.command, "Unsafe --filename value: " + *error);
+        break;
+      }
       outcome.options.filename = *value;
       ++index;
     } else if (arg == "--max-bytes") {
@@ -184,10 +203,10 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
       const auto value = require_value(index, arg);
       if (!value) break;
       const auto parsed = parse_size(*value);
-      if (!parsed) {
+      if (!parsed || *parsed > 8U) {
         outcome.has_error = true;
         outcome.error = kicad_interop::argument_error_result(outcome.options.command,
-                                                             "--space must be a non-negative integer");
+                                                             "--space must be an integer between 0 and 8");
         break;
       }
       outcome.options.space = static_cast<int>(*parsed);
@@ -207,15 +226,6 @@ std::string artifact_extension(std::string_view format_id) {
   return ".json";
 }
 
-std::string safe_filename(std::string candidate) {
-  if (candidate.empty()) candidate = "artifact";
-  if (candidate == "." || candidate == ".." || candidate.find('/') != std::string::npos ||
-      candidate.find('\\') != std::string::npos || candidate.find(':') != std::string::npos) {
-    throw std::runtime_error("Unsafe --filename value: " + candidate);
-  }
-  return candidate;
-}
-
 bool supports_phase26_artifact(std::string_view kind, std::string_view format_id) {
   return (kind == "symbol-library" && format_id == "symbol-ir-json") ||
          (kind == "schematic" && format_id == "schematic-ir-json");
@@ -230,10 +240,13 @@ std::string metadata_document_json(const CliOptions& options, const kicad_intero
 
 kicad_interop::Artifact metadata_artifact(const CliOptions& options, const kicad_interop::CliResult& inspected,
                                           std::string_view format_id) {
+  // Phase 26 scaffold metadata 只作为尚未实现格式的显式占位。真实 symbol/schematic 路线会提前
+  // 分流到领域命令，避免占位 artifact 被误认为完整语义导出。
   kicad_interop::Artifact artifact;
   artifact.format_id = std::string(format_id);
   artifact.kind = inspected.kind;
-  artifact.filename = safe_filename(options.filename.value_or("artifact")) + artifact_extension(format_id);
+  artifact.filename = kicad_interop_cli::safe_artifact_filename(options.filename.value_or("artifact")) +
+                      artifact_extension(format_id);
   artifact.content = "{\"schemaVersion\":\"1.0\",\"phase\":\"26\",\"semanticStatus\":\"scaffold-only\","
                      "\"formatId\":\"" + artifact.format_id + "\",\"kind\":\"" + artifact.kind +
                      "\",\"sourceBytes\":" + std::to_string(inspected.metrics.source_bytes) + "}";
@@ -245,6 +258,12 @@ kicad_interop::CliResult write_artifacts(kicad_interop::CliResult result, const 
     return result;
   }
 
+  // 先校验全部 artifact 文件名，再创建目录或写单文件；这是为了让批量导出保持原子感，避免部分
+  // 文件已经落盘后才发现后续名称在 Windows 上不可创建。
+  for (const auto& artifact : result.artifacts) {
+    (void)kicad_interop_cli::safe_artifact_filename(artifact.filename);
+  }
+
   const std::filesystem::path output_path(*options.output);
   std::error_code error;
   const bool use_directory = result.artifacts.size() > 1U ||
@@ -254,7 +273,7 @@ kicad_interop::CliResult write_artifacts(kicad_interop::CliResult result, const 
     std::filesystem::create_directories(output_path, error);
     if (error) throw std::runtime_error("Unable to create output directory: " + output_path.string());
     for (const auto& artifact : result.artifacts) {
-      const auto target = output_path / safe_filename(artifact.filename);
+      const auto target = output_path / kicad_interop_cli::safe_artifact_filename(artifact.filename);
       std::ofstream output(target, std::ios::binary);
       if (!output) throw std::runtime_error("Unable to open output file: " + target.string());
       output << artifact.content;
@@ -270,11 +289,15 @@ kicad_interop::CliResult write_artifacts(kicad_interop::CliResult result, const 
     output << result.artifacts.front().content;
     result.output_files.push_back(output_path.string());
   }
+  // 文件已经写入磁盘后，stdout 只保留 artifact metadata；PC 端日志不应再重复承载大块文件内容。
+  for (auto& artifact : result.artifacts) artifact.content.clear();
   return result;
 }
 
 kicad_interop::CliResult run_command(const CliOptions& options, const kicad_interop_cli::LoadedInput& input) {
   auto load_compare_source = [&]() -> std::optional<std::string> {
+    // compare-source 读取复用同一套 bounded loader；主输入和对比源必须承受相同大小限制，不能让
+    // 对比文件成为绕过 --max-bytes 的第二入口。
     if (!options.compare_source) return std::nullopt;
     const auto compare = kicad_interop_cli::load_input_bounded({
         .command = "compare-source", .input = *options.compare_source,
@@ -284,6 +307,8 @@ kicad_interop::CliResult run_command(const CliOptions& options, const kicad_inte
   };
 
   if (!input.batch_files.empty()) {
+    // 目录输入只表达“多个 DISA DSYM 重建一个 KiCad 符号库”的批处理场景；其他格式继续要求单文件，
+    // 防止一个路径形态映射到多个命令语义。
     const kicad_interop::SymbolCommandRequest request{
         .command = options.command, .input = options.input, .input_format = input.batch_format.value_or(options.input_format),
         .formats = options.formats, .filename = options.filename, .compare_source = load_compare_source(),
@@ -297,10 +322,17 @@ kicad_interop::CliResult run_command(const CliOptions& options, const kicad_inte
   if (!inspected.ok) {
     return inspected;
   }
+  if (options.input_format != "auto" && inspected.format_id != options.input_format) {
+    return kicad_interop::argument_error_result(
+        options.command, "--input-format " + options.input_format + " does not match detected format " +
+                             inspected.format_id);
+  }
   if (options.command == "inspect" || options.command == "validate") {
     return inspected;
   }
   if (inspected.kind == "symbol-library") {
+    // symbol 路线覆盖 KiCad、GSch 和 DISA 之间的跨格式转换；compare-source guard 也只在这里具备
+    // 足够的语义 diff 能力。
     const kicad_interop::SymbolCommandRequest request{
         .command = options.command, .input = options.input, .input_format = options.input_format,
         .formats = options.formats, .filename = options.filename, .compare_source = load_compare_source(),
@@ -309,6 +341,8 @@ kicad_interop::CliResult run_command(const CliOptions& options, const kicad_inte
     return write_artifacts(kicad_interop::run_symbol_command(request, input.content), options);
   }
   if (inspected.kind == "schematic") {
+    // schematic 路线目前只支持 KiCad 原理图原文回写和 IR JSON 投影；compare-source 请求交给
+    // command 层返回阶段性诊断，避免静默假装做了完整原理图语义比较。
     const kicad_interop::SchematicCommandRequest request{
         .command = options.command, .input = options.input, .input_format = options.input_format,
         .formats = options.formats, .filename = options.filename,
@@ -347,9 +381,7 @@ int emit(const kicad_interop::CliResult& result, std::string_view summary = {}) 
 
 int main(int argc, char** argv) {
   std::vector<std::string> args;
-  for (int index = 1; index < argc; ++index) {
-    args.emplace_back(argv[index]);
-  }
+  for (int index = 1; index < argc; ++index) args.emplace_back(argv[index]);
 
   const ParseOutcome parsed = parse_args(args);
   if (parsed.has_error) {

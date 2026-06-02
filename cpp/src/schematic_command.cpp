@@ -6,6 +6,8 @@
 
 namespace kicad_interop {
 namespace {
+// schematic 命令路线目前支持 KiCad 原理图 inspect/import/export/convert 的原文回写和 IR JSON。
+// 与 symbol 不同，原理图尚未实现完整 semantic diff，因此 compare-source 必须显式阻断而不是静默忽略。
 Diagnostic to_diagnostic(const SchematicExportDiagnostic& diagnostic) {
   return {diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.category};
 }

@@ -8,6 +8,8 @@
 namespace kicad_interop {
 namespace {
 
+// 这些小构造器只负责从 IR 生成新的 CST，不复制 unknown_entries。需要无损回写时必须走 source_text
+// 或 lossless_source 路径，避免把 canonical 重建输出误认为源文件格式保留。
 SExprNode atom(std::string value, SExprAtomType type = SExprAtomType::Symbol) {
   SExprNode node;
   node.kind = SExprNodeKind::Atom;
@@ -100,6 +102,20 @@ std::optional<SExprNode> pin_display_to_list(std::string head, const std::option
   return list(std::move(items));
 }
 
+std::optional<SExprNode> lossless_to_list(const std::optional<LosslessSemanticSource>& source) {
+  // lossless 节点只在跨格式导出时写入；KiCad 原格式回写优先复用源文本，避免在未编辑文件中加入
+  // 本工具扩展节点。
+  if (!source || source->schema_version.empty() || source->format_id.empty() || source->content.empty()) {
+    return std::nullopt;
+  }
+  return list({
+      symbol_atom("kicad_interop_lossless"),
+      list({symbol_atom("schema_version"), string_atom(source->schema_version)}),
+      list({symbol_atom("format_id"), string_atom(source->format_id)}),
+      list({symbol_atom("content"), string_atom(source->content)}),
+  });
+}
+
 std::optional<SExprNode> pin_text_to_list(std::string head, const std::optional<std::string>& value,
                                           const std::optional<TextEffects>& effects) {
   if (!value) return std::nullopt;
@@ -176,13 +192,17 @@ SExprNode symbol_to_list(const SymbolIR& symbol) {
 }
 
 std::string serialize_from_ir(const SymbolLibraryIR& library, std::string_view root_token,
-                              std::string_view default_generator, bool trailing_newline) {
+                              std::string_view default_generator, bool trailing_newline,
+                              const std::optional<LosslessSemanticSource>& lossless_source = std::nullopt) {
+  // 从 IR 构造的是受支持语义的 canonical 输出，适合导出和转换；它不承诺保留 KiCad 未知字段、
+  // 原始字段顺序或 GUI 格式化细节。
   std::vector<SExprNode> root{symbol_atom(std::string(root_token))};
   root.push_back(list({symbol_atom("version"), number_atom(library.version.value_or(20211014.0))}));
   root.push_back(list({symbol_atom("generator"), symbol_atom(std::string(default_generator))}));
   if (library.generator_version) {
     root.push_back(list({symbol_atom("generator_version"), string_atom(*library.generator_version)}));
   }
+  add_optional(root, lossless_to_list(lossless_source));
   for (const auto& symbol : library.symbols) root.push_back(symbol_to_list(symbol));
   return print_s_expr_document({.expressions = {list(std::move(root))}}, {.trailing_newline = trailing_newline});
 }
@@ -198,6 +218,8 @@ std::string apply_trailing_newline_policy(std::string text, bool trailing_newlin
 }
 
 std::string sanitize_base_name(std::string name) {
+  // 这里仅做 artifact 默认名的保守清洗，保证自动命名大致可用；真正的 Windows 文件名 guardrail
+  // 仍在 CLI 写盘前统一强校验。
   if (name.empty()) name = "symbol-library";
   for (char& ch : name) {
     const auto byte = static_cast<unsigned char>(ch);
@@ -222,11 +244,16 @@ SymbolExportDiagnostic blocking(std::string code, std::string message) {
 
 std::string serialize_kicad_symbol_library(const SymbolLibraryAst& library, const SymbolLibraryIR& ir,
                                            bool trailing_newline) {
-  // 只有原始 KiCad root 才保留 source_text；GSch 转 KiCad 必须重建 root token。
+  if (library.lossless_source && library.lossless_source->format_id == "kicad-symbol-lib") {
+    return apply_trailing_newline_policy(library.lossless_source->content, trailing_newline);
+  }
+  // 只有原始 KiCad root 的 source_text 能直接回写为 KiCad 文件；GSch 转 KiCad 必须重建 root token，
+  // 否则会把 GSch 根节点原样伪装成 KiCad artifact。
   if (library.root_token == "kicad_symbol_lib" && !library.source.source_text.empty()) {
     return apply_trailing_newline_policy(library.source.source_text, trailing_newline);
   }
-  return serialize_kicad_symbol_library_from_ir(ir, trailing_newline);
+  return serialize_from_ir(ir, "kicad_symbol_lib", "kicad_symbol_toolkit_cpp", trailing_newline,
+                           library.lossless_source);
 }
 
 std::string serialize_kicad_symbol_library_from_ir(const SymbolLibraryIR& library, bool trailing_newline) {
@@ -241,6 +268,8 @@ SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const Sy
                                            const SymbolExportOptions& options) {
   SymbolExportResult result;
   const auto base = artifact_base_name(ir, options.filename);
+  // 每个生成的 S-expression artifact 都立即 reparse，作为 exporter 内部的最低回归门；不能让 stdout
+  // 交付一个语法已损坏但 result.ok=true 的文件。
   for (const auto& format : options.formats) {
     if (format == "symbol-ir-json") {
       result.artifacts.push_back({base + ".json", format, "symbol-library",
@@ -251,13 +280,14 @@ SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const Sy
       result.artifacts.push_back({base + ".kicad_sym", format, "symbol-library", content});
     } else if (format == "gsch-symbol-lib") {
       const auto unsupported = find_unsupported_gsch_unknown_entries(ast);
-      if (!unsupported.empty()) {
+      if (!unsupported.empty() && !options.lossless_source) {
         result.diagnostics.push_back(blocking(
             "UNSUPPORTED_EXPORT",
             "GSch export would drop unsupported unknown symbol-library entries."));
         continue;
       }
-      const auto content = serialize_gsch_symbol_library_from_ir(ir, options.trailing_newline);
+      const auto content = serialize_from_ir(ir, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp",
+                                             options.trailing_newline, options.lossless_source);
       (void)parse_s_expr_document(content);
       result.artifacts.push_back({base + ".gsch_sym", format, "symbol-library", content});
     } else if (format == "disa-json-dsym" || format == "disa-xml-dsym") {

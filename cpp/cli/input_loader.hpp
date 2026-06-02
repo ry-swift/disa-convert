@@ -9,6 +9,8 @@
 
 namespace kicad_interop_cli {
 
+// CLI 输入层集中处理路径类型、大小上限、stdin 和 DISA 目录批处理判定。核心库只接收已经受限的
+// 文本或批量文件列表，使 stdout 合同、exit code 分类和文件系统安全边界都由同一个入口维护。
 struct InputLoadOptions {
   std::string command = "inspect";
   std::string input = "-";

@@ -1,0 +1,56 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "cpp-default",
+      "displayName": "C++ default",
+      "description": "Configure the native C++ CLI without network fetches.",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "cpp-fetch-deps",
+      "displayName": "C++ fetch pinned deps",
+      "description": "Configure the native C++ CLI and explicitly fetch pinned dependencies when local packages are unavailable.",
+      "inherits": "cpp-default",
+      "binaryDir": "${sourceDir}/build-fetch",
+      "cacheVariables": {
+        "KICAD_INTEROP_CPP_FETCH_DEPS": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "cpp-default",
+      "configurePreset": "cpp-default"
+    },
+    {
+      "name": "cpp-fetch-deps",
+      "configurePreset": "cpp-fetch-deps"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "cpp-default",
+      "configurePreset": "cpp-default",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "cpp-fetch-deps",
+      "configurePreset": "cpp-fetch-deps",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

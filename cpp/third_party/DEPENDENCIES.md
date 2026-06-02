@@ -1,37 +1,31 @@
-# C++ Dependency Boundary
+# C++ Third-Party Dependency Audit
 
-本文件记录 v3.0 C++ Core Reimplementation 的供应链边界。Phase 30 仍不自动下载生产依赖，避免把未审计的第三方代码引入 PC 出货链路；后续启用 FetchContent、包管理器或 vendored header 前必须补齐锁定方式、许可证、hash 或等效完整性校验，以及 CI 缓存策略。
+本文档记录 v3.0 C++ CLI 生产树当前允许和实际启用的第三方依赖。依赖状态必须与 `cpp/cmake/KicadInteropDependencies.cmake` 保持一致；发布前若版本、来源、许可证或启用状态变化，必须同步更新本文档。
 
-| Dependency | Intended Use | License | Phase | Current Boundary |
-|------------|--------------|---------|-------|------------------|
-| CMake / CTest | C++20 build, CTest, install/export targets | BSD-3-Clause | 24 | Required tool, not vendored; CTest is used by the local release gate |
-| GoogleTest | C++ unit tests and `gtest_discover_tests` | BSD-3-Clause | 24 | Optional `find_package`; FetchContent is OFF by default and test-only |
-| Emscripten / embind | WASM JSON-string provider | MIT / University of Illinois/NCSA style | 30 | Toolchain only; `KICAD_INTEROP_CPP_BUILD_WASM=OFF` by default |
-| nlohmann/json | Strict JSON DTO parsing/serialization | MIT | 25/29 | Not linked in Phase 30; DISA JSON uses a fixture-scoped internal parser until production dependency pin/audit is approved |
-| pugixml | DISA XML import/export | MIT | 28 | Not linked in Phase 30; DISA XML uses a fixture-scoped internal parser until production dependency pin/audit is approved |
-| CLI11 | Full native CLI argument contract | BSD-3-Clause | 29 | Not linked in Phase 30; current CLI parser remains project-local |
+## Production Dependencies
 
-## Rules
+| Dependency | Version | Status | Source | License | Current Use | Release Risk |
+|------------|---------|--------|--------|---------|-------------|--------------|
+| `nlohmann/json` | `v3.12.0` | 已启用生产依赖 | `https://github.com/nlohmann/json.git`，CMake `find_package(nlohmann_json 3.12.0)` 或显式 `FetchContent` | MIT | DISA JSON DSYM 解析/序列化，以及后续 JSON 合同扩展的成熟后端 | 发布包需携带 MIT license；CI/cache 必须固定到 `v3.12.0`，避免隐式升级改变 JSON 行为。 |
+| `pugixml` | `v1.15` | 已启用生产依赖 | `https://github.com/zeux/pugixml.git`，CMake `find_package(pugixml 1.15)` 或显式 `FetchContent` | MIT | DISA XML DSYM 解析/序列化 | 发布包需携带 MIT license；XML namespace、属性顺序和转义回归必须继续由 CTest 覆盖。 |
 
-- 不在 C ABI、WASM 或动态库边界暴露 STL 类型。
-- 所有自动下载必须固定 commit/tag，并在启用前记录许可证、hash 或等效完整性校验。
-- 默认本地构建必须能在无网络环境下完成，以便回归验证不依赖外部服务状态。
+默认 configure 不联网拉取依赖；只有显式打开 `-DKICAD_INTEROP_CPP_FETCH_DEPS=ON` 时，CMake 才会通过 `FetchContent` 拉取上述 pinned release。离线发布构建应优先使用已审计的本地包或 CI dependency cache。
 
-## Phase 28 DISA Decision
+## Test-Only Dependencies
 
-- DISA JSON/XML support in Phase 28 intentionally avoids new production dependencies to keep offline C++ CLI builds reproducible.
-- Before widening DISA parsing beyond the checked fixture subset, enable and pin `nlohmann/json` and `pugixml` with exact versions, license records and CI cache/integrity strategy.
+| Dependency | Version | Status | Source | License | Current Use | Release Risk |
+|------------|---------|--------|--------|---------|-------------|--------------|
+| GoogleTest | `5376968f6948923e2411081fd9372e71a59d8e77` | 可选测试依赖，未作为生产链接目标 | `https://github.com/google/googletest.git`，仅当 `KICAD_INTEROP_CPP_FETCH_GTEST=ON` 或本机已有 `GTest::gtest_main` 时启用 | BSD-3-Clause | CTest/GoogleTest discovery；缺失时使用离线 CTest fallback | 不能进入生产 exe 依赖闭包；启用 fetch 时 CI cache 和 license 记录必须同步。 |
 
-## Phase 30 Audit
+## Evaluated But Not Enabled
 
-Official candidates were rechecked on 2026-06-02 before Phase 30 final gate documentation:
+| Dependency | Version | Status | Source | License | Reason |
+|------------|---------|--------|--------|---------|--------|
+| CLI11 | 未 pin | 未启用 | `https://github.com/CLIUtils/CLI11` | BSD-3-Clause | 当前手写参数解析器已覆盖 v3.0 PC CLI 合同。若后续引入 CLI11，需要先补 tag/hash、license 打包、Windows smoke、参数错误 JSON parity 和回滚策略。 |
 
-| Dependency | Candidate / Pin | License | Source | Activation State | Risk Notes |
-|------------|-----------------|---------|--------|------------------|------------|
-| CLI11 | v2.6.2 | BSD-3-Clause | https://github.com/CLIUtils/CLI11/releases/tag/v2.6.2 | Candidate only; not linked into production or tests | Good fit for richer CLI semantics, but enabling it would change argument parsing behavior and requires fixture parity plus offline header/cache pinning. |
-| nlohmann/json | v3.12.0 | MIT | https://github.com/nlohmann/json/releases/tag/v3.12.0 | Candidate only; not linked into production | Suitable for strict DTO JSON, but current DISA JSON fixture parser keeps default builds offline; enabling requires exact archive/hash and schema regression coverage. |
-| pugixml | v1.15 | MIT | https://github.com/zeux/pugixml/releases/tag/v1.15 | Candidate only; not linked into production | Suitable for DISA XML broadening; enabling requires source archive/hash, XML entity/size-limit review and mixed DSYM directory regressions. |
-| GoogleTest | Candidate v1.17.0; current optional FetchContent pin `5376968f6948923e2411081fd9372e71a59d8e77` | BSD-3-Clause | https://github.com/google/googletest/releases/tag/v1.17.0 | Test-only; `find_package` preferred, FetchContent only when `KICAD_INTEROP_CPP_FETCH_GTEST=ON` | Current default build remains offline and falls back to CTest execution when GTest is unavailable. Before enabling FetchContent in release CI, replace the raw commit with an approved tag/hash policy or document why the commit pin is retained. |
-| CTest | Bundled with CMake 3.24+ toolchain | BSD-3-Clause | https://cmake.org/ | Active test runner, not vendored | Required local release gate dependency; no project vendoring or runtime PC distribution impact. |
+## Release Checklist
 
-Phase 30 decision: no new production dependency is enabled. This keeps `pnpm run release:cpp` and default CMake builds reproducible without network access after local toolchain setup. Production adoption of CLI11, nlohmann/json or pugixml is deferred until a later phase proves pinning, license packaging, offline cache behavior and semantic parity.
+- `cpp/cmake/KicadInteropDependencies.cmake` 中的版本、tag 和启用选项与本文档一致。
+- 发布产物或随包 NOTICE 包含已启用生产依赖的许可证文本。
+- `cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`、`cmake --build cpp/build`、`ctest --test-dir cpp/build --output-on-failure` 通过。
+- Windows x64 smoke 重新证明 dependency cache、Release exe 和 CLI JSON 合同在 Windows 主机上可用。

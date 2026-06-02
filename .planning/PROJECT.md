@@ -4,7 +4,7 @@
 
 这是一个面向 PC 团队交付的 KiCad/GSch/DISA 文件导出与转换工具项目。v3.0 的 active scope 已从 Web/API/WASM/provider 扩展路线收敛为 Windows x64 C++ 原生 CLI：PC 团队应能随产品携带一个自包含可执行文件，稳定导入、校验、转换并导出受支持的 KiCad、GSch、DISA 和内部 IR 文件。
 
-系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API 和 WASM 都不再是 v3.0 生产交付目标。TypeScript 实现只在迁移期临时保留为 oracle 和回归对照，C++ CLI parity 通过后必须从生产 build/release 路径中移除 TS/Web/API 部分。
+系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API、WASM 和 TypeScript 实现都已经退出 v3.0 生产树。历史实现只保留在 GSD 记录、里程碑归档和 Git 历史中，不作为 build/release 路径。
 
 ## Core Value
 
@@ -31,7 +31,8 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 - Phase 25 GSD Re-scope And CLI Contract Freeze is complete as of 2026-06-02.
 - Phase 26 Native CLI Shell And Windows Packaging is complete as of 2026-06-02.
 - Phase 27 S-expression CST And Source Preservation is complete as of 2026-06-02.
-- Next active planning target is Phase 28 Symbol Export Matrix.
+- Phase 28 Symbol Export Matrix、Phase 29 Schematic Export Matrix 和 Phase 30 PC Release Gate And Docs 已完成本地 C++ gate。
+- Phase 31 decommission 已按 2026-06-02 直接用户指令提前执行；Windows x64 smoke evidence 仍需补齐后才能宣布 Windows release readiness。
 
 ## Public Contract
 
@@ -65,11 +66,11 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 - `gsch_symbol_lib` 已作为 KiCad-like symbol dialect 接入 registry，`4xxx` 和 `74xGxx` 可导入到 `SymbolLibraryIR` 并导出回目标文本格式 — v2.2 Phase 17.
 - Node CLI / PC sidecar contract 已覆盖 `import`、`export`、`convert`、`inspect`、`validate`，并支持 stdin/stdout、文件路径和结构化 diagnostics — v2.2 Phase 19.
 - `4xxx.kicad_sym` 通过 DISA JSON/XML 回转到 KiCad native 或 GSch 时保持受支持 `SymbolLibraryIR` 语义，四条 route 的 `semanticChangeCount` 为 0 — v2.2 Phase 23.
-- `cpp/` C++20/CMake baseline、native CLI scaffold、CTest/GoogleTest scaffold、C ABI/WASM/provider placeholder 和 TypeScript oracle 对比入口已建立 — Phase 24.
+- `cpp/` C++20/CMake baseline、native CLI、CTest/GoogleTest scaffold 和 fixture regression matrix 已建立并通过本地 CTest 37/37 — Phase 24-31.
 
 ## Current Milestone: v3.0 C++ PC CLI Export Toolkit
 
-**Goal:** 把受支持 KiCad/GSch/DISA/IR 互操作能力迁移到 Windows x64 C++ 原生 CLI，并在 C++ parity 通过后从生产交付中移除 TypeScript/Web/API/Node/WASM provider 路线。
+**Goal:** 以 Windows x64 C++ 原生 CLI 交付受支持 KiCad/GSch/DISA/IR 互操作能力；生产树只保留 C++ CLI、CMake、fixtures、PC docs 和 GSD history。
 
 **Data flow:** CLI args -> 受限 UTF-8 输入读取 -> 格式识别 -> C++ S-expression/JSON/XML parser -> Domain IR -> exporters -> artifact writer -> stdout JSON。
 
@@ -80,7 +81,7 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 - CLI 完整实现 `inspect`、`validate`、`import`、`export`、`convert`。
 - KiCad symbol library、GSch symbol library、KiCad schematic、DISA JSON/XML DSYM、Symbol IR JSON 和 Schematic IR JSON 格式矩阵。
 - stdout JSON、stderr 摘要和 0/1/2/3 exit code 与 PC 合同一致。
-- TypeScript oracle 只作为迁移期 parity 对照；生产 release gate 最终以 C++ CLI 为准。
+- 生产 release gate 以 C++ CLI、CMake/CTest 和 Windows x64 smoke 为准。
 - Windows x64 smoke 是发布必跑；macOS/Linux native build 只作为开发检查。
 
 ## Out Of Scope For v3.0

@@ -5,6 +5,8 @@
 namespace kicad_interop {
 namespace {
 
+// GSch dialect 当前复用 KiCad typed AST 的子集。导出前先收集未知字段，是为了在没有 lossless 扩展
+// 可兜底时提前阻断 KiCad-only 语义丢失，而不是等 serializer 末端才发现字段无处落盘。
 void collect_unknown(std::vector<std::string>& entries, std::string_view path,
                      const std::vector<UnknownKiCadEntry>& unknown_entries, bool allow_property_id = false) {
   for (const auto& entry : unknown_entries) {

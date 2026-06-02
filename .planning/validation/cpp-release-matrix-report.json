@@ -1,0 +1,654 @@
+{
+  "schemaVersion": "1.0",
+  "status": "pass",
+  "cppCliPath": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/kicad-symbol-toolkit",
+  "outputDir": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix",
+  "caseCount": 21,
+  "passedCount": 21,
+  "cases": [
+    {
+      "name": "tlp250 inspect",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "tlp250.kicad_sym"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "tlp250 kicad export",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "tlp250.kicad_sym",
+        "--format",
+        "kicad-symbol-lib",
+        "--filename",
+        "tlp250",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "kicad-symbol-lib"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/tlp250.kicad_sym",
+          "sizeBytes": 9445,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "tlp250 symbol json",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "tlp250.kicad_sym",
+        "--format",
+        "symbol-ir-json",
+        "--filename",
+        "tlp250",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "symbol-ir-json"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/tlp250.json",
+          "sizeBytes": 30806,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "tlp250 disa json export",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "tlp250.kicad_sym",
+        "--format",
+        "disa-json-dsym",
+        "--filename",
+        "tlp250",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "disa-json-dsym"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/tlp250.json.dsym",
+          "sizeBytes": 2950,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "tlp250 disa xml export",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "tlp250.kicad_sym",
+        "--format",
+        "disa-xml-dsym",
+        "--filename",
+        "tlp250",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "disa-xml-dsym"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/tlp250.xml.dsym",
+          "sizeBytes": 5209,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "4xxx inspect",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "4xxx"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "gsch-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "4xxx gsch export",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "4xxx",
+        "--input-format",
+        "gsch-symbol-lib",
+        "--format",
+        "gsch-symbol-lib",
+        "--filename",
+        "4xxx",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "gsch-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "gsch-symbol-lib"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/4xxx.gsch_sym",
+          "sizeBytes": 401143,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "4xxx kicad export",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "4xxx",
+        "--input-format",
+        "gsch-symbol-lib",
+        "--format",
+        "kicad-symbol-lib",
+        "--filename",
+        "4xxx",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "gsch-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "kicad-symbol-lib"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/4xxx.kicad_sym",
+          "sizeBytes": 401145,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "74xGxx inspect",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "74xGxx"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "gsch-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "74xGxx gsch export",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "74xGxx",
+        "--input-format",
+        "gsch-symbol-lib",
+        "--format",
+        "gsch-symbol-lib",
+        "--filename",
+        "74xGxx",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "gsch-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "gsch-symbol-lib"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/74xGxx.gsch_sym",
+          "sizeBytes": 379238,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "74xGxx symbol json",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "74xGxx",
+        "--input-format",
+        "gsch-symbol-lib",
+        "--format",
+        "symbol-ir-json",
+        "--filename",
+        "74xGxx",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "gsch-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "symbol-ir-json"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/74xGxx.json",
+          "sizeBytes": 1148839,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "DISA JSON inspect",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "video_schlib_VCC.json.dsym",
+        "--input-format",
+        "disa-json-dsym"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "disa-json-dsym",
+      "kind": "symbol-library",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "DISA JSON to KiCad symbol",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "video_schlib_VCC.json.dsym",
+        "--input-format",
+        "disa-json-dsym",
+        "--format",
+        "kicad-symbol-lib",
+        "--filename",
+        "video_schlib_VCC",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "disa-json-dsym",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "kicad-symbol-lib"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/video_schlib_VCC.kicad_sym",
+          "sizeBytes": 299,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "DISA XML inspect",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "video_schlib_VCC.xml.dsym",
+        "--input-format",
+        "disa-xml-dsym"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "disa-xml-dsym",
+      "kind": "symbol-library",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "DISA XML to KiCad symbol",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "video_schlib_VCC.xml.dsym",
+        "--input-format",
+        "disa-xml-dsym",
+        "--format",
+        "kicad-symbol-lib",
+        "--filename",
+        "video_schlib_VCC",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "disa-xml-dsym",
+      "kind": "symbol-library",
+      "artifactFormats": [
+        "kicad-symbol-lib"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/video_schlib_VCC.kicad_sym",
+          "sizeBytes": 299,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "MY-STM32 schematic inspect",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "MY-STM32/MY-STM32.kicad_sch"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-schematic",
+      "kind": "schematic",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "MY-STM32 schematic json",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "MY-STM32/MY-STM32.kicad_sch",
+        "--format",
+        "schematic-ir-json",
+        "--filename",
+        "MY-STM32",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-schematic",
+      "kind": "schematic",
+      "artifactFormats": [
+        "schematic-ir-json"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/MY-STM32.json",
+          "sizeBytes": 167613,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "MY-STM32 native schematic",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "MY-STM32/MY-STM32.kicad_sch",
+        "--format",
+        "kicad-schematic",
+        "--filename",
+        "MY-STM32",
+        "--output",
+        "<project-path>"
+      ],
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "jsonExitCode": 0,
+      "ok": true,
+      "formatId": "kicad-schematic",
+      "kind": "schematic",
+      "artifactFormats": [
+        "kicad-schematic"
+      ],
+      "outputFiles": [
+        {
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/MY-STM32.kicad_sch",
+          "sizeBytes": 114768,
+          "exists": true
+        }
+      ],
+      "blockingDiagnosticCount": 0,
+      "diagnostics": [],
+      "stderr": "ok",
+      "failures": []
+    },
+    {
+      "name": "unsupported export exits 1",
+      "status": "pass",
+      "command": [
+        "convert",
+        "--input",
+        "tlp250.kicad_sym",
+        "--format",
+        "unsupported-format"
+      ],
+      "expectedExitCode": 1,
+      "actualExitCode": 1,
+      "jsonExitCode": 1,
+      "ok": false,
+      "formatId": "kicad-symbol-lib",
+      "kind": "symbol-library",
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 1,
+      "diagnostics": [
+        {
+          "severity": "blocking",
+          "code": "UNSUPPORTED_EXPORT",
+          "category": "export"
+        }
+      ],
+      "stderr": "command failed",
+      "failures": []
+    },
+    {
+      "name": "unknown argument exits 2",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--unknown-option"
+      ],
+      "expectedExitCode": 2,
+      "actualExitCode": 2,
+      "jsonExitCode": 2,
+      "ok": false,
+      "formatId": null,
+      "kind": null,
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 1,
+      "diagnostics": [
+        {
+          "severity": "blocking",
+          "code": "CLI_ARGUMENT_ERROR",
+          "category": "arguments"
+        }
+      ],
+      "stderr": "Unknown option or positional argument: --unknown-option",
+      "failures": []
+    },
+    {
+      "name": "missing input exits 3",
+      "status": "pass",
+      "command": [
+        "inspect",
+        "--input",
+        "__phase30_missing__.kicad_sym"
+      ],
+      "expectedExitCode": 3,
+      "actualExitCode": 3,
+      "jsonExitCode": 3,
+      "ok": false,
+      "formatId": null,
+      "kind": null,
+      "artifactFormats": [],
+      "outputFiles": [],
+      "blockingDiagnosticCount": 1,
+      "diagnostics": [
+        {
+          "severity": "blocking",
+          "code": "CLI_IO_ERROR",
+          "category": "io"
+        }
+      ],
+      "stderr": "Input file does not exist: __phase30_missing__.kicad_sym",
+      "failures": []
+    }
+  ]
+}
