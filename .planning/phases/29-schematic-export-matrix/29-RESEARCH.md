@@ -319,17 +319,17 @@ All material planning claims in this research are verified from local project fi
 |---|-------|---------|---------------|
 | — | None | — | — |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Should schematic `--compare-source` be implemented now or explicitly rejected?**  
+1. **RESOLVED — Should schematic `--compare-source` be implemented now or explicitly rejected?**  
    What we know: Phase 28 implemented `--compare-source` for symbol `kicad-symbol-lib`; SCH requirements mention semantic diagnostics but not schematic compare-source. [VERIFIED: `symbol_command.cpp`; `.planning/REQUIREMENTS.md`]  
    What's unclear: Whether PC callers expect `--compare-source` to guard schematic exports in Phase 29. [VERIFIED: absence from SCH-01..SCH-04]  
-   Recommendation: plan an explicit behavior: either reject schematic `--compare-source` with argument/unsupported diagnostic, or implement a structural schematic semantic diff as a separate task. [VERIFIED: CLI contract risk]
+   Resolution: Phase 29 explicitly rejects schematic `--compare-source` with exit code `2`, blocking diagnostic `SCHEMATIC_COMPARE_SOURCE_UNSUPPORTED`, category `arguments`, no artifacts and no output file. Full schematic semantic diff is not part of SCH-01..SCH-04 and remains future work unless a later phase scopes it. [VERIFIED: `29-03-PLAN.md`]
 
-2. **How broad should unsupported official schematic sections be in Phase 29?**  
+2. **RESOLVED — How broad should unsupported official schematic sections be in Phase 29?**  
    What we know: SCH-03 names required supported semantics, while official docs include additional sections such as image and graphical text/line. [VERIFIED: SCH-03; CITED: KiCad schematic docs]  
    What's unclear: Whether those extra sections need typed AST now or only source-preserving retention. [VERIFIED: scope gap]  
-   Recommendation: preserve unknown CST for native export and emit blocking unsupported diagnostics only when an unsupported typed semantic would be required by IR-only/materialized output. [VERIFIED: AGENTS.md + TS serializer pattern]
+   Resolution: Phase 29 preserves extra official/future schematic sections as unknown CST plus root source text for native `kicad-schematic` export. Typed AST/IR support is limited to SCH-03 nodes; unsupported sections only become blocking diagnostics when a future materialized or IR-only export path would need to regenerate them from typed semantics. [VERIFIED: `29-01-PLAN.md`; `29-02-PLAN.md`]
 
 ## Environment Availability
 
