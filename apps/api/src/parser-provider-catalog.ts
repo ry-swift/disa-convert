@@ -52,6 +52,14 @@ const oracleCapabilities: KicadParseProviderCapabilities = {
 
 export const parserProviderCatalog: Readonly<Record<KicadParseProviderId, KicadParseProviderCapabilities>> = {
   'current-typescript': currentTypescriptCapabilities,
+  'cpp-native': {
+    ...partialCapabilities,
+    maturity: 'experimental'
+  },
+  'cpp-wasm': {
+    ...partialCapabilities,
+    maturity: 'experimental'
+  },
   'kicadts-eval': {
     ...partialCapabilities,
     parseSchematic: true,

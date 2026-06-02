@@ -1,37 +1,49 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.2
-milestone_name: Universal Symbol Dialect Toolkit
-status: complete
-stopped_at: Completed milestone v2.2
-last_updated: "2026-05-22T12:37:37+08:00"
-last_activity: 2026-05-22
+milestone: v3.0
+milestone_name: C++ Core Reimplementation
+status: active
+stopped_at: Phase 24 C++ architecture baseline complete
+last_updated: "2026-06-02T14:08:39+08:00"
+last_activity: 2026-06-02
 progress:
   total_phases: 8
-  completed_phases: 8
-  total_plans: 22
-  completed_plans: 22
-  percent: 100
+  completed_phases: 1
+  total_plans: 8
+  completed_plans: 1
+  percent: 13
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-21)
+See: .planning/PROJECT.md (updated 2026-06-02)
 
 **Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** Planning next milestone
+**Current focus:** v3.0 C++ Core Reimplementation
 
 ## Current Position
 
-Milestone: v2.2 Universal Symbol Dialect Toolkit — SHIPPED
-Phase: none active
-Plan: none active
-Status: Milestone archived; ready for next milestone definition
-Last activity: 2026-05-22 - Completed quick task 260522-hd7: GSch 导出后缀切换为 `.gsch_sym`
+Milestone: v3.0 C++ Core Reimplementation — ACTIVE
+Phase: 25 S-expression CST Parser/Printer (next)
+Plan: —
+Status: Phase 24 complete; ready to plan Phase 25
+Last activity: 2026-06-02 - Completed Phase 24 C++ baseline scaffold, provider placeholders and verification
 
-Progress: [██████████] 100%
+Progress: [█░░░░░░░░░] 13%
+
+## Milestone v3.0 Scope
+
+Milestone v3.0 reimplements the existing TypeScript KiCad interop core as a C++20 core while keeping TypeScript as the production implementation and regression oracle until strict parity gates pass.
+
+Target outcomes:
+
+- C++20/CMake core library, CLI, C ABI facade and WASM bridge.
+- C++ S-expression CST, KiCad document root, Symbol/Schematic AST/IR, dialect registry, serializer and semantic diff.
+- DISA JSON/XML import/export parity with existing strict round-trip matrix.
+- `cpp-native` and `cpp-wasm` provider integration with default provider still `current-typescript`.
+- Cutover documentation, release matrix, rollback plan and supply-chain record.
 
 ## Milestone v2.2 Scope
 
@@ -53,6 +65,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-02 | `260602-jvb-c-compile-commands-clangd-include` | 为 C++ 子树默认生成 `compile_commands.json`，新增仓库级 `.clangd` 并补齐直接 include，减少编辑器/clangd 误报爆红。 |
 | 2026-05-22 | `260522-hd7-gsch-gsch-sym` | 将 GSch 文件后缀统一切换为 `.gsch_sym`，同步 SDK/API/Web/CLI、测试、文档和规划记录。 |
 | 2026-05-22 | `260522-g75-disa-kicad` | 支持 DISA JSON/XML DSYM 目录批量转回 `.kicad_sym`，并用 `--compare-source` 在写出前阻断语义差异。 |
 | 2026-04-29 | `260429-hox-kicad-sym` | 为浏览器工作台增加当前 KiCad 符号库的 `.kicad_sym` 下载导出入口。 |

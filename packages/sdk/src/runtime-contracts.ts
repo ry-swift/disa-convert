@@ -53,6 +53,8 @@ export type KicadRuntimeDocument = KicadSymbolLibraryRuntimeDocument | KicadSche
 
 export type KicadParseProviderId =
   | 'current-typescript'
+  | 'cpp-native'
+  | 'cpp-wasm'
   | 'kicadts-eval'
   | 'kiutils-oracle'
   | 'kicad-cli-oracle';

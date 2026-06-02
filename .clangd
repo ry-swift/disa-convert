@@ -1,0 +1,6 @@
+If:
+  PathMatch: cpp/.*
+CompileFlags:
+  CompilationDatabase: cpp/build
+  Add:
+    - -std=c++20

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getParserProvider, sourceHash } from '../apps/api/src/parser-provider.js';
+import { getParserProvider, parserProviderCatalog, sourceHash } from '../apps/api/src/parser-provider.js';
 import { createKicadApiServer, type KicadApiServerOptions } from '../apps/api/src/server.js';
 import { KicadWorkerPool } from '../apps/api/src/worker-pool.js';
 import type { KicadExportResultDto, KicadImportResultDto } from '@kicad-interop/sdk';
@@ -41,6 +41,32 @@ describe('KiCad Node API parser provider', () => {
     });
     expect(result.document.kind).toBe('symbol-library');
     expect(result.document.metrics.symbolDefinitionCount).toBeGreaterThan(0);
+  });
+
+  it('registers C++ providers as non-default experimental targets until parity gates pass', () => {
+    for (const providerId of ['cpp-native', 'cpp-wasm'] as const) {
+      expect(parserProviderCatalog[providerId]).toMatchObject({
+        parseSymbolLibrary: false,
+        parseSchematic: false,
+        productionDefault: false,
+        maturity: 'experimental'
+      });
+
+      const provider = getParserProvider(providerId);
+      const result = provider.parse({
+        source: tlp250Source,
+        fileName: 'tlp250.kicad_sym'
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result.parseProviderId).toBe(providerId);
+      expect(result.capabilities.productionDefault).toBe(false);
+      expect(result.diagnostics[0]).toMatchObject({
+        severity: 'blocking',
+        code: 'KICAD_PROVIDER_UNAVAILABLE',
+        category: 'environment'
+      });
+    }
   });
 
   it('exports IR-backed JSON and GSch artifacts without leaking CST internals', () => {

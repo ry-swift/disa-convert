@@ -63,9 +63,10 @@ docs/*
 !docs/release-notes-v2.2.md
 !docs/release-regression-matrix.md
 
-# GSD Phase 23 交付证据准入；其他 .planning 草稿继续忽略。
+# GSD 交付证据准入；其他 .planning 草稿继续忽略。
 !.planning/
 .planning/*
+!.planning/REQUIREMENTS.md
 !.planning/phases/
 !.planning/validation/
 !.planning/milestones/
@@ -75,6 +76,8 @@ docs/*
 .planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/*
 !.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/*-SUMMARY.md
 !.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-VERIFICATION.md
+!.planning/phases/24-cpp-architecture-and-migration-baseline/
+!.planning/phases/24-cpp-architecture-and-migration-baseline/*.md
 !.planning/validation/disa-symbol-roundtrip-report.json
 !.planning/milestones/v2.2-ROADMAP.md
 !.planning/milestones/v2.2-REQUIREMENTS.md
@@ -105,6 +108,8 @@ vitest-*.json
 # 本阶段回归所需的 Vitest 源码允许入库；覆盖率、快照和报告仍按上方规则忽略。
 !tests/
 tests/*
+!cpp/tests/
+!cpp/tests/*.cpp
 !tests/cli-contract.test.ts
 !tests/cli-disa-batch-contract.test.ts
 !tests/disa-symbol-roundtrip.test.ts

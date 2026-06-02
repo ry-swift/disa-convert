@@ -6,7 +6,7 @@
 
 项目正在从单一 Web 工作台演进为可复用的互操作工具包：同一套 TypeScript S-expression、AST、Domain IR 和 serializer 核心应同时服务浏览器、Web Worker、Node CLI、PC 端软件 sidecar/插件调用和后续服务端批处理。
 
-系统以 TypeScript 实现的 KiCad S-expression CST、Typed AST 和 Domain IR 作为唯一真相。SVG、PixiJS、DOM、X6 或未来的交互画布都只是同一份 KiCad Domain IR 的投影，不能成为持久化数据源。
+系统以 KiCad S-expression CST、Typed AST 和 Domain IR 作为唯一真相。当前生产实现仍是 TypeScript；v3.0 会在独立 C++20 core 中重建同一语义合同，并在 parity gate 通过前继续把 TypeScript 作为 oracle 和默认 provider。SVG、PixiJS、DOM、X6 或未来的交互画布都只是同一份 KiCad Domain IR 的投影，不能成为持久化数据源。
 
 ## Core Value
 
@@ -15,7 +15,7 @@
 ## Current State
 
 **Latest completed milestone:** v2.2 Universal Symbol Dialect Toolkit, shipped 2026-05-21.
-**Active milestone:** none; the next milestone should start from fresh requirements.
+**Active milestone:** v3.0 C++ Core Reimplementation.
 
 **Milestone status:**
 
@@ -31,6 +31,7 @@
 - v2.2 shipped a cross-platform core SDK + CLI + Web adapter, `gsch_symbol_lib` dialect support, Node API parser boundary, PC sidecar contract and DISA semantic round-trip gate.
 - Full v2.0 roadmap and requirements are archived in `.planning/milestones/v2.0-ROADMAP.md` and `.planning/milestones/v2.0-REQUIREMENTS.md`.
 - Full v2.2 roadmap and requirements are archived in `.planning/milestones/v2.2-ROADMAP.md` and `.planning/milestones/v2.2-REQUIREMENTS.md`.
+- v3.0 active roadmap and requirements live in `.planning/ROADMAP.md` and `.planning/REQUIREMENTS.md`.
 
 ## Validated Capabilities
 
@@ -52,13 +53,24 @@
 - Node API + worker parser boundary 已建立，Web 在配置 API base 时走后端解析/导出，小文件 fallback 保持受控 — v2.2 Phase 22.
 - `4xxx.kicad_sym` 通过 DISA JSON/XML 回转到 KiCad native 或 GSch 时保持受支持 `SymbolLibraryIR` 语义，四条 route 的 `semanticChangeCount` 为 0 — v2.2 Phase 23.
 
+## Current Milestone: v3.0 C++ Core Reimplementation
+
+**Goal:** 在不推倒现有 TypeScript 生产实现的前提下，重建 C++20 core，并通过 native CLI/API、C ABI 和 WASM provider 逐步达到与 TypeScript SDK 的严格语义 parity。
+
+**Target features:**
+
+- `cpp/` C++20/CMake 子树、CTest/GoogleTest、native CLI、C ABI facade 和 Emscripten/embind bridge。
+- S-expression CST、symbol/schematic AST/IR、dialect registry、serializer、semantic diff、DISA JSON/XML import/export 的 C++ 追平。
+- `cpp-native` / `cpp-wasm` provider 接入 Node API/Web feature flag，但在 parity gate 前保持非默认。
+- release matrix、性能/安全门禁、维护手册和回滚方案。
+
 ## Active Work
 
-No active milestone. Start the next milestone with `$gsd-new-milestone` so the next requirements and roadmap are scoped from current product state instead of extending v2.2 in place.
+Phase 24 C++ Architecture And Migration Baseline is complete. Next active planning target is Phase 25 S-expression CST Parser/Printer.
 
 ## Requirements
 
-v2.2 requirements are archived in `.planning/milestones/v2.2-REQUIREMENTS.md`. The next milestone should create a fresh `.planning/REQUIREMENTS.md`.
+v3.0 requirements are tracked in `.planning/REQUIREMENTS.md`. v2.2 requirements are archived in `.planning/milestones/v2.2-REQUIREMENTS.md`.
 
 ## Future Candidates
 
@@ -108,6 +120,7 @@ v2.2 requirements are archived in `.planning/milestones/v2.2-REQUIREMENTS.md`. T
 | PC 端优先通过 SDK/CLI/sidecar 调用，不优先做 native in-process 插件 | 文本转换任务适合进程边界，跨 Windows/macOS/Linux 分发和故障隔离更可控；原生动态库可作为后续增强 | Good |
 | DISA round-trip gate 以受支持 `SymbolLibraryIR` 语义为准，不承诺字节级或纯 canonical 对象池无损 | DISA 不能保存 KiCad source CST/格式细节；项目 `KicadSymbolIr` 扩展可保存本项目支持的语义 | Good |
 | Node API parser boundary 用 worker/provider contract 隔离重型解析 | Web 入口保持轻量，后端可统一 import/export/validate、资源限制和 provider 评估 | Good |
+| v3.0 C++ provider 先作为并行实现和 oracle candidate，不直接替换 TypeScript 默认 provider | C++ 重写跨 parser、IR、serializer、DISA、CLI、WASM 多层合同，必须先通过 parity gate 再 cutover | Active |
 
 ## Evolution
 
@@ -121,4 +134,4 @@ After each new milestone:
 4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation and backend service work do not leak into schematic interop maintenance.
 
 ---
-*Last updated: 2026-05-21 after shipping v2.2 Universal Symbol Dialect Toolkit milestone*
+*Last updated: 2026-06-02 after starting v3.0 C++ Core Reimplementation milestone*
