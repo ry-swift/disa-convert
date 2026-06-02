@@ -35,7 +35,7 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 | 26 | Complete | Native CLI Shell And Windows Packaging | 实现完整参数、IO、exit code、artifact 写出、`--version` 和 Windows x64 single exe smoke。 | CLI-01, CLI-02, CLI-03, CLI-04, CLI-05 |
 | 27 | Complete | S-expression CST And Source Preservation | 实现 KiCad/GSch parser/printer、span、未知节点保留和资源限制。 | CST-01, CST-02, CST-03 |
 | 28 | Complete | Symbol Export Matrix | 实现符号 AST/IR、KiCad/GSch/DISA/符号 IR 导出、DISA 目录回建和 `--compare-source`。 | SYM-01, SYM-02, SYM-03, SYM-04 |
-| 29 | Planned | Schematic Export Matrix | 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。 | SCH-01, SCH-02, SCH-03, SCH-04 |
+| 29 | Complete | Schematic Export Matrix | 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。 | SCH-01, SCH-02, SCH-03, SCH-04 |
 | 30 | Planned | PC Release Gate And Docs | 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。 | REL-01, REL-02, REL-03, REL-04 |
 | 31 | Planned | TypeScript/Web/API Decommission | Phase 30 通过后删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。 | DEC-01, DEC-02, DEC-03, DEC-04 |
 
@@ -102,13 +102,13 @@ Plans:
 **Goal:** 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。
 **Requirements**: SCH-01, SCH-02, SCH-03, SCH-04
 **Depends on:** Phase 28
-**Plans:** 4 plans
+**Plans:** 4/4 plans complete
 
 Plans:
-- [ ] 29-01 Schematic AST and IR Foundation
-- [ ] 29-02 Schematic Export Matrix
-- [ ] 29-03 CLI Route and Diagnostics
-- [ ] 29-04 Oracle and Release Gate
+- [x] 29-01 Schematic AST and IR Foundation
+- [x] 29-02 Schematic Export Matrix
+- [x] 29-03 CLI Route and Diagnostics
+- [x] 29-04 Oracle and Release Gate
 
 ### Phase 30: PC Release Gate And Docs
 
@@ -142,7 +142,7 @@ Plans:
 
 ## Current Phase
 
-**Phase 28: Symbol Export Matrix** is complete. Next up is **Phase 29: Schematic Export Matrix**.
+**Phase 29: Schematic Export Matrix** is complete. Next up is **Phase 30: PC Release Gate And Docs**.
 
 ## Historical Milestones
 

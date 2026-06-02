@@ -45,10 +45,10 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 
 ## Schematic Export Matrix
 
-- [ ] **SCH-01**: C++ core 可以从 `.kicad_sch` 生成与 TypeScript oracle 等价的 Schematic AST / SchematicIR。
-- [ ] **SCH-02**: C++ exporter 可以输出 `kicad-schematic` 和 `schematic-ir-json`，并对 `MY-STM32/MY-STM32.kicad_sch` 执行 source-preserving 回归。
-- [ ] **SCH-03**: `.kicad_sch` 导出必须覆盖 embedded `lib_symbols`、symbol instances、wire、bus、junction、no-connect、labels、sheets 和 sheet_instances 的受支持语义。
-- [ ] **SCH-04**: 原理图导出失败时必须区分 unsupported feature、semantic mismatch、parse failure 和 IO failure，不能用模糊错误吞掉风险。
+- [x] **SCH-01**: C++ core 可以从 `.kicad_sch` 生成与 TypeScript oracle 等价的 Schematic AST / SchematicIR。
+- [x] **SCH-02**: C++ exporter 可以输出 `kicad-schematic` 和 `schematic-ir-json`，并对 `MY-STM32/MY-STM32.kicad_sch` 执行 source-preserving 回归。
+- [x] **SCH-03**: `.kicad_sch` 导出必须覆盖 embedded `lib_symbols`、symbol instances、wire、bus、junction、no-connect、labels、sheets 和 sheet_instances 的受支持语义。
+- [x] **SCH-04**: 原理图导出失败时必须区分 unsupported feature、semantic mismatch、parse failure 和 IO failure，不能用模糊错误吞掉风险。
 
 ## PC Release Gate And Docs
 

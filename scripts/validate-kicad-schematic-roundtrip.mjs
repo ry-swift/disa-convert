@@ -19,7 +19,8 @@ const { renderSchematicToSvg } = await import('../dist-web-modules/web/renderers
 const args = parseArgs(process.argv.slice(2));
 const fixturePaths = args.inputs.length > 0 ? args.inputs : [defaultInput];
 const kicadCli = resolveKiCadCli(args.kicadCli);
-const fixtureReports = fixturePaths.map((inputPath) => validateFixture(inputPath, kicadCli, args.requireKiCadCli));
+const cppCliPath = resolveProjectPath(args.cppCli ?? 'cpp/build/kicad-symbol-toolkit');
+const fixtureReports = fixturePaths.map((inputPath) => validateFixture(inputPath, kicadCli, cppCliPath, args.requireKiCadCli));
 const report = {
   schemaVersion: '1.0',
   status: fixtureReports.some((fixture) => fixture.status === 'fail') ? 'fail' : 'pass',
@@ -39,7 +40,7 @@ if (report.status === 'fail') {
   process.exitCode = 1;
 }
 
-function validateFixture(inputPath, kicadCliInfo, requireKiCadCli) {
+function validateFixture(inputPath, kicadCliInfo, cppCliPath, requireKiCadCli) {
   const absoluteInputPath = resolveProjectPath(inputPath);
   const source = readFileSync(absoluteInputPath, 'utf8');
   const baseReport = createKicadSchematicRoundTripReport(source, {
@@ -50,9 +51,13 @@ function validateFixture(inputPath, kicadCliInfo, requireKiCadCli) {
     })
   });
 
-  return appendSchematicValidationStage(
+  const withOriginalKiCad = appendSchematicValidationStage(
     baseReport,
     createKiCadCliStage(absoluteInputPath, kicadCliInfo, requireKiCadCli)
+  );
+  return appendSchematicValidationStage(
+    withOriginalKiCad,
+    createCppSchematicExportStage(absoluteInputPath, cppCliPath, kicadCliInfo, requireKiCadCli)
   );
 }
 
@@ -124,6 +129,86 @@ function createKiCadCliStage(inputPath, kicadCliInfo, requireKiCadCli) {
   }
 }
 
+function createCppSchematicExportStage(inputPath, cppCliPath, kicadCliInfo, requireKiCadCli) {
+  if (!existsSync(cppCliPath)) {
+    return {
+      name: 'cpp-schematic-export',
+      status: requireKiCadCli ? 'fail' : 'skipped',
+      ...(requireKiCadCli ? { failureDomain: 'cpp-cli' } : {}),
+      message: requireKiCadCli
+        ? `C++ CLI is required but was not found: ${cppCliPath}`
+        : `C++ CLI was not found; C++ schematic export skipped: ${cppCliPath}`
+    };
+  }
+
+  const outputDir = resolve(projectRoot, 'cpp/build/phase29-validate');
+  const outputPath = join(outputDir, 'phase29-MY-STM32.kicad_sch');
+  rmSync(outputDir, { recursive: true, force: true });
+  mkdirSync(outputDir, { recursive: true });
+
+  try {
+    const stdout = execFileSync(cppCliPath, [
+      'convert',
+      '--input',
+      inputPath,
+      '--format',
+      'kicad-schematic',
+      '--filename',
+      'phase29-MY-STM32',
+      '--output',
+      outputDir
+    ], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      timeout: 30000,
+      maxBuffer: 64 * 1024 * 1024
+    });
+
+    const parsed = JSON.parse(stdout);
+    if (!parsed.ok || !existsSync(outputPath)) {
+      return {
+        name: 'cpp-schematic-export',
+        status: 'fail',
+        failureDomain: 'cpp-cli',
+        message: 'C++ CLI did not produce phase29-MY-STM32.kicad_sch.',
+        details: {
+          cppCliPath,
+          outputPath,
+          exitCode: parsed.exitCode,
+          diagnostics: parsed.diagnostics
+        }
+      };
+    }
+
+    const kicadStage = createKiCadCliStage(outputPath, kicadCliInfo, requireKiCadCli);
+    return {
+      name: 'cpp-schematic-export',
+      status: kicadStage.status,
+      ...(kicadStage.status === 'fail' ? { failureDomain: kicadStage.failureDomain ?? 'kicad-cli' } : {}),
+      message: kicadStage.status === 'pass'
+        ? 'C++ exported schematic and KiCad CLI read it successfully.'
+        : kicadStage.message,
+      details: {
+        cppCliPath,
+        outputPath,
+        artifactFormats: (parsed.artifacts ?? []).map((artifact) => artifact.formatId),
+        kicadCli: kicadStage.details
+      }
+    };
+  } catch (error) {
+    return {
+      name: 'cpp-schematic-export',
+      status: 'fail',
+      failureDomain: 'cpp-cli',
+      message: error instanceof Error ? error.message : String(error),
+      details: {
+        cppCliPath,
+        outputPath
+      }
+    };
+  }
+}
+
 function resolveKiCadCli(explicitPath) {
   const candidates = [
     explicitPath,
@@ -175,18 +260,25 @@ function parseArgs(rawArgs) {
     inputs: [],
     report: undefined,
     kicadCli: undefined,
+    cppCli: undefined,
     requireKiCadCli: false
   };
 
   for (let index = 0; index < rawArgs.length; index += 1) {
     const arg = rawArgs[index];
     switch (arg) {
+      case '--':
+        break;
       case '--report':
         parsed.report = requireNext(rawArgs, index, arg);
         index += 1;
         break;
       case '--kicad-cli':
         parsed.kicadCli = requireNext(rawArgs, index, arg);
+        index += 1;
+        break;
+      case '--cpp-cli':
+        parsed.cppCli = requireNext(rawArgs, index, arg);
         index += 1;
         break;
       case '--require-kicad-cli':
@@ -245,6 +337,7 @@ function printHelp() {
 Options:
   --report <path>          JSON report path. Default: ${defaultReport}
   --kicad-cli <path>       Explicit KiCad CLI executable path.
+  --cpp-cli <path>         C++ CLI executable path. Default: cpp/build/kicad-symbol-toolkit.
   --require-kicad-cli      Fail when KiCad CLI is unavailable.
   --no-require-kicad-cli   Skip KiCad CLI when unavailable. Default.
 `);

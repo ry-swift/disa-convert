@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-status: executing
+status: planning
 stopped_at: Completed 28-04-PLAN.md
-last_updated: "2026-06-02T13:15:07.058Z"
+last_updated: "2026-06-02T13:23:07.053Z"
 last_activity: 2026-06-02
 progress:
   total_phases: 8
-  completed_phases: 4
-  total_plans: 15
-  completed_plans: 15
+  completed_phases: 5
+  total_plans: 16
+  completed_plans: 16
   percent: 100
 ---
 
@@ -21,17 +21,17 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-02)
 
 **Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件。
-**Current focus:** Phase 29 — schematic-export-matrix
+**Current focus:** Phase 30 — pc-release-gate-and-docs
 
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: 29 (schematic-export-matrix) — EXECUTING
-Plan: 4 of 4
-Status: Ready to execute
+Phase: 30
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-06-02
 
-Progress: [█████░░░░░] 50%
+Progress: [██████░░░░] 63%
 
 ## Milestone v3.0 Scope
 
@@ -173,7 +173,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Plan Phase 29 Schematic Export Matrix.
+- Plan Phase 30 PC Release Gate And Docs.
 - Keep TypeScript oracle available until Phase 30 release gate passes.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 

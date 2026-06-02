@@ -53,6 +53,19 @@ const symbolMatrix = [
     command: ['convert', '--format', 'kicad-symbol-lib']
   }
 ];
+const schematicMatrix = [
+  { name: 'MY-STM32 schematic inspect', fixture: 'MY-STM32/MY-STM32.kicad_sch', command: ['inspect'] },
+  {
+    name: 'MY-STM32 schematic json',
+    fixture: 'MY-STM32/MY-STM32.kicad_sch',
+    command: ['convert', '--format', 'schematic-ir-json', '--filename', 'MY-STM32']
+  },
+  {
+    name: 'MY-STM32 schematic native',
+    fixture: 'MY-STM32/MY-STM32.kicad_sch',
+    command: ['convert', '--format', 'kicad-schematic', '--filename', 'MY-STM32']
+  }
+];
 
 if (!existsSync(cppCli)) {
   console.log(JSON.stringify({ ok: false, skipped: true, reason: `C++ CLI not found: ${cppCli}` }, null, 2));
@@ -66,8 +79,11 @@ if (!existsSync(tsCli)) {
 
 const comparisons = inspectFixtures.map((fixture) => compareInspectFixture(fixture));
 const symbolComparisons = symbolMatrix.map((testCase) => compareSymbolMatrixCase(testCase));
-const ok = comparisons.every((comparison) => comparison.ok) && symbolComparisons.every((comparison) => comparison.ok);
-console.log(JSON.stringify({ ok, comparisons, symbolMatrix: symbolComparisons }, null, 2));
+const schematicComparisons = schematicMatrix.map((testCase) => compareSchematicMatrixCase(testCase));
+const ok = comparisons.every((comparison) => comparison.ok) &&
+  symbolComparisons.every((comparison) => comparison.ok) &&
+  schematicComparisons.every((comparison) => comparison.ok);
+console.log(JSON.stringify({ ok, comparisons, symbolMatrix: symbolComparisons, schematicMatrix: schematicComparisons }, null, 2));
 process.exit(ok ? 0 : 1);
 
 function compareInspectFixture(fixture) {
@@ -100,6 +116,21 @@ function compareSymbolMatrixCase(testCase) {
   };
 }
 
+function compareSchematicMatrixCase(testCase) {
+  const input = resolve(projectRoot, testCase.fixture);
+  const commonArgs = [...testCase.command, '--input', input];
+  const ts = runJson('node', [tsCli, ...commonArgs]);
+  const cpp = runJson(cppCli, commonArgs);
+  return {
+    name: testCase.name,
+    fixture: testCase.fixture,
+    command: commonArgs.filter((item) => item !== input),
+    ok: sameContract(ts, cpp, { compareSchematicMetrics: true, compareArtifactFormats: true }),
+    ts: summarize(ts),
+    cpp: summarize(cpp)
+  };
+}
+
 function sameContract(ts, cpp, options) {
   if (!ts.ok || !cpp.ok) return false;
   if (ts.json.ok !== cpp.json.ok) return false;
@@ -108,6 +139,12 @@ function sameContract(ts, cpp, options) {
   if (ts.json.kind !== cpp.json.kind) return false;
   if (blockingCount(ts.json) !== blockingCount(cpp.json)) return false;
   if (options.compareSymbolCount && symbolCount(ts.json) !== symbolCount(cpp.json)) return false;
+  if (options.compareSchematicMetrics && schematicSymbolCount(ts.json) !== schematicSymbolCount(cpp.json)) {
+    return false;
+  }
+  if (options.compareSchematicMetrics && connectionNodeCount(ts.json) !== connectionNodeCount(cpp.json)) {
+    return false;
+  }
   if (options.compareArtifactFormats && artifactFormats(ts.json).join(',') !== artifactFormats(cpp.json).join(',')) {
     return false;
   }
@@ -146,6 +183,8 @@ function summarize(result) {
     formatId: result.json.formatId,
     kind: result.json.kind,
     symbolDefinitionCount: symbolCount(result.json),
+    schematicSymbolInstanceCount: schematicSymbolCount(result.json),
+    connectionNodeCount: connectionNodeCount(result.json),
     blockingDiagnosticCount: blockingCount(result.json),
     artifactFormats: artifactFormats(result.json),
     error: result.error
@@ -154,6 +193,14 @@ function summarize(result) {
 
 function symbolCount(json) {
   return json.metrics?.symbolDefinitionCount ?? 0;
+}
+
+function schematicSymbolCount(json) {
+  return json.metrics?.schematicSymbolInstanceCount ?? 0;
+}
+
+function connectionNodeCount(json) {
+  return json.metrics?.connectionNodeCount ?? 0;
 }
 
 function blockingCount(json) {
