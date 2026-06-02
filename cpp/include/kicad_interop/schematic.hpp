@@ -332,7 +332,39 @@ struct SchematicIR {
   SchematicSheetInstancesIR sheet_instances;
 };
 
+struct SchematicExportArtifact {
+  std::string filename;
+  std::string format_id;
+  std::string kind;
+  std::string content;
+};
+
+struct SchematicExportDiagnostic {
+  std::string severity;
+  std::string code;
+  std::string message;
+  std::string category;
+};
+
+struct SchematicExportOptions {
+  std::vector<std::string> formats;
+  std::optional<std::string> filename;
+  int space = 2;
+  bool trailing_newline = true;
+};
+
+struct SchematicExportResult {
+  bool ok = false;
+  std::vector<SchematicExportArtifact> artifacts;
+  std::vector<SchematicExportDiagnostic> diagnostics;
+};
+
 KicadSchematicAst parse_kicad_schematic(const SExprDocument& document);
 SchematicIR to_schematic_ir(const KicadSchematicAst& schematic);
+std::string serialize_schematic_ir_json(const SchematicIR& schematic, int space = 2,
+                                        bool trailing_newline = true);
+std::string serialize_kicad_schematic(const KicadSchematicAst& schematic, bool trailing_newline = true);
+SchematicExportResult export_schematic_artifacts(const KicadSchematicAst& ast, const SchematicIR& ir,
+                                                 const SchematicExportOptions& options);
 
 }  // namespace kicad_interop
