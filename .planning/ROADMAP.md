@@ -102,10 +102,13 @@ Plans:
 **Goal:** 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。
 **Requirements**: SCH-01, SCH-02, SCH-03, SCH-04
 **Depends on:** Phase 28
-**Plans:** 0 plans
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 29 to break down)
+- [ ] 29-01 Schematic AST and IR Foundation
+- [ ] 29-02 Schematic Export Matrix
+- [ ] 29-03 CLI Route and Diagnostics
+- [ ] 29-04 Oracle and Release Gate
 
 ### Phase 30: PC Release Gate And Docs
 
