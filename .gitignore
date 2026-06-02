@@ -61,6 +61,7 @@ docs/
 docs/*
 !docs/pc-integration-contract.md
 !docs/windows-cpp-release-smoke.md
+!docs/cpp-release-gate.md
 !docs/release-notes-v2.2.md
 !docs/release-regression-matrix.md
 
