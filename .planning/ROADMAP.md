@@ -115,10 +115,13 @@ Plans:
 **Goal:** 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。
 **Requirements**: REL-01, REL-02, REL-03, REL-04
 **Depends on:** Phase 29
-**Plans:** 0 plans
+**Plans:** 4 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 30 to break down)
+- [ ] 30-01 C++ Release Matrix Gate
+- [ ] 30-02 Windows x64 Native Binary Smoke
+- [ ] 30-03 PC Usage Guide And Rollback
+- [ ] 30-04 Dependency Audit And Final Gate
 
 ### Phase 31: TypeScript/Web/API Decommission
 
