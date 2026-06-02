@@ -308,6 +308,15 @@ kicad_interop::CliResult run_command(const CliOptions& options, const kicad_inte
         .space = options.space};
     return write_artifacts(kicad_interop::run_symbol_command(request, input.content), options);
   }
+  if (inspected.kind == "schematic") {
+    const kicad_interop::SchematicCommandRequest request{
+        .command = options.command, .input = options.input, .input_format = options.input_format,
+        .formats = options.formats, .filename = options.filename,
+        .compare_source_requested = options.compare_source.has_value(),
+        .compare_source_name = options.compare_source.value_or(""), .source_bytes = input.source_bytes,
+        .space = options.space};
+    return write_artifacts(kicad_interop::run_schematic_command(request, input.content), options);
+  }
   if (options.command == "import") {
     inspected.document_json = metadata_document_json(options, inspected);
     return inspected;

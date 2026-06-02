@@ -30,6 +30,7 @@ add_library(kicad_interop_cpp_core STATIC
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
   src/symbol_command.cpp
+  src/schematic_command.cpp
   src/core_contract.cpp
   src/c_api.cpp)
 
@@ -98,6 +99,12 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     PRIVATE
       KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 
+  add_executable(kicad_interop_cpp_schematic_command_tests tests/schematic_command_test.cpp)
+  target_link_libraries(kicad_interop_cpp_schematic_command_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_schematic_command_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
   add_executable(kicad_interop_cpp_symbol_export_tests tests/symbol_export_test.cpp)
   target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE KicadInterop::CppCore)
   target_compile_definitions(kicad_interop_cpp_symbol_export_tests
@@ -133,6 +140,8 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     target_compile_definitions(kicad_interop_cpp_schematic_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_schematic_export_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_schematic_export_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_schematic_command_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_schematic_command_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_symbol_export_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_disa_symbol_tests PRIVATE GTest::gtest_main)
@@ -147,6 +156,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     gtest_discover_tests(kicad_interop_cpp_symbol_tests)
     gtest_discover_tests(kicad_interop_cpp_schematic_tests)
     gtest_discover_tests(kicad_interop_cpp_schematic_export_tests)
+    gtest_discover_tests(kicad_interop_cpp_schematic_command_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_export_tests)
     gtest_discover_tests(kicad_interop_cpp_disa_symbol_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_diff_tests)
@@ -157,6 +167,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     add_test(NAME kicad_interop_cpp_symbol_tests COMMAND kicad_interop_cpp_symbol_tests)
     add_test(NAME kicad_interop_cpp_schematic_tests COMMAND kicad_interop_cpp_schematic_tests)
     add_test(NAME kicad_interop_cpp_schematic_export_tests COMMAND kicad_interop_cpp_schematic_export_tests)
+    add_test(NAME kicad_interop_cpp_schematic_command_tests COMMAND kicad_interop_cpp_schematic_command_tests)
     add_test(NAME kicad_interop_cpp_symbol_export_tests COMMAND kicad_interop_cpp_symbol_export_tests)
     add_test(NAME kicad_interop_cpp_disa_symbol_tests COMMAND kicad_interop_cpp_disa_symbol_tests)
     add_test(NAME kicad_interop_cpp_symbol_diff_tests COMMAND kicad_interop_cpp_symbol_diff_tests)
@@ -171,6 +182,9 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_SAMPLE_DISA_XML "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym")
     set(KICAD_INTEROP_SAMPLE_SCHEMATIC "${CMAKE_CURRENT_SOURCE_DIR}/../MY-STM32/MY-STM32.kicad_sch")
     set(KICAD_INTEROP_COMPARE_DIFFERENT "${CMAKE_CURRENT_BINARY_DIR}/phase28-semantic-different.kicad_sym")
+    set(KICAD_INTEROP_BAD_SCHEMATIC "${CMAKE_CURRENT_BINARY_DIR}/phase29-bad.kicad_sch")
+    set(KICAD_INTEROP_PHASE29_NATIVE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-MY-STM32.kicad_sch")
+    set(KICAD_INTEROP_PHASE29_COMPARE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-compare-unsupported.kicad_sch")
     set(KICAD_INTEROP_PHASE26_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase26-symbol-ir.json")
     set(KICAD_INTEROP_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
     set(KICAD_INTEROP_DISA_JSON_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-json-dir")
@@ -191,6 +205,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
       "    (property \"Reference\" \"U\")\n"
       "  )\n"
       ")\n")
+    file(WRITE "${KICAD_INTEROP_BAD_SCHEMATIC}" "(kicad_sch (version 20250101)\n")
 
     add_test(NAME kicad_symbol_toolkit_version COMMAND kicad-symbol-toolkit --version)
     set_tests_properties(kicad_symbol_toolkit_version PROPERTIES
@@ -233,6 +248,54 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
       COMMAND kicad-symbol-toolkit inspect --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}")
     set_tests_properties(kicad_symbol_toolkit_inspect_schematic PROPERTIES
       PASS_REGULAR_EXPRESSION "\"schemaVersion\":\"1\\.0\".*\"formatId\":\"kicad-schematic\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_schematic_json
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}"
+              --format schematic-ir-json --filename MY-STM32)
+    set_tests_properties(kicad_symbol_toolkit_convert_schematic_json PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"kicad-schematic\".*\"formatId\":\"schematic-ir-json\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_schematic_native
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_PHASE29_NATIVE_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=0
+              -DKICAD_INTEROP_EXPECTED_STDOUT=outputFiles.:\\[\".*phase29-MY-STM32\\.kicad_sch\"\\]
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}"
+              --format kicad-schematic --output "${KICAD_INTEROP_PHASE29_NATIVE_OUTPUT}")
+
+    add_test(NAME kicad_symbol_toolkit_schematic_compare_source_unsupported
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_PHASE29_COMPARE_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_ABSENT="${KICAD_INTEROP_PHASE29_COMPARE_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=SCHEMATIC_COMPARE_SOURCE_UNSUPPORTED
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}"
+              --format kicad-schematic --compare-source does-not-exist.kicad_sch
+              --output "${KICAD_INTEROP_PHASE29_COMPARE_OUTPUT}")
+
+    add_test(NAME kicad_symbol_toolkit_schematic_bad_parse
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=1
+              -DKICAD_INTEROP_EXPECTED_STDOUT=CPP_SEXPR_PARSE_ERROR
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_BAD_SCHEMATIC}")
+
+    add_test(NAME kicad_symbol_toolkit_schematic_unsupported_export
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=1
+              -DKICAD_INTEROP_EXPECTED_STDOUT=UNSUPPORTED_SCHEMATIC_EXPORT
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}"
+              --format symbol-ir-json)
+
+    add_test(NAME kicad_symbol_toolkit_schematic_missing_input
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=3
+              -DKICAD_INTEROP_EXPECTED_STDOUT=CLI_IO_ERROR
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input missing-schematic.kicad_sch)
 
     add_test(NAME kicad_symbol_toolkit_write_artifact
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"

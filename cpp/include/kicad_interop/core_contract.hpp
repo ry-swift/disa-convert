@@ -68,6 +68,18 @@ struct SymbolCommandRequest {
   int space = 2;
 };
 
+struct SchematicCommandRequest {
+  std::string command = "convert";
+  std::string input;
+  std::string input_format = "auto";
+  std::vector<std::string> formats;
+  std::optional<std::string> filename;
+  bool compare_source_requested = false;
+  std::string compare_source_name;
+  std::size_t source_bytes = 0;
+  int space = 2;
+};
+
 // 这是 v3.0 Phase 26 的边界合同：固定 PC stdout JSON 形状，但不假装完成后续语义解析。
 InspectResult inspect_source(std::string_view source, std::string_view file_name = {});
 std::string result_to_json(const InspectResult& result);
@@ -79,6 +91,7 @@ CliResult unavailable_command_result(std::string_view command);
 CliResult help_result(std::string_view command);
 CliResult version_result();
 CliResult run_symbol_command(const SymbolCommandRequest& request, std::string_view source);
+CliResult run_schematic_command(const SchematicCommandRequest& request, std::string_view source);
 
 // C ABI/WASM 入口共用 JSON 字符串，避免把 C++ STL ABI 暴露给外部宿主。
 std::string process_json_request(std::string_view request_json);
