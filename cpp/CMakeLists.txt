@@ -18,6 +18,8 @@ add_library(kicad_interop_cpp_core STATIC
   src/sexpr_printer.cpp
   src/symbol_parser.cpp
   src/symbol_ir.cpp
+  src/schematic_parser.cpp
+  src/schematic_ir.cpp
   src/symbol_json.cpp
   src/symbol_exporter.cpp
   src/symbol_diff.cpp
@@ -82,6 +84,12 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     PRIVATE
       KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 
+  add_executable(kicad_interop_cpp_schematic_tests tests/schematic_test.cpp)
+  target_link_libraries(kicad_interop_cpp_schematic_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_schematic_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
   add_executable(kicad_interop_cpp_symbol_export_tests tests/symbol_export_test.cpp)
   target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE KicadInterop::CppCore)
   target_compile_definitions(kicad_interop_cpp_symbol_export_tests
@@ -113,6 +121,8 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     target_compile_definitions(kicad_interop_cpp_sexpr_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_symbol_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_symbol_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_schematic_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_schematic_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_symbol_export_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_disa_symbol_tests PRIVATE GTest::gtest_main)
@@ -125,6 +135,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     gtest_discover_tests(kicad_interop_cpp_contract_tests)
     gtest_discover_tests(kicad_interop_cpp_sexpr_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_tests)
+    gtest_discover_tests(kicad_interop_cpp_schematic_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_export_tests)
     gtest_discover_tests(kicad_interop_cpp_disa_symbol_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_diff_tests)
@@ -133,6 +144,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     add_test(NAME kicad_interop_cpp_contract_tests COMMAND kicad_interop_cpp_contract_tests)
     add_test(NAME kicad_interop_cpp_sexpr_tests COMMAND kicad_interop_cpp_sexpr_tests)
     add_test(NAME kicad_interop_cpp_symbol_tests COMMAND kicad_interop_cpp_symbol_tests)
+    add_test(NAME kicad_interop_cpp_schematic_tests COMMAND kicad_interop_cpp_schematic_tests)
     add_test(NAME kicad_interop_cpp_symbol_export_tests COMMAND kicad_interop_cpp_symbol_export_tests)
     add_test(NAME kicad_interop_cpp_disa_symbol_tests COMMAND kicad_interop_cpp_disa_symbol_tests)
     add_test(NAME kicad_interop_cpp_symbol_diff_tests COMMAND kicad_interop_cpp_symbol_diff_tests)

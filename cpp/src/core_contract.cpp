@@ -1,5 +1,6 @@
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/disa.hpp"
+#include "kicad_interop/schematic.hpp"
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
@@ -122,7 +123,7 @@ std::size_t blocking_count(const std::vector<Diagnostic>& diagnostics) {
 InspectResult inspect_source(std::string_view source, std::string_view file_name) {
   (void)file_name;
   InspectResult result;
-  bool semantic_symbol_parsed = false;
+  bool semantic_parsed = false;
   result.metrics.source_bytes = source.size();
 
   const std::string trimmed = trim_left(source);
@@ -136,7 +137,16 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
           const auto library = parse_symbol_library(document);
           const auto ir = to_symbol_library_ir(library);
           result.metrics.symbol_definition_count = ir.symbols.size();
-          semantic_symbol_parsed = true;
+          semantic_parsed = true;
+        } else if (root->kind == "schematic") {
+          const auto schematic = parse_kicad_schematic(document);
+          const auto ir = to_schematic_ir(schematic);
+          result.metrics.schematic_symbol_instance_count = ir.symbols.size();
+          result.metrics.connection_node_count = ir.wires.size() + ir.buses.size() + ir.bus_entries.size() +
+                                                 ir.junctions.size() + ir.no_connects.size() + ir.labels.size() +
+                                                 ir.global_labels.size() + ir.hierarchical_labels.size() +
+                                                 ir.sheets.size();
+          semantic_parsed = true;
         }
         result.ok = true;
         result.exit_code = 0;
@@ -154,9 +164,9 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
     result.format_id = "disa-json-dsym";
     result.kind = "symbol-library";
     result.metrics.symbol_definition_count = ir.symbols.size();
-    semantic_symbol_parsed = !has_blocking_disa_diagnostic(package);
+    semantic_parsed = !has_blocking_disa_diagnostic(package);
     for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
-    result.ok = semantic_symbol_parsed;
+    result.ok = semantic_parsed;
     result.exit_code = result.ok ? 0 : 1;
   } else if (starts_with(trimmed, "<")) {
     const auto package = parse_disa_symbol_package_xml(source);
@@ -164,9 +174,9 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
     result.format_id = "disa-xml-dsym";
     result.kind = "symbol-library";
     result.metrics.symbol_definition_count = ir.symbols.size();
-    semantic_symbol_parsed = !has_blocking_disa_diagnostic(package);
+    semantic_parsed = !has_blocking_disa_diagnostic(package);
     for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
-    result.ok = semantic_symbol_parsed;
+    result.ok = semantic_parsed;
     result.exit_code = result.ok ? 0 : 1;
   } else {
     result.diagnostics.push_back(unsupported_input());
@@ -174,7 +184,7 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
 
   if (result.ok) {
     result.metrics.kind = result.kind;
-    if (!semantic_symbol_parsed) {
+    if (!semantic_parsed) {
       result.diagnostics.push_back(baseline_warning());
     }
   }
