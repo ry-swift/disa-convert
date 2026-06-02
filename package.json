@@ -32,6 +32,7 @@
     "pc:sidecar:smoke": "pnpm run build:packages && pnpm run pc:sidecar:smoke:dist",
     "pc:sidecar:smoke:dist": "node scripts/pc-sidecar-smoke.mjs",
     "pc:exe:smoke": "node scripts/pc-exe-smoke.mjs",
+    "pc:cpp:win-smoke": "node scripts/cpp-windows-smoke.mjs",
     "package:pc:dry-run": "pnpm run build:packages && node scripts/validate-npm-pack-dry-run.mjs apps/cli",
     "package:pc:exe": "pnpm run build:packages && pnpm run build:exe:win && pnpm run pc:exe:smoke",
     "release:cpp": "pnpm run test:cpp && pnpm run oracle:cpp && pnpm run validate:schematic -- --require-kicad-cli && node scripts/cpp-release-matrix.mjs",
