@@ -1,39 +1,142 @@
-# Roadmap: v3.0 C++ Core Reimplementation
+# Roadmap: v3.0 C++ PC CLI Export Toolkit
 
 ## Overview
 
-v3.0 在不推倒现有 TypeScript 生产实现的前提下，引入 C++20 core 作为未来 native / WASM / PC in-process 集成基础。TypeScript 在整个迁移期继续作为生产 provider 和 oracle；C++ provider 只有通过 parity、性能、安全和发布门禁后才允许切默认。
+v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 CLI 导出/转换工具。项目后续不再规划 Web/API/WASM/Node provider 生产路径；TypeScript 只在迁移期作为 oracle，C++ CLI parity 和 PC release gate 通过后再删除 TS/Web/API 代码。
 
 ## Milestone Goals
 
-- 新增 `cpp/` 子树，建立 CMake、CTest、GoogleTest、CLI、C ABI、WASM bridge 和供应链边界。
-- C++ core 逐步追平 S-expression CST、KiCad document root、symbol/schematic AST、IR、dialect registry、serializer、semantic diff、DISA JSON/XML。
-- CLI、C ABI、WASM、Node API provider 均复用稳定 JSON DTO，字段对齐现有 SDK 的 `ok`、`formatId`、`kind`、`metrics`、`diagnostics`、`artifacts`。
-- 默认 provider 保持 `current-typescript`，直到 cutover gate 明确通过。
+- 交付 `kicad-symbol-toolkit-win-x64.exe`，开发期 CMake target 为 `kicad-symbol-toolkit`。
+- CLI 支持 `inspect`、`validate`、`import`、`export`、`convert` 五个 command。
+- 输入格式覆盖 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`。
+- 输出格式覆盖 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+- stdout 固定输出 `schemaVersion: "1.0"` PC 合同 JSON，stderr 只输出人类可读摘要，exit code 固定为 0/1/2/3。
+- C++20 internal core library 复用 parser、IR、diagnostics、exporter 和 artifact writer，但本里程碑不暴露 public SDK、C ABI、WASM、Node provider 或 API server。
+- C++ parity 后删除非 CLI 生产路径，保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling。
+
+## Public Contract
+
+| Area | Contract |
+|------|----------|
+| Binary | `kicad-symbol-toolkit-win-x64.exe` |
+| CMake target | `kicad-symbol-toolkit` |
+| Commands | `inspect`, `validate`, `import`, `export`, `convert` |
+| Options | `--input/-i`, `--output/-o`, `--input-format`, `--format/-f`, `--filename`, `--max-bytes`, `--space`, `--compare-source`, `--version`, `--help` |
+| stdout JSON | `schemaVersion`, `ok`, `exitCode`, `formatId`, `kind`, `metrics`, `diagnostics`, `document`, `artifacts`, `outputFiles` |
+| stderr | Human-readable summary only |
+| Exit codes | `0` success, `1` parse/validation/export failure, `2` argument error, `3` IO/path/size limit error |
 
 ## Phases
 
-| Phase | Name | Goal | Requirements |
-|-------|------|------|--------------|
-| 24 | C++ Architecture And Migration Baseline | 建立 C++ 工程、DTO、C ABI、WASM bridge、provider 占位和 TS oracle 对比基线。 | CXX-01, CXX-02, CXX-03, CXX-04 |
-| 25 | S-expression CST Parser/Printer | 实现 token、span、sourceText、未知节点保留和资源限制，并覆盖 canonical round-trip。 | CST-01, CST-02 |
-| 26 | Symbol Library Core | 重写 symbol AST/IR、`.kicad_sym`、`gsch_symbol_lib`、serializer 和 semantic diff。 | SYM-01, SYM-02 |
-| 27 | Schematic Core | 重写 schematic AST/IR、基础编辑/连接语义结构和 serializer。 | SCH-01, SCH-02 |
-| 28 | DISA And Export Matrix | 重写 DISA JSON/XML import/export，并建立 KiCad native / DISA / GSch strict parity。 | DISA-01, DISA-02 |
-| 29 | Native CLI/API Provider | 交付 `kicad-interop-cpp import/export/convert/inspect/validate`，接入 Node provider registry。 | PROV-01, PROV-02 |
-| 30 | WASM Web Provider | 用 Emscripten/embind 暴露 JSON-string API，Web 端 feature flag 接入 `cpp-wasm`。 | PROV-03 |
-| 31 | Cutover Gate And Docs | C++ 通过 release matrix、性能/安全门禁和 semantic diff 后才允许切默认 provider。 | OPS-01, OPS-02 |
+| Phase | Status | Name | Goal | Requirements |
+|-------|--------|------|------|--------------|
+| 24 | Complete | C++ Architecture And Migration Baseline | 保留已完成的 C++ 工程、DTO、placeholder 和 TS oracle baseline 事实；不再把 C ABI/WASM/provider 扩成 active scope。 | P24-01, P24-02, P24-03, P24-04 |
+| 25 | Complete | GSD Re-scope And CLI Contract Freeze | 重写 active 规划，冻结 PC CLI JSON schema、命令/参数/格式/exit code 和 fixture matrix。 | CON-01, CON-02, CON-03, CON-04, CON-05, CON-06, CON-07, CON-08 |
+| 26 | Complete | Native CLI Shell And Windows Packaging | 实现完整参数、IO、exit code、artifact 写出、`--version` 和 Windows x64 single exe smoke。 | CLI-01, CLI-02, CLI-03, CLI-04, CLI-05 |
+| 27 | Complete | S-expression CST And Source Preservation | 实现 KiCad/GSch parser/printer、span、未知节点保留和资源限制。 | CST-01, CST-02, CST-03 |
+| 28 | Planned | Symbol Export Matrix | 实现符号 AST/IR、KiCad/GSch/DISA/符号 IR 导出、DISA 目录回建和 `--compare-source`。 | SYM-01, SYM-02, SYM-03, SYM-04 |
+| 29 | Planned | Schematic Export Matrix | 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。 | SCH-01, SCH-02, SCH-03, SCH-04 |
+| 30 | Planned | PC Release Gate And Docs | 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。 | REL-01, REL-02, REL-03, REL-04 |
+| 31 | Planned | TypeScript/Web/API Decommission | Phase 30 通过后删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。 | DEC-01, DEC-02, DEC-03, DEC-04 |
+
+## Phase Details
+
+### Phase 24: C++ Architecture And Migration Baseline
+
+**Goal:** 保留已完成的 C++ 工程、DTO、placeholder 和 TypeScript oracle baseline 事实；不再把 C ABI/WASM/provider 扩成 active scope。
+**Requirements**: P24-01, P24-02, P24-03, P24-04
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] Phase 24: C++ Architecture And Migration Baseline (completed 2026-06-02)
+
+### Phase 25: GSD Re-scope And CLI Contract Freeze
+
+**Goal:** 重写 active 规划，冻结 PC CLI JSON schema、命令/参数/格式/exit code 和 fixture matrix。
+**Requirements**: CON-01, CON-02, CON-03, CON-04, CON-05, CON-06, CON-07, CON-08
+**Depends on:** Phase 24
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] Phase 25: GSD Re-scope And CLI Contract Freeze (completed 2026-06-02)
+
+### Phase 26: Native CLI Shell And Windows Packaging
+
+**Goal:** 实现完整参数、IO、exit code、artifact 写出、`--version` 和 Windows x64 single exe smoke。
+**Requirements**: CLI-01, CLI-02, CLI-03, CLI-04, CLI-05
+**Depends on:** Phase 25
+**Plans:** 3/3 plans complete
+
+Plans:
+- [x] 26-01 C++ DTO and stdout JSON contract (completed 2026-06-02)
+- [x] 26-02 Native CLI shell, IO guardrails and artifact writer (completed 2026-06-02)
+- [x] 26-03 CMake target, oracle wiring and Windows smoke boundary (completed 2026-06-02)
+
+### Phase 27: S-expression CST And Source Preservation
+
+**Goal:** 实现 KiCad/GSch parser/printer、span、未知节点保留和资源限制。
+**Requirements**: CST-01, CST-02, CST-03
+**Depends on:** Phase 26
+**Plans:** 3/3 plans complete
+
+Plans:
+- [x] 27-01 C++ S-expression token, span and limit model (completed 2026-06-02)
+- [x] 27-02 CST parser, root detection and inspect integration (completed 2026-06-02)
+- [x] 27-03 Printer, canonical round-trip and resource-limit gates (completed 2026-06-02)
+
+### Phase 28: Symbol Export Matrix
+
+**Goal:** 实现符号 AST/IR、KiCad/GSch/DISA/符号 IR 导出、DISA 目录回建和 `--compare-source`。
+**Requirements**: SYM-01, SYM-02, SYM-03, SYM-04
+**Depends on:** Phase 27
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 28 to break down)
+
+### Phase 29: Schematic Export Matrix
+
+**Goal:** 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。
+**Requirements**: SCH-01, SCH-02, SCH-03, SCH-04
+**Depends on:** Phase 28
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 29 to break down)
+
+### Phase 30: PC Release Gate And Docs
+
+**Goal:** 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。
+**Requirements**: REL-01, REL-02, REL-03, REL-04
+**Depends on:** Phase 29
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 30 to break down)
+
+### Phase 31: TypeScript/Web/API Decommission
+
+**Goal:** Phase 30 通过后删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。
+**Requirements**: DEC-01, DEC-02, DEC-03, DEC-04
+**Depends on:** Phase 30
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 31 to break down)
 
 ## Success Criteria
 
-- 每个 C++ 阶段都有 CTest/GoogleTest 覆盖，并至少有一个跨实现 parity gate。
-- C++ native/WASM provider 不在 parity gate 前成为默认 provider。
-- C ABI 和 WASM API 始终只暴露 UTF-8 JSON 字符串和显式释放函数，不泄漏 STL ABI。
-- `pnpm run release:matrix` 在迁移期保持通过；C++ 专项门禁作为增量 gate 加入。
+- CTest/GoogleTest 覆盖 tokenizer/parser/printer、AST/IR、serializer、diagnostics 和输出路径。
+- C++ exe 合同测试覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
+- 迁移期用 TypeScript CLI 比较 JSON schema、diagnostics、artifacts 和 semantic diff。
+- KiCad CLI 10.0.1 验证受支持 KiCad native artifacts 可读、可导出。
+- 安全/健壮性覆盖 max bytes、depth/token limits、坏字符串、混合 DISA 目录、unsupported format、stdout/stderr 分离和文件/目录输出。
+- Windows x64 single exe smoke 是发布必跑；macOS/Linux native build 仅作为开发检查。
+- Phase 30 通过前不得删除 TypeScript oracle；Phase 30 通过后不得继续把 TS/Web/API 纳入生产 release。
 
 ## Current Phase
 
-**Phase 24: C++ Architecture And Migration Baseline** is complete. Next up is **Phase 25: S-expression CST Parser/Printer**.
+**Phase 27: S-expression CST And Source Preservation** is complete. Next up is **Phase 28: Symbol Export Matrix**.
 
 ## Historical Milestones
 
@@ -46,6 +149,8 @@ v3.0 在不推倒现有 TypeScript 生产实现的前提下，引入 C++20 core 
 
 These items remain outside v3.0 unless a later milestone explicitly scopes them:
 
+- Windows/macOS/Linux 三平台原生二进制。
+- PC in-process C/C++ library 或稳定 C ABI。
 - `.kicad_pcb` board import、render and edit.
 - `.kicad_mod` footprint geometry import、render and edit.
 - Multi-user schematic editing with CRDT/OT or another real-time collaboration model.

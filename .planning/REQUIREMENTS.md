@@ -1,67 +1,99 @@
-# Requirements: v3.0 C++ Core Reimplementation
+# Requirements: v3.0 C++ PC CLI Export Toolkit
 
 ## Scope
 
-v3.0 将 TypeScript KiCad interop 核心迁移为可复用 C++20 core，同时保留 TypeScript 生产实现作为 oracle 和回滚路径。Web Vue/Pixi UI 不在本里程碑重写，默认 provider 直到 parity gate 通过前仍为 `current-typescript`。
+v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows x64 C++ 原生 CLI。TypeScript、Web、API、WASM 和 Node provider 在迁移期只作为 oracle、历史实现或待删除对象；本里程碑不继续扩展这些生产路径。
 
-## Architecture And Migration Baseline
+## Phase 24 Baseline Facts
 
-- [ ] **CXX-01**: 维护者可以在独立 `cpp/` 子树中配置、构建并运行 C++20 core baseline，且不影响现有 TypeScript build/test/release matrix。
-- [ ] **CXX-02**: 维护者可以通过稳定 JSON DTO 合同比较 TypeScript、C++ native 和 C++ WASM provider 的 import/export/inspect/validate 结果。
-- [ ] **CXX-03**: PC/native 集成方可以使用不暴露 STL ABI 的 C ABI facade 调用 C++ core，并显式释放返回字符串。
-- [ ] **CXX-04**: Web 集成方可以通过 Emscripten/embind 的 JSON-string API 接入 C++ WASM provider，并保留 TypeScript fallback。
+- [x] **P24-01**: 维护者可以在独立 `cpp/` 子树中配置、构建并运行 C++20/CMake baseline，且不破坏既有 TypeScript 验证入口。
+- [x] **P24-02**: C++ baseline CLI 可以输出 SDK-like JSON envelope，覆盖 `ok`、`formatId`、`kind`、`metrics`、`diagnostics`。
+- [x] **P24-03**: Phase 24 已创建 C ABI/WASM/provider placeholder，但这些边界在重规划后不再作为 v3.0 public scope 继续扩展。
+- [x] **P24-04**: `scripts/cpp-ts-oracle.mjs` 可以在迁移期把 C++ baseline CLI 与 TypeScript CLI 放入同一 JSON 报告中对比。
 
-## Parser And Source Preservation
+## CLI Contract Freeze
 
-- [ ] **CST-01**: 用户导入 `.kicad_sym`、`.kicad_sch` 或 `gsch_symbol_lib` 时，C++ parser 可以生成带 token、span、sourceText 和未知节点保留能力的 S-expression CST。
-- [ ] **CST-02**: 维护者可以对受支持 fixture 执行 canonical round-trip，并验证资源限制覆盖 max bytes、depth、tokens 和非法字符串。
+- [x] **CON-01**: 发布产物名称冻结为 `kicad-symbol-toolkit-win-x64.exe`，开发 CMake target 冻结为 `kicad-symbol-toolkit`。
+- [x] **CON-02**: CLI command set 冻结为 `inspect`、`validate`、`import`、`export`、`convert`。
+- [x] **CON-03**: CLI option set 冻结为 `--input/-i`、`--output/-o`、`--input-format`、`--format/-f`、`--filename`、`--max-bytes`、`--space`、`--compare-source`、`--version`、`--help`。
+- [x] **CON-04**: 输入格式冻结为 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`。
+- [x] **CON-05**: 输出格式冻结为 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+- [x] **CON-06**: stdout JSON 顶层字段冻结为 `schemaVersion: "1.0"`、`ok`、`exitCode`、`formatId`、`kind`、`metrics`、`diagnostics`、`document`、`artifacts`、`outputFiles`；stderr 只放人类可读摘要。
+- [x] **CON-07**: exit code 合同冻结为 `0` 成功，`1` 解析/校验/导出失败，`2` 参数错误，`3` IO/路径/大小限制错误。
+- [x] **CON-08**: fixture matrix 冻结为 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
 
-## Symbol Library Core
+## Native CLI Shell And Windows Packaging
 
-- [ ] **SYM-01**: 用户导入 `.kicad_sym` 与 `gsch_symbol_lib` 时，C++ core 可以生成与 TypeScript 等价的 Symbol AST / SymbolLibraryIR。
-- [ ] **SYM-02**: 用户导出受支持符号库时，C++ serializer 可以生成 KiCad/GSch 可读文本，并通过 semantic diff 验证零受支持语义差异。
+- [x] **CLI-01**: PC 用户可以运行 `kicad-symbol-toolkit --help` 和 `--version`，并获得稳定版本、构建信息和命令帮助。
+- [x] **CLI-02**: PC 用户可以用参数数组调用五个 command，所有参数错误返回 exit code `2`，stdout 仍是合同 JSON。
+- [x] **CLI-03**: CLI 可以按 `--max-bytes` 限制读取 UTF-8 输入，并将文件不存在、目录误用、路径越界、输出不可写和大小超限归类为 exit code `3`。
+- [x] **CLI-04**: CLI 可以把单 artifact 或多 artifact 写入 `--output` 文件/目录，并在 `outputFiles` 中返回实际路径。
+- [ ] **CLI-05**: Windows x64 single exe smoke 可以在 PC 目标环境验证 help/version、成功导出和 1/2/3 错误码分层。
 
-## Schematic Core
+## S-expression CST And Source Preservation
 
-- [ ] **SCH-01**: 用户导入 `.kicad_sch` 时，C++ core 可以生成与 TypeScript 等价的 Schematic AST / SchematicIR。
-- [ ] **SCH-02**: 用户导出受支持原理图时，C++ serializer 可以保留未知节点和受支持编辑语义，并通过 `MY-STM32.kicad_sch` 回归。
+- [x] **CST-01**: C++ parser 可以对 `.kicad_sym`、`.kicad_sch` 和 `gsch_symbol_lib` 生成带 token、span、sourceText 和未知节点保留能力的 S-expression CST。
+- [x] **CST-02**: C++ printer 可以对受支持 fixture 执行 canonical round-trip，并验证字符串转义、注释/未知节点策略和最多四位小数序列化。
+- [x] **CST-03**: parser 资源限制覆盖 max bytes、最大深度、最大 token 数、坏字符串、非法 UTF-8 和超长 atom。
 
-## DISA And Export Matrix
+## Symbol Export Matrix
 
-- [ ] **DISA-01**: 用户可以通过 C++ core 导入/导出 DISA JSON/XML DSYM，并对 KiCad native、DISA、GSch 互转执行 strict parity。
-- [ ] **DISA-02**: 当外部格式无法表达 KiCad 字段时，C++ core 必须输出 warning 或 blocking diagnostic，不能静默丢弃。
+- [ ] **SYM-01**: C++ core 可以从 KiCad/GSch/DISA symbol 输入生成与 TypeScript oracle 等价的 Symbol AST / SymbolLibraryIR。
+- [ ] **SYM-02**: C++ exporter 可以输出 `kicad-symbol-lib`、`gsch-symbol-lib`、`symbol-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+- [ ] **SYM-03**: `--compare-source` 可以在写出前对 KiCad/GSch/DISA symbol route 执行 semantic diff，并在发现受支持语义差异时阻断写出。
+- [ ] **SYM-04**: DISA 目录回建可以稳定生成 JSON/XML DSYM artifact，并对混合 DSYM 目录、缺文件和多主文件场景输出明确 diagnostics。
 
-## Native CLI/API/WASM Provider
+## Schematic Export Matrix
 
-- [ ] **PROV-01**: PC/CLI 调用方可以使用 `kicad-interop-cpp import/export/convert/inspect/validate`，并获得与现有 SDK 字段一致的 stdout JSON、stderr 和 exit code。
-- [ ] **PROV-02**: Node API provider registry 可以选择 `cpp-native` 或 `cpp-wasm` provider，但默认 provider 只有在 cutover gate 通过后才能从 `current-typescript` 切换。
-- [ ] **PROV-03**: 浏览器和 Node WASM smoke tests 可以验证 C++ WASM JSON-string API 可加载、可调用、可 fallback。
+- [ ] **SCH-01**: C++ core 可以从 `.kicad_sch` 生成与 TypeScript oracle 等价的 Schematic AST / SchematicIR。
+- [ ] **SCH-02**: C++ exporter 可以输出 `kicad-schematic` 和 `schematic-ir-json`，并对 `MY-STM32/MY-STM32.kicad_sch` 执行 source-preserving 回归。
+- [ ] **SCH-03**: `.kicad_sch` 导出必须覆盖 embedded `lib_symbols`、symbol instances、wire、bus、junction、no-connect、labels、sheets 和 sheet_instances 的受支持语义。
+- [ ] **SCH-04**: 原理图导出失败时必须区分 unsupported feature、semantic mismatch、parse failure 和 IO failure，不能用模糊错误吞掉风险。
 
-## Cutover And Operations
+## PC Release Gate And Docs
 
-- [ ] **OPS-01**: 发布负责人可以运行包含 TypeScript、C++ native、C++ WASM、CLI/API/Web、性能和安全样例的 release matrix。
-- [ ] **OPS-02**: 维护者可以依据文档执行 C++ provider cutover、回滚和供应链审计。
+- [ ] **REL-01**: 发布负责人可以运行 CTest/GoogleTest、C++ exe 合同测试、TypeScript oracle 对比、KiCad CLI 10.0.1 可读性验证和安全健壮性样例。
+- [ ] **REL-02**: Windows x64 release matrix 必须覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
+- [ ] **REL-03**: PC 使用指南必须以 `kicad-symbol-toolkit-win-x64.exe` 为唯一生产调用入口，说明参数数组、stdout JSON、stderr 摘要、exit code、输出目录和 rollback。
+- [ ] **REL-04**: C++ 生产依赖 `CLI11`、`nlohmann/json`、`pugixml` 和测试依赖 GoogleTest/CTest 在启用前必须完成版本 pin、许可证记录和安全审计记录。
+
+## TypeScript/Web/API Decommission
+
+- [ ] **DEC-01**: Phase 30 release gate 通过后，生产 build/release 路径删除 `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts 和 Node single-exe packaging。
+- [ ] **DEC-02**: 删除 WASM/C ABI targets 或将其降级为明确 future candidate，不在 v3.0 生产交付中保留。
+- [ ] **DEC-03**: 保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling，并确保仓库验证入口仍可运行。
+- [ ] **DEC-04**: decommission 必须有 rollback 说明，避免 C++ CLI 发布阻塞时失去已验证的 TypeScript oracle。
+
+## Fixture Matrix
+
+| Fixture | Input Format | Required Outputs | Primary Gate |
+|---------|--------------|------------------|--------------|
+| `tlp250.kicad_sym` | `kicad-symbol-lib` | KiCad symbol lib, Symbol IR JSON, DISA JSON/XML DSYM | KiCad CLI readable + semantic diff |
+| `4xxx` | `gsch-symbol-lib` / auto | GSch symbol lib, KiCad symbol lib, DISA JSON/XML DSYM | TypeScript oracle + strict symbol parity |
+| `74xGxx` | `gsch-symbol-lib` / auto | GSch symbol lib, KiCad symbol lib, Symbol IR JSON | TypeScript oracle + resource limits |
+| `video_schlib_VCC.*.dsym` | `disa-json-dsym` / `disa-xml-dsym` | KiCad/GSch symbol lib, DSYM directory rebuild | DSYM consistency + diagnostics |
+| `MY-STM32/MY-STM32.kicad_sch` | `kicad-schematic` | KiCad schematic, Schematic IR JSON | KiCad CLI 10.0.1 + schematic semantic regression |
 
 ## Future Requirements
 
-- `.kicad_pcb`、`.kicad_mod`、SPICE/ERC、多人协同和完整 Web UI 重写继续作为未来里程碑候选，不进入 v3.0 C++ core reimplementation。
+- `.kicad_pcb`、`.kicad_mod`、SPICE/ERC、多人协同、完整 Web UI 重写、三平台二进制和 PC in-process library 继续作为未来候选，不进入 v3.0 C++ PC CLI Export Toolkit。
 
 ## Out Of Scope
 
-- v3.0 不使用 C++ modules，避免 MSVC/Clang/GCC/Emscripten 兼容风险。
-- v3.0 不把 PixiJS、SVG 或 DOM 作为业务真相。
-- v3.0 不在 native/WASM/C ABI 边界暴露 STL 类型。
+- v3.0 不继续规划 Web UI、API server、WASM provider、Node provider、public SDK、C ABI dynamic library 或 PC in-process library。
+- v3.0 不把 PixiJS、SVG、DOM、X6 或任何画布状态作为业务真相。
+- v3.0 不用 TypeScript/Node single-exe packaging 作为最终生产路径。
+- v3.0 不使用 C++ modules，避免 MSVC/Clang/GCC 兼容风险。
 
 ## Traceability
 
 | Requirement | Phase |
 |-------------|-------|
-| CXX-01, CXX-02, CXX-03, CXX-04 | Phase 24 |
-| CST-01, CST-02 | Phase 25 |
-| SYM-01, SYM-02 | Phase 26 |
-| SCH-01, SCH-02 | Phase 27 |
-| DISA-01, DISA-02 | Phase 28 |
-| PROV-01, PROV-02 | Phase 29 |
-| PROV-03 | Phase 30 |
-| OPS-01, OPS-02 | Phase 31 |
-
+| P24-01, P24-02, P24-03, P24-04 | Phase 24 |
+| CON-01, CON-02, CON-03, CON-04, CON-05, CON-06, CON-07, CON-08 | Phase 25 |
+| CLI-01, CLI-02, CLI-03, CLI-04, CLI-05 | Phase 26 |
+| CST-01, CST-02, CST-03 | Phase 27 |
+| SYM-01, SYM-02, SYM-03, SYM-04 | Phase 28 |
+| SCH-01, SCH-02, SCH-03, SCH-04 | Phase 29 |
+| REL-01, REL-02, REL-03, REL-04 | Phase 30 |
+| DEC-01, DEC-02, DEC-03, DEC-04 | Phase 31 |

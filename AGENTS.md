@@ -1,22 +1,22 @@
 <!-- GSD:project-start source:PROJECT.md -->
 ## Project
 
-**KiCad Symbol Web Renderer**
+**KiCad Symbol PC CLI Export Toolkit**
 
-这是一个面向 Web EDA 的 KiCad 符号互操作项目，目标是把 KiCad `.kicad_sym` 符号库文件在 Web 端一比一渲染，并让 Web 端自定义器件能够导出为 KiCad 可识别的符号文件。系统以 TypeScript 实现的 KiCad Symbol IR 作为唯一真相，SVG 和 PixiJS 都只是同一份 IR 的渲染投影。
+这是一个面向 PC 团队交付的 KiCad/GSch/DISA 文件导出与转换工具项目。v3.0 的 active scope 已从 Web/API/WASM/provider 扩展路线收敛为 Windows x64 C++ 原生 CLI：PC 团队应能随产品携带一个自包含可执行文件，稳定导入、校验、转换并导出受支持的 KiCad、GSch、DISA 和内部 IR 文件。
 
-第一阶段聚焦符号库本体，不扩展到完整原理图编辑、PCB 编辑或仿真。当前样例输入是 `tlp250.kicad_sym`，本机 KiCad CLI 版本为 `10.0.1`，可用于生成 SVG 黄金基准。
+系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API 和 WASM 都不再是 v3.0 生产交付目标。TypeScript 实现只在迁移期临时保留为 oracle 和回归对照，C++ CLI parity 通过后必须从生产 build/release 路径中移除 TS/Web/API 部分。
 
-**Core Value:** 任意受支持的 KiCad 符号都能在 Web 端高保真渲染，并且 Web 创建的符号能无语义丢失地回写成 KiCad 可打开、可校验的 `.kicad_sym`。
+**Core Value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，且受支持语义不会在目标格式之间静默丢失。
 
 ### Constraints
 
-- **格式兼容**: `.kicad_sym` 必须按 KiCad S-expression 语义解析和生成 — 否则 KiCad 无法稳定读取。
-- **数值精度**: 符号坐标按 `mm` 处理并序列化到最多四位小数 — 与 KiCad schematic/symbol 精度约束一致。
-- **数据真相**: KiCad Symbol IR 是唯一 source of truth — SVG、PixiJS、X6 或 DOM 都不能成为业务真相。
-- **渲染一致性**: SVG renderer 必须对齐 KiCad CLI 导出结果 — PixiJS renderer 通过同一 IR 追随 SVG 基准。
-- **性能**: 批量符号实例应优先使用 PixiJS 缓存和分层渲染 — 避免大型符号库浏览或画布交互卡顿。
-- **安全**: 外部符号库、嵌入文本、URL、SVG 输出和大文件都必须经过校验与限制 — 防止注入、DoS 和资源耗尽。
+- **CLI first**: active scope 只面向进程级 C++ CLI；Web/API/WASM/Node provider 只能作为历史实现或迁移期 oracle。
+- **格式兼容**: `.kicad_sym` 和 `.kicad_sch` 必须按 KiCad S-expression 语义解析和生成，不能用正则或画布状态拼接文件。
+- **数据真相**: KiCad Domain IR 是业务真相；CLI JSON、文本 artifact 和 diagnostics 都从 IR 或 source-preserving AST 派生。
+- **无损保留**: 已知字段进入 typed AST/IR；未知字段和未来 KiCad 节点必须保留 CST 并随回写保留，不能静默丢弃。
+- **安全边界**: 外部输入、嵌入文本、URL、SVG 输出、大文件、未知节点和 DSYM 目录都必须经过大小限制、深度/token 限制、转义、路径归一化和导出 guardrail。
+- **退役路径**: C++ CLI parity 通过后删除 `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts、Node single-exe packaging、WASM/C ABI targets；保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling。
 <!-- GSD:project-end -->
 
 <!-- GSD:stack-start source:research/STACK.md -->
@@ -25,29 +25,29 @@
 ## Recommended Stack
 | Area | Recommendation | Rationale | Confidence |
 |------|----------------|-----------|------------|
-| Language | TypeScript | KiCad Symbol IR、解析器、序列化器和渲染器都需要强类型约束，TypeScript 适合表达 discriminated union、版本化 schema 和 exhaustive check | High |
-| Parser | 自研 S-expression CST/AST parser | `.kicad_sym` 需要保留顺序、未知 token、注释/格式策略和字符串转义；通用 Lisp parser 通常不理解 KiCad 领域语义 | High |
-| Domain Model | KiCad Symbol IR | 作为 `.kicad_sym`、SVG、PixiJS、Web editor 的统一 source of truth | High |
-| Accurate Renderer | SVG | 与 KiCad CLI `sym export svg` 天然可比对，适合做静态高保真渲染和回归基准 | High |
-| Interactive Renderer | PixiJS v8 WebGLRenderer | PixiJS 官方生产建议仍优先 WebGL；适合大画布、缓存、事件、缩放和平移 | High |
-| Optional Renderer | PixiJS WebGPURenderer | WebGPU 有潜在性能优势，但浏览器实现差异仍需灰度启用 | Medium |
-| Test Runner | Vitest + Playwright | Vitest 做 parser/serializer/IR 单测；Playwright 做浏览器截图和像素回归 | High |
-| Golden Oracle | KiCad CLI 10.x | 使用 `kicad-cli sym export svg` 生成真实 KiCad 基准输出 | High |
-| Visual Diff | SVG structural diff + raster pixel diff | 单纯 SVG 字符串 diff 太脆弱，必须结合语义结构和像素级结果 | High |
+| Language | C++20 | v3.0 生产目标是 Windows x64 原生 CLI，需要可静态/自包含打包、明确资源控制和稳定 native toolchain | High |
+| CLI | CLI11 | 命令、选项、help/version 和参数错误分层清晰；生产启用前必须 pin/audit | Medium |
+| JSON | nlohmann/json | stdout PC 合同、IR JSON 和 DISA JSON 需要稳定读写；生产启用前必须 pin/audit | Medium |
+| XML | pugixml | DISA XML DSYM 需要轻量、成熟的 C++ XML 解析/写出能力；生产启用前必须 pin/audit | Medium |
+| Parser | 自研 S-expression CST/AST parser | `.kicad_sym`、`.kicad_sch` 和 `gsch_symbol_lib` 需要 token、span、sourceText、未知节点保留和资源限制 | High |
+| Domain Model | KiCad Domain IR | 作为 KiCad/GSch/DISA/IR 互转和 diagnostics 的统一 source of truth | High |
+| Test Runner | CTest + GoogleTest | C++ parser/exporter/CLI contract 需要 host-side 单元测试和可集成到 CMake 的回归测试 | High |
+| Migration Oracle | TypeScript CLI | 迁移期比较 JSON schema、diagnostics、artifacts 和 semantic diff；C++ parity 后从生产路径移除 | High |
+| Golden Oracle | KiCad CLI 10.0.1 | 验证受支持 KiCad native artifacts 可读、可导出 | High |
 ## What Not To Use
-- 不把 PixiJS DisplayObject 作为符号模型，因为它丢失 KiCad 文件语义。
-- 不把 KiCad CLI 导出的 SVG 当作唯一存储格式，因为 SVG 无法完整表达 pin 电气类型、属性、单位和 KiCad 元数据。
-- 不用正则解析 `.kicad_sym`，因为 S-expression 嵌套、字符串转义、未知字段和版本差异都会导致错误。
-- 不在 v1 引入完整协同 CRDT，符号互转和渲染正确性先于多人协同。
+- 不把 TypeScript SDK、Vue/Vite/Pixi、Fastify API、Node single-exe packaging 作为 v3.0 最终生产路径。
+- 不把 PixiJS DisplayObject、SVG、DOM、X6 或画布状态作为业务真相。
+- 不用正则解析 KiCad/GSch S-expression，因为嵌套、字符串转义、未知字段和版本差异都会导致错误。
+- 不在 v3.0 暴露 public SDK、C ABI dynamic library、WASM provider、Node provider 或 PC in-process library。
 ## Version Notes
 - 当前本机 KiCad CLI: `10.0.1`。
-- 样例文件 `tlp250.kicad_sym` 由 KiCad 10.0 生成，文件版本为 `20251024`。
-- PixiJS 资料窗口：2026-04-28 官方文档显示 WebGLRenderer 为推荐生产路径，WebGPURenderer 仍需谨慎。
+- v3.0 发布产物：`kicad-symbol-toolkit-win-x64.exe`。
+- v3.0 开发 CMake target：`kicad-symbol-toolkit`。
+- C++ 生产依赖仅允许评估 `CLI11`、`nlohmann/json`、`pugixml`；测试依赖使用 GoogleTest/CTest。
 ## References
 - KiCad Symbol Library File Format: https://dev-docs.kicad.org/en/file-formats/sexpr-symbol-lib/index.html
 - KiCad S-expression Format: https://dev-docs.kicad.org/en/file-formats/sexpr-intro/
 - KiCad CLI: https://docs.kicad.org/master/en/cli/cli.html
-- PixiJS Renderers: https://pixijs.com/8.x/guides/components/renderers
 <!-- GSD:stack-end -->
 
 <!-- GSD:conventions-start source:CONVENTIONS.md -->

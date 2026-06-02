@@ -1,7 +1,13 @@
 #include "kicad_interop/core_contract.hpp"
+#include "kicad_interop/sexpr.hpp"
 
 #include <algorithm>
 #include <sstream>
+#include <utility>
+
+#ifndef KICAD_INTEROP_CPP_VERSION
+#define KICAD_INTEROP_CPP_VERSION "0.0.0"
+#endif
 
 namespace kicad_interop {
 namespace {
@@ -39,9 +45,8 @@ std::string json_escape(std::string_view value) {
         break;
       default:
         if (byte < 0x20) {
-          out << "\\u00";
           constexpr char hex[] = "0123456789abcdef";
-          out << hex[(byte >> 4) & 0x0f] << hex[byte & 0x0f];
+          out << "\\u00" << hex[(byte >> 4) & 0x0f] << hex[byte & 0x0f];
         } else {
           out << ch;
         }
@@ -55,11 +60,20 @@ void append_json_string_field(std::ostringstream& out, std::string_view key, std
   out << '"' << key << "\":\"" << json_escape(value) << '"';
 }
 
+void append_json_nullable_string_field(std::ostringstream& out, std::string_view key, std::string_view value) {
+  out << '"' << key << "\":";
+  if (value.empty()) {
+    out << "null";
+  } else {
+    out << '"' << json_escape(value) << '"';
+  }
+}
+
 Diagnostic baseline_warning() {
   return {
     "warning",
-    "CPP_CORE_BASELINE_ONLY",
-    "C++ core baseline only detects the document envelope; semantic parsing is gated by later v3.0 phases.",
+    "CPP_PHASE26_BASELINE_ONLY",
+    "C++ CLI Phase 26 only detects the document envelope; semantic parsing is gated by later v3.0 phases.",
     "parser"
   };
 }
@@ -73,6 +87,26 @@ Diagnostic unsupported_input() {
   };
 }
 
+Diagnostic parse_error(const SExprParseError& error) {
+  std::ostringstream message;
+  message << error.message();
+  if (error.position()) {
+    message << " at " << error.position()->line << ':' << error.position()->column;
+  }
+  return {"blocking", "CPP_SEXPR_PARSE_ERROR", message.str(), "parser"};
+}
+
+Diagnostic blocking(std::string code, std::string message, std::string category) {
+  return {"blocking", std::move(code), std::move(message), std::move(category)};
+}
+
+std::size_t blocking_count(const std::vector<Diagnostic>& diagnostics) {
+  return static_cast<std::size_t>(
+    std::count_if(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& diagnostic) {
+      return diagnostic.severity == "blocking";
+    }));
+}
+
 }  // namespace
 
 InspectResult inspect_source(std::string_view source, std::string_view file_name) {
@@ -81,21 +115,21 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
   result.metrics.source_bytes = source.size();
 
   const std::string trimmed = trim_left(source);
-  if (starts_with(trimmed, "(kicad_symbol_lib")) {
-    result.ok = true;
-    result.exit_code = 0;
-    result.format_id = "kicad-symbol-lib";
-    result.kind = "symbol-library";
-  } else if (starts_with(trimmed, "(gsch_symbol_lib")) {
-    result.ok = true;
-    result.exit_code = 0;
-    result.format_id = "gsch-symbol-lib";
-    result.kind = "symbol-library";
-  } else if (starts_with(trimmed, "(kicad_sch")) {
-    result.ok = true;
-    result.exit_code = 0;
-    result.format_id = "kicad-schematic";
-    result.kind = "schematic";
+  if (starts_with(trimmed, "(")) {
+    try {
+      const auto document = parse_s_expr_document(source);
+      const auto root = detect_document_root(document);
+      if (root) {
+        result.ok = true;
+        result.exit_code = 0;
+        result.format_id = root->format_id;
+        result.kind = root->kind;
+      } else {
+        result.diagnostics.push_back(unsupported_input());
+      }
+    } catch (const SExprParseError& error) {
+      result.diagnostics.push_back(parse_error(error));
+    }
   } else if (starts_with(trimmed, "{")) {
     result.ok = true;
     result.exit_code = 0;
@@ -116,37 +150,32 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
   }
 
   result.metrics.diagnostic_count = result.diagnostics.size();
-  result.metrics.blocking_diagnostic_count = static_cast<std::size_t>(
-    std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const Diagnostic& diagnostic) {
-      return diagnostic.severity == "blocking";
-    }));
+  result.metrics.blocking_diagnostic_count = blocking_count(result.diagnostics);
   return result;
 }
 
 std::string result_to_json(const InspectResult& result) {
   std::ostringstream out;
+  const std::size_t diagnostic_count = result.diagnostics.size();
+  const std::size_t blocking_diagnostic_count = blocking_count(result.diagnostics);
+
   out << '{';
-  append_json_string_field(out, "schemaVersion", "cpp-core-v0");
+  append_json_string_field(out, "schemaVersion", result.schema_version.empty() ? "1.0" : result.schema_version);
   out << ',';
   append_json_string_field(out, "command", result.command);
   out << ",\"ok\":" << (result.ok ? "true" : "false");
-  out << ",\"exitCode\":" << result.exit_code;
-  if (!result.format_id.empty()) {
-    out << ',';
-    append_json_string_field(out, "formatId", result.format_id);
-  }
-  if (!result.kind.empty()) {
-    out << ',';
-    append_json_string_field(out, "kind", result.kind);
-  }
+  out << ",\"exitCode\":" << result.exit_code << ',';
+  append_json_nullable_string_field(out, "formatId", result.format_id);
+  out << ',';
+  append_json_nullable_string_field(out, "kind", result.kind);
   out << ",\"metrics\":{";
   append_json_string_field(out, "kind", result.metrics.kind);
   out << ",\"sourceBytes\":" << result.metrics.source_bytes;
   out << ",\"symbolDefinitionCount\":" << result.metrics.symbol_definition_count;
   out << ",\"schematicSymbolInstanceCount\":" << result.metrics.schematic_symbol_instance_count;
   out << ",\"connectionNodeCount\":" << result.metrics.connection_node_count;
-  out << ",\"diagnosticCount\":" << result.metrics.diagnostic_count;
-  out << ",\"blockingDiagnosticCount\":" << result.metrics.blocking_diagnostic_count;
+  out << ",\"diagnosticCount\":" << diagnostic_count;
+  out << ",\"blockingDiagnosticCount\":" << blocking_diagnostic_count;
   out << "},\"diagnostics\":[";
   for (std::size_t index = 0; index < result.diagnostics.size(); ++index) {
     const Diagnostic& diagnostic = result.diagnostics[index];
@@ -163,6 +192,35 @@ std::string result_to_json(const InspectResult& result) {
     append_json_string_field(out, "category", diagnostic.category);
     out << '}';
   }
+  out << "],\"document\":";
+  if (result.document_json.empty()) {
+    out << "null";
+  } else {
+    out << result.document_json;
+  }
+  out << ",\"artifacts\":[";
+  for (std::size_t index = 0; index < result.artifacts.size(); ++index) {
+    const Artifact& artifact = result.artifacts[index];
+    if (index != 0) {
+      out << ',';
+    }
+    out << '{';
+    append_json_string_field(out, "filename", artifact.filename);
+    out << ',';
+    append_json_string_field(out, "formatId", artifact.format_id);
+    out << ',';
+    append_json_string_field(out, "kind", artifact.kind);
+    out << ',';
+    append_json_string_field(out, "content", artifact.content);
+    out << '}';
+  }
+  out << "],\"outputFiles\":[";
+  for (std::size_t index = 0; index < result.output_files.size(); ++index) {
+    if (index != 0) {
+      out << ',';
+    }
+    out << '"' << json_escape(result.output_files[index]) << '"';
+  }
   out << "]}";
   return out.str();
 }
@@ -171,22 +229,61 @@ std::string inspect_source_json(std::string_view source, std::string_view file_n
   return result_to_json(inspect_source(source, file_name));
 }
 
-std::string unavailable_command_json(std::string_view command) {
+CliResult argument_error_result(std::string_view command, std::string_view message) {
   InspectResult result;
-  result.command = std::string(command);
-  result.diagnostics.push_back({
-    "blocking",
+  result.command = command.empty() ? "unknown" : std::string(command);
+  result.exit_code = 2;
+  result.diagnostics.push_back(blocking("CLI_ARGUMENT_ERROR", std::string(message), "arguments"));
+  return result;
+}
+
+CliResult io_error_result(std::string_view command, std::string_view message) {
+  InspectResult result;
+  result.command = command.empty() ? "unknown" : std::string(command);
+  result.exit_code = 3;
+  result.diagnostics.push_back(blocking("CLI_IO_ERROR", std::string(message), "io"));
+  return result;
+}
+
+CliResult unavailable_command_result(std::string_view command) {
+  InspectResult result;
+  result.command = command.empty() ? "unknown" : std::string(command);
+  result.diagnostics.push_back(blocking(
     "CPP_COMMAND_UNAVAILABLE",
-    "This C++ command is reserved for later v3.0 implementation phases.",
-    "environment"
-  });
-  result.metrics.diagnostic_count = 1;
-  result.metrics.blocking_diagnostic_count = 1;
-  return result_to_json(result);
+    "This C++ command route is reserved for later v3.0 implementation phases.",
+    "environment"));
+  return result;
+}
+
+CliResult help_result(std::string_view command) {
+  InspectResult result;
+  result.command = command.empty() ? "help" : std::string(command);
+  result.ok = true;
+  result.exit_code = 0;
+  result.document_json =
+    "{\"usage\":\"kicad-symbol-toolkit <command> [options]\","
+    "\"commands\":[\"inspect\",\"validate\",\"import\",\"export\",\"convert\"],"
+    "\"options\":[\"--input/-i\",\"--output/-o\",\"--input-format\",\"--format/-f\","
+    "\"--filename\",\"--max-bytes\",\"--space\",\"--compare-source\",\"--version\",\"--help\"]}";
+  return result;
+}
+
+CliResult version_result() {
+  InspectResult result;
+  result.command = "version";
+  result.ok = true;
+  result.exit_code = 0;
+  result.document_json = std::string("{\"name\":\"kicad-symbol-toolkit\",\"version\":\"") +
+                         KICAD_INTEROP_CPP_VERSION + "\",\"target\":\"native-cpp\"}";
+  return result;
+}
+
+std::string unavailable_command_json(std::string_view command) {
+  return result_to_json(unavailable_command_result(command));
 }
 
 std::string process_json_request(std::string_view request_json) {
-  // Phase 24 只固定 JSON 字符串入口；真正 JSON 解析会在引入 nlohmann/json 后实现。
+  // Phase 26 只固定 JSON 字符串入口；真正 JSON 解析会在引入 nlohmann/json 后实现。
   if (request_json.find("\"command\":\"inspect\"") != std::string_view::npos) {
     return inspect_source_json(request_json, {});
   }

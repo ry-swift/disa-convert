@@ -1,21 +1,19 @@
-# KiCad Web Interop Renderer
+# KiCad Symbol PC CLI Export Toolkit
 
 ## What This Is
 
-这是一个面向 Web EDA 和桌面 EDA 集成场景的 KiCad 文件互操作项目，目标是把 KiCad `.kicad_sym` 符号库和 `.kicad_sch` 原理图在 Web 端高保真还原，并允许用户在 Web 端编辑后导出 KiCad 可识别、可打开、可渲染的原生文件。
+这是一个面向 PC 团队交付的 KiCad/GSch/DISA 文件导出与转换工具项目。v3.0 的 active scope 已从 Web/API/WASM/provider 扩展路线收敛为 Windows x64 C++ 原生 CLI：PC 团队应能随产品携带一个自包含可执行文件，稳定导入、校验、转换并导出受支持的 KiCad、GSch、DISA 和内部 IR 文件。
 
-项目正在从单一 Web 工作台演进为可复用的互操作工具包：同一套 TypeScript S-expression、AST、Domain IR 和 serializer 核心应同时服务浏览器、Web Worker、Node CLI、PC 端软件 sidecar/插件调用和后续服务端批处理。
-
-系统以 KiCad S-expression CST、Typed AST 和 Domain IR 作为唯一真相。当前生产实现仍是 TypeScript；v3.0 会在独立 C++20 core 中重建同一语义合同，并在 parity gate 通过前继续把 TypeScript 作为 oracle 和默认 provider。SVG、PixiJS、DOM、X6 或未来的交互画布都只是同一份 KiCad Domain IR 的投影，不能成为持久化数据源。
+系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API 和 WASM 都不再是 v3.0 生产交付目标。TypeScript 实现只在迁移期临时保留为 oracle 和回归对照，C++ CLI parity 通过后必须从生产 build/release 路径中移除 TS/Web/API 部分。
 
 ## Core Value
 
-任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出，并且受支持的导出结果能无语义丢失地回到目标软件中打开、校验和渲染。
+PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，且受支持语义不会在目标格式之间静默丢失。
 
 ## Current State
 
 **Latest completed milestone:** v2.2 Universal Symbol Dialect Toolkit, shipped 2026-05-21.
-**Active milestone:** v3.0 C++ Core Reimplementation.
+**Active milestone:** v3.0 C++ PC CLI Export Toolkit.
 
 **Milestone status:**
 
@@ -23,50 +21,78 @@
 - v2.0 plans: 28/28 complete.
 - v2.0 requirements: 35/35 satisfied.
 - v2.0 audit: PASS, see `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
-- v2.1 focus: reduce Web initial payload risk, eliminate PixiJS interaction redraw churn, and add reproducible performance budgets for symbol/schematic render paths.
+- v2.1 focus: Web performance optimization; historical only for v3.0.
 - v2.2 phases: 8/8 complete.
 - v2.2 plans: 22/22 complete.
 - v2.2 requirements: 25/25 satisfied.
 - v2.2 audit: PASS, see `.planning/milestones/v2.2-MILESTONE-AUDIT.md`.
-- v2.2 shipped a cross-platform core SDK + CLI + Web adapter, `gsch_symbol_lib` dialect support, Node API parser boundary, PC sidecar contract and DISA semantic round-trip gate.
-- Full v2.0 roadmap and requirements are archived in `.planning/milestones/v2.0-ROADMAP.md` and `.planning/milestones/v2.0-REQUIREMENTS.md`.
-- Full v2.2 roadmap and requirements are archived in `.planning/milestones/v2.2-ROADMAP.md` and `.planning/milestones/v2.2-REQUIREMENTS.md`.
-- v3.0 active roadmap and requirements live in `.planning/ROADMAP.md` and `.planning/REQUIREMENTS.md`.
+- v2.2 shipped TypeScript SDK/CLI/Web/API interop, `gsch_symbol_lib` dialect support, PC sidecar contract and DISA semantic round-trip gate.
+- Phase 24 C++ Architecture And Migration Baseline is complete and remains the C++ baseline fact.
+- Phase 25 GSD Re-scope And CLI Contract Freeze is complete as of 2026-06-02.
+- Phase 26 Native CLI Shell And Windows Packaging is complete as of 2026-06-02.
+- Phase 27 S-expression CST And Source Preservation is complete as of 2026-06-02.
+- Next active planning target is Phase 28 Symbol Export Matrix.
+
+## Public Contract
+
+**Binary:** 发布产物为 `kicad-symbol-toolkit-win-x64.exe`；开发期 CMake target 使用 `kicad-symbol-toolkit`。
+
+**Commands:** `inspect`、`validate`、`import`、`export`、`convert`。
+
+**Options:** `--input/-i`、`--output/-o`、`--input-format`、`--format/-f`、`--filename`、`--max-bytes`、`--space`、`--compare-source`、`--version`、`--help`。
+
+**Input formats:** `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`。
+
+**Output formats:** `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+
+**stdout JSON:** CLI stdout 必须保持当前 PC 合同 JSON，顶层字段为 `schemaVersion: "1.0"`、`ok`、`exitCode`、`formatId`、`kind`、`metrics`、`diagnostics`、`document`、`artifacts`、`outputFiles`。stdout 不输出人类说明文字。
+
+**stderr:** 只放人类可读摘要、失败原因和操作提示；结构化结果只能放 stdout JSON。
+
+**Exit codes:** `0` 表示成功；`1` 表示解析、校验或导出失败；`2` 表示参数错误；`3` 表示 IO、路径或大小限制错误。
 
 ## Validated Capabilities
 
 - `.kicad_sym` 可以进入通用 S-expression CST，并映射为 KiCad Symbol AST / Symbol IR — v1.0 symbol foundation.
-- Web 端可以基于 Symbol IR 生成 SVG/PixiJS 投影，并支持样例 TLP250 的基础查看、编辑和导出 — v1.0 symbol foundation.
-- 编辑后的 `.kicad_sym` 可以通过当前 TypeScript parser 重新解析，并保留目标属性、pin 和图元修改 — v1.0 symbol export loop.
+- Web 端基于 Symbol IR 的 SVG/PixiJS 投影、基础编辑和 `.kicad_sym` 导出闭环已经建立 — v1.0 historical capability.
 - `.kicad_sym` 和 `.kicad_sch` 共享 KiCad Document Core，包含共享 primitive、CST helper、root kind contract 和未知节点保留策略 — v2.0 Phase 8.
 - `.kicad_sch` 支持导入、Typed AST、Schematic IR、embedded `lib_symbols` 复用和不编辑时的保真回写 — v2.0 Phase 9.
-- 原理图符号实例、wire、bus、junction、no-connect、labels 和 sheets 可通过 SVG 与 PixiJS 渲染，且只消费 `SchematicIR` — v2.0 Phase 10.
-- Web 端原理图元件、属性、连线、标签和结点通过 IR-backed 编辑命令完成，并可物化回 `.kicad_sch` — v2.0 Phase 11.
+- 原理图符号实例、wire、bus、junction、no-connect、labels 和 sheets 可从 `SchematicIR` 渲染 — v2.0 Phase 10.
+- IR-backed 原理图编辑命令和 `.kicad_sch` materialization 已验证 — v2.0 Phase 11.
 - DISA SymbolPackage `.xml.dsym` / `.json.dsym` 可导入 canonical model、转换为 `SymbolIR` 并导出 XML/JSON DSYM — v2.0 Phase 11.1.
 - `SchematicIR` 可推导 NetGraph，并对视觉编辑后的 KiCad 连接语义进行诊断和快照差异比较 — v2.0 Phase 12.
 - 导出的 `.kicad_sch` 可通过 TypeScript parser、serializer、renderer、NetGraph、equivalent analyzer 和 KiCad CLI 10.0.1 验证 — v2.0 Phase 13.
-- 原理图输入安全限制、SVG/URL sanitization、大图 PixiJS 分层策略、中文支持矩阵和架构文档已经建立 — v2.0 Phase 14.
-- 纯 TypeScript SDK package boundary、ESM/CJS/types exports 和 package boundary regression guards 已建立 — v2.2 Phase 16.
 - `gsch_symbol_lib` 已作为 KiCad-like symbol dialect 接入 registry，`4xxx` 和 `74xGxx` 可导入到 `SymbolLibraryIR` 并导出回目标文本格式 — v2.2 Phase 17.
-- Web 符号工作台通过 format registry 暴露 GSch 导入/导出，支持无扩展名上传、粘贴文本导入、source filename 继承、文本预览/复制/下载 — v2.2 Phase 18/21.
 - Node CLI / PC sidecar contract 已覆盖 `import`、`export`、`convert`、`inspect`、`validate`，并支持 stdin/stdout、文件路径和结构化 diagnostics — v2.2 Phase 19.
-- Node API + worker parser boundary 已建立，Web 在配置 API base 时走后端解析/导出，小文件 fallback 保持受控 — v2.2 Phase 22.
 - `4xxx.kicad_sym` 通过 DISA JSON/XML 回转到 KiCad native 或 GSch 时保持受支持 `SymbolLibraryIR` 语义，四条 route 的 `semanticChangeCount` 为 0 — v2.2 Phase 23.
+- `cpp/` C++20/CMake baseline、native CLI scaffold、CTest/GoogleTest scaffold、C ABI/WASM/provider placeholder 和 TypeScript oracle 对比入口已建立 — Phase 24.
 
-## Current Milestone: v3.0 C++ Core Reimplementation
+## Current Milestone: v3.0 C++ PC CLI Export Toolkit
 
-**Goal:** 在不推倒现有 TypeScript 生产实现的前提下，重建 C++20 core，并通过 native CLI/API、C ABI 和 WASM provider 逐步达到与 TypeScript SDK 的严格语义 parity。
+**Goal:** 把受支持 KiCad/GSch/DISA/IR 互操作能力迁移到 Windows x64 C++ 原生 CLI，并在 C++ parity 通过后从生产交付中移除 TypeScript/Web/API/Node/WASM provider 路线。
+
+**Data flow:** CLI args -> 受限 UTF-8 输入读取 -> 格式识别 -> C++ S-expression/JSON/XML parser -> Domain IR -> exporters -> artifact writer -> stdout JSON。
 
 **Target features:**
 
-- `cpp/` C++20/CMake 子树、CTest/GoogleTest、native CLI、C ABI facade 和 Emscripten/embind bridge。
-- S-expression CST、symbol/schematic AST/IR、dialect registry、serializer、semantic diff、DISA JSON/XML import/export 的 C++ 追平。
-- `cpp-native` / `cpp-wasm` provider 接入 Node API/Web feature flag，但在 parity gate 前保持非默认。
-- release matrix、性能/安全门禁、维护手册和回滚方案。
+- `cpp/` C++20 internal core library，复用 parser、IR、diagnostics、exporter 和 artifact writer。
+- `kicad-symbol-toolkit` CMake target，发布为 Windows x64 单 exe `kicad-symbol-toolkit-win-x64.exe`。
+- CLI 完整实现 `inspect`、`validate`、`import`、`export`、`convert`。
+- KiCad symbol library、GSch symbol library、KiCad schematic、DISA JSON/XML DSYM、Symbol IR JSON 和 Schematic IR JSON 格式矩阵。
+- stdout JSON、stderr 摘要和 0/1/2/3 exit code 与 PC 合同一致。
+- TypeScript oracle 只作为迁移期 parity 对照；生产 release gate 最终以 C++ CLI 为准。
+- Windows x64 smoke 是发布必跑；macOS/Linux native build 只作为开发检查。
+
+## Out Of Scope For v3.0
+
+- 不交付 Web UI、API server、WASM provider、Node provider、public SDK、C ABI dynamic library 或 PC in-process library。
+- 不把 TypeScript SDK、Vue/Vite/Pixi、Fastify API、Node single-exe packaging 作为最终生产路径。
+- 不新增 `.kicad_pcb`、`.kicad_mod`、SPICE/ERC、多人协同或完整原理图编辑器。
+- 不承诺 DISA canonical 对象池字节级无损；只承诺受支持 Domain IR 语义和明确 diagnostics。
 
 ## Active Work
 
-Phase 24 C++ Architecture And Migration Baseline is complete. Next active planning target is Phase 25 S-expression CST Parser/Printer.
+Phase 24 C++ Architecture And Migration Baseline, Phase 25 GSD Re-scope And CLI Contract Freeze, Phase 26 Native CLI Shell And Windows Packaging and Phase 27 S-expression CST And Source Preservation are complete. Next active planning target is Phase 28 Symbol Export Matrix.
 
 ## Requirements
 
@@ -74,14 +100,13 @@ v3.0 requirements are tracked in `.planning/REQUIREMENTS.md`. v2.2 requirements 
 
 ## Future Candidates
 
+- Windows/macOS/Linux 三平台原生二进制发布。
+- PC in-process C/C++ dynamic library 或稳定 C ABI，前提是 PC 产品明确需要进程内集成。
 - `.kicad_pcb` board import、render、edit。
 - `.kicad_mod` footprint geometry import、render、edit。
-- Multi-user schematic editing with CRDT/OT or another real-time collaboration model。
-- Full SPICE simulation and ERC replacement。
-- Backend upload queue、tenant rate limiting and API-level abuse controls。
-- Multi-sheet high-volume schematic benchmark fixtures。
-- True Python kicad-happy analyzer integration once the runtime standardizes on Python 3.10+。
-- Native C/C++ dynamic library embedding, if the target PC product later requires in-process integration instead of process-level CLI/sidecar integration.
+- Multi-user schematic editing with CRDT/OT or another real-time collaboration model.
+- Full SPICE simulation and ERC replacement.
+- Backend upload queue、tenant rate limiting and API-level abuse controls.
 - Additional KiCad-like dialects after the `gsch_symbol_lib` adapter proves the registry contract.
 
 ## Context
@@ -89,38 +114,34 @@ v3.0 requirements are tracked in `.planning/REQUIREMENTS.md`. v2.2 requirements 
 - KiCad 6+ `.kicad_sch` 使用 S-expression 根节点 `kicad_sch`，典型结构包含 `version`、`generator`、`uuid`、`paper`、`lib_symbols`、wire/bus/junction/labels、symbol instances、sheet/sheet_instances 和 embedded fonts。
 - 当前仓库已有 `MY-STM32/MY-STM32.kicad_sch` 作为原理图样例，validation report 显示 parser、serializer、renderer、NetGraph、equivalent analyzer 和 KiCad CLI 阶段全部通过。
 - KiCad CLI 当前可用路径是 `/Users/renyuxiao/.local/bin/kicad-cli`，版本为 `10.0.1`。
-- 真实 Python kicad-happy analyzer 尚未接入；v2.0 使用已验收的 TypeScript equivalent analyzer 满足 semantic extraction 需求。
-- 新增样例 `4xxx` 和 `74xGxx` 是大文件 ASCII S-expression 文本，根节点为 `gsch_symbol_lib`，内部主体仍大量复用 KiCad `symbol`、`property`、`pin`、`rectangle`、`polyline`、`arc`、`circle`、`effects`、`stroke`、`fill` 等结构。
-- 当前代码的 `parseKicadDocumentRoot` 只识别 `kicad_symbol_lib` 与 `kicad_sch`，因此 v2.2 的核心变更点是把“根节点/关键字差异”抽成 dialect adapter，而不是复制 KiCad symbol parser。
+- 样例 `4xxx` 和 `74xGxx` 是本项目支持的 GSch symbol library fixtures；输入识别不能依赖文件扩展名。
+- `video_schlib_VCC.*.dsym` 是 DISA JSON/XML DSYM fixture family，必须覆盖目录型 DSYM 回建与混合目录错误处理。
 
 ## Constraints
 
-- **格式兼容**: `.kicad_sym` 和 `.kicad_sch` 必须按 KiCad S-expression 语义解析和生成，不能用正则或画布状态拼接文件。
-- **IR first**: KiCad Domain IR 是唯一业务真相，SVG、PixiJS、X6、DOM 和编辑 overlay 只能从 IR 派生。
-- **无损保留**: 已知字段进入 typed AST/IR；未知字段和未来 KiCad 节点必须保留 CST 并随回写保留，不能静默丢弃。
-- **数值精度**: 坐标和尺寸使用 mm，导出时遵循 KiCad 常用的四位小数规整，避免拖拽浮点噪声污染文件。
-- **连接语义**: 原理图编辑不能只保证视觉连线，必须通过 NetGraph 验证 pin endpoint、wire、junction、label 和 sheet pin 的 KiCad 连接语义。
-- **验证闭环**: 重要阶段必须通过 TypeScript round-trip、KiCad CLI 打开/导出 SVG、kicad-happy schematic analyzer 或等价检查验证。
-- **安全边界**: 外部 KiCad 文件、嵌入文本、URL、SVG 输出、大文件和未知节点都必须经过大小限制、转义和导出 guardrail。
-- **方言隔离**: KiCad native、DISA 和 PC 软件方言只能通过显式 adapter 互转，不能在核心 IR 中混入某个外部格式专属字段。
-- **跨端一致**: Web、CLI、PC sidecar 和未来服务端必须调用同一核心 API；任何宿主专属逻辑只能存在于薄适配层。
+- **CLI first:** active scope 只面向进程级 C++ CLI；Web/API/WASM/Node provider 只能作为历史实现或迁移期 oracle。
+- **格式兼容:** `.kicad_sym` 和 `.kicad_sch` 必须按 KiCad S-expression 语义解析和生成，不能用正则或画布状态拼接文件。
+- **IR first:** KiCad Domain IR 是业务真相；CLI 的 JSON、文本 artifact 和 diagnostics 都从 IR 或 source-preserving AST 派生。
+- **无损保留:** 已知字段进入 typed AST/IR；未知字段和未来 KiCad 节点必须保留 CST 并随回写保留，不能静默丢弃。
+- **数值精度:** 坐标和尺寸使用 mm，导出时遵循 KiCad 常用的四位小数规整，避免拖拽浮点噪声污染文件。
+- **连接语义:** `.kicad_sch` 导出不能只保证视觉连线，必须通过 NetGraph 或等价语义检查验证 pin endpoint、wire、junction、label 和 sheet pin 的 KiCad 连接语义。
+- **安全边界:** 外部输入、嵌入文本、URL、SVG 输出、大文件、未知节点和 DSYM 目录都必须经过大小限制、深度/token 限制、转义、路径归一化和导出 guardrail。
+- **stdout/stderr 分离:** PC 调用方只解析 stdout JSON；stderr 不能影响机器解析。
+- **依赖边界:** C++ 生产依赖仅允许评估 `CLI11`、`nlohmann/json`、`pugixml`；测试依赖使用 GoogleTest/CTest。生产启用前必须 pin/audit。
+- **退役路径:** C++ CLI parity 通过后删除 `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts、Node single-exe packaging、WASM/C ABI targets；保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling。
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| KiCad S-expression CST 作为所有 KiCad 文档的最低保真层 | `.kicad_sym` 和 `.kicad_sch` 都是 S-expression，CST 是未知字段无损保留的基础 | Good |
-| Symbol IR 与 Schematic IR 分离，但共享 KiCad Document Core | 符号定义和原理图实例语义不同，强行合并会混淆 source of truth | Good |
-| `.kicad_sch` 中的 `lib_symbols` 复用现有 symbol parser/renderer | 避免重复实现符号图元，确保 symbol 与 schematic 使用同一渲染基准 | Good |
-| 原理图编辑必须引入 NetGraph，不允许只做视觉拖拽 | KiCad 原理图的核心是连接语义，视觉正确但 net 错误不可接受 | Good |
-| KiCad CLI 是黄金渲染源，TypeScript equivalent analyzer 是当前语义分析基线 | CLI 验证 KiCad 可读可渲染；equivalent analyzer 在 Python kicad-happy 接入前提供稳定 components/nets/pins 检查 | Good |
-| DISA XML `.xml.dsym` 是主互操作格式，JSON `.json.dsym` 保留为调试格式 | XML 是外部互操作主交付物；JSON 更适合开发检查和对象池调试 | Good |
-| Web-only 构造默认禁止导出到 KiCad 文件 | KiCad 文件表达不了的内容不能静默丢失或伪装成合法电路 | Good |
-| 新增 KiCad-like 文本格式采用 dialect adapter，不 fork KiCad parser | `4xxx` / `74xGxx` 与 `.kicad_sym` 主要差异在根节点和少量关键字，复用 CST/AST/IR 能降低回归风险 | Good |
-| PC 端优先通过 SDK/CLI/sidecar 调用，不优先做 native in-process 插件 | 文本转换任务适合进程边界，跨 Windows/macOS/Linux 分发和故障隔离更可控；原生动态库可作为后续增强 | Good |
-| DISA round-trip gate 以受支持 `SymbolLibraryIR` 语义为准，不承诺字节级或纯 canonical 对象池无损 | DISA 不能保存 KiCad source CST/格式细节；项目 `KicadSymbolIr` 扩展可保存本项目支持的语义 | Good |
-| Node API parser boundary 用 worker/provider contract 隔离重型解析 | Web 入口保持轻量，后端可统一 import/export/validate、资源限制和 provider 评估 | Good |
-| v3.0 C++ provider 先作为并行实现和 oracle candidate，不直接替换 TypeScript 默认 provider | C++ 重写跨 parser、IR、serializer、DISA、CLI、WASM 多层合同，必须先通过 parity gate 再 cutover | Active |
+| v3.0 生产交付物收敛为 Windows x64 C++ CLI | PC 团队需要可随产品携带、无需 Node/runtime sidecar 的稳定工具 | Active |
+| CMake target 使用 `kicad-symbol-toolkit`，发布文件名为 `kicad-symbol-toolkit-win-x64.exe` | 区分开发 target 和 PC 可交付二进制，便于 CI、打包和文档描述 | Active |
+| stdout JSON 保持 PC 合同字段，stderr 只做人类摘要 | PC 调用方可用稳定机器合同判断成功、失败、diagnostics 和输出文件 | Active |
+| TypeScript 只作为迁移期 oracle | 降低 C++ parity 风险，但不再扩大 TS/Web/API 生产范围 | Active |
+| 内部 C++ core library 可以保留，v3.0 不暴露 public SDK/C ABI/WASM/Node provider | 保持代码复用，同时避免 ABI、浏览器和服务端边界扩大交付风险 | Active |
+| KiCad native、GSch、DISA 和 IR 通过显式 adapter 互转 | 防止把外部格式专属字段混入核心 IR，避免静默语义污染 | Good |
+| Phase 31 统一执行 TypeScript/Web/API decommission | 确保 C++ parity、Windows smoke 和 PC release docs 通过后再删除旧实现 | Active |
+| 依赖启用前必须 pin/audit | C++ CLI 会进入 PC 生产链路，供应链和许可证风险需要在发布前收敛 | Active |
 
 ## Evolution
 
@@ -131,7 +152,7 @@ After each new milestone:
 1. Review whether "What This Is" and Core Value still match the shipped product.
 2. Move shipped requirements into Validated Capabilities.
 3. Define a small Active Work section for the next milestone only.
-4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation and backend service work do not leak into schematic interop maintenance.
+4. Keep Future Candidates explicit so PCB、footprint、collaboration、simulation、Web/API/WASM and in-process library work do not leak into CLI toolkit delivery.
 
 ---
-*Last updated: 2026-06-02 after starting v3.0 C++ Core Reimplementation milestone*
+*Last updated: 2026-06-02 after v3.0 re-scope to C++ PC CLI Export Toolkit*

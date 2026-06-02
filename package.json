@@ -19,7 +19,7 @@
     "configure:cpp": "cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
     "build:cpp": "pnpm run configure:cpp && cmake --build cpp/build",
     "test:cpp": "pnpm run build:cpp && ctest --test-dir cpp/build --output-on-failure",
-    "oracle:cpp": "node scripts/cpp-ts-oracle.mjs --cpp-cli cpp/build/kicad-interop-cpp",
+    "oracle:cpp": "node scripts/cpp-ts-oracle.mjs --cpp-cli cpp/build/kicad-symbol-toolkit",
     "clean:build-cache": "node scripts/clean-local-build-cache.mjs",
     "dev:api": "pnpm run clean:build-cache && pnpm run build:api && node dist-api/api/cli.js",
     "build:exe:win": "pnpm run build:libs && node scripts/build-windows-exe.mjs",

@@ -11,7 +11,7 @@ for (let index = 2; index < process.argv.length; index += 2) {
 }
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const cppCli = resolve(projectRoot, args.get('--cpp-cli') ?? 'cpp/build/kicad-interop-cpp');
+const cppCli = resolve(projectRoot, args.get('--cpp-cli') ?? 'cpp/build/kicad-symbol-toolkit');
 const tsCli = resolve(projectRoot, args.get('--ts-cli') ?? 'apps/cli/dist/cli.js');
 const fixtures = ['tlp250.kicad_sym', 'MY-STM32/MY-STM32.kicad_sch', '74xGxx'];
 

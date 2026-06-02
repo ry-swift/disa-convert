@@ -122,6 +122,8 @@ shell = false
 | 发布矩阵 | `pnpm run release:matrix` | 覆盖 package build、测试、sidecar smoke、Web build 和 CLI inspect smoke |
 | DISA 语义往返报告 | `pnpm run validate:disa-symbol-roundtrip -- --input 4xxx.kicad_sym --report .planning/validation/disa-symbol-roundtrip-report.json` | 检查 `4xxx.kicad_sym` 经 DISA JSON/XML 的 supported `SymbolLibraryIR` 语义保持 |
 
+Phase 26（2026-06-02）开始，v3.0 的生产目标收敛为 C++ 原生 `kicad-symbol-toolkit-win-x64.exe`。macOS/Linux 开发环境只验证 CMake 目标 `kicad-symbol-toolkit`、stdout JSON 合同和非 Windows skip 行为；真实 `.exe` 启动 smoke 必须在 Windows x64 上执行，并保留为 Phase 30 发布门禁。
+
 ## 4. 命令总览
 
 通用命令格式：

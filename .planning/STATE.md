@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
 milestone: v3.0
-milestone_name: C++ Core Reimplementation
-status: active
-stopped_at: Phase 24 C++ architecture baseline complete
-last_updated: "2026-06-02T14:08:39+08:00"
-last_activity: 2026-06-02
+milestone_name: milestone
+status: planning
+stopped_at: Phase 27 complete; ready to plan Phase 28
+last_updated: "2026-06-02T10:05:58Z"
+last_activity: 2026-06-02 -- Phase 27 complete, ready to plan Phase 28
 progress:
   total_phases: 8
-  completed_phases: 1
-  total_plans: 8
-  completed_plans: 1
-  percent: 13
+  completed_phases: 4
+  total_plans: 7
+  completed_plans: 7
+  percent: 50
 ---
 
 # Project State
@@ -20,30 +20,33 @@ progress:
 
 See: .planning/PROJECT.md (updated 2026-06-02)
 
-**Core value:** 任意受支持的 KiCad 符号库、KiCad 原理图和 KiCad-like 符号方言都能通过同一份 IR 在 Web 端和 PC 端安全转换、验证、渲染和导出。
-**Current focus:** v3.0 C++ Core Reimplementation
+**Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件。
+**Current focus:** v3.0 C++ PC CLI Export Toolkit
 
 ## Current Position
 
-Milestone: v3.0 C++ Core Reimplementation — ACTIVE
-Phase: 25 S-expression CST Parser/Printer (next)
-Plan: —
-Status: Phase 24 complete; ready to plan Phase 25
-Last activity: 2026-06-02 - Completed Phase 24 C++ baseline scaffold, provider placeholders and verification
+Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
+Phase: 28
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-06-02 -- Phase 27 complete, ready to plan Phase 28
 
-Progress: [█░░░░░░░░░] 13%
+Progress: [█████░░░░░] 50%
 
 ## Milestone v3.0 Scope
 
-Milestone v3.0 reimplements the existing TypeScript KiCad interop core as a C++20 core while keeping TypeScript as the production implementation and regression oracle until strict parity gates pass.
+Milestone v3.0 delivers a Windows x64 C++ native CLI export/conversion toolkit for the PC team. TypeScript, Web, API, WASM and Node provider implementations remain only as migration oracle or historical context until C++ CLI parity passes.
 
 Target outcomes:
 
-- C++20/CMake core library, CLI, C ABI facade and WASM bridge.
-- C++ S-expression CST, KiCad document root, Symbol/Schematic AST/IR, dialect registry, serializer and semantic diff.
-- DISA JSON/XML import/export parity with existing strict round-trip matrix.
-- `cpp-native` and `cpp-wasm` provider integration with default provider still `current-typescript`.
-- Cutover documentation, release matrix, rollback plan and supply-chain record.
+- `kicad-symbol-toolkit-win-x64.exe` release artifact and `kicad-symbol-toolkit` CMake target.
+- CLI commands: `inspect`, `validate`, `import`, `export`, `convert`.
+- Stable PC stdout JSON contract with `schemaVersion: "1.0"`, `ok`, `exitCode`, `formatId`, `kind`, `metrics`, `diagnostics`, `document`, `artifacts`, `outputFiles`.
+- stderr human summary only; exit codes: `0` success, `1` parse/validation/export failure, `2` argument error, `3` IO/path/size-limit failure.
+- C++ S-expression/JSON/XML parsers, Domain IR, exporters, artifact writer and semantic diff.
+- Fixture matrix: `tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym`, `MY-STM32/MY-STM32.kicad_sch`.
+- PC release docs, Windows x64 smoke, dependency pin/audit and rollback plan.
+- Phase 31 removal of non-CLI production paths after C++ parity and release gate pass.
 
 ## Milestone v2.2 Scope
 
@@ -65,6 +68,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-02 | `260602-nv7-active-v3-0-pc-windows-x64-c-cli` | 将 active v3.0 重规划为 PC Windows x64 C++ 原生 CLI Export Toolkit，冻结 CLI 合同、fixture matrix、Phase 26-31 路线和 decommission 路径。 |
 | 2026-06-02 | `260602-jvb-c-compile-commands-clangd-include` | 为 C++ 子树默认生成 `compile_commands.json`，新增仓库级 `.clangd` 并补齐直接 include，减少编辑器/clangd 误报爆红。 |
 | 2026-05-22 | `260522-hd7-gsch-gsch-sym` | 将 GSch 文件后缀统一切换为 `.gsch_sym`，同步 SDK/API/Web/CLI、测试、文档和规划记录。 |
 | 2026-05-22 | `260522-g75-disa-kicad` | 支持 DISA JSON/XML DSYM 目录批量转回 `.kicad_sym`，并用 `--compare-source` 在写出前阻断语义差异。 |
@@ -118,7 +122,10 @@ Recent decisions affecting current work:
 - Introduce NetGraph before treating schematic edits as export-safe.
 - Use KiCad CLI as golden KiCad compatibility oracle and kicad-happy as semantic analysis aid.
 - Use a dialect adapter for `gsch_symbol_lib` instead of forking the KiCad symbol parser.
-- Prefer SDK/CLI/sidecar integration for PC software before considering native dynamic libraries.
+- v3.0 production deliverable is the Windows x64 native C++ CLI `kicad-symbol-toolkit-win-x64.exe`.
+- Keep the internal C++ core library for reuse, but do not expose public SDK, C ABI, WASM, Node provider or API server in active v3.0 scope.
+- Use TypeScript only as a temporary migration oracle until C++ CLI parity passes.
+- Delete TS/Web/API/Node/WASM production paths only after Phase 30 release gate passes.
 
 ### Roadmap Evolution
 
@@ -158,17 +165,23 @@ Recent decisions affecting current work:
 - 2026-05-21: Phase 23 completed and verified, delivering DISA JSON/XML semantic round-trip report, `KicadSymbolIr` extension preservation, CLI/sidecar coverage and release matrix gate.
 - 2026-05-21: Milestone v2.2 audit passed with 25/25 requirements satisfied, 8/8 phases verified, and `pnpm run release:matrix` passing.
 - 2026-05-21: Milestone v2.2 archived to `.planning/milestones/v2.2-ROADMAP.md`, `.planning/milestones/v2.2-REQUIREMENTS.md` and `.planning/milestones/v2.2-MILESTONE-AUDIT.md`.
+- 2026-06-02: Phase 24 completed, establishing the C++20/CMake baseline, DTO envelope, placeholder provider boundaries and TypeScript oracle comparison entry.
+- 2026-06-02: Phase 25 completed, re-scoping active v3.0 from cross-end C++ provider migration to PC Windows x64 C++ native CLI Export Toolkit.
+- 2026-06-02: v3.0 roadmap now defines phases 26-31: native CLI shell and Windows packaging, S-expression CST/source preservation, symbol export matrix, schematic export matrix, PC release gate/docs and TypeScript/Web/API decommission.
+- 2026-06-02: Phase 27 completed, delivering C++ S-expression tokenizer, CST parser, root-token format detection, source spans, printer and resource-limit tests.
 
 ### Pending Todos
 
+- Plan Phase 28 Symbol Export Matrix.
+- Keep TypeScript oracle available until Phase 30 release gate passes.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
-- Start the next milestone with fresh requirements when ready.
 
 ### Blockers/Concerns
 
-- The requirement “all KiCad schematics” must be implemented as full KiCad 6+ `.kicad_sch` coverage over multiple phases, with unknown/future nodes preserved read-only until explicitly supported.
-- KiCad visual fidelity and KiCad net semantics are separate gates; both must pass before claiming schematic interop.
-- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; Web import must not rely solely on `.gsch_sym` file suffix filtering.
+- Do not expand active v3.0 back into Web/API/WASM/Node provider or public SDK work without an explicit new milestone decision.
+- Do not delete TypeScript/Web/API code before C++ CLI parity, Windows x64 smoke and PC release docs pass.
+- KiCad visual fidelity and KiCad net semantics remain separate gates; both must pass before claiming schematic export parity.
+- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsch_sym` file suffix filtering.
 
 ## Deferred Items
 
@@ -178,7 +191,8 @@ Recent decisions affecting current work:
 | Footprint | `.kicad_mod` footprint geometry import/render/edit | Future milestone | v2.0 scoping |
 | Collaboration | Multi-user schematic editing with CRDT/OT | Future milestone | v2.0 scoping |
 | Simulation | Full SPICE/ERC replacement | Future milestone | v2.0 scoping |
-| Native Embedding | C/C++ dynamic library or WASM component | Future milestone | v2.2 scoping |
+| Native Embedding | C/C++ dynamic library or WASM component | Future milestone | v3.0 re-scope |
+| Web/API/WASM Provider | Web UI, API server, WASM provider, Node provider production paths | Deferred outside active v3.0 | v3.0 re-scope |
 | Dialects | Additional KiCad-like symbol dialects beyond `gsch_symbol_lib` | Future milestone | v2.2 scoping |
 | quick_task | `260508-qqb-toolbar-button-states` | missing | v2.2 milestone close |
 | quick_task | `260509-l52-sourcemap` | missing | v2.2 milestone close |
@@ -193,6 +207,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-05-09T05:54:32.979Z
-Stopped at: Completed Phase 21
-Resume file: None
+Last session: 2026-06-02T10:05:58Z
+Stopped at: Phase 27 complete; ready to plan Phase 28
+Resume file: .planning/phases/27-s-expression-cst-and-source-preservation/27-03-SUMMARY.md

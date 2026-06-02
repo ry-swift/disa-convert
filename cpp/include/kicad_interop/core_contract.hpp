@@ -24,24 +24,43 @@ struct InspectMetrics {
   std::size_t blocking_diagnostic_count = 0;
 };
 
-struct InspectResult {
-  bool ok = false;
+struct Artifact {
+  std::string filename;
+  std::string format_id;
+  std::string kind;
+  std::string content;
+};
+
+struct CliResult {
+  std::string schema_version = "1.0";
   std::string command = "inspect";
+  bool ok = false;
   int exit_code = 1;
   std::string format_id;
   std::string kind;
   InspectMetrics metrics;
   std::vector<Diagnostic> diagnostics;
+  std::string document_json;
+  std::vector<Artifact> artifacts;
+  // C++ 字段使用 snake_case；stdout JSON 仍按 PC 合同序列化为 outputFiles。
+  std::vector<std::string> output_files;
 };
 
-// 这是 v3.0 Phase 24 的边界合同：先固定 DTO 形状，不在此阶段假装完成语义解析。
+using InspectResult = CliResult;
+
+// 这是 v3.0 Phase 26 的边界合同：固定 PC stdout JSON 形状，但不假装完成后续语义解析。
 InspectResult inspect_source(std::string_view source, std::string_view file_name = {});
 std::string result_to_json(const InspectResult& result);
 std::string inspect_source_json(std::string_view source, std::string_view file_name = {});
+
+CliResult argument_error_result(std::string_view command, std::string_view message);
+CliResult io_error_result(std::string_view command, std::string_view message);
+CliResult unavailable_command_result(std::string_view command);
+CliResult help_result(std::string_view command);
+CliResult version_result();
 
 // C ABI/WASM 入口共用 JSON 字符串，避免把 C++ STL ABI 暴露给外部宿主。
 std::string process_json_request(std::string_view request_json);
 std::string unavailable_command_json(std::string_view command);
 
 }  // namespace kicad_interop
-
