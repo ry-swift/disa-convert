@@ -52,10 +52,10 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 
 ## PC Release Gate And Docs
 
-- [ ] **REL-01**: 发布负责人可以运行 CTest/GoogleTest、C++ exe 合同测试、TypeScript oracle 对比、KiCad CLI 10.0.1 可读性验证和安全健壮性样例。
+- [x] **REL-01**: 发布负责人可以运行 CTest/GoogleTest、C++ exe 合同测试、TypeScript oracle 对比、KiCad CLI 10.0.1 可读性验证和安全健壮性样例。
 - [ ] **REL-02**: Windows x64 release matrix 必须覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
 - [x] **REL-03**: PC 使用指南必须以 `kicad-symbol-toolkit-win-x64.exe` 为唯一生产调用入口，说明参数数组、stdout JSON、stderr 摘要、exit code、输出目录和 rollback。
-- [ ] **REL-04**: C++ 生产依赖 `CLI11`、`nlohmann/json`、`pugixml` 和测试依赖 GoogleTest/CTest 在启用前必须完成版本 pin、许可证记录和安全审计记录。
+- [x] **REL-04**: C++ 生产依赖 `CLI11`、`nlohmann/json`、`pugixml` 和测试依赖 GoogleTest/CTest 在启用前必须完成版本 pin、许可证记录和安全审计记录。
 
 ## TypeScript/Web/API Decommission
 

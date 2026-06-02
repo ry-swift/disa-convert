@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 30-03-PLAN.md
-last_updated: "2026-06-02T13:53:42.891Z"
+stopped_at: Completed 30-04-PLAN.md; waiting for Windows x64 smoke evidence
+last_updated: "2026-06-02T13:59:43.000Z"
 last_activity: 2026-06-02
 progress:
   total_phases: 8
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-06-02)
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 30 (pc-release-gate-and-docs) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Waiting for Windows x64 smoke evidence
 Last activity: 2026-06-02
 
 Progress: [██████████] 95%
@@ -208,6 +208,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-06-02T13:53:42.641Z
-Stopped at: Completed 30-03-PLAN.md
-Resume file: .planning/phases/30-pc-release-gate-and-docs/30-04-PLAN.md
+Last session: 2026-06-02T13:59:43.000Z
+Stopped at: Completed 30-04-PLAN.md; waiting for Windows x64 smoke evidence
+Resume file: docs/windows-cpp-release-smoke.md

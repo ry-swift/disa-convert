@@ -51,8 +51,21 @@ macOS/Linux 上的 `status:"skipped"` 只能证明脚本不会伪造 Windows 证
 | Windows x64 smoke | `.planning/validation/windows-cpp-smoke-report.json` |
 | Windows runbook | `docs/windows-cpp-release-smoke.md` |
 | PC integration contract | `docs/pc-integration-contract.md` |
+| Dependency audit | `cpp/third_party/DEPENDENCIES.md` |
 
 报告文件属于本地验证产物，默认不入库；发布评审时应把报告内容或 CI artifact 附到 release evidence 中。
+
+## Dependency Audit
+
+Phase 30 已记录 C++ 生产候选依赖和测试依赖边界：
+
+- CLI11 v2.6.2, BSD-3-Clause, candidate only.
+- nlohmann/json v3.12.0, MIT, candidate only.
+- pugixml v1.15, MIT, candidate only.
+- GoogleTest v1.17.0 candidate / current optional FetchContent commit pin, BSD-3-Clause, test-only.
+- CTest from CMake 3.24+ toolchain, active test runner.
+
+当前签收结论：Phase 30 不启用新的 C++ 生产依赖；默认 CMake build 仍保持离线可执行。后续启用 CLI11、nlohmann/json 或 pugixml 前，必须补齐 tag/hash、许可证打包、CI cache 和语义 parity 回归。
 
 ## 签收条件
 
@@ -63,6 +76,10 @@ Phase 30 可进入最终签收时必须同时满足：
 - PC 文档只把 `kicad-symbol-toolkit-win-x64.exe` 作为出货调用入口。
 - dependency audit 记录 CLI11、nlohmann/json、pugixml、GoogleTest/CTest 的版本、许可证、来源 URL 和启用状态。
 - rollback 规则明确：失败时暂停发布，使用 TypeScript oracle 定位差异，不把旧 Node/Web/API/WASM 路径静默切回出货入口。
+
+## Current Phase 30 Status
+
+截至 2026-06-02，本机 `pnpm run release:cpp` 已通过，报告显示 C++ release matrix `status:"pass"` 且 21/21 cases 通过，schematic validation `status:"pass"`。PC 文档和 dependency audit 也已完成本机签收。Windows x64 smoke 仍只有 `darwin/arm64` 上的 `status:"skipped"` 报告，必须在实际 Windows x64 主机运行 `--require-windows` 命令后才能完成 REL-02。没有 Windows pass 报告时，不得宣布 Phase 30 release gate 全部通过。
 
 ## Phase 31 decommission
 
