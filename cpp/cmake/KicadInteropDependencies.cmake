@@ -1,5 +1,9 @@
 include_guard(GLOBAL)
 
+# Phase 28 DISA JSON/XML routes deliberately do not link nlohmann/json or pugixml yet.
+# The current implementation is fixture-scoped and keeps default C++ builds offline-only
+# until production dependency pinning, license audit and cache strategy are approved.
+
 function(kicad_interop_configure_gtest)
   find_package(GTest CONFIG QUIET)
   if(TARGET GTest::gtest_main)
@@ -19,4 +23,3 @@ function(kicad_interop_configure_gtest)
     GIT_TAG 5376968f6948923e2411081fd9372e71a59d8e77)
   FetchContent_MakeAvailable(googletest)
 endfunction()
-

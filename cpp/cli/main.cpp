@@ -1,4 +1,5 @@
 #include "kicad_interop/core_contract.hpp"
+#include "input_loader.hpp"
 
 #include <cctype>
 #include <cstdint>
@@ -36,12 +37,6 @@ struct ParseOutcome {
   CliOptions options;
   bool has_error = false;
   kicad_interop::CliResult error;
-};
-
-struct ReadOutcome {
-  bool ok = false;
-  std::string content;
-  std::string message;
 };
 
 bool is_command(std::string_view value) {
@@ -206,52 +201,6 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
   return outcome;
 }
 
-ReadOutcome read_stdin_bounded(std::size_t max_bytes) {
-  ReadOutcome outcome;
-  char ch = 0;
-  while (std::cin.get(ch)) {
-    if (outcome.content.size() >= max_bytes) {
-      outcome.message = "stdin exceeds --max-bytes limit";
-      return outcome;
-    }
-    outcome.content.push_back(ch);
-  }
-  outcome.ok = true;
-  return outcome;
-}
-
-ReadOutcome read_file_bounded(const std::filesystem::path& path, std::size_t max_bytes) {
-  ReadOutcome outcome;
-  std::error_code error;
-  if (!std::filesystem::exists(path, error)) {
-    outcome.message = "Input file does not exist: " + path.string();
-    return outcome;
-  }
-  if (std::filesystem::is_directory(path, error)) {
-    outcome.message = "Input path is a directory: " + path.string();
-    return outcome;
-  }
-  const auto size = std::filesystem::file_size(path, error);
-  if (error) {
-    outcome.message = "Unable to read input file size: " + path.string();
-    return outcome;
-  }
-  if (size > max_bytes) {
-    outcome.message = "Input file exceeds --max-bytes limit: " + path.string();
-    return outcome;
-  }
-  std::ifstream input(path, std::ios::binary);
-  if (!input) {
-    outcome.message = "Unable to open input file: " + path.string();
-    return outcome;
-  }
-  std::ostringstream buffer;
-  buffer << input.rdbuf();
-  outcome.content = buffer.str();
-  outcome.ok = true;
-  return outcome;
-}
-
 std::string artifact_extension(std::string_view format_id) {
   if (format_id == "symbol-ir-json") return ".symbol-ir.json";
   if (format_id == "schematic-ir-json") return ".schematic-ir.json";
@@ -292,7 +241,7 @@ kicad_interop::Artifact metadata_artifact(const CliOptions& options, const kicad
 }
 
 kicad_interop::CliResult write_artifacts(kicad_interop::CliResult result, const CliOptions& options) {
-  if (result.artifacts.empty() || !options.output || *options.output == "-") {
+  if (!result.ok || result.artifacts.empty() || !options.output || *options.output == "-") {
     return result;
   }
 
@@ -324,14 +273,40 @@ kicad_interop::CliResult write_artifacts(kicad_interop::CliResult result, const 
   return result;
 }
 
-kicad_interop::CliResult run_command(const CliOptions& options, std::string_view source) {
-  auto inspected = kicad_interop::inspect_source(source, options.input);
+kicad_interop::CliResult run_command(const CliOptions& options, const kicad_interop_cli::LoadedInput& input) {
+  auto load_compare_source = [&]() -> std::optional<std::string> {
+    if (!options.compare_source) return std::nullopt;
+    const auto compare = kicad_interop_cli::load_input_bounded({
+        .command = "compare-source", .input = *options.compare_source,
+        .input_format = "kicad-symbol-lib", .max_bytes = options.max_bytes});
+    if (!compare.ok) throw std::runtime_error(compare.message);
+    return compare.content;
+  };
+
+  if (!input.batch_files.empty()) {
+    const kicad_interop::SymbolCommandRequest request{
+        .command = options.command, .input = options.input, .input_format = input.batch_format.value_or(options.input_format),
+        .formats = options.formats, .filename = options.filename, .compare_source = load_compare_source(),
+        .compare_source_name = options.compare_source.value_or(""), .batch_files = input.batch_files,
+        .input_directory_name = input.directory_name, .source_bytes = input.source_bytes, .space = options.space};
+    return write_artifacts(kicad_interop::run_symbol_command(request, {}), options);
+  }
+
+  auto inspected = kicad_interop::inspect_source(input.content, options.input);
   inspected.command = options.command;
   if (!inspected.ok) {
     return inspected;
   }
   if (options.command == "inspect" || options.command == "validate") {
     return inspected;
+  }
+  if (inspected.kind == "symbol-library") {
+    const kicad_interop::SymbolCommandRequest request{
+        .command = options.command, .input = options.input, .input_format = options.input_format,
+        .formats = options.formats, .filename = options.filename, .compare_source = load_compare_source(),
+        .compare_source_name = options.compare_source.value_or(""), .source_bytes = input.source_bytes,
+        .space = options.space};
+    return write_artifacts(kicad_interop::run_symbol_command(request, input.content), options);
   }
   if (options.command == "import") {
     inspected.document_json = metadata_document_json(options, inspected);
@@ -379,15 +354,18 @@ int main(int argc, char** argv) {
     return emit(kicad_interop::help_result(options.command), "Usage: kicad-symbol-toolkit <command> [options]");
   }
 
-  const ReadOutcome input = options.input == "-"
-                              ? read_stdin_bounded(options.max_bytes)
-                              : read_file_bounded(options.input, options.max_bytes);
+  const auto input = kicad_interop_cli::load_input_bounded({
+      .command = options.command, .input = options.input, .input_format = options.input_format,
+      .max_bytes = options.max_bytes});
   if (!input.ok) {
-    return emit(kicad_interop::io_error_result(options.command, input.message), input.message);
+    const auto result = input.argument_error
+                          ? kicad_interop::argument_error_result(options.command, input.message)
+                          : kicad_interop::io_error_result(options.command, input.message);
+    return emit(result, input.message);
   }
 
   try {
-    const auto result = run_command(options, input.content);
+    const auto result = run_command(options, input);
     return emit(result, result.ok ? "ok" : "command failed");
   } catch (const std::exception& error) {
     return emit(kicad_interop::io_error_result(options.command, error.what()), error.what());

@@ -1,0 +1,133 @@
+#include "kicad_interop/disa.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <string_view>
+#include <utility>
+
+namespace kicad_interop {
+namespace {
+
+std::string encode_id_component(std::string value) {
+  std::string out;
+  for (const char ch : value) {
+    if (ch == '/') out += "%2F";
+    else out.push_back(ch);
+  }
+  return out;
+}
+
+std::string kicad_electrical_type(std::string_view disa) {
+  if (disa == "Input") return "input";
+  if (disa == "Output") return "output";
+  if (disa == "Bidirectional") return "bidirectional";
+  if (disa == "ThreeState") return "tri_state";
+  if (disa == "Passive") return "passive";
+  if (disa == "OpenCollector") return "open_collector";
+  if (disa == "Power") return "power_in";
+  return "unspecified";
+}
+
+std::string sanitize_base_name(std::string name) {
+  if (name.empty()) name = "symbol";
+  for (char& ch : name) {
+    const auto byte = static_cast<unsigned char>(ch);
+    if (!std::isalnum(byte) && ch != '-' && ch != '_' && ch != '.') ch = '_';
+  }
+  name.erase(std::remove(name.begin(), name.end(), '/'), name.end());
+  return name.empty() ? "symbol" : name;
+}
+
+SymbolExportDiagnostic blocking(std::string code, std::string message) {
+  return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .category = "export"};
+}
+
+bool has_blocking_export_diagnostic(const SymbolExportResult& result) {
+  return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& diagnostic) {
+    return diagnostic.severity == "blocking";
+  });
+}
+
+std::string artifact_filename(const SymbolIR& symbol, const SymbolExportOptions& options, std::string_view suffix,
+                              bool single_symbol) {
+  if (single_symbol && options.filename) return sanitize_base_name(*options.filename) + std::string(suffix);
+  return sanitize_base_name(symbol.name) + std::string(suffix);
+}
+
+}  // namespace
+
+bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package) {
+  return std::any_of(package.diagnostics.begin(), package.diagnostics.end(), [](const auto& diagnostic) {
+    return diagnostic.severity == "blocking";
+  });
+}
+
+SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
+  SymbolLibraryIR library;
+  library.generator = "disa-symbol-package";
+  for (const auto& source_symbol : package.symbols) {
+    SymbolIR symbol;
+    symbol.id = "disa:symbol:" + encode_id_component(source_symbol.id);
+    symbol.name = source_symbol.name.empty() ? source_symbol.id : source_symbol.name;
+    symbol.pin_names = PinDisplayOptions{.offset = 0.508};
+
+    SymbolUnitIR unit;
+    unit.id = symbol.id + "/unit:1";
+    unit.name = "1";
+    for (const auto& source_pin : source_symbol.pins) {
+      PinIR pin;
+      pin.id = unit.id + "/pin:" + encode_id_component(source_pin.id);
+      pin.electrical_type = kicad_electrical_type(source_pin.electrical_type);
+      pin.graphic_style = "line";
+      pin.at = source_pin.at;
+      pin.length = source_pin.length;
+      pin.hidden = !source_pin.visible;
+      pin.name = source_pin.name;
+      pin.number = source_pin.number;
+      unit.pins.push_back(std::move(pin));
+    }
+    symbol.units.push_back(std::move(unit));
+    library.symbols.push_back(std::move(symbol));
+  }
+  return library;
+}
+
+SymbolExportResult export_disa_symbol_artifacts(const SymbolLibraryIR& ir, const SymbolExportOptions& options,
+                                                std::string_view format_id) {
+  SymbolExportResult result;
+  if (ir.symbols.empty()) {
+    result.diagnostics.push_back(blocking("EMPTY_SYMBOL_LIBRARY", "Cannot export DISA DSYM from an empty symbol library."));
+    result.ok = false;
+    return result;
+  }
+
+  const bool single_symbol = ir.symbols.size() == 1U;
+  for (const auto& symbol : ir.symbols) {
+    std::string content;
+    std::string filename;
+    if (format_id == "disa-json-dsym") {
+      filename = artifact_filename(symbol, options, ".json.dsym", single_symbol);
+      content = serialize_disa_symbol_package_json(symbol, options.space, options.trailing_newline);
+      if (has_blocking_disa_diagnostic(parse_disa_symbol_package_json(content))) {
+        result.diagnostics.push_back(blocking("GENERATED_DISA_INVALID", "Generated DISA JSON DSYM did not reparse."));
+        continue;
+      }
+    } else if (format_id == "disa-xml-dsym") {
+      filename = artifact_filename(symbol, options, ".xml.dsym", single_symbol);
+      content = serialize_disa_symbol_package_xml(symbol, options.trailing_newline);
+      if (has_blocking_disa_diagnostic(parse_disa_symbol_package_xml(content))) {
+        result.diagnostics.push_back(blocking("GENERATED_DISA_INVALID", "Generated DISA XML DSYM did not reparse."));
+        continue;
+      }
+    } else {
+      result.diagnostics.push_back(blocking("UNSUPPORTED_EXPORT", "Unsupported DISA export format: " + std::string(format_id)));
+      continue;
+    }
+    result.artifacts.push_back({std::move(filename), std::string(format_id), "symbol-library", std::move(content)});
+  }
+
+  result.ok = !has_blocking_export_diagnostic(result);
+  return result;
+}
+
+}  // namespace kicad_interop

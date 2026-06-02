@@ -16,6 +16,16 @@ add_library(kicad_interop_cpp_core STATIC
   src/sexpr_tokenizer.cpp
   src/sexpr_parser.cpp
   src/sexpr_printer.cpp
+  src/symbol_parser.cpp
+  src/symbol_ir.cpp
+  src/symbol_json.cpp
+  src/symbol_exporter.cpp
+  src/symbol_diff.cpp
+  src/gsch_symbol.cpp
+  src/disa_json.cpp
+  src/disa_xml.cpp
+  src/disa_symbol_package.cpp
+  src/symbol_command.cpp
   src/core_contract.cpp
   src/c_api.cpp)
 
@@ -37,7 +47,7 @@ endif()
 add_library(KicadInterop::CppCore ALIAS kicad_interop_cpp_core)
 
 if(KICAD_INTEROP_CPP_BUILD_CLI)
-  add_executable(kicad-symbol-toolkit cli/main.cpp)
+  add_executable(kicad-symbol-toolkit cli/main.cpp cli/input_loader.cpp)
   target_link_libraries(kicad-symbol-toolkit PRIVATE KicadInterop::CppCore)
 endif()
 
@@ -66,26 +76,97 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     PRIVATE
       KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 
+  add_executable(kicad_interop_cpp_symbol_tests tests/symbol_test.cpp)
+  target_link_libraries(kicad_interop_cpp_symbol_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_symbol_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
+  add_executable(kicad_interop_cpp_symbol_export_tests tests/symbol_export_test.cpp)
+  target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_symbol_export_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
+  add_executable(kicad_interop_cpp_disa_symbol_tests tests/disa_symbol_test.cpp)
+  target_link_libraries(kicad_interop_cpp_disa_symbol_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_disa_symbol_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
+  add_executable(kicad_interop_cpp_symbol_diff_tests tests/symbol_diff_test.cpp)
+  target_link_libraries(kicad_interop_cpp_symbol_diff_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_symbol_diff_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
+  add_executable(kicad_interop_cpp_disa_batch_tests tests/disa_batch_test.cpp)
+  target_link_libraries(kicad_interop_cpp_disa_batch_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_disa_batch_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
   if(TARGET GTest::gtest_main)
     target_link_libraries(kicad_interop_cpp_contract_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_contract_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_sexpr_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_sexpr_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_symbol_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_symbol_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_symbol_export_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_disa_symbol_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_disa_symbol_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_symbol_diff_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_symbol_diff_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_disa_batch_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_disa_batch_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     include(GoogleTest)
     gtest_discover_tests(kicad_interop_cpp_contract_tests)
     gtest_discover_tests(kicad_interop_cpp_sexpr_tests)
+    gtest_discover_tests(kicad_interop_cpp_symbol_tests)
+    gtest_discover_tests(kicad_interop_cpp_symbol_export_tests)
+    gtest_discover_tests(kicad_interop_cpp_disa_symbol_tests)
+    gtest_discover_tests(kicad_interop_cpp_symbol_diff_tests)
+    gtest_discover_tests(kicad_interop_cpp_disa_batch_tests)
   else()
     add_test(NAME kicad_interop_cpp_contract_tests COMMAND kicad_interop_cpp_contract_tests)
     add_test(NAME kicad_interop_cpp_sexpr_tests COMMAND kicad_interop_cpp_sexpr_tests)
+    add_test(NAME kicad_interop_cpp_symbol_tests COMMAND kicad_interop_cpp_symbol_tests)
+    add_test(NAME kicad_interop_cpp_symbol_export_tests COMMAND kicad_interop_cpp_symbol_export_tests)
+    add_test(NAME kicad_interop_cpp_disa_symbol_tests COMMAND kicad_interop_cpp_disa_symbol_tests)
+    add_test(NAME kicad_interop_cpp_symbol_diff_tests COMMAND kicad_interop_cpp_symbol_diff_tests)
+    add_test(NAME kicad_interop_cpp_disa_batch_tests COMMAND kicad_interop_cpp_disa_batch_tests)
   endif()
 
   if(KICAD_INTEROP_CPP_BUILD_CLI)
     set(KICAD_INTEROP_SAMPLE_SYMBOL "${CMAKE_CURRENT_SOURCE_DIR}/../tlp250.kicad_sym")
     set(KICAD_INTEROP_SAMPLE_GSCH_4XXX "${CMAKE_CURRENT_SOURCE_DIR}/../4xxx")
     set(KICAD_INTEROP_SAMPLE_GSCH_74XGXX "${CMAKE_CURRENT_SOURCE_DIR}/../74xGxx")
+    set(KICAD_INTEROP_SAMPLE_DISA_JSON "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym")
+    set(KICAD_INTEROP_SAMPLE_DISA_XML "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym")
     set(KICAD_INTEROP_SAMPLE_SCHEMATIC "${CMAKE_CURRENT_SOURCE_DIR}/../MY-STM32/MY-STM32.kicad_sch")
+    set(KICAD_INTEROP_COMPARE_DIFFERENT "${CMAKE_CURRENT_BINARY_DIR}/phase28-semantic-different.kicad_sym")
     set(KICAD_INTEROP_PHASE26_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase26-symbol-ir.json")
     set(KICAD_INTEROP_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
+    set(KICAD_INTEROP_DISA_JSON_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-json-dir")
+    set(KICAD_INTEROP_DISA_XML_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-xml-dir")
+    set(KICAD_INTEROP_DISA_MIXED_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-mixed-dir")
+    set(KICAD_INTEROP_DISA_EMPTY_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-empty-dir")
+    file(MAKE_DIRECTORY "${KICAD_INTEROP_DISA_JSON_DIR}" "${KICAD_INTEROP_DISA_XML_DIR}"
+                        "${KICAD_INTEROP_DISA_MIXED_DIR}" "${KICAD_INTEROP_DISA_EMPTY_DIR}")
+    configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_JSON_DIR}/video_schlib_VCC.json.dsym" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DISA_XML}" "${KICAD_INTEROP_DISA_XML_DIR}/video_schlib_VCC.xml.dsym" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_MIXED_DIR}/video_schlib_VCC.json.dsym" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DISA_XML}" "${KICAD_INTEROP_DISA_MIXED_DIR}/video_schlib_VCC.xml.dsym" COPYONLY)
+    file(WRITE "${KICAD_INTEROP_COMPARE_DIFFERENT}"
+      "(kicad_symbol_lib\n"
+      "  (version 20251024)\n"
+      "  (generator \"semantic_diff_fixture\")\n"
+      "  (symbol \"DIFFERENT\"\n"
+      "    (property \"Reference\" \"U\")\n"
+      "  )\n"
+      ")\n")
 
     add_test(NAME kicad_symbol_toolkit_version COMMAND kicad-symbol-toolkit --version)
     set_tests_properties(kicad_symbol_toolkit_version PROPERTIES
@@ -134,5 +215,88 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               --format symbol-ir-json --filename phase26 --output "${KICAD_INTEROP_PHASE26_OUTPUT}")
     set_tests_properties(kicad_symbol_toolkit_write_artifact PROPERTIES
       PASS_REGULAR_EXPRESSION "\"outputFiles\":\\[\".*phase26-symbol-ir\\.json\"\\]")
+
+    add_test(NAME kicad_symbol_toolkit_convert_symbol_json
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --format symbol-ir-json --filename tlp250)
+    set_tests_properties(kicad_symbol_toolkit_convert_symbol_json PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"kicad-symbol-lib\".*\"formatId\":\"symbol-ir-json\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_gsch_to_kicad
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_GSCH_4XXX}"
+              --format kicad-symbol-lib --filename 4xxx)
+    set_tests_properties(kicad_symbol_toolkit_convert_gsch_to_kicad PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"gsch-symbol-lib\".*\"formatId\":\"kicad-symbol-lib\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_gsch_text
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_GSCH_74XGXX}"
+              --format gsch-symbol-lib --filename 74xGxx)
+    set_tests_properties(kicad_symbol_toolkit_convert_gsch_text PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"gsch-symbol-lib\".*gsch_symbol_lib")
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_json_to_symbol_json
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_DISA_JSON}"
+              --input-format disa-json-dsym --format symbol-ir-json --filename video_schlib_VCC)
+    set_tests_properties(kicad_symbol_toolkit_convert_disa_json_to_symbol_json PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-json-dsym\".*\"formatId\":\"symbol-ir-json\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_xml_to_symbol_json
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_DISA_XML}"
+              --input-format disa-xml-dsym --format symbol-ir-json --filename video_schlib_VCC)
+    set_tests_properties(kicad_symbol_toolkit_convert_disa_xml_to_symbol_json PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dsym\".*\"formatId\":\"symbol-ir-json\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_symbol_to_disa
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --format disa-json-dsym,disa-xml-dsym
+              --output "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa")
+    set_tests_properties(kicad_symbol_toolkit_convert_symbol_to_disa PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"outputFiles\":\\[")
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_json_dir_to_kicad
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_DISA_JSON_DIR}"
+              --input-format disa-json-dsym --format kicad-symbol-lib)
+    set_tests_properties(kicad_symbol_toolkit_convert_disa_json_dir_to_kicad PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-json-dsym\".*kicad_symbol_lib")
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_xml_dir_to_kicad
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_DISA_XML_DIR}"
+              --input-format disa-xml-dsym --format kicad-symbol-lib)
+    set_tests_properties(kicad_symbol_toolkit_convert_disa_xml_dir_to_kicad PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dsym\".*kicad_symbol_lib")
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_mixed_dir_error
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=Directory.input.contains.both
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DISA_MIXED_DIR}"
+              --format kicad-symbol-lib)
+
+    add_test(NAME kicad_symbol_toolkit_convert_disa_empty_dir_error
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=No.DISA.DSYM.files.found
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DISA_EMPTY_DIR}"
+              --format kicad-symbol-lib)
+
+    add_test(NAME kicad_symbol_toolkit_compare_source_success
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --format kicad-symbol-lib --compare-source "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --output "${CMAKE_CURRENT_BINARY_DIR}/phase28-compare-success.kicad_sym")
+    set_tests_properties(kicad_symbol_toolkit_compare_source_success PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"outputFiles\":\\[")
+
+    add_test(NAME kicad_symbol_toolkit_compare_source_blocks_write
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=1
+              -DKICAD_INTEROP_EXPECTED_STDOUT=SEMANTIC_DIFF
+              -DKICAD_INTEROP_REMOVE_BEFORE="${CMAKE_CURRENT_BINARY_DIR}/phase28-compare-blocked.kicad_sym"
+              -DKICAD_INTEROP_EXPECT_ABSENT="${CMAKE_CURRENT_BINARY_DIR}/phase28-compare-blocked.kicad_sym"
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --format kicad-symbol-lib --compare-source "${KICAD_INTEROP_COMPARE_DIFFERENT}"
+              --output "${CMAKE_CURRENT_BINARY_DIR}/phase28-compare-blocked.kicad_sym")
   endif()
 endif()

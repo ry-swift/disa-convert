@@ -1,0 +1,277 @@
+#include "kicad_interop/disa.hpp"
+#include "kicad_interop/symbol.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <optional>
+
+namespace kicad_interop {
+namespace {
+
+SExprNode atom(std::string value, SExprAtomType type = SExprAtomType::Symbol) {
+  SExprNode node;
+  node.kind = SExprNodeKind::Atom;
+  node.atom_type = type;
+  node.value = std::move(value);
+  node.raw = node.atom_type == SExprAtomType::String ? "" : node.value;
+  return node;
+}
+
+SExprNode symbol_atom(std::string value) { return atom(std::move(value)); }
+SExprNode string_atom(std::string value) { return atom(std::move(value), SExprAtomType::String); }
+SExprNode number_atom(double value) { return atom(format_s_expr_decimal(value), SExprAtomType::Number); }
+SExprNode bool_atom(bool value) { return symbol_atom(value ? "yes" : "no"); }
+
+SExprNode list(std::vector<SExprNode> items) {
+  SExprNode node;
+  node.kind = SExprNodeKind::List;
+  node.items = std::move(items);
+  return node;
+}
+
+void add_optional(std::vector<SExprNode>& items, std::optional<SExprNode> node) {
+  if (node) {
+    items.push_back(std::move(*node));
+  }
+}
+
+std::optional<SExprNode> point_to_list(std::string head, const std::optional<KicadPoint>& point) {
+  if (!point) return std::nullopt;
+  return list({symbol_atom(std::move(head)), number_atom(point->x), number_atom(point->y)});
+}
+
+std::optional<SExprNode> at_to_list(const std::optional<KicadAt>& at) {
+  if (!at) return std::nullopt;
+  return list({symbol_atom("at"), number_atom(at->x), number_atom(at->y), number_atom(at->rotation)});
+}
+
+std::optional<SExprNode> color_to_list(const std::vector<double>& color) {
+  if (color.empty()) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom("color")};
+  for (const double value : color) items.push_back(number_atom(value));
+  return list(std::move(items));
+}
+
+std::optional<SExprNode> stroke_to_list(const std::optional<StrokeStyle>& stroke) {
+  if (!stroke || (!stroke->width && !stroke->type && stroke->color.empty())) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom("stroke")};
+  if (stroke->width) items.push_back(list({symbol_atom("width"), number_atom(*stroke->width)}));
+  if (stroke->type) items.push_back(list({symbol_atom("type"), symbol_atom(*stroke->type)}));
+  add_optional(items, color_to_list(stroke->color));
+  return list(std::move(items));
+}
+
+std::optional<SExprNode> fill_to_list(const std::optional<FillStyle>& fill) {
+  if (!fill || (!fill->type && fill->color.empty())) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom("fill")};
+  if (fill->type) items.push_back(list({symbol_atom("type"), symbol_atom(*fill->type)}));
+  add_optional(items, color_to_list(fill->color));
+  return list(std::move(items));
+}
+
+std::optional<SExprNode> font_to_list(const std::optional<TextEffects::Font>& font) {
+  if (!font || (!font->size && !font->bold && !font->italic && !font->face)) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom("font")};
+  add_optional(items, point_to_list("size", font->size));
+  if (font->bold) items.push_back(list({symbol_atom("bold"), bool_atom(*font->bold)}));
+  if (font->italic) items.push_back(list({symbol_atom("italic"), bool_atom(*font->italic)}));
+  if (font->face) items.push_back(list({symbol_atom("face"), string_atom(*font->face)}));
+  return list(std::move(items));
+}
+
+std::optional<SExprNode> effects_to_list(const std::optional<TextEffects>& effects) {
+  if (!effects) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom("effects")};
+  add_optional(items, font_to_list(effects->font));
+  if (!effects->justify.empty()) {
+    std::vector<SExprNode> justify{symbol_atom("justify")};
+    for (const auto& value : effects->justify) justify.push_back(symbol_atom(value));
+    items.push_back(list(std::move(justify)));
+  }
+  if (effects->hidden == true) items.push_back(symbol_atom("hide"));
+  return items.size() > 1U ? std::optional<SExprNode>(list(std::move(items))) : std::nullopt;
+}
+
+std::optional<SExprNode> pin_display_to_list(std::string head, const std::optional<PinDisplayOptions>& options) {
+  if (!options || (!options->hidden && !options->offset)) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom(std::move(head))};
+  if (options->hidden) items.push_back(list({symbol_atom("hide"), bool_atom(*options->hidden)}));
+  if (options->offset) items.push_back(list({symbol_atom("offset"), number_atom(*options->offset)}));
+  return list(std::move(items));
+}
+
+std::optional<SExprNode> pin_text_to_list(std::string head, const std::optional<std::string>& value,
+                                          const std::optional<TextEffects>& effects) {
+  if (!value) return std::nullopt;
+  std::vector<SExprNode> items{symbol_atom(std::move(head)), string_atom(*value)};
+  add_optional(items, effects_to_list(effects));
+  return list(std::move(items));
+}
+
+SExprNode property_to_list(const PropertyIR& property, std::size_t index) {
+  std::vector<SExprNode> items{symbol_atom("property"), string_atom(property.key), string_atom(property.value)};
+  items.push_back(list({symbol_atom("id"), number_atom(static_cast<double>(index))}));
+  add_optional(items, at_to_list(property.at));
+  if (property.hidden) items.push_back(list({symbol_atom("hide"), bool_atom(*property.hidden)}));
+  add_optional(items, effects_to_list(property.effects));
+  return list(std::move(items));
+}
+
+SExprNode graphic_to_list(const GraphicItemIR& graphic) {
+  const auto& ast = graphic.ast;
+  std::vector<SExprNode> items{symbol_atom(ast.kind)};
+  if (ast.kind == "rectangle") {
+    add_optional(items, point_to_list("start", ast.start));
+    add_optional(items, point_to_list("end", ast.end));
+  } else if (ast.kind == "polyline" || ast.kind == "bezier") {
+    std::vector<SExprNode> pts{symbol_atom("pts")};
+    for (const auto& point : ast.points) pts.push_back(*point_to_list("xy", point));
+    items.push_back(list(std::move(pts)));
+  } else if (ast.kind == "circle") {
+    add_optional(items, point_to_list("center", ast.center));
+    if (ast.radius) items.push_back(list({symbol_atom("radius"), number_atom(*ast.radius)}));
+  } else if (ast.kind == "arc") {
+    add_optional(items, point_to_list("start", ast.start));
+    add_optional(items, point_to_list("mid", ast.mid));
+    add_optional(items, point_to_list("end", ast.end));
+  } else if (ast.kind == "text") {
+    items.push_back(string_atom(ast.value.value_or("")));
+    add_optional(items, at_to_list(ast.at));
+  }
+  add_optional(items, stroke_to_list(ast.stroke));
+  add_optional(items, fill_to_list(ast.fill));
+  add_optional(items, effects_to_list(ast.effects));
+  return list(std::move(items));
+}
+
+SExprNode pin_to_list(const PinIR& pin) {
+  std::vector<SExprNode> items{symbol_atom("pin"), symbol_atom(pin.electrical_type), symbol_atom(pin.graphic_style)};
+  add_optional(items, at_to_list(pin.at));
+  if (pin.length) items.push_back(list({symbol_atom("length"), number_atom(*pin.length)}));
+  if (pin.hidden == true) items.push_back(symbol_atom("hide"));
+  add_optional(items, pin_text_to_list("name", pin.name, pin.name_effects));
+  add_optional(items, pin_text_to_list("number", pin.number, pin.number_effects));
+  return list(std::move(items));
+}
+
+SExprNode unit_to_list(const SymbolUnitIR& unit) {
+  std::vector<SExprNode> items{symbol_atom("symbol"), string_atom(unit.name)};
+  for (const auto& graphic : unit.graphics) items.push_back(graphic_to_list(graphic));
+  for (const auto& pin : unit.pins) items.push_back(pin_to_list(pin));
+  return list(std::move(items));
+}
+
+SExprNode symbol_to_list(const SymbolIR& symbol) {
+  std::vector<SExprNode> items{symbol_atom("symbol"), string_atom(symbol.name)};
+  if (symbol.extends_name) items.push_back(list({symbol_atom("extends"), string_atom(*symbol.extends_name)}));
+  add_optional(items, pin_display_to_list("pin_names", symbol.pin_names));
+  add_optional(items, pin_display_to_list("pin_numbers", symbol.pin_numbers));
+  items.push_back(list({symbol_atom("in_bom"), bool_atom(true)}));
+  items.push_back(list({symbol_atom("on_board"), bool_atom(true)}));
+  for (std::size_t index = 0; index < symbol.properties.size(); ++index) {
+    items.push_back(property_to_list(symbol.properties[index], index));
+  }
+  for (const auto& unit : symbol.units) items.push_back(unit_to_list(unit));
+  return list(std::move(items));
+}
+
+std::string serialize_from_ir(const SymbolLibraryIR& library, std::string_view root_token,
+                              std::string_view default_generator, bool trailing_newline) {
+  std::vector<SExprNode> root{symbol_atom(std::string(root_token))};
+  root.push_back(list({symbol_atom("version"), number_atom(library.version.value_or(20211014.0))}));
+  root.push_back(list({symbol_atom("generator"), symbol_atom(std::string(default_generator))}));
+  if (library.generator_version) {
+    root.push_back(list({symbol_atom("generator_version"), string_atom(*library.generator_version)}));
+  }
+  for (const auto& symbol : library.symbols) root.push_back(symbol_to_list(symbol));
+  return print_s_expr_document({.expressions = {list(std::move(root))}}, {.trailing_newline = trailing_newline});
+}
+
+std::string apply_trailing_newline_policy(std::string text, bool trailing_newline) {
+  while (!trailing_newline && !text.empty() && (text.back() == '\n' || text.back() == '\r')) {
+    text.pop_back();
+  }
+  if (trailing_newline && (text.empty() || text.back() != '\n')) {
+    text.push_back('\n');
+  }
+  return text;
+}
+
+std::string sanitize_base_name(std::string name) {
+  if (name.empty()) name = "symbol-library";
+  for (char& ch : name) {
+    const auto byte = static_cast<unsigned char>(ch);
+    if (!std::isalnum(byte) && ch != '-' && ch != '_' && ch != '.') {
+      ch = '_';
+    }
+  }
+  name.erase(std::remove(name.begin(), name.end(), '/'), name.end());
+  return name.empty() ? "symbol-library" : name;
+}
+
+std::string artifact_base_name(const SymbolLibraryIR& ir, const std::optional<std::string>& requested) {
+  if (requested) return sanitize_base_name(*requested);
+  return sanitize_base_name(ir.symbols.empty() ? "symbol-library" : ir.symbols.front().name);
+}
+
+SymbolExportDiagnostic blocking(std::string code, std::string message) {
+  return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .category = "export"};
+}
+
+}  // namespace
+
+std::string serialize_kicad_symbol_library(const SymbolLibraryAst& library, const SymbolLibraryIR& ir,
+                                           bool trailing_newline) {
+  // 只有原始 KiCad root 才保留 source_text；GSch 转 KiCad 必须重建 root token。
+  if (library.root_token == "kicad_symbol_lib" && !library.source.source_text.empty()) {
+    return apply_trailing_newline_policy(library.source.source_text, trailing_newline);
+  }
+  return serialize_kicad_symbol_library_from_ir(ir, trailing_newline);
+}
+
+std::string serialize_kicad_symbol_library_from_ir(const SymbolLibraryIR& library, bool trailing_newline) {
+  return serialize_from_ir(library, "kicad_symbol_lib", "kicad_symbol_toolkit_cpp", trailing_newline);
+}
+
+std::string serialize_gsch_symbol_library_from_ir(const SymbolLibraryIR& library, bool trailing_newline) {
+  return serialize_from_ir(library, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp", trailing_newline);
+}
+
+SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const SymbolLibraryIR& ir,
+                                           const SymbolExportOptions& options) {
+  SymbolExportResult result;
+  const auto base = artifact_base_name(ir, options.filename);
+  for (const auto& format : options.formats) {
+    if (format == "symbol-ir-json") {
+      result.artifacts.push_back({base + ".json", format, "symbol-library",
+                                  serialize_symbol_library_json(ir, options.space, options.trailing_newline)});
+    } else if (format == "kicad-symbol-lib") {
+      const auto content = serialize_kicad_symbol_library(ast, ir, options.trailing_newline);
+      (void)parse_s_expr_document(content);
+      result.artifacts.push_back({base + ".kicad_sym", format, "symbol-library", content});
+    } else if (format == "gsch-symbol-lib") {
+      const auto unsupported = find_unsupported_gsch_unknown_entries(ast);
+      if (!unsupported.empty()) {
+        result.diagnostics.push_back(blocking(
+            "UNSUPPORTED_EXPORT",
+            "GSch export would drop unsupported unknown symbol-library entries."));
+        continue;
+      }
+      const auto content = serialize_gsch_symbol_library_from_ir(ir, options.trailing_newline);
+      (void)parse_s_expr_document(content);
+      result.artifacts.push_back({base + ".gsch_sym", format, "symbol-library", content});
+    } else if (format == "disa-json-dsym" || format == "disa-xml-dsym") {
+      const auto disa = export_disa_symbol_artifacts(ir, options, format);
+      result.diagnostics.insert(result.diagnostics.end(), disa.diagnostics.begin(), disa.diagnostics.end());
+      result.artifacts.insert(result.artifacts.end(), disa.artifacts.begin(), disa.artifacts.end());
+    } else {
+      result.diagnostics.push_back(blocking("UNSUPPORTED_EXPORT", "Unsupported symbol export format: " + format));
+    }
+  }
+  result.ok = std::none_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& diagnostic) {
+    return diagnostic.severity == "blocking";
+  });
+  return result;
+}
+
+}  // namespace kicad_interop

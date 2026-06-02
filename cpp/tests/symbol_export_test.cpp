@@ -1,0 +1,129 @@
+#include "kicad_interop/core_contract.hpp"
+#include "kicad_interop/sexpr.hpp"
+#include "kicad_interop/symbol.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+#ifdef KICAD_INTEROP_CPP_HAS_GTEST
+#include <gtest/gtest.h>
+#endif
+
+#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
+#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
+#endif
+
+namespace {
+
+void require(bool condition, const char* message) {
+  if (!condition) {
+    throw std::runtime_error(message);
+  }
+}
+
+std::string read_fixture(const std::string& relative) {
+  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
+  std::ifstream input(path, std::ios::binary);
+  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
+  return std::string(std::istreambuf_iterator<char>(input), {});
+}
+
+kicad_interop::SymbolLibraryAst parse_library(const std::string& source) {
+  return kicad_interop::parse_symbol_library(kicad_interop::parse_s_expr_document(source));
+}
+
+void serializes_symbol_ir_json_without_parser_internals() {
+  for (const char* fixture : {"tlp250.kicad_sym", "4xxx"}) {
+    const auto ast = parse_library(read_fixture(fixture));
+    const auto ir = kicad_interop::to_symbol_library_ir(ast);
+    const auto json = kicad_interop::serialize_symbol_library_json(ir, 2, true);
+    require(json.find("\"symbols\"") != std::string::npos, "Expected symbols JSON field.");
+    require(json.find("\"properties\"") != std::string::npos, "Expected properties JSON field.");
+    require(json.find("source_text") == std::string::npos, "JSON must not leak source_text.");
+    require(json.find("sourceText") == std::string::npos, "JSON must not leak sourceText.");
+    require(json.find("\"span\"") == std::string::npos, "JSON must not leak span.");
+    require(json.find("unknownEntries") == std::string::npos, "JSON must not leak unknownEntries.");
+  }
+}
+
+void exports_kicad_and_gsch_text_artifacts() {
+  const auto tlp_ast = parse_library(read_fixture("tlp250.kicad_sym"));
+  const auto tlp_ir = kicad_interop::to_symbol_library_ir(tlp_ast);
+  const auto kicad = kicad_interop::export_symbol_artifacts(
+      tlp_ast, tlp_ir, {.formats = {"symbol-ir-json", "kicad-symbol-lib"}, .filename = "tlp250"});
+  require(kicad.ok, "Expected KiCad export success.");
+  require(kicad.artifacts.size() == 2U, "Expected JSON and KiCad artifacts.");
+  require(kicad.artifacts[0].format_id == "symbol-ir-json", "Expected symbol-ir-json artifact.");
+  require(kicad.artifacts[1].content.find("(kicad_symbol_lib") != std::string::npos,
+          "Expected KiCad symbol root.");
+  (void)kicad_interop::parse_s_expr_document(kicad.artifacts[1].content);
+
+  const auto gsch_ast = parse_library(read_fixture("74xGxx"));
+  const auto gsch_ir = kicad_interop::to_symbol_library_ir(gsch_ast);
+  const auto gsch = kicad_interop::export_symbol_artifacts(
+      gsch_ast, gsch_ir, {.formats = {"gsch-symbol-lib"}, .filename = "74xGxx"});
+  require(gsch.ok, "Expected GSch export success.");
+  require(gsch.artifacts.front().content.rfind("(gsch_symbol_lib", 0) == 0,
+          "Expected GSch symbol root.");
+  (void)kicad_interop::parse_s_expr_document(gsch.artifacts.front().content);
+}
+
+void blocks_lossy_gsch_unknown_export() {
+  const std::string source =
+      "(kicad_symbol_lib (version 20251024) (future_root yes) (symbol \"X\""
+      " (property \"Reference\" \"U\") (symbol \"X_0_1\")))";
+  const auto ast = parse_library(source);
+  const auto ir = kicad_interop::to_symbol_library_ir(ast);
+  const auto exported = kicad_interop::export_symbol_artifacts(
+      ast, ir, {.formats = {"gsch-symbol-lib"}, .filename = "x"});
+  require(!exported.ok, "Expected unsupported GSch export to fail.");
+  require(exported.artifacts.empty(), "Expected no lossy GSch artifact.");
+  require(!exported.diagnostics.empty(), "Expected blocking diagnostic.");
+  require(exported.diagnostics.front().code == "UNSUPPORTED_EXPORT", "Expected unsupported export code.");
+  require(exported.diagnostics.front().message.find("drop unsupported unknown") != std::string::npos,
+          "Expected lossy export message.");
+}
+
+void routes_cli_symbol_convert_to_real_artifacts() {
+  const kicad_interop::SymbolCommandRequest request{
+      .command = "convert",
+      .input = "tlp250.kicad_sym",
+      .formats = {"symbol-ir-json"},
+      .filename = "tlp250",
+      .space = 2,
+  };
+  const auto result = kicad_interop::run_symbol_command(request, read_fixture("tlp250.kicad_sym"));
+  require(result.ok, "Expected symbol command success.");
+  require(result.format_id == "kicad-symbol-lib", "Expected input format id to remain KiCad.");
+  require(result.artifacts.size() == 1U, "Expected one artifact.");
+  require(result.artifacts.front().format_id == "symbol-ir-json", "Expected real symbol JSON artifact.");
+  require(result.artifacts.front().content.find("\"semanticStatus\"") == std::string::npos,
+          "Expected scaffold metadata to be gone.");
+}
+
+}  // namespace
+
+#ifdef KICAD_INTEROP_CPP_HAS_GTEST
+TEST(SymbolExport, SerializesSymbolIrJsonWithoutParserInternals) {
+  serializes_symbol_ir_json_without_parser_internals();
+}
+TEST(SymbolExport, ExportsKicadAndGschTextArtifacts) { exports_kicad_and_gsch_text_artifacts(); }
+TEST(SymbolExport, BlocksLossyGschUnknownExport) { blocks_lossy_gsch_unknown_export(); }
+TEST(SymbolExport, RoutesCliSymbolConvertToRealArtifacts) { routes_cli_symbol_convert_to_real_artifacts(); }
+#else
+int main() {
+  try {
+    serializes_symbol_ir_json_without_parser_internals();
+    exports_kicad_and_gsch_text_artifacts();
+    blocks_lossy_gsch_unknown_export();
+    routes_cli_symbol_convert_to_real_artifacts();
+  } catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+  return 0;
+}
+#endif

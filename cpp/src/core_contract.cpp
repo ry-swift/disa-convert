@@ -1,5 +1,7 @@
 #include "kicad_interop/core_contract.hpp"
+#include "kicad_interop/disa.hpp"
 #include "kicad_interop/sexpr.hpp"
+#include "kicad_interop/symbol.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -96,6 +98,14 @@ Diagnostic parse_error(const SExprParseError& error) {
   return {"blocking", "CPP_SEXPR_PARSE_ERROR", message.str(), "parser"};
 }
 
+Diagnostic parse_error(const DisaDiagnostic& diagnostic) {
+  std::string message = diagnostic.message;
+  if (!diagnostic.path.empty()) {
+    message += " (" + diagnostic.path + ")";
+  }
+  return {diagnostic.severity, diagnostic.code, std::move(message), "parser"};
+}
+
 Diagnostic blocking(std::string code, std::string message, std::string category) {
   return {"blocking", std::move(code), std::move(message), std::move(category)};
 }
@@ -112,6 +122,7 @@ std::size_t blocking_count(const std::vector<Diagnostic>& diagnostics) {
 InspectResult inspect_source(std::string_view source, std::string_view file_name) {
   (void)file_name;
   InspectResult result;
+  bool semantic_symbol_parsed = false;
   result.metrics.source_bytes = source.size();
 
   const std::string trimmed = trim_left(source);
@@ -120,6 +131,13 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
       const auto document = parse_s_expr_document(source);
       const auto root = detect_document_root(document);
       if (root) {
+        if (root->kind == "symbol-library") {
+          // Phase 28 开始 symbol-library route 必须真的进入领域 IR；否则 PC 侧 metrics 会误导调用方。
+          const auto library = parse_symbol_library(document);
+          const auto ir = to_symbol_library_ir(library);
+          result.metrics.symbol_definition_count = ir.symbols.size();
+          semantic_symbol_parsed = true;
+        }
         result.ok = true;
         result.exit_code = 0;
         result.format_id = root->format_id;
@@ -131,22 +149,34 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
       result.diagnostics.push_back(parse_error(error));
     }
   } else if (starts_with(trimmed, "{")) {
-    result.ok = true;
-    result.exit_code = 0;
+    const auto package = parse_disa_symbol_package_json(source);
+    const auto ir = to_symbol_library_ir(package);
     result.format_id = "disa-json-dsym";
     result.kind = "symbol-library";
+    result.metrics.symbol_definition_count = ir.symbols.size();
+    semantic_symbol_parsed = !has_blocking_disa_diagnostic(package);
+    for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
+    result.ok = semantic_symbol_parsed;
+    result.exit_code = result.ok ? 0 : 1;
   } else if (starts_with(trimmed, "<")) {
-    result.ok = true;
-    result.exit_code = 0;
+    const auto package = parse_disa_symbol_package_xml(source);
+    const auto ir = to_symbol_library_ir(package);
     result.format_id = "disa-xml-dsym";
     result.kind = "symbol-library";
+    result.metrics.symbol_definition_count = ir.symbols.size();
+    semantic_symbol_parsed = !has_blocking_disa_diagnostic(package);
+    for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
+    result.ok = semantic_symbol_parsed;
+    result.exit_code = result.ok ? 0 : 1;
   } else {
     result.diagnostics.push_back(unsupported_input());
   }
 
   if (result.ok) {
     result.metrics.kind = result.kind;
-    result.diagnostics.push_back(baseline_warning());
+    if (!semantic_symbol_parsed) {
+      result.diagnostics.push_back(baseline_warning());
+    }
   }
 
   result.metrics.diagnostic_count = result.diagnostics.size();

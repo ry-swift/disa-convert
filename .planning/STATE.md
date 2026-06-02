@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 27 complete; ready to plan Phase 28
-last_updated: "2026-06-02T10:05:58Z"
-last_activity: 2026-06-02 -- Phase 27 complete, ready to plan Phase 28
+status: executing
+stopped_at: Completed 28-04-PLAN.md
+last_updated: "2026-06-02T11:55:46.000Z"
+last_activity: 2026-06-02 -- Phase 28 complete, ready to plan Phase 29
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 11
+  completed_plans: 11
   percent: 50
 ---
 
@@ -26,10 +26,10 @@ See: .planning/PROJECT.md (updated 2026-06-02)
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: 28
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-06-02 -- Phase 27 complete, ready to plan Phase 28
+Phase: 29
+Plan: Not planned
+Status: Ready to plan Phase 29
+Last activity: 2026-06-02 -- Phase 28 complete, ready to plan Phase 29
 
 Progress: [█████░░░░░] 50%
 
@@ -169,10 +169,11 @@ Recent decisions affecting current work:
 - 2026-06-02: Phase 25 completed, re-scoping active v3.0 from cross-end C++ provider migration to PC Windows x64 C++ native CLI Export Toolkit.
 - 2026-06-02: v3.0 roadmap now defines phases 26-31: native CLI shell and Windows packaging, S-expression CST/source preservation, symbol export matrix, schematic export matrix, PC release gate/docs and TypeScript/Web/API decommission.
 - 2026-06-02: Phase 27 completed, delivering C++ S-expression tokenizer, CST parser, root-token format detection, source spans, printer and resource-limit tests.
+- 2026-06-02: Phase 28 completed, delivering C++ Symbol AST/IR, KiCad/GSch/DISA symbol export matrix, DISA DSYM directory rebuild, `--compare-source` semantic diff guard and C++/TypeScript symbol oracle parity.
 
 ### Pending Todos
 
-- Plan Phase 28 Symbol Export Matrix.
+- Plan Phase 29 Schematic Export Matrix.
 - Keep TypeScript oracle available until Phase 30 release gate passes.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 
@@ -207,6 +208,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-06-02T10:05:58Z
-Stopped at: Phase 27 complete; ready to plan Phase 28
-Resume file: .planning/phases/27-s-expression-cst-and-source-preservation/27-03-SUMMARY.md
+Last session: 2026-06-02T11:55:46.000Z
+Stopped at: Completed 28-04-PLAN.md
+Resume file: .planning/ROADMAP.md
