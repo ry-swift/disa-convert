@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <iomanip>
+#include <optional>
+#include <sstream>
 #include <string_view>
 #include <utility>
 
@@ -50,9 +53,39 @@ bool has_blocking_export_diagnostic(const SymbolExportResult& result) {
   });
 }
 
+std::optional<LosslessSemanticSource> symbol_lossless_source(const SymbolIR& symbol,
+                                                             const SymbolExportOptions& options,
+                                                             bool single_symbol) {
+  // 单符号导出可以继续携带原始整文件 source；多符号库拆成多个 DSYM 时，每个 DSYM 的显式摘要只包含
+  // 一个 symbol，因此 lossless source 也必须收敛到同一个 symbol。否则生成后自校验会拿 1 个 symbol
+  // 的 DISA 摘要去比对整库 source，目录回转也会因为重复恢复整库而放大输入体积和符号数量。
+  if (!options.lossless_source || single_symbol) return options.lossless_source;
+
+  SymbolLibraryIR library;
+  library.symbols.push_back(symbol);
+  if (options.lossless_source->format_id == "kicad-symbol-lib") {
+    return make_lossless_source("kicad-symbol-lib",
+                                serialize_kicad_symbol_library_from_ir(library, options.trailing_newline));
+  }
+  if (options.lossless_source->format_id == "gsch-symbol-lib") {
+    return make_lossless_source("gsch-symbol-lib",
+                                serialize_gsch_symbol_library_from_ir(library, options.trailing_newline));
+  }
+  // 只有 KiCad/GSch 原文能恢复为 SymbolLibraryIR。其他 lossless 来源保留原样写入，交给对应解析器
+  // 按格式合同处理，避免在这里把 DISA 自身的跨格式信息误改成 S-expression。
+  return options.lossless_source;
+}
+
 std::string artifact_filename(const SymbolIR& symbol, const SymbolExportOptions& options, std::string_view suffix,
-                              bool single_symbol) {
+                              bool single_symbol, std::size_t symbol_index) {
   if (single_symbol && options.filename) return sanitize_base_name(*options.filename) + std::string(suffix);
+  if (!single_symbol) {
+    // 目录输入层会按文件名做稳定排序；多符号库拆成多个 DSYM 时显式写入序号，才能在跨文件系统、
+    // 压缩包或 PC 临时目录中恢复原始符号顺序，而不是退化成字母序。
+    std::ostringstream prefix;
+    prefix << std::setw(4) << std::setfill('0') << (symbol_index + 1U) << "-";
+    return prefix.str() + sanitize_base_name(symbol.name) + std::string(suffix);
+  }
   return sanitize_base_name(symbol.name) + std::string(suffix);
 }
 
@@ -112,22 +145,24 @@ SymbolExportResult export_disa_symbol_artifacts(const SymbolLibraryIR& ir, const
   }
 
   const bool single_symbol = ir.symbols.size() == 1U;
-  for (const auto& symbol : ir.symbols) {
+  for (std::size_t symbol_index = 0; symbol_index < ir.symbols.size(); ++symbol_index) {
+    const auto& symbol = ir.symbols[symbol_index];
     // 多符号库导出为多个 DSYM artifact；强行把多个 KiCad symbol 塞进单个外部符号对象会让对象身份、
     // 文件名和回转语义都变得含糊。
+    const auto artifact_lossless_source = symbol_lossless_source(symbol, options, single_symbol);
     std::string content;
     std::string filename;
     if (format_id == "disa-json-dsym") {
-      filename = artifact_filename(symbol, options, ".json.dsym", single_symbol);
+      filename = artifact_filename(symbol, options, ".json.dsym", single_symbol, symbol_index);
       content = serialize_disa_symbol_package_json(symbol, options.space, options.trailing_newline,
-                                                   options.lossless_source);
+                                                   artifact_lossless_source);
       if (has_blocking_disa_diagnostic(parse_disa_symbol_package_json(content))) {
         result.diagnostics.push_back(blocking("GENERATED_DISA_INVALID", "Generated DISA JSON DSYM did not reparse."));
         continue;
       }
     } else if (format_id == "disa-xml-dsym") {
-      filename = artifact_filename(symbol, options, ".xml.dsym", single_symbol);
-      content = serialize_disa_symbol_package_xml(symbol, options.trailing_newline, options.lossless_source);
+      filename = artifact_filename(symbol, options, ".xml.dsym", single_symbol, symbol_index);
+      content = serialize_disa_symbol_package_xml(symbol, options.trailing_newline, artifact_lossless_source);
       if (has_blocking_disa_diagnostic(parse_disa_symbol_package_xml(content))) {
         result.diagnostics.push_back(blocking("GENERATED_DISA_INVALID", "Generated DISA XML DSYM did not reparse."));
         continue;

@@ -3,6 +3,7 @@
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -56,6 +57,18 @@ const kicad_interop::Artifact& artifact_with_format(const kicad_interop::CliResu
     if (artifact.format_id == format_id) return artifact;
   }
   throw std::runtime_error("Expected artifact format: " + format_id);
+}
+
+void require_symbol_semantics_equal_ignoring_document_metadata(const kicad_interop::SymbolLibraryIR& expected,
+                                                              const kicad_interop::SymbolLibraryIR& actual,
+                                                              const char* message) {
+  // KiCad/GSch 跨格式回转会按目标格式重写根级 generator；这里验证的是符号本体语义，避免把
+  // 文档生成器元数据变化误判为 pin、属性或图元丢失。
+  kicad_interop::SymbolLibraryIR comparable_expected = expected;
+  comparable_expected.generator = actual.generator;
+  comparable_expected.generator_version = actual.generator_version;
+  const auto changes = kicad_interop::diff_symbol_library_semantics(comparable_expected, actual);
+  require(changes.empty(), message);
 }
 
 void parses_disa_json_and_xml_fixtures_into_ir() {
@@ -236,6 +249,66 @@ void cross_round_trips_disa_json_and_xml_with_lossless_source() {
   require(json_to_kicad.ok, "Expected DISA XML to JSON to KiCad compare-source success.");
 }
 
+void round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly() {
+  const auto source = read_fixture("74xGxx");
+  const auto source_ir = to_symbol_library_ir(parse_library(source));
+  require(source_ir.symbols.size() > 1U, "Expected 74xGxx to cover a multi-symbol library.");
+
+  const auto exported = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "74xGxx",
+      .formats = {"disa-xml-dsym"},
+      .filename = "74xGxx",
+      .space = 2,
+  }, source);
+  require(exported.ok, "Expected multi-symbol GSch to DISA XML export success.");
+  require(exported.artifacts.size() == source_ir.symbols.size(), "Expected one XML DSYM per symbol.");
+
+  std::size_t source_bytes = 0;
+  std::vector<kicad_interop::SymbolCommandBatchFile> batch_files;
+  for (const auto& artifact : exported.artifacts) {
+    require(artifact.format_id == "disa-xml-dsym", "Expected XML DSYM artifact.");
+    source_bytes += artifact.content.size();
+    batch_files.push_back({artifact.filename, artifact.content});
+  }
+  std::sort(batch_files.begin(), batch_files.end(), [](const auto& left, const auto& right) {
+    return left.file_name < right.file_name;
+  });
+
+  const auto rebuilt = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "74xGxx-xml-dir",
+      .input_format = "disa-xml-dsym",
+      .formats = {"kicad-symbol-lib"},
+      .batch_files = batch_files,
+      .input_directory_name = "74xGxx-xml-dir",
+      .source_bytes = source_bytes,
+      .space = 2,
+  }, {});
+  require(rebuilt.ok, "Expected XML DSYM directory rebuild success.");
+  require(rebuilt.artifacts.size() == 1U, "Expected one rebuilt KiCad symbol library.");
+
+  const auto rebuilt_ir = to_symbol_library_ir(parse_library(rebuilt.artifacts.front().content));
+  require_symbol_semantics_equal_ignoring_document_metadata(
+      source_ir, rebuilt_ir, "Expected 74xGxx XML DSYM directory round-trip to KiCad to preserve symbol semantics.");
+
+  const auto rebuilt_gsch = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "74xGxx-xml-dir",
+      .input_format = "disa-xml-dsym",
+      .formats = {"gsch-symbol-lib"},
+      .batch_files = batch_files,
+      .input_directory_name = "74xGxx-xml-dir",
+      .source_bytes = source_bytes,
+      .space = 2,
+  }, {});
+  require(rebuilt_gsch.ok, "Expected XML DSYM directory rebuild to GSch success.");
+  require(rebuilt_gsch.artifacts.size() == 1U, "Expected one rebuilt GSch symbol library.");
+  const auto rebuilt_gsch_ir = to_symbol_library_ir(parse_library(rebuilt_gsch.artifacts.front().content));
+  require_symbol_semantics_equal_ignoring_document_metadata(
+      source_ir, rebuilt_gsch_ir, "Expected 74xGxx XML DSYM directory round-trip to GSch to preserve symbol semantics.");
+}
+
 void blocks_tampered_lossless_json_summary() {
   const auto source = read_fixture("tlp250.kicad_sym");
   const auto exported = kicad_interop::run_symbol_command({
@@ -280,6 +353,9 @@ TEST(DisaSymbol, RoundTripsKicadThroughDisaJsonAndXmlLosslessly) {
 TEST(DisaSymbol, CrossRoundTripsDisaJsonAndXmlWithLosslessSource) {
   cross_round_trips_disa_json_and_xml_with_lossless_source();
 }
+TEST(DisaSymbol, RoundTripsMultiSymbolGschThroughXmlDsymDirectoryLosslessly) {
+  round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly();
+}
 TEST(DisaSymbol, BlocksTamperedLosslessJsonSummary) { blocks_tampered_lossless_json_summary(); }
 #else
 int main() {
@@ -291,6 +367,7 @@ int main() {
     routes_cli_disa_convert_to_symbol_ir_json();
     round_trips_kicad_through_disa_json_and_xml_losslessly();
     cross_round_trips_disa_json_and_xml_with_lossless_source();
+    round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly();
     blocks_tampered_lossless_json_summary();
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

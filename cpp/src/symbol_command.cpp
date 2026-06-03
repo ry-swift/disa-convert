@@ -57,6 +57,10 @@ bool is_disa_format(std::string_view format_id) {
   return format_id == "disa-json-dsym" || format_id == "disa-xml-dsym";
 }
 
+bool is_disa_batch_output_format(std::string_view format_id) {
+  return format_id == "kicad-symbol-lib" || format_id == "gsch-symbol-lib";
+}
+
 bool is_supported_lossless_format(std::string_view format_id) {
   return format_id == "kicad-symbol-lib" || format_id == "gsch-symbol-lib";
 }
@@ -156,6 +160,13 @@ ParsedSymbolInput parse_disa_batch_input(const SymbolCommandRequest& request) {
     const auto file_ir = to_symbol_library_ir(package);
     parsed.ir.symbols.insert(parsed.ir.symbols.end(), file_ir.symbols.begin(), file_ir.symbols.end());
   }
+  // 多个 DSYM 文件各自携带单符号 lossless source 时，最终合并库不能继续挂第一份 source；否则后续
+  // 再解析生成的 KiCad artifact 会拿“整批符号摘要”去校验“单符号原文”，形成新的 mismatch。
+  if (parsed.ast.lossless_source) {
+    if (const auto restored = ir_from_lossless_source(*parsed.ast.lossless_source)) {
+      if (!validate_lossless_summary(parsed.ir, *restored).empty()) parsed.ast.lossless_source.reset();
+    }
+  }
   return parsed;
 }
 
@@ -211,8 +222,9 @@ CliResult run_symbol_command(const SymbolCommandRequest& request, std::string_vi
   result.command = request.command;
   if (is_batch) {
     if (request.command != "convert") return argument_error_result(request.command, "Directory input is only supported for convert.");
-    if (request.formats.size() != 1U || request.formats.front() != "kicad-symbol-lib") {
-      return argument_error_result(request.command, "DISA directory input only supports convert --format kicad-symbol-lib.");
+    if (request.formats.size() != 1U || !is_disa_batch_output_format(request.formats.front())) {
+      return argument_error_result(request.command,
+                                   "DISA directory input only supports convert --format kicad-symbol-lib or gsch-symbol-lib.");
     }
     result.ok = true;
     result.exit_code = 0;
