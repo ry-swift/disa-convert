@@ -1,7 +1,7 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/formats.hpp"
 
-#include <iostream>
-#include <stdexcept>
 #include <string_view>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -12,9 +12,7 @@ namespace {
 
 // registry 测试关注“格式事实源”本身，不验证具体 parser/exporter 细节。这样新增格式时维护者可以
 // 先在这里看到能力声明是否完整，再由领域测试覆盖具体语义。
-void require(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
-}
+using kicad_interop::test::require;
 
 void declares_public_symbol_and_schematic_formats() {
   const auto* symbol = kicad_interop::find_format("kicad-symbol-lib");
@@ -71,15 +69,10 @@ TEST(FormatRegistry, MapsRootTokensAndDirectoryCapabilities) { maps_root_tokens_
 TEST(FormatRegistry, MarksOnlyIrFormatsAsScaffoldOutputs) { marks_only_ir_formats_as_scaffold_outputs(); }
 #else
 int main() {
-  try {
-    declares_public_symbol_and_schematic_formats();
-    declares_internal_footprint_and_dfoo_capabilities();
-    maps_root_tokens_and_directory_capabilities();
-    marks_only_ir_formats_as_scaffold_outputs();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      declares_public_symbol_and_schematic_formats,
+      declares_internal_footprint_and_dfoo_capabilities,
+      maps_root_tokens_and_directory_capabilities,
+      marks_only_ir_formats_as_scaffold_outputs);
 }
 #endif

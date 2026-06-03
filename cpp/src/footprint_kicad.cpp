@@ -1,47 +1,18 @@
+#include "sexpr_ast_utils.hpp"
+
 #include "kicad_interop/footprint.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <optional>
-#include <stdexcept>
-#include <string_view>
 
 namespace kicad_interop {
 namespace {
 
-bool list_has_head(const SExprNode& node, std::string_view head) {
-  return node.is_list() && !node.items.empty() && node.items.front().is_atom() &&
-         node.items.front().value == head;
-}
-
-std::string list_head(const SExprNode& list) {
-  return list.is_list() && !list.items.empty() && list.items.front().is_atom() ? list.items.front().value : "";
-}
-
-std::optional<std::string> atom_value(const SExprNode& list, std::size_t index) {
-  if (!list.is_list() || index >= list.items.size() || !list.items[index].is_atom()) return std::nullopt;
-  return list.items[index].value;
-}
-
-std::optional<double> number_value(const SExprNode& list, std::size_t index) {
-  const auto value = atom_value(list, index);
-  if (!value) return std::nullopt;
-  try {
-    std::size_t parsed = 0;
-    const double result = std::stod(*value, &parsed);
-    return parsed == value->size() ? std::optional<double>(result) : std::nullopt;
-  } catch (const std::exception&) {
-    return std::nullopt;
-  }
-}
-
-const SExprNode* first_child_list(const SExprNode& list, std::string_view head) {
-  if (!list.is_list()) return nullptr;
-  for (std::size_t index = 1; index < list.items.size(); ++index) {
-    if (list_has_head(list.items[index], head)) return &list.items[index];
-  }
-  return nullptr;
-}
+using detail::atom_value;
+using detail::first_child_list;
+using detail::list_head;
+using detail::number_value;
 
 std::optional<KicadPoint> parse_point(const SExprNode& list) {
   const auto x = number_value(list, 1);

@@ -1,3 +1,5 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -32,46 +34,36 @@ TEST(CoreContract, BlocksUnknownEnvelope) {
   EXPECT_NE(json.find("\"severity\":\"blocking\""), std::string::npos);
 }
 #else
-#include <cstdlib>
-#include <iostream>
-
-namespace {
-
-void require(bool condition, const char* message) {
-  if (!condition) {
-    std::cerr << message << '\n';
-    std::exit(1);
-  }
-}
-
-}  // namespace
-
 int main() {
-  const auto symbol = kicad_interop::inspect_source("(kicad_symbol_lib (version 20251024))");
-  require(symbol.ok, "Expected KiCad symbol envelope to be accepted.");
-  require(symbol.schema_version == "1.0", "Expected schemaVersion 1.0.");
-  require(symbol.exit_code == 0, "Expected success exit code 0.");
-  require(symbol.format_id == "kicad-symbol-lib", "Expected kicad-symbol-lib format id.");
-  require(symbol.kind == "symbol-library", "Expected symbol-library kind.");
-  require(symbol.metrics.blocking_diagnostic_count == 0, "Expected no blocking diagnostics.");
-  const auto symbol_json = kicad_interop::inspect_source_json("(kicad_symbol_lib (version 20251024))");
-  require(symbol_json.find("\"schemaVersion\":\"1.0\"") != std::string::npos,
-          "Expected schemaVersion in JSON.");
-  require(symbol_json.find("\"ok\":true") != std::string::npos, "Expected ok true in JSON.");
-  require(symbol_json.find("\"formatId\":\"kicad-symbol-lib\"") != std::string::npos,
-          "Expected format id in JSON.");
-  require(symbol_json.find("\"artifacts\":[]") != std::string::npos, "Expected artifacts array in JSON.");
-  require(symbol_json.find("\"outputFiles\":[]") != std::string::npos, "Expected outputFiles array in JSON.");
-
-  const auto unknown = kicad_interop::inspect_source("not a KiCad document");
-  require(!unknown.ok, "Expected unknown envelope to be blocked.");
-  require(unknown.exit_code == 1, "Expected failure exit code 1.");
-  require(unknown.metrics.blocking_diagnostic_count == 1, "Expected one blocking diagnostic.");
-  const auto unknown_json = kicad_interop::inspect_source_json("not a KiCad document");
-  require(unknown_json.find("\"ok\":false") != std::string::npos, "Expected ok false in JSON.");
-  require(unknown_json.find("\"exitCode\":1") != std::string::npos, "Expected exitCode 1 in JSON.");
-  require(unknown_json.find("\"severity\":\"blocking\"") != std::string::npos,
-          "Expected blocking diagnostic in JSON.");
-  return 0;
+  using kicad_interop::test::require;
+  return kicad_interop::test::run_fallback(
+      [] {
+        const auto symbol = kicad_interop::inspect_source("(kicad_symbol_lib (version 20251024))");
+        require(symbol.ok, "Expected KiCad symbol envelope to be accepted.");
+        require(symbol.schema_version == "1.0", "Expected schemaVersion 1.0.");
+        require(symbol.exit_code == 0, "Expected success exit code 0.");
+        require(symbol.format_id == "kicad-symbol-lib", "Expected kicad-symbol-lib format id.");
+        require(symbol.kind == "symbol-library", "Expected symbol-library kind.");
+        require(symbol.metrics.blocking_diagnostic_count == 0, "Expected no blocking diagnostics.");
+        const auto symbol_json = kicad_interop::inspect_source_json("(kicad_symbol_lib (version 20251024))");
+        require(symbol_json.find("\"schemaVersion\":\"1.0\"") != std::string::npos,
+                "Expected schemaVersion in JSON.");
+        require(symbol_json.find("\"ok\":true") != std::string::npos, "Expected ok true in JSON.");
+        require(symbol_json.find("\"formatId\":\"kicad-symbol-lib\"") != std::string::npos,
+                "Expected format id in JSON.");
+        require(symbol_json.find("\"artifacts\":[]") != std::string::npos, "Expected artifacts array in JSON.");
+        require(symbol_json.find("\"outputFiles\":[]") != std::string::npos, "Expected outputFiles array in JSON.");
+      },
+      [] {
+        const auto unknown = kicad_interop::inspect_source("not a KiCad document");
+        require(!unknown.ok, "Expected unknown envelope to be blocked.");
+        require(unknown.exit_code == 1, "Expected failure exit code 1.");
+        require(unknown.metrics.blocking_diagnostic_count == 1, "Expected one blocking diagnostic.");
+        const auto unknown_json = kicad_interop::inspect_source_json("not a KiCad document");
+        require(unknown_json.find("\"ok\":false") != std::string::npos, "Expected ok false in JSON.");
+        require(unknown_json.find("\"exitCode\":1") != std::string::npos, "Expected exitCode 1 in JSON.");
+        require(unknown_json.find("\"severity\":\"blocking\"") != std::string::npos,
+                "Expected blocking diagnostic in JSON.");
+      });
 }
 #endif

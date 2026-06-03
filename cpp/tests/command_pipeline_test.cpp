@@ -1,34 +1,19 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/command_pipeline.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <iterator>
-#include <stdexcept>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
 // pipeline 测试锁定 CLI 主分发抽薄后的关键行为：inspect 合同不漂移、领域 adapter 被正确调用、
 // compare-source unsupported 不提前触发 IO、跨 kind export 继续阻断且不产生 artifact。
-void require(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 bool has_diagnostic_code(const kicad_interop::CliResult& result, const std::string& code) {
   for (const auto& diagnostic : result.diagnostics) {
@@ -118,15 +103,10 @@ TEST(CommandPipeline, RoutesInternalFootprintAdapterAndBlocksCrossKind) {
 }
 #else
 int main() {
-  try {
-    inspect_keeps_existing_symbol_contract();
-    converts_symbol_through_domain_adapter();
-    blocks_schematic_compare_source_without_artifact();
-    routes_internal_footprint_adapter_and_blocks_cross_kind();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      inspect_keeps_existing_symbol_contract,
+      converts_symbol_through_domain_adapter,
+      blocks_schematic_compare_source_without_artifact,
+      routes_internal_footprint_adapter_and_blocks_cross_kind);
 }
 #endif

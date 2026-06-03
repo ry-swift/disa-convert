@@ -1,35 +1,19 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 kicad_interop::SymbolLibraryAst parse_library_text(const std::string& source) {
   return kicad_interop::parse_symbol_library(kicad_interop::parse_s_expr_document(source));
@@ -124,15 +108,10 @@ TEST(Symbol, InspectReportsSymbolMetricsWithoutBaselineWarning) {
 }
 #else
 int main() {
-  try {
-    parses_symbol_fixtures();
-    parses_supported_fields_from_tlp250();
-    preserves_unknown_entries_and_effective_hidden();
-    inspect_reports_symbol_metrics_without_baseline_warning();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      parses_symbol_fixtures,
+      parses_supported_fields_from_tlp250,
+      preserves_unknown_entries_and_effective_hidden,
+      inspect_reports_symbol_metrics_without_baseline_warning);
 }
 #endif

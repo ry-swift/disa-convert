@@ -1,10 +1,9 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/footprint.hpp"
 #include "kicad_interop/sexpr.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 
@@ -12,22 +11,10 @@
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 bool has_diagnostic_code(const kicad_interop::DisaFootprintPackage& package, const std::string& code) {
   for (const auto& diagnostic : package.diagnostics) {
@@ -173,16 +160,11 @@ TEST(Footprint, ReportsBlockingDfooDiagnostics) { reports_blocking_dfoo_diagnost
 TEST(Footprint, RoutesCliFootprintConvertAndBlocksCrossKind) { routes_cli_footprint_convert_and_blocks_cross_kind(); }
 #else
 int main() {
-  try {
-    parses_dfoo_json_and_xml_into_footprint_ir();
-    exports_dfoo_to_kicad_mod_and_reparses();
-    round_trips_kicad_mod_through_dfoo_json_and_xml();
-    reports_blocking_dfoo_diagnostics();
-    routes_cli_footprint_convert_and_blocks_cross_kind();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      parses_dfoo_json_and_xml_into_footprint_ir,
+      exports_dfoo_to_kicad_mod_and_reparses,
+      round_trips_kicad_mod_through_dfoo_json_and_xml,
+      reports_blocking_dfoo_diagnostics,
+      routes_cli_footprint_convert_and_blocks_cross_kind);
 }
 #endif

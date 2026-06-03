@@ -1,31 +1,17 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 bool has_code(const kicad_interop::CliResult& result, const std::string& code) {
   for (const auto& diagnostic : result.diagnostics) {
@@ -84,13 +70,8 @@ TEST(DisaBatch, RebuildsJsonDsymBatchToKicadSymbolLibrary) {
 TEST(DisaBatch, CompareSourceBlocksBatchSemanticDiff) { compare_source_blocks_batch_semantic_diff(); }
 #else
 int main() {
-  try {
-    rebuilds_json_dsym_batch_to_kicad_symbol_library();
-    compare_source_blocks_batch_semantic_diff();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      rebuilds_json_dsym_batch_to_kicad_symbol_library,
+      compare_source_blocks_batch_semantic_diff);
 }
 #endif

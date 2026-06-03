@@ -1,34 +1,18 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 kicad_interop::SymbolLibraryAst parse_library(const std::string& source) {
   return kicad_interop::parse_symbol_library(kicad_interop::parse_s_expr_document(source));
@@ -78,13 +62,8 @@ TEST(SymbolDiff, ReportsNoChangeAfterKicadExportReparse) { reports_no_change_aft
 TEST(SymbolDiff, ReportsPropertyPinAndGraphicPaths) { reports_property_pin_and_graphic_paths(); }
 #else
 int main() {
-  try {
-    reports_no_change_after_kicad_export_reparse();
-    reports_property_pin_and_graphic_paths();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      reports_no_change_after_kicad_export_reparse,
+      reports_property_pin_and_graphic_paths);
 }
 #endif

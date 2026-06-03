@@ -103,153 +103,50 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
   include(CTest)
   kicad_interop_configure_gtest()
 
-  add_executable(kicad_interop_cpp_contract_tests tests/core_contract_test.cpp)
-  target_link_libraries(kicad_interop_cpp_contract_tests PRIVATE KicadInterop::CppCore)
+  set(KICAD_INTEROP_CPP_TEST_TARGETS)
 
-  add_executable(kicad_interop_cpp_format_registry_tests tests/format_registry_test.cpp)
-  target_link_libraries(kicad_interop_cpp_format_registry_tests PRIVATE KicadInterop::CppCore)
-
-  add_executable(kicad_interop_cpp_command_pipeline_tests tests/command_pipeline_test.cpp)
-  target_link_libraries(kicad_interop_cpp_command_pipeline_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_command_pipeline_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_sexpr_tests tests/sexpr_test.cpp)
-  target_link_libraries(kicad_interop_cpp_sexpr_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_sexpr_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_symbol_tests tests/symbol_test.cpp)
-  target_link_libraries(kicad_interop_cpp_symbol_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_symbol_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_schematic_tests tests/schematic_test.cpp)
-  target_link_libraries(kicad_interop_cpp_schematic_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_schematic_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_schematic_export_tests tests/schematic_export_test.cpp)
-  target_link_libraries(kicad_interop_cpp_schematic_export_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_schematic_export_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_schematic_command_tests tests/schematic_command_test.cpp)
-  target_link_libraries(kicad_interop_cpp_schematic_command_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_schematic_command_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_symbol_export_tests tests/symbol_export_test.cpp)
-  target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_symbol_export_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_disa_symbol_tests tests/disa_symbol_test.cpp)
-  target_link_libraries(kicad_interop_cpp_disa_symbol_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_disa_symbol_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_symbol_diff_tests tests/symbol_diff_test.cpp)
-  target_link_libraries(kicad_interop_cpp_symbol_diff_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_symbol_diff_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_disa_batch_tests tests/disa_batch_test.cpp)
-  target_link_libraries(kicad_interop_cpp_disa_batch_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_disa_batch_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  add_executable(kicad_interop_cpp_footprint_tests tests/footprint_test.cpp)
-  target_link_libraries(kicad_interop_cpp_footprint_tests PRIVATE KicadInterop::CppCore)
-  target_compile_definitions(kicad_interop_cpp_footprint_tests
-    PRIVATE
-      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-  set(KICAD_INTEROP_CPP_TEST_TARGETS
-    kicad_interop_cpp_contract_tests
-    kicad_interop_cpp_format_registry_tests
-    kicad_interop_cpp_command_pipeline_tests
-    kicad_interop_cpp_sexpr_tests
-    kicad_interop_cpp_symbol_tests
-    kicad_interop_cpp_schematic_tests
-    kicad_interop_cpp_schematic_export_tests
-    kicad_interop_cpp_schematic_command_tests
-    kicad_interop_cpp_symbol_export_tests
-    kicad_interop_cpp_disa_symbol_tests
-    kicad_interop_cpp_symbol_diff_tests
-    kicad_interop_cpp_disa_batch_tests
-    kicad_interop_cpp_footprint_tests)
-
-  foreach(test_target IN LISTS KICAD_INTEROP_CPP_TEST_TARGETS)
+  function(kicad_interop_add_cpp_test test_target test_source)
+    # 单个测试 target 的构造规则集中在这里：所有测试都链接 core、继承 warning 基线；需要外部
+    # fixture 的测试显式声明 USES_FIXTURES，避免复制粘贴时遗漏 fixture root define。
+    cmake_parse_arguments(KICAD_INTEROP_TEST "USES_FIXTURES" "" "" ${ARGN})
+    add_executable(${test_target} ${test_source})
+    target_link_libraries(${test_target} PRIVATE KicadInterop::CppCore)
+    if(KICAD_INTEROP_TEST_USES_FIXTURES)
+      target_compile_definitions(${test_target}
+        PRIVATE
+          KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+    endif()
     kicad_interop_configure_target_warnings(${test_target})
-  endforeach()
+    list(APPEND KICAD_INTEROP_CPP_TEST_TARGETS ${test_target})
+    set(KICAD_INTEROP_CPP_TEST_TARGETS "${KICAD_INTEROP_CPP_TEST_TARGETS}" PARENT_SCOPE)
+  endfunction()
+
+  kicad_interop_add_cpp_test(kicad_interop_cpp_contract_tests tests/core_contract_test.cpp)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_format_registry_tests tests/format_registry_test.cpp)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_command_pipeline_tests tests/command_pipeline_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_sexpr_tests tests/sexpr_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_symbol_tests tests/symbol_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_schematic_tests tests/schematic_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_schematic_export_tests tests/schematic_export_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_schematic_command_tests tests/schematic_command_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_symbol_export_tests tests/symbol_export_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_disa_symbol_tests tests/disa_symbol_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_symbol_diff_tests tests/symbol_diff_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_disa_batch_tests tests/disa_batch_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_footprint_tests tests/footprint_test.cpp USES_FIXTURES)
 
   if(TARGET GTest::gtest_main)
-    target_link_libraries(kicad_interop_cpp_contract_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_contract_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_format_registry_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_format_registry_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_command_pipeline_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_command_pipeline_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_sexpr_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_sexpr_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_symbol_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_symbol_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_schematic_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_schematic_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_schematic_export_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_schematic_export_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_schematic_command_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_schematic_command_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_symbol_export_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_symbol_export_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_disa_symbol_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_disa_symbol_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_symbol_diff_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_symbol_diff_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_disa_batch_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_disa_batch_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
-    target_link_libraries(kicad_interop_cpp_footprint_tests PRIVATE GTest::gtest_main)
-    target_compile_definitions(kicad_interop_cpp_footprint_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     include(GoogleTest)
-    gtest_discover_tests(kicad_interop_cpp_contract_tests)
-    gtest_discover_tests(kicad_interop_cpp_format_registry_tests)
-    gtest_discover_tests(kicad_interop_cpp_command_pipeline_tests)
-    gtest_discover_tests(kicad_interop_cpp_sexpr_tests)
-    gtest_discover_tests(kicad_interop_cpp_symbol_tests)
-    gtest_discover_tests(kicad_interop_cpp_schematic_tests)
-    gtest_discover_tests(kicad_interop_cpp_schematic_export_tests)
-    gtest_discover_tests(kicad_interop_cpp_schematic_command_tests)
-    gtest_discover_tests(kicad_interop_cpp_symbol_export_tests)
-    gtest_discover_tests(kicad_interop_cpp_disa_symbol_tests)
-    gtest_discover_tests(kicad_interop_cpp_symbol_diff_tests)
-    gtest_discover_tests(kicad_interop_cpp_disa_batch_tests)
-    gtest_discover_tests(kicad_interop_cpp_footprint_tests)
-  else()
-    add_test(NAME kicad_interop_cpp_contract_tests COMMAND kicad_interop_cpp_contract_tests)
-    add_test(NAME kicad_interop_cpp_format_registry_tests COMMAND kicad_interop_cpp_format_registry_tests)
-    add_test(NAME kicad_interop_cpp_command_pipeline_tests COMMAND kicad_interop_cpp_command_pipeline_tests)
-    add_test(NAME kicad_interop_cpp_sexpr_tests COMMAND kicad_interop_cpp_sexpr_tests)
-    add_test(NAME kicad_interop_cpp_symbol_tests COMMAND kicad_interop_cpp_symbol_tests)
-    add_test(NAME kicad_interop_cpp_schematic_tests COMMAND kicad_interop_cpp_schematic_tests)
-    add_test(NAME kicad_interop_cpp_schematic_export_tests COMMAND kicad_interop_cpp_schematic_export_tests)
-    add_test(NAME kicad_interop_cpp_schematic_command_tests COMMAND kicad_interop_cpp_schematic_command_tests)
-    add_test(NAME kicad_interop_cpp_symbol_export_tests COMMAND kicad_interop_cpp_symbol_export_tests)
-    add_test(NAME kicad_interop_cpp_disa_symbol_tests COMMAND kicad_interop_cpp_disa_symbol_tests)
-    add_test(NAME kicad_interop_cpp_symbol_diff_tests COMMAND kicad_interop_cpp_symbol_diff_tests)
-    add_test(NAME kicad_interop_cpp_disa_batch_tests COMMAND kicad_interop_cpp_disa_batch_tests)
-    add_test(NAME kicad_interop_cpp_footprint_tests COMMAND kicad_interop_cpp_footprint_tests)
   endif()
+  foreach(test_target IN LISTS KICAD_INTEROP_CPP_TEST_TARGETS)
+    if(TARGET GTest::gtest_main)
+      target_link_libraries(${test_target} PRIVATE GTest::gtest_main)
+      target_compile_definitions(${test_target} PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+      gtest_discover_tests(${test_target})
+    else()
+      add_test(NAME ${test_target} COMMAND ${test_target})
+    endif()
+  endforeach()
 
   if(KICAD_INTEROP_CPP_BUILD_CLI)
     set(KICAD_INTEROP_SAMPLE_SYMBOL "${CMAKE_CURRENT_SOURCE_DIR}/../tlp250.kicad_sym")

@@ -1,8 +1,9 @@
+#include "../src/sexpr_ast_utils.hpp"
+
+#include "test_support.hpp"
+
 #include "kicad_interop/sexpr.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 
@@ -10,24 +11,10 @@
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 const kicad_interop::SExprNode& root_of(const kicad_interop::SExprDocument& document) {
   require(document.expressions.size() == 1U, "Expected one root expression.");
@@ -49,6 +36,28 @@ bool has_child_head(const kicad_interop::SExprNode& list, const std::string& hea
     }
   }
   return false;
+}
+
+void verifies_internal_ast_helpers_preserve_parser_contract() {
+  const auto document = kicad_interop::parse_s_expr_document(
+      "(root (size 1.25 bad) (flag yes) hide (future yes) (known no) atom (empty))");
+  const auto& root = root_of(document);
+  const auto* size = kicad_interop::detail::first_child_list(root, "size");
+  require(kicad_interop::detail::list_has_head(root, "root"), "Expected root helper to match list head.");
+  require(kicad_interop::detail::list_head(root) == "root", "Expected list head value.");
+  require(size != nullptr, "Expected first child list by head.");
+  require(kicad_interop::detail::number_value(*size, 1).value_or(0.0) == 1.25, "Expected parsed number.");
+  require(!kicad_interop::detail::number_value(*size, 2).has_value(), "Expected invalid number to be absent.");
+  require(kicad_interop::detail::optional_boolean_child(root, "flag").value_or(false),
+          "Expected yes/no child helper.");
+  require(kicad_interop::detail::optional_boolean_or_flag_child(root, "hide").value_or(false),
+          "Expected bare flag helper.");
+
+  const auto unknowns = kicad_interop::detail::collect_unknown_entries(root, {"size", "flag", "known", "empty"});
+  require(unknowns.size() == 1U, "Expected only unknown child lists to be retained.");
+  require(unknowns.front().head == "future", "Expected unknown entry head.");
+  require(kicad_interop::detail::list_head(unknowns.front().source) == "future",
+          "Expected unknown entry source CST.");
 }
 
 void expect_parse_error(const std::string& source, kicad_interop::SExprParseLimits limits,
@@ -93,6 +102,7 @@ void rejects_limits_and_bad_input() {
 }
 
 void parses_document_and_detects_roots() {
+  verifies_internal_ast_helpers_preserve_parser_contract();
   const std::string source = "(kicad_symbol_lib (version 20251024) (unknown_node yes))";
   const auto document = kicad_interop::parse_s_expr_document(source);
   const auto& root = root_of(document);
@@ -172,18 +182,13 @@ TEST(SExpr, RoundTripsFixtures) { round_trips_fixtures(); }
 TEST(SExpr, FormatsDecimals) { formats_decimals(); }
 #else
 int main() {
-  try {
-    tokenizes_spans_raw_atoms();
-    rejects_limits_and_bad_input();
-    parses_document_and_detects_roots();
-    detects_fixture_roots();
-    printer_escapes_and_preserves_raw();
-    round_trips_fixtures();
-    formats_decimals();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      tokenizes_spans_raw_atoms,
+      rejects_limits_and_bad_input,
+      parses_document_and_detects_roots,
+      detects_fixture_roots,
+      printer_escapes_and_preserves_raw,
+      round_trips_fixtures,
+      formats_decimals);
 }
 #endif

@@ -1,32 +1,18 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/schematic.hpp"
 #include "kicad_interop/sexpr.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 kicad_interop::KicadSchematicAst parse_schematic_text(const std::string& source) {
   return kicad_interop::parse_kicad_schematic(kicad_interop::parse_s_expr_document(source));
@@ -113,15 +99,10 @@ TEST(SchematicExport, ExportsSchematicJsonArtifactAndBlocksUnsupported) {
 }
 #else
 int main() {
-  try {
-    serializes_schematic_ir_json_without_parser_internals();
-    serializes_synthetic_sch03_collections();
-    exports_source_preserving_native_schematic();
-    exports_schematic_json_artifact_and_blocks_unsupported();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      serializes_schematic_ir_json_without_parser_internals,
+      serializes_synthetic_sch03_collections,
+      exports_source_preserving_native_schematic,
+      exports_schematic_json_artifact_and_blocks_unsupported);
 }
 #endif

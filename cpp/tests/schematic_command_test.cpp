@@ -1,31 +1,17 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) throw std::runtime_error(message);
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 void imports_schematic_document_json() {
   const auto source = read_fixture("MY-STM32/MY-STM32.kicad_sch");
@@ -79,14 +65,9 @@ TEST(SchematicCommand, ConvertsSchematicArtifactsWithMetrics) { converts_schemat
 TEST(SchematicCommand, RejectsSchematicCompareSourceArgument) { rejects_schematic_compare_source_argument(); }
 #else
 int main() {
-  try {
-    imports_schematic_document_json();
-    converts_schematic_artifacts_with_metrics();
-    rejects_schematic_compare_source_argument();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      imports_schematic_document_json,
+      converts_schematic_artifacts_with_metrics,
+      rejects_schematic_compare_source_argument);
 }
 #endif

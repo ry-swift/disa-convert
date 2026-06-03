@@ -4,8 +4,8 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-06-03T06:22:32Z"
-last_activity: 2026-06-03 -- Completed quick task 260603-juh: C++ Include 与未使用代码清理工具化
+last_updated: "2026-06-03T06:54:27Z"
+last_activity: 2026-06-03 -- Completed quick task 260603-kc7: C++ CLI maintainability refactor
 progress:
   total_phases: 9
   completed_phases: 7
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-06-03 -- Completed quick task 260603-juh: C++ Include 与未使用代码清理工具化
+Last activity: 2026-06-03 -- Completed quick task 260603-kc7: C++ CLI maintainability refactor
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -69,6 +69,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-03 | `260603-kc7-c-cli-maintainability-refactor-extract-s` | 抽出 C++ S-expression AST helper、IR JSON writer 和测试公共 helper，简化 CMake 测试注册，在不改变 CLI/格式合同的前提下降低 parser、JSON writer 和测试 fallback 重复；本地 CMake、构建、CTest 50/50、代表性 clangd 和 diff 空白检查通过。 |
 | 2026-06-03 | `260603-juh-c-include` | 为 C++ 子树新增 clangd Include Cleaner 严格配置、可选 `.clang-tidy`/CMake clang-tidy 入口和 warning-as-error 开关，文档化 clangd、clang-tidy、IWYU 使用方式，并通过本地 clangd、CMake、构建和 CTest 50/50。 |
 | 2026-06-02 | `260603-04c-cpp-c` | 重写 `cpp/` 目录下 C++ 源码、头文件和相关测试的业务/维护注释，统一说明 CLI 安全边界、S-expression 保真、Domain IR、lossless 扩展、semantic diff 和 schematic 阶段能力，并通过本地 CMake/CTest 42/42。 |
 | 2026-06-02 | `260602-wuq-c-cli-io` | 修复 C++ CLI 输出/输入格式合同、DISA 目录 IO guardrail、artifact 文件名校验、依赖审计和基础 CMake/clang-format 配置，并通过本地 CMake/CTest 42/42。 |

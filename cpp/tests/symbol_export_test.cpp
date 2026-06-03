@@ -1,41 +1,58 @@
+#include "../src/ir_json_writer.hpp"
+
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
+#include <optional>
 #include <string>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 kicad_interop::SymbolLibraryAst parse_library(const std::string& source) {
   return kicad_interop::parse_symbol_library(kicad_interop::parse_s_expr_document(source));
 }
 
+void verifies_internal_json_writer_contract() {
+  kicad_interop::detail::JsonWriter json(2);
+  json.begin_object();
+  json.string_field("text", "A\\B\"C\n\t\x01");
+
+  kicad_interop::TextEffects effects;
+  effects.font = kicad_interop::TextEffects::Font{};
+  effects.font->size = kicad_interop::KicadPoint{1.2, 3.4};
+  effects.font->bold = true;
+  effects.justify = {"left", "bottom"};
+  effects.hidden = false;
+  kicad_interop::detail::write_effects_field(json, "effects", std::optional<kicad_interop::TextEffects>(effects));
+
+  kicad_interop::StrokeStyle stroke;
+  stroke.width = 0.15;
+  stroke.type = "dash";
+  stroke.color = {1.0, 2.0, 3.0, 4.0};
+  kicad_interop::detail::write_stroke_field(json, std::optional<kicad_interop::StrokeStyle>(stroke));
+
+  json.end_object();
+  const auto output = json.str();
+  require(output.find("\"text\": \"A\\\\B\\\"C\\n\\t\\u0001\"") != std::string::npos,
+          "Expected shared JSON escaping.");
+  require(output.find("\"effects\"") < output.find("\"stroke\""),
+          "Expected caller-controlled field order to be preserved.");
+  require(output.find("\"font\"") < output.find("\"justify\"") && output.find("\"justify\"") < output.find("\"hidden\""),
+          "Expected effects field order.");
+}
+
 void serializes_symbol_ir_json_without_parser_internals() {
+  verifies_internal_json_writer_contract();
   for (const char* fixture : {"tlp250.kicad_sym", "4xxx"}) {
     const auto ast = parse_library(read_fixture(fixture));
     const auto ir = kicad_interop::to_symbol_library_ir(ast);
@@ -141,16 +158,11 @@ TEST(SymbolExport, RoutesCliSymbolConvertToRealArtifacts) { routes_cli_symbol_co
 TEST(SymbolExport, RoundTripsKicadThroughGschLosslessly) { round_trips_kicad_through_gsch_losslessly(); }
 #else
 int main() {
-  try {
-    serializes_symbol_ir_json_without_parser_internals();
-    exports_kicad_and_gsch_text_artifacts();
-    blocks_lossy_gsch_unknown_export();
-    routes_cli_symbol_convert_to_real_artifacts();
-    round_trips_kicad_through_gsch_losslessly();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      serializes_symbol_ir_json_without_parser_internals,
+      exports_kicad_and_gsch_text_artifacts,
+      blocks_lossy_gsch_unknown_export,
+      routes_cli_symbol_convert_to_real_artifacts,
+      round_trips_kicad_through_gsch_losslessly);
 }
 #endif

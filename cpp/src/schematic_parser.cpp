@@ -1,73 +1,23 @@
+#include "sexpr_ast_utils.hpp"
+
 #include "kicad_interop/schematic.hpp"
 
 #include <initializer_list>
-#include <stdexcept>
 #include <string_view>
 
 namespace kicad_interop {
 namespace {
 // schematic parser 复用 symbol.hpp 的通用几何、文本样式和 unknown entry 结构，但只解释当前导出矩阵
 // 已覆盖的原理图节点。未知 list 继续进入 unknown_entries，至少能被 source-preserving 路径保留下来。
-bool list_has_head(const SExprNode& node, std::string_view head) {
-  return node.is_list() && !node.items.empty() && node.items.front().is_atom() &&
-         node.items.front().value == head;
-}
-std::string list_head(const SExprNode& list) {
-  return list.is_list() && !list.items.empty() && list.items.front().is_atom() ? list.items.front().value : "";
-}
-const SExprNode* atom_at(const SExprNode& list, std::size_t index) {
-  return list.is_list() && index < list.items.size() && list.items[index].is_atom() ? &list.items[index] : nullptr;
-}
-std::optional<std::string> atom_value(const SExprNode& list, std::size_t index) {
-  const auto* atom = atom_at(list, index);
-  return atom ? std::optional<std::string>(atom->value) : std::nullopt;
-}
-std::optional<double> number_value(const SExprNode& list, std::size_t index) {
-  const auto value = atom_value(list, index);
-  if (!value) return std::nullopt;
-  try {
-    std::size_t parsed = 0;
-    const double result = std::stod(*value, &parsed);
-    return parsed == value->size() ? std::optional<double>(result) : std::nullopt;
-  } catch (const std::exception&) {
-    return std::nullopt;
-  }
-}
-std::optional<bool> boolean_atom_value(const SExprNode& list, std::size_t index) {
-  const auto value = atom_value(list, index);
-  if (value == "yes") return true;
-  if (value == "no") return false;
-  return std::nullopt;
-}
-const SExprNode* first_child_list(const SExprNode& list, std::string_view head) {
-  if (!list.is_list()) return nullptr;
-  for (std::size_t index = 1; index < list.items.size(); ++index) {
-    if (list_has_head(list.items[index], head)) return &list.items[index];
-  }
-  return nullptr;
-}
-std::optional<bool> boolean_child_value(const SExprNode& list, std::string_view head) {
-  const auto* child = first_child_list(list, head);
-  return child ? boolean_atom_value(*child, 1) : std::nullopt;
-}
-bool is_known(std::string_view head, std::initializer_list<std::string_view> known) {
-  for (const auto item : known) {
-    if (item == head) return true;
-  }
-  return false;
-}
-std::vector<UnknownKiCadEntry> collect_unknown_entries(
-    const SExprNode& list,
-    std::initializer_list<std::string_view> known) {
-  std::vector<UnknownKiCadEntry> entries;
-  if (!list.is_list()) return entries;
-  for (std::size_t index = 1; index < list.items.size(); ++index) {
-    const auto& child = list.items[index];
-    const auto head = list_head(child);
-    if (child.is_list() && !head.empty() && !is_known(head, known)) entries.push_back({head, child});
-  }
-  return entries;
-}
+using detail::atom_value;
+using detail::boolean_atom_value;
+using detail::collect_unknown_entries;
+using detail::first_child_list;
+using detail::list_has_head;
+using detail::list_head;
+using detail::number_value;
+using detail::optional_boolean_child;
+
 SchematicSourceRef source_ref(const SExprNode& list) {
   return {.span = list.span, .source_text = list.source_text};
 }
@@ -146,9 +96,9 @@ SymbolPropertyAst parse_property(const SExprNode& list) {
   property.key = *key;
   property.value = *value;
   property.source = symbol_source_ref(list);
-  property.show_name = boolean_child_value(list, "show_name");
-  property.do_not_autoplace = boolean_child_value(list, "do_not_autoplace");
-  property.hidden = boolean_child_value(list, "hide");
+  property.show_name = optional_boolean_child(list, "show_name");
+  property.do_not_autoplace = optional_boolean_child(list, "do_not_autoplace");
+  property.hidden = optional_boolean_child(list, "hide");
   if (const auto* at = first_child_list(list, "at")) property.at = parse_at(*at);
   if (const auto* effects = first_child_list(list, "effects")) property.effects = parse_text_effects(*effects);
   property.unknown_entries = collect_unknown_entries(list, {"at", "show_name", "do_not_autoplace", "hide", "effects"});
@@ -200,7 +150,7 @@ SchematicLabelAst parse_label_base(const SExprNode& list, std::initializer_list<
   label.text = atom_value(list, 1).value_or("");
   label.source = source_ref(list);
   label.uuid = parse_uuid(list);
-  label.fields_autoplaced = boolean_child_value(list, "fields_autoplaced");
+  label.fields_autoplaced = optional_boolean_child(list, "fields_autoplaced");
   if (const auto* at = first_child_list(list, "at")) label.at = parse_at(*at);
   if (const auto* effects = first_child_list(list, "effects")) label.effects = parse_text_effects(*effects);
   for (std::size_t index = 1; index < list.items.size(); ++index) {
@@ -267,7 +217,7 @@ SchematicSheetAst parse_sheet(const SExprNode& list) {
   SchematicSheetAst sheet;
   sheet.source = source_ref(list);
   sheet.uuid = parse_uuid(list);
-  sheet.fields_autoplaced = boolean_child_value(list, "fields_autoplaced");
+  sheet.fields_autoplaced = optional_boolean_child(list, "fields_autoplaced");
   if (const auto* at = first_child_list(list, "at")) sheet.at = parse_at(*at);
   if (const auto* size = first_child_list(list, "size")) sheet.size = parse_point(*size);
   if (const auto* stroke = first_child_list(list, "stroke")) sheet.stroke = parse_stroke(*stroke);
@@ -328,12 +278,12 @@ SchematicSymbolInstanceAst parse_symbol_instance(const SExprNode& list) {
   symbol.uuid = parse_uuid(list);
   symbol.unit = first_child_list(list, "unit") ? number_value(*first_child_list(list, "unit"), 1) : std::nullopt;
   symbol.body_style = first_child_list(list, "body_style") ? number_value(*first_child_list(list, "body_style"), 1) : std::nullopt;
-  symbol.exclude_from_sim = boolean_child_value(list, "exclude_from_sim");
-  symbol.in_bom = boolean_child_value(list, "in_bom");
-  symbol.on_board = boolean_child_value(list, "on_board");
-  symbol.in_pos_files = boolean_child_value(list, "in_pos_files");
-  symbol.dnp = boolean_child_value(list, "dnp");
-  symbol.fields_autoplaced = boolean_child_value(list, "fields_autoplaced");
+  symbol.exclude_from_sim = optional_boolean_child(list, "exclude_from_sim");
+  symbol.in_bom = optional_boolean_child(list, "in_bom");
+  symbol.on_board = optional_boolean_child(list, "on_board");
+  symbol.in_pos_files = optional_boolean_child(list, "in_pos_files");
+  symbol.dnp = optional_boolean_child(list, "dnp");
+  symbol.fields_autoplaced = optional_boolean_child(list, "fields_autoplaced");
   if (const auto* at = first_child_list(list, "at")) symbol.at = parse_at(*at);
   if (const auto* instances = first_child_list(list, "instances")) symbol.instances = parse_instances(*instances);
   for (std::size_t index = 1; index < list.items.size(); ++index) {

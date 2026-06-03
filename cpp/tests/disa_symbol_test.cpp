@@ -1,12 +1,11 @@
+#include "test_support.hpp"
+
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/disa.hpp"
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
 #include <algorithm>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
 #include <stdexcept>
 #include <string>
 
@@ -14,24 +13,10 @@
 #include <gtest/gtest.h>
 #endif
 
-#ifndef KICAD_INTEROP_CPP_FIXTURE_ROOT
-#define KICAD_INTEROP_CPP_FIXTURE_ROOT "."
-#endif
-
 namespace {
 
-void require(bool condition, const char* message) {
-  if (!condition) {
-    throw std::runtime_error(message);
-  }
-}
-
-std::string read_fixture(const std::string& relative) {
-  const auto path = std::filesystem::path(KICAD_INTEROP_CPP_FIXTURE_ROOT) / relative;
-  std::ifstream input(path, std::ios::binary);
-  require(static_cast<bool>(input), ("Unable to open fixture: " + path.string()).c_str());
-  return std::string(std::istreambuf_iterator<char>(input), {});
-}
+using kicad_interop::test::read_fixture;
+using kicad_interop::test::require;
 
 kicad_interop::SymbolLibraryAst parse_library(const std::string& source) {
   return kicad_interop::parse_symbol_library(kicad_interop::parse_s_expr_document(source));
@@ -359,20 +344,15 @@ TEST(DisaSymbol, RoundTripsMultiSymbolGschThroughXmlDsymDirectoryLosslessly) {
 TEST(DisaSymbol, BlocksTamperedLosslessJsonSummary) { blocks_tampered_lossless_json_summary(); }
 #else
 int main() {
-  try {
-    parses_disa_json_and_xml_fixtures_into_ir();
-    reports_blocking_disa_input_diagnostics();
-    exports_disa_artifacts_and_reparses_them();
-    blocks_empty_disa_export();
-    routes_cli_disa_convert_to_symbol_ir_json();
-    round_trips_kicad_through_disa_json_and_xml_losslessly();
-    cross_round_trips_disa_json_and_xml_with_lossless_source();
-    round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly();
-    blocks_tampered_lossless_json_summary();
-  } catch (const std::exception& error) {
-    std::cerr << error.what() << '\n';
-    return 1;
-  }
-  return 0;
+  return kicad_interop::test::run_fallback(
+      parses_disa_json_and_xml_fixtures_into_ir,
+      reports_blocking_disa_input_diagnostics,
+      exports_disa_artifacts_and_reparses_them,
+      blocks_empty_disa_export,
+      routes_cli_disa_convert_to_symbol_ir_json,
+      round_trips_kicad_through_disa_json_and_xml_losslessly,
+      cross_round_trips_disa_json_and_xml_with_lossless_source,
+      round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly,
+      blocks_tampered_lossless_json_summary);
 }
 #endif

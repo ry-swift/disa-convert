@@ -1,145 +1,25 @@
+#include "ir_json_writer.hpp"
+
 #include "kicad_interop/schematic.hpp"
 
-#include <sstream>
 #include <string_view>
 
 namespace kicad_interop {
 namespace {
 // Schematic IR JSON 为 PC 侧 inspect/import 提供可读投影，覆盖当前支持的连接节点、嵌入符号和图纸
 // 结构摘要。它故意不输出 unknown_entries，避免调用方把 JSON 投影当作可无损回写的编辑格式。
-std::string json_escape(std::string_view value) {
-  std::ostringstream out;
-  for (const char ch : value) {
-    const auto byte = static_cast<unsigned char>(ch);
-    switch (ch) {
-      case '\\': out << "\\\\"; break;
-      case '"': out << "\\\""; break;
-      case '\n': out << "\\n"; break;
-      case '\r': out << "\\r"; break;
-      case '\t': out << "\\t"; break;
-      default:
-        if (byte < 0x20) {
-          constexpr char hex[] = "0123456789abcdef";
-          out << "\\u00" << hex[(byte >> 4) & 0x0f] << hex[byte & 0x0f];
-        } else {
-          out << ch;
-        }
-        break;
-    }
-  }
-  return out.str();
-}
+using detail::JsonWriter;
+using detail::write_at_field;
+using detail::write_color_field;
+using detail::write_fill_field;
+using detail::write_point_field;
+using detail::write_point_object;
+using detail::write_stroke_field;
 
-class JsonWriter {
- public:
-  explicit JsonWriter(int space) : space_(space < 0 ? 0 : space) {}
-  void begin_object() { out_ << '{'; first_.push_back(true); ++depth_; }
-  void end_object() { close('}'); }
-  void begin_array_field(std::string_view key) { field(key); out_ << '['; first_.push_back(true); ++depth_; }
-  void end_array() { close(']'); }
-  void begin_object_field(std::string_view key) { field(key); begin_object(); }
-  void begin_object_element() { element(); begin_object(); }
-  void string_field(std::string_view key, std::string_view value) { field(key); write_string(value); }
-  void number_field(std::string_view key, double value) { field(key); out_ << format_s_expr_decimal(value); }
-  void bool_field(std::string_view key, bool value) { field(key); out_ << (value ? "true" : "false"); }
-  void string_element(std::string_view value) { element(); write_string(value); }
-  void number_element(double value) { element(); out_ << format_s_expr_decimal(value); }
-  void finish_newline(bool trailing_newline) { if (trailing_newline) out_ << '\n'; }
-  [[nodiscard]] std::string str() const { return out_.str(); }
-
- private:
-  void field(std::string_view key) {
-    element();
-    write_string(key);
-    out_ << ':';
-    if (space_ > 0) out_ << ' ';
-  }
-  void element() {
-    if (first_.empty()) return;
-    if (!first_.back()) out_ << ',';
-    if (space_ > 0) out_ << '\n' << std::string(depth_ * static_cast<std::size_t>(space_), ' ');
-    first_.back() = false;
-  }
-  void close(char ch) {
-    --depth_;
-    const bool was_first = first_.back();
-    first_.pop_back();
-    if (!was_first && space_ > 0) out_ << '\n' << std::string(depth_ * static_cast<std::size_t>(space_), ' ');
-    out_ << ch;
-  }
-  void write_string(std::string_view value) { out_ << '"' << json_escape(value) << '"'; }
-
-  std::ostringstream out_;
-  int space_ = 2;
-  std::size_t depth_ = 0;
-  std::vector<bool> first_;
-};
-
-bool has_font(const TextEffects::Font& font) { return font.size || font.bold || font.italic || font.face; }
-bool has_effects(const TextEffects& effects) {
-  return (effects.font && has_font(*effects.font)) || !effects.justify.empty() || effects.hidden;
-}
-bool has_stroke(const StrokeStyle& stroke) { return stroke.width || stroke.type || !stroke.color.empty(); }
-bool has_fill(const FillStyle& fill) { return fill.type || !fill.color.empty(); }
-
-void write_point_object(JsonWriter& json, const KicadPoint& point) {
-  json.number_field("x", point.x);
-  json.number_field("y", point.y);
-}
-void write_point_field(JsonWriter& json, std::string_view key, const std::optional<KicadPoint>& point) {
-  if (!point) return;
-  json.begin_object_field(key);
-  write_point_object(json, *point);
-  json.end_object();
-}
-void write_at_field(JsonWriter& json, std::string_view key, const std::optional<KicadAt>& at) {
-  if (!at) return;
-  json.begin_object_field(key);
-  json.number_field("x", at->x);
-  json.number_field("y", at->y);
-  json.number_field("rotation", at->rotation);
-  json.end_object();
-}
-void write_color_field(JsonWriter& json, const std::vector<double>& color) {
-  if (color.empty()) return;
-  json.begin_array_field("color");
-  for (const double value : color) json.number_element(value);
-  json.end_array();
-}
 void write_effects_field(JsonWriter& json, const std::optional<TextEffects>& effects) {
-  if (!effects || !has_effects(*effects)) return;
-  json.begin_object_field("effects");
-  if (effects->font && has_font(*effects->font)) {
-    json.begin_object_field("font");
-    write_point_field(json, "size", effects->font->size);
-    if (effects->font->bold) json.bool_field("bold", *effects->font->bold);
-    if (effects->font->italic) json.bool_field("italic", *effects->font->italic);
-    if (effects->font->face) json.string_field("face", *effects->font->face);
-    json.end_object();
-  }
-  if (!effects->justify.empty()) {
-    json.begin_array_field("justify");
-    for (const auto& item : effects->justify) json.string_element(item);
-    json.end_array();
-  }
-  if (effects->hidden) json.bool_field("hidden", *effects->hidden);
-  json.end_object();
+  detail::write_effects_field(json, "effects", effects);
 }
-void write_stroke_field(JsonWriter& json, const std::optional<StrokeStyle>& stroke) {
-  if (!stroke || !has_stroke(*stroke)) return;
-  json.begin_object_field("stroke");
-  if (stroke->width) json.number_field("width", *stroke->width);
-  if (stroke->type) json.string_field("type", *stroke->type);
-  write_color_field(json, stroke->color);
-  json.end_object();
-}
-void write_fill_field(JsonWriter& json, const std::optional<FillStyle>& fill) {
-  if (!fill || !has_fill(*fill)) return;
-  json.begin_object_field("fill");
-  if (fill->type) json.string_field("type", *fill->type);
-  write_color_field(json, fill->color);
-  json.end_object();
-}
+
 void write_property(JsonWriter& json, const PropertyIR& property) {
   json.begin_object_element();
   json.string_field("id", property.id);

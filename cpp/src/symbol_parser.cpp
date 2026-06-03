@@ -1,7 +1,7 @@
+#include "sexpr_ast_utils.hpp"
+
 #include "kicad_interop/symbol.hpp"
 
-#include <initializer_list>
-#include <stdexcept>
 #include <string_view>
 
 namespace kicad_interop {
@@ -9,106 +9,17 @@ namespace {
 // symbol parser 只解释当前支持的 KiCad/GSch 字段，并把其余 list 原样保存到 UnknownKiCadEntry。
 // 这种“认识的字段进入 typed AST，不认识的字段保留 CST”的策略，是未来 KiCad 版本兼容和 GSch
 // 回写保真的基础。
-bool list_has_head(const SExprNode& node, std::string_view head) {
-  return node.is_list() && !node.items.empty() && node.items.front().is_atom() &&
-         node.items.front().value == head;
-}
-std::string list_head(const SExprNode& list) {
-  return list.is_list() && !list.items.empty() && list.items.front().is_atom() ? list.items.front().value : "";
-}
-const SExprNode* atom_at(const SExprNode& list, std::size_t index) {
-  if (!list.is_list() || index >= list.items.size() || !list.items[index].is_atom()) {
-    return nullptr;
-  }
-  return &list.items[index];
-}
-std::optional<std::string> atom_value(const SExprNode& list, std::size_t index) {
-  const auto* atom = atom_at(list, index);
-  return atom ? std::optional<std::string>(atom->value) : std::nullopt;
-}
-std::optional<double> number_value(const SExprNode& list, std::size_t index) {
-  const auto value = atom_value(list, index);
-  if (!value) {
-    return std::nullopt;
-  }
-  try {
-    std::size_t parsed = 0;
-    const double result = std::stod(*value, &parsed);
-    return parsed == value->size() ? std::optional<double>(result) : std::nullopt;
-  } catch (const std::exception&) {
-    return std::nullopt;
-  }
-}
-std::optional<bool> boolean_atom_value(const SExprNode& list, std::size_t index) {
-  const auto value = atom_value(list, index);
-  if (value && *value == "yes") {
-    return true;
-  }
-  if (value && *value == "no") {
-    return false;
-  }
-  return std::nullopt;
-}
-bool has_flag_atom(const SExprNode& list, std::string_view head) {
-  if (!list.is_list()) {
-    return false;
-  }
-  for (std::size_t index = 1; index < list.items.size(); ++index) {
-    if (list.items[index].is_atom() && list.items[index].value == head) {
-      return true;
-    }
-  }
-  return false;
-}
-const SExprNode* first_child_list(const SExprNode& list, std::string_view head) {
-  if (!list.is_list()) {
-    return nullptr;
-  }
-  for (std::size_t index = 1; index < list.items.size(); ++index) {
-    const auto& child = list.items[index];
-    if (list_has_head(child, head)) {
-      return &child;
-    }
-  }
-  return nullptr;
-}
-std::optional<bool> optional_boolean_child(const SExprNode& list, std::string_view head) {
-  const auto* child = first_child_list(list, head);
-  return child ? boolean_atom_value(*child, 1) : std::nullopt;
-}
-std::optional<bool> optional_boolean_or_flag_child(const SExprNode& list, std::string_view head) {
-  const auto explicit_value = optional_boolean_child(list, head);
-  if (explicit_value) {
-    return explicit_value;
-  }
-  return has_flag_atom(list, head) ? std::optional<bool>(true) : std::nullopt;
-}
-bool is_known(std::string_view head, std::initializer_list<std::string_view> known) {
-  for (const auto item : known) {
-    if (item == head) {
-      return true;
-    }
-  }
-  return false;
-}
-std::vector<UnknownKiCadEntry> collect_unknown_entries(
-    const SExprNode& list,
-    std::initializer_list<std::string_view> known) {
-  std::vector<UnknownKiCadEntry> entries;
-  if (!list.is_list()) {
-    return entries;
-  }
-  for (std::size_t index = 1; index < list.items.size(); ++index) {
-    const auto& child = list.items[index];
-    if (child.is_list()) {
-      const auto head = list_head(child);
-      if (!head.empty() && !is_known(head, known)) {
-        entries.push_back({head, child});
-      }
-    }
-  }
-  return entries;
-}
+using detail::atom_value;
+using detail::boolean_atom_value;
+using detail::collect_unknown_entries;
+using detail::first_child_list;
+using detail::has_flag_atom;
+using detail::list_has_head;
+using detail::list_head;
+using detail::number_value;
+using detail::optional_boolean_child;
+using detail::optional_boolean_or_flag_child;
+
 SymbolSourceRef source_ref(const SExprNode& list) {
   return {.span = list.span, .source_text = list.source_text};
 }
