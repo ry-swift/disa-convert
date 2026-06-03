@@ -1,0 +1,28 @@
+# 这份配置是 C++ CLI 子树的可选静态检查入口，目标是补齐类似 ESLint 的
+# unused/include 反馈，而不是引入大规模风格迁移。默认 CMake 不运行
+# clang-tidy；只有显式打开 KICAD_INTEROP_CPP_ENABLE_CLANG_TIDY 时才会执行。
+Checks: >
+  -*,
+  clang-diagnostic-*,
+  clang-analyzer-*,
+  bugprone-unused-local-non-trivial-variable,
+  bugprone-unused-raii,
+  bugprone-unused-return-value,
+  misc-include-cleaner,
+  misc-unused-parameters,
+  misc-unused-using-decls
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*'
+CheckOptions:
+  # CLI 回调、测试夹具和接口实现中可能存在结构性参数；先保持温和模式，
+  # 让检查提示风险但不强迫一次性改动所有函数签名。
+  - key: misc-unused-parameters.StrictMode
+    value: 'false'
+  - key: misc-unused-parameters.IgnoreVirtual
+    value: 'true'
+  # include-cleaner 与 clangd Include Cleaner 使用同一类语义：源文件应包含
+  # 自己直接使用的声明，并删除没有被当前翻译单元使用的 include。
+  - key: misc-include-cleaner.UnusedIncludes
+    value: 'true'
+  - key: misc-include-cleaner.MissingIncludes
+    value: 'true'

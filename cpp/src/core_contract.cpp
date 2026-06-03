@@ -1,5 +1,6 @@
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/disa.hpp"
+#include "kicad_interop/footprint.hpp"
 #include "kicad_interop/schematic.hpp"
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
@@ -109,6 +110,14 @@ Diagnostic parse_error(const DisaDiagnostic& diagnostic) {
   return {diagnostic.severity, diagnostic.code, std::move(message), "parser"};
 }
 
+Diagnostic parse_error(const FootprintDiagnostic& diagnostic) {
+  std::string message = diagnostic.message;
+  if (!diagnostic.path.empty()) {
+    message += " (" + diagnostic.path + ")";
+  }
+  return {diagnostic.severity, diagnostic.code, std::move(message), "parser"};
+}
+
 Diagnostic blocking(std::string code, std::string message, std::string category) {
   return {"blocking", std::move(code), std::move(message), std::move(category)};
 }
@@ -118,6 +127,24 @@ std::size_t blocking_count(const std::vector<Diagnostic>& diagnostics) {
     std::count_if(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& diagnostic) {
       return diagnostic.severity == "blocking";
     }));
+}
+
+void fill_footprint_metrics(InspectResult& result, const FootprintPackageIR& ir) {
+  result.metrics.footprint_count = ir.footprints.size();
+  result.metrics.footprint_pad_count = 0;
+  result.metrics.footprint_graphic_count = 0;
+  for (const auto& footprint : ir.footprints) {
+    result.metrics.footprint_pad_count += footprint.pads.size();
+    result.metrics.footprint_graphic_count += footprint.lines.size() + footprint.attributes.size();
+  }
+}
+
+bool looks_like_dfoo_json(std::string_view source) {
+  return source.find("\"Footprint\"") != std::string_view::npos && source.find("\"PadStack\"") != std::string_view::npos;
+}
+
+bool looks_like_dfoo_xml(std::string_view source) {
+  return source.find("<Footprint") != std::string_view::npos && source.find("<PadStack") != std::string_view::npos;
 }
 
 }  // namespace
@@ -152,6 +179,10 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
                                                  ir.global_labels.size() + ir.hierarchical_labels.size() +
                                                  ir.sheets.size();
           semantic_parsed = true;
+        } else if (root->kind == "footprint") {
+          const auto footprint = parse_kicad_footprint(document);
+          fill_footprint_metrics(result, footprint.ir);
+          semantic_parsed = true;
         }
         result.ok = true;
         result.exit_code = 0;
@@ -164,25 +195,47 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
       result.diagnostics.push_back(parse_error(error));
     }
   } else if (starts_with(trimmed, "{")) {
-    const auto package = parse_disa_symbol_package_json(source);
-    const auto ir = to_symbol_library_ir(package);
-    result.format_id = "disa-json-dsym";
-    result.kind = "symbol-library";
-    result.metrics.symbol_definition_count = ir.symbols.size();
-    semantic_parsed = !has_blocking_disa_diagnostic(package);
-    for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
-    result.ok = semantic_parsed;
-    result.exit_code = result.ok ? 0 : 1;
+    if (looks_like_dfoo_json(trimmed)) {
+      const auto package = parse_disa_footprint_package_json(source);
+      result.format_id = "disa-json-dfoo";
+      result.kind = "footprint";
+      fill_footprint_metrics(result, package.ir);
+      semantic_parsed = !has_blocking_footprint_diagnostic(package);
+      for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
+      result.ok = semantic_parsed;
+      result.exit_code = result.ok ? 0 : 1;
+    } else {
+      const auto package = parse_disa_symbol_package_json(source);
+      const auto ir = to_symbol_library_ir(package);
+      result.format_id = "disa-json-dsym";
+      result.kind = "symbol-library";
+      result.metrics.symbol_definition_count = ir.symbols.size();
+      semantic_parsed = !has_blocking_disa_diagnostic(package);
+      for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
+      result.ok = semantic_parsed;
+      result.exit_code = result.ok ? 0 : 1;
+    }
   } else if (starts_with(trimmed, "<")) {
-    const auto package = parse_disa_symbol_package_xml(source);
-    const auto ir = to_symbol_library_ir(package);
-    result.format_id = "disa-xml-dsym";
-    result.kind = "symbol-library";
-    result.metrics.symbol_definition_count = ir.symbols.size();
-    semantic_parsed = !has_blocking_disa_diagnostic(package);
-    for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
-    result.ok = semantic_parsed;
-    result.exit_code = result.ok ? 0 : 1;
+    if (looks_like_dfoo_xml(trimmed)) {
+      const auto package = parse_disa_footprint_package_xml(source);
+      result.format_id = "disa-xml-dfoo";
+      result.kind = "footprint";
+      fill_footprint_metrics(result, package.ir);
+      semantic_parsed = !has_blocking_footprint_diagnostic(package);
+      for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
+      result.ok = semantic_parsed;
+      result.exit_code = result.ok ? 0 : 1;
+    } else {
+      const auto package = parse_disa_symbol_package_xml(source);
+      const auto ir = to_symbol_library_ir(package);
+      result.format_id = "disa-xml-dsym";
+      result.kind = "symbol-library";
+      result.metrics.symbol_definition_count = ir.symbols.size();
+      semantic_parsed = !has_blocking_disa_diagnostic(package);
+      for (const auto& diagnostic : package.diagnostics) result.diagnostics.push_back(parse_error(diagnostic));
+      result.ok = semantic_parsed;
+      result.exit_code = result.ok ? 0 : 1;
+    }
   } else {
     result.diagnostics.push_back(unsupported_input());
   }
@@ -221,6 +274,9 @@ std::string result_to_json(const InspectResult& result) {
   out << ",\"symbolDefinitionCount\":" << result.metrics.symbol_definition_count;
   out << ",\"schematicSymbolInstanceCount\":" << result.metrics.schematic_symbol_instance_count;
   out << ",\"connectionNodeCount\":" << result.metrics.connection_node_count;
+  out << ",\"footprintCount\":" << result.metrics.footprint_count;
+  out << ",\"footprintPadCount\":" << result.metrics.footprint_pad_count;
+  out << ",\"footprintGraphicCount\":" << result.metrics.footprint_graphic_count;
   out << ",\"diagnosticCount\":" << diagnostic_count;
   out << ",\"blockingDiagnosticCount\":" << blocking_diagnostic_count;
   out << "},\"diagnostics\":[";

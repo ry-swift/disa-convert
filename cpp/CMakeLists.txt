@@ -8,11 +8,43 @@ project(kicad_interop_cpp
 option(KICAD_INTEROP_CPP_BUILD_CLI "Build the native CLI baseline." ON)
 option(KICAD_INTEROP_CPP_BUILD_TESTS "Build CTest/GoogleTest contract tests." ON)
 option(KICAD_INTEROP_CPP_FETCH_GTEST "Fetch GoogleTest when it is not installed locally." OFF)
+option(KICAD_INTEROP_CPP_WARNINGS_AS_ERRORS "Treat project C++ compiler warnings as errors." OFF)
+option(KICAD_INTEROP_CPP_ENABLE_CLANG_TIDY "Run clang-tidy for project C++ targets during builds." OFF)
+
+# 这些开关只作用于当前 C++ CLI 子树：默认构建保持 warning 只告警，PC 交付
+# 或 CI 需要收紧门禁时再显式打开，避免把本地编辑器清理工作变成构建阻断。
+if(KICAD_INTEROP_CPP_ENABLE_CLANG_TIDY)
+  find_program(KICAD_INTEROP_CPP_CLANG_TIDY_EXE NAMES clang-tidy)
+  if(NOT KICAD_INTEROP_CPP_CLANG_TIDY_EXE)
+    message(FATAL_ERROR
+      "KICAD_INTEROP_CPP_ENABLE_CLANG_TIDY=ON requires clang-tidy in PATH. "
+      "Install clang-tidy or configure with KICAD_INTEROP_CPP_ENABLE_CLANG_TIDY=OFF.")
+  endif()
+  set(CMAKE_CXX_CLANG_TIDY "${KICAD_INTEROP_CPP_CLANG_TIDY_EXE}")
+endif()
+
+function(kicad_interop_configure_target_warnings target_name)
+  # 所有手写 target 共享同一套 warning 基线，避免 core、CLI 和测试之间出现
+  # “某处提示未使用代码、某处完全静默”的维护差异；是否升级为 error 由显式
+  # KICAD_INTEROP_CPP_WARNINGS_AS_ERRORS 开关控制。
+  if(MSVC)
+    target_compile_options(${target_name} PRIVATE /W4 /permissive-)
+    if(KICAD_INTEROP_CPP_WARNINGS_AS_ERRORS)
+      target_compile_options(${target_name} PRIVATE /WX)
+    endif()
+  else()
+    target_compile_options(${target_name} PRIVATE -Wall -Wextra -Wpedantic)
+    if(KICAD_INTEROP_CPP_WARNINGS_AS_ERRORS)
+      target_compile_options(${target_name} PRIVATE -Werror)
+    endif()
+  endif()
+endfunction()
 
 include(cmake/KicadInteropDependencies.cmake)
 kicad_interop_configure_production_deps()
 
 add_library(kicad_interop_cpp_core STATIC
+  src/formats.cpp
   src/sexpr_tokenizer.cpp
   src/sexpr_parser.cpp
   src/sexpr_printer.cpp
@@ -25,11 +57,19 @@ add_library(kicad_interop_cpp_core STATIC
   src/symbol_json.cpp
   src/symbol_exporter.cpp
   src/symbol_diff.cpp
+  src/footprint_ir.cpp
+  src/footprint_json.cpp
+  src/footprint_kicad.cpp
+  src/disa_footprint_json.cpp
+  src/disa_footprint_xml.cpp
+  src/footprint_exporter.cpp
+  src/footprint_command.cpp
   src/lossless_symbol.cpp
   src/gsch_symbol.cpp
   src/disa_json.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
+  src/command_pipeline.cpp
   src/symbol_command.cpp
   src/schematic_command.cpp
   src/core_contract.cpp)
@@ -46,12 +86,7 @@ target_link_libraries(kicad_interop_cpp_core
   PRIVATE
     nlohmann_json::nlohmann_json
     pugixml::pugixml)
-
-if(MSVC)
-  target_compile_options(kicad_interop_cpp_core PRIVATE /W4 /permissive-)
-else()
-  target_compile_options(kicad_interop_cpp_core PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+kicad_interop_configure_target_warnings(kicad_interop_cpp_core)
 
 add_library(KicadInterop::CppCore ALIAS kicad_interop_cpp_core)
 
@@ -61,6 +96,7 @@ if(KICAD_INTEROP_CPP_BUILD_CLI)
     cli/input_loader.cpp
     cli/main.cpp)
   target_link_libraries(kicad-symbol-toolkit PRIVATE KicadInterop::CppCore)
+  kicad_interop_configure_target_warnings(kicad-symbol-toolkit)
 endif()
 
 if(KICAD_INTEROP_CPP_BUILD_TESTS)
@@ -69,6 +105,15 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
 
   add_executable(kicad_interop_cpp_contract_tests tests/core_contract_test.cpp)
   target_link_libraries(kicad_interop_cpp_contract_tests PRIVATE KicadInterop::CppCore)
+
+  add_executable(kicad_interop_cpp_format_registry_tests tests/format_registry_test.cpp)
+  target_link_libraries(kicad_interop_cpp_format_registry_tests PRIVATE KicadInterop::CppCore)
+
+  add_executable(kicad_interop_cpp_command_pipeline_tests tests/command_pipeline_test.cpp)
+  target_link_libraries(kicad_interop_cpp_command_pipeline_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_command_pipeline_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 
   add_executable(kicad_interop_cpp_sexpr_tests tests/sexpr_test.cpp)
   target_link_libraries(kicad_interop_cpp_sexpr_tests PRIVATE KicadInterop::CppCore)
@@ -124,9 +169,38 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     PRIVATE
       KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
 
+  add_executable(kicad_interop_cpp_footprint_tests tests/footprint_test.cpp)
+  target_link_libraries(kicad_interop_cpp_footprint_tests PRIVATE KicadInterop::CppCore)
+  target_compile_definitions(kicad_interop_cpp_footprint_tests
+    PRIVATE
+      KICAD_INTEROP_CPP_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+
+  set(KICAD_INTEROP_CPP_TEST_TARGETS
+    kicad_interop_cpp_contract_tests
+    kicad_interop_cpp_format_registry_tests
+    kicad_interop_cpp_command_pipeline_tests
+    kicad_interop_cpp_sexpr_tests
+    kicad_interop_cpp_symbol_tests
+    kicad_interop_cpp_schematic_tests
+    kicad_interop_cpp_schematic_export_tests
+    kicad_interop_cpp_schematic_command_tests
+    kicad_interop_cpp_symbol_export_tests
+    kicad_interop_cpp_disa_symbol_tests
+    kicad_interop_cpp_symbol_diff_tests
+    kicad_interop_cpp_disa_batch_tests
+    kicad_interop_cpp_footprint_tests)
+
+  foreach(test_target IN LISTS KICAD_INTEROP_CPP_TEST_TARGETS)
+    kicad_interop_configure_target_warnings(${test_target})
+  endforeach()
+
   if(TARGET GTest::gtest_main)
     target_link_libraries(kicad_interop_cpp_contract_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_contract_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_format_registry_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_format_registry_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_command_pipeline_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_command_pipeline_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_sexpr_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_sexpr_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_symbol_tests PRIVATE GTest::gtest_main)
@@ -145,8 +219,12 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     target_compile_definitions(kicad_interop_cpp_symbol_diff_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     target_link_libraries(kicad_interop_cpp_disa_batch_tests PRIVATE GTest::gtest_main)
     target_compile_definitions(kicad_interop_cpp_disa_batch_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
+    target_link_libraries(kicad_interop_cpp_footprint_tests PRIVATE GTest::gtest_main)
+    target_compile_definitions(kicad_interop_cpp_footprint_tests PRIVATE KICAD_INTEROP_CPP_HAS_GTEST=1)
     include(GoogleTest)
     gtest_discover_tests(kicad_interop_cpp_contract_tests)
+    gtest_discover_tests(kicad_interop_cpp_format_registry_tests)
+    gtest_discover_tests(kicad_interop_cpp_command_pipeline_tests)
     gtest_discover_tests(kicad_interop_cpp_sexpr_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_tests)
     gtest_discover_tests(kicad_interop_cpp_schematic_tests)
@@ -156,8 +234,11 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     gtest_discover_tests(kicad_interop_cpp_disa_symbol_tests)
     gtest_discover_tests(kicad_interop_cpp_symbol_diff_tests)
     gtest_discover_tests(kicad_interop_cpp_disa_batch_tests)
+    gtest_discover_tests(kicad_interop_cpp_footprint_tests)
   else()
     add_test(NAME kicad_interop_cpp_contract_tests COMMAND kicad_interop_cpp_contract_tests)
+    add_test(NAME kicad_interop_cpp_format_registry_tests COMMAND kicad_interop_cpp_format_registry_tests)
+    add_test(NAME kicad_interop_cpp_command_pipeline_tests COMMAND kicad_interop_cpp_command_pipeline_tests)
     add_test(NAME kicad_interop_cpp_sexpr_tests COMMAND kicad_interop_cpp_sexpr_tests)
     add_test(NAME kicad_interop_cpp_symbol_tests COMMAND kicad_interop_cpp_symbol_tests)
     add_test(NAME kicad_interop_cpp_schematic_tests COMMAND kicad_interop_cpp_schematic_tests)
@@ -167,6 +248,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     add_test(NAME kicad_interop_cpp_disa_symbol_tests COMMAND kicad_interop_cpp_disa_symbol_tests)
     add_test(NAME kicad_interop_cpp_symbol_diff_tests COMMAND kicad_interop_cpp_symbol_diff_tests)
     add_test(NAME kicad_interop_cpp_disa_batch_tests COMMAND kicad_interop_cpp_disa_batch_tests)
+    add_test(NAME kicad_interop_cpp_footprint_tests COMMAND kicad_interop_cpp_footprint_tests)
   endif()
 
   if(KICAD_INTEROP_CPP_BUILD_CLI)
@@ -175,11 +257,15 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_SAMPLE_GSCH_74XGXX "${CMAKE_CURRENT_SOURCE_DIR}/../74xGxx")
     set(KICAD_INTEROP_SAMPLE_DISA_JSON "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym")
     set(KICAD_INTEROP_SAMPLE_DISA_XML "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym")
+    set(KICAD_INTEROP_SAMPLE_DFOO_JSON "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.json.dfoo")
+    set(KICAD_INTEROP_SAMPLE_DFOO_XML "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo")
     set(KICAD_INTEROP_SAMPLE_SCHEMATIC "${CMAKE_CURRENT_SOURCE_DIR}/../MY-STM32/MY-STM32.kicad_sch")
     set(KICAD_INTEROP_COMPARE_DIFFERENT "${CMAKE_CURRENT_BINARY_DIR}/phase28-semantic-different.kicad_sym")
     set(KICAD_INTEROP_BAD_SCHEMATIC "${CMAKE_CURRENT_BINARY_DIR}/phase29-bad.kicad_sch")
     set(KICAD_INTEROP_PHASE29_NATIVE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-MY-STM32.kicad_sch")
     set(KICAD_INTEROP_PHASE29_COMPARE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-compare-unsupported.kicad_sch")
+    set(KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BUSPCI.kicad_mod")
+    set(KICAD_INTEROP_FOOTPRINT_CROSS_KIND_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/tlp250.kicad_mod")
     set(KICAD_INTEROP_PHASE26_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase26-symbol-ir.json")
     set(KICAD_INTEROP_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
     set(KICAD_INTEROP_DISA_JSON_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-json-dir")
@@ -282,6 +368,16 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set_tests_properties(kicad_symbol_toolkit_inspect_schematic PROPERTIES
       PASS_REGULAR_EXPRESSION "\"schemaVersion\":\"1\\.0\".*\"formatId\":\"kicad-schematic\"")
 
+    add_test(NAME kicad_symbol_toolkit_inspect_dfoo_json
+      COMMAND kicad-symbol-toolkit inspect --input "${KICAD_INTEROP_SAMPLE_DFOO_JSON}")
+    set_tests_properties(kicad_symbol_toolkit_inspect_dfoo_json PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"schemaVersion\":\"1\\.0\".*\"formatId\":\"disa-json-dfoo\".*\"footprintPadCount\":120")
+
+    add_test(NAME kicad_symbol_toolkit_inspect_dfoo_xml
+      COMMAND kicad-symbol-toolkit inspect --input "${KICAD_INTEROP_SAMPLE_DFOO_XML}")
+    set_tests_properties(kicad_symbol_toolkit_inspect_dfoo_xml PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"schemaVersion\":\"1\\.0\".*\"formatId\":\"disa-xml-dfoo\".*\"footprintPadCount\":120")
+
     add_test(NAME kicad_symbol_toolkit_convert_schematic_json
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}"
               --format schematic-ir-json --filename MY-STM32)
@@ -296,6 +392,33 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SCHEMATIC}"
               --format kicad-schematic --output "${KICAD_INTEROP_PHASE29_NATIVE_OUTPUT}")
+
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_json_to_kicad_footprint
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_PRESENT="${KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_NONEMPTY="${KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=0
+              -DKICAD_INTEROP_EXPECTED_STDOUT=outputFiles.:\\[\".*BUSPCI\\.kicad_mod\"\\]
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_DFOO_JSON}"
+              --input-format disa-json-dfoo --format kicad-footprint --output "${KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT}")
+
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_xml_to_ir
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_DFOO_XML}"
+              --input-format disa-xml-dfoo --format footprint-ir-json --filename BUSPCI)
+    set_tests_properties(kicad_symbol_toolkit_convert_dfoo_xml_to_ir PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dfoo\".*\"formatId\":\"footprint-ir-json\"")
+
+    add_test(NAME kicad_symbol_toolkit_symbol_to_footprint_blocked
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_FOOTPRINT_CROSS_KIND_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_ABSENT="${KICAD_INTEROP_FOOTPRINT_CROSS_KIND_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=1
+              -DKICAD_INTEROP_EXPECTED_STDOUT=UNSUPPORTED_EXPORT
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --format kicad-footprint --output "${KICAD_INTEROP_FOOTPRINT_CROSS_KIND_OUTPUT}")
 
     add_test(NAME kicad_symbol_toolkit_schematic_compare_source_unsupported
       COMMAND "${CMAKE_COMMAND}"

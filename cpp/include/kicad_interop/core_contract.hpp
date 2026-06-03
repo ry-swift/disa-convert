@@ -24,6 +24,9 @@ struct InspectMetrics {
   std::size_t symbol_definition_count = 0;
   std::size_t schematic_symbol_instance_count = 0;
   std::size_t connection_node_count = 0;
+  std::size_t footprint_count = 0;
+  std::size_t footprint_pad_count = 0;
+  std::size_t footprint_graphic_count = 0;
   std::size_t diagnostic_count = 0;
   std::size_t blocking_diagnostic_count = 0;
 };
@@ -86,6 +89,18 @@ struct SchematicCommandRequest {
   int space = 2;
 };
 
+// footprint 与 symbol/schematic 保持进程级命令边界一致，但不支持从其它 kind 推导封装。调用方必须
+// 传入 `.kicad_mod`、DFOO JSON 或 DFOO XML，避免物理封装几何被从原理图符号中伪造出来。
+struct FootprintCommandRequest {
+  std::string command = "convert";
+  std::string input;
+  std::string input_format = "auto";
+  std::vector<std::string> formats;
+  std::optional<std::string> filename;
+  std::size_t source_bytes = 0;
+  int space = 2;
+};
+
 // inspect_source 是 CLI 进入核心库的稳定边界：负责固定 PC stdout JSON 形状和格式识别结果，
 // 但具体语义深度由 symbol/schematic/DISA 各路线按当前阶段能力提供。
 InspectResult inspect_source(std::string_view source, std::string_view file_name = {});
@@ -99,5 +114,6 @@ CliResult help_result(std::string_view command);
 CliResult version_result();
 CliResult run_symbol_command(const SymbolCommandRequest& request, std::string_view source);
 CliResult run_schematic_command(const SchematicCommandRequest& request, std::string_view source);
+CliResult run_footprint_command(const FootprintCommandRequest& request, std::string_view source);
 
 }  // namespace kicad_interop

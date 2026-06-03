@@ -1,0 +1,1625 @@
+<?xml version="1.0"?>
+<root xmlns="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage">
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g1</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>-63.754</X>
+      <Y>-4.444999999999999</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>-63.754</X>
+      <Y>3.81</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g4</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>0.889</X>
+      <Y>3.81</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>-0.889</X>
+      <Y>3.81</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g7</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>-0.889</X>
+      <Y>3.81</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>-0.889</X>
+      <Y>-4.444999999999999</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g10</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>0.889</X>
+      <Y>-4.444999999999999</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>0.889</X>
+      <Y>3.81</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g13</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>15.494</X>
+      <Y>3.81</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>15.494</X>
+      <Y>-4.444999999999999</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g16</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>-0.889</X>
+      <Y>-4.444999999999999</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>-63.754</X>
+      <Y>-4.444999999999999</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <LineSegment2D> <!-- 二维线段 -->
+    <ID>g19</ID> <!-- 编号 -->
+    <EndPoint> <!-- 结束点 -->
+      <X>15.494</X>
+      <Y>-4.444999999999999</Y>
+    </EndPoint>
+    <StartPoint> <!-- 起始点 -->
+      <X>0.889</X>
+      <Y>-4.444999999999999</Y>
+    </StartPoint>
+  </LineSegment2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g2</ID> <!-- 编号 -->
+    <Curve>g1</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g5</ID> <!-- 编号 -->
+    <Curve>g4</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g8</ID> <!-- 编号 -->
+    <Curve>g7</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g11</ID> <!-- 编号 -->
+    <Curve>g10</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g14</ID> <!-- 编号 -->
+    <Curve>g13</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g17</ID> <!-- 编号 -->
+    <Curve>g16</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Polycurve2D> <!-- 二维折线 -->
+    <ID>g20</ID> <!-- 编号 -->
+    <Curve>g19</Curve> <!-- 曲线 -->
+  </Polycurve2D>
+  <Rectangle> <!-- 矩形 -->
+    <ID>g22</ID> <!-- 编号 -->
+    <Height>5.999999938</Height> <!-- 高 -->
+    <Position> <!-- 位置 -->
+      <X>0.508</X>
+      <Y>-2.999999969</Y>
+    </Position>
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+    <Width>1.016</Width> <!-- 宽 -->
+  </Rectangle>
+  <FontDefinition>
+    <ID>g146</ID> <!-- 编号 -->
+    <Align>BottomLeft</Align> <!-- 对齐方式 -->
+    <CharSpace>0</CharSpace>
+    <FontFamily>default</FontFamily> <!-- 字体名称 -->
+    <Italic>false</Italic> <!-- 斜体 -->
+    <LineSpace>0</LineSpace>
+    <Overline>false</Overline> <!-- 上划线 -->
+    <Strikenout>false</Strikenout> <!-- 删除线 -->
+    <Underline>false</Underline> <!-- 下划线 -->
+    <Width>0.1524</Width> <!-- 宽 -->
+    <Weight>0</Weight> <!-- 字重 -->
+  </FontDefinition>
+  <FontDefinition>
+    <ID>g150</ID> <!-- 编号 -->
+    <Align>Center</Align> <!-- 对齐方式 -->
+    <CharSpace>0</CharSpace>
+    <FontFamily>default</FontFamily> <!-- 字体名称 -->
+    <Italic>false</Italic> <!-- 斜体 -->
+    <LineSpace>0</LineSpace>
+    <Overline>false</Overline> <!-- 上划线 -->
+    <Strikenout>false</Strikenout> <!-- 删除线 -->
+    <Underline>false</Underline> <!-- 下划线 -->
+    <Width>0.2032</Width> <!-- 宽 -->
+    <Weight>0</Weight> <!-- 字重 -->
+  </FontDefinition>
+  <Text2D>
+    <ID>g147</ID> <!-- 编号 -->
+    <FontDefinition>g146</FontDefinition>
+    <FontSize>1.7145</FontSize> <!-- 字体大小 -->
+    <Mirror>false</Mirror> <!-- 镜像 -->
+    <OriginPoint> <!-- 原点 -->
+      <X>0</X>
+      <Y>0</Y>
+    </OriginPoint>
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+    <Text/>
+  </Text2D>
+  <Text2D>
+    <ID>g151</ID> <!-- 编号 -->
+    <FontDefinition>g150</FontDefinition>
+    <FontSize>1.016</FontSize> <!-- 字体大小 -->
+    <Mirror>false</Mirror> <!-- 镜像 -->
+    <OriginPoint> <!-- 原点 -->
+      <X>-35.940999999999995</X>
+      <Y>4.699</Y>
+    </OriginPoint>
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+    <Text>REF**?</Text> <!-- 文本 -->
+  </Text2D>
+  <Footprint>
+    <ID>g153</ID> <!-- 编号 -->
+    <Name>BUSPCI</Name> <!-- 名称 -->
+    <Pad>g25</Pad> <!-- 焊盘 -->
+    <Pad>g26</Pad> <!-- 焊盘 -->
+    <Pad>g27</Pad> <!-- 焊盘 -->
+    <Pad>g28</Pad> <!-- 焊盘 -->
+    <Pad>g29</Pad> <!-- 焊盘 -->
+    <Pad>g30</Pad> <!-- 焊盘 -->
+    <Pad>g31</Pad> <!-- 焊盘 -->
+    <Pad>g32</Pad> <!-- 焊盘 -->
+    <Pad>g33</Pad> <!-- 焊盘 -->
+    <Pad>g34</Pad> <!-- 焊盘 -->
+    <Pad>g35</Pad> <!-- 焊盘 -->
+    <Pad>g36</Pad> <!-- 焊盘 -->
+    <Pad>g37</Pad> <!-- 焊盘 -->
+    <Pad>g38</Pad> <!-- 焊盘 -->
+    <Pad>g39</Pad> <!-- 焊盘 -->
+    <Pad>g40</Pad> <!-- 焊盘 -->
+    <Pad>g41</Pad> <!-- 焊盘 -->
+    <Pad>g42</Pad> <!-- 焊盘 -->
+    <Pad>g43</Pad> <!-- 焊盘 -->
+    <Pad>g44</Pad> <!-- 焊盘 -->
+    <Pad>g45</Pad> <!-- 焊盘 -->
+    <Pad>g46</Pad> <!-- 焊盘 -->
+    <Pad>g47</Pad> <!-- 焊盘 -->
+    <Pad>g48</Pad> <!-- 焊盘 -->
+    <Pad>g49</Pad> <!-- 焊盘 -->
+    <Pad>g50</Pad> <!-- 焊盘 -->
+    <Pad>g51</Pad> <!-- 焊盘 -->
+    <Pad>g52</Pad> <!-- 焊盘 -->
+    <Pad>g53</Pad> <!-- 焊盘 -->
+    <Pad>g54</Pad> <!-- 焊盘 -->
+    <Pad>g55</Pad> <!-- 焊盘 -->
+    <Pad>g56</Pad> <!-- 焊盘 -->
+    <Pad>g57</Pad> <!-- 焊盘 -->
+    <Pad>g58</Pad> <!-- 焊盘 -->
+    <Pad>g59</Pad> <!-- 焊盘 -->
+    <Pad>g60</Pad> <!-- 焊盘 -->
+    <Pad>g61</Pad> <!-- 焊盘 -->
+    <Pad>g62</Pad> <!-- 焊盘 -->
+    <Pad>g63</Pad> <!-- 焊盘 -->
+    <Pad>g64</Pad> <!-- 焊盘 -->
+    <Pad>g65</Pad> <!-- 焊盘 -->
+    <Pad>g66</Pad> <!-- 焊盘 -->
+    <Pad>g67</Pad> <!-- 焊盘 -->
+    <Pad>g68</Pad> <!-- 焊盘 -->
+    <Pad>g69</Pad> <!-- 焊盘 -->
+    <Pad>g70</Pad> <!-- 焊盘 -->
+    <Pad>g71</Pad> <!-- 焊盘 -->
+    <Pad>g72</Pad> <!-- 焊盘 -->
+    <Pad>g73</Pad> <!-- 焊盘 -->
+    <Pad>g74</Pad> <!-- 焊盘 -->
+    <Pad>g75</Pad> <!-- 焊盘 -->
+    <Pad>g76</Pad> <!-- 焊盘 -->
+    <Pad>g77</Pad> <!-- 焊盘 -->
+    <Pad>g78</Pad> <!-- 焊盘 -->
+    <Pad>g79</Pad> <!-- 焊盘 -->
+    <Pad>g80</Pad> <!-- 焊盘 -->
+    <Pad>g81</Pad> <!-- 焊盘 -->
+    <Pad>g82</Pad> <!-- 焊盘 -->
+    <Pad>g83</Pad> <!-- 焊盘 -->
+    <Pad>g84</Pad> <!-- 焊盘 -->
+    <Pad>g86</Pad> <!-- 焊盘 -->
+    <Pad>g87</Pad> <!-- 焊盘 -->
+    <Pad>g88</Pad> <!-- 焊盘 -->
+    <Pad>g89</Pad> <!-- 焊盘 -->
+    <Pad>g90</Pad> <!-- 焊盘 -->
+    <Pad>g91</Pad> <!-- 焊盘 -->
+    <Pad>g92</Pad> <!-- 焊盘 -->
+    <Pad>g93</Pad> <!-- 焊盘 -->
+    <Pad>g94</Pad> <!-- 焊盘 -->
+    <Pad>g95</Pad> <!-- 焊盘 -->
+    <Pad>g96</Pad> <!-- 焊盘 -->
+    <Pad>g97</Pad> <!-- 焊盘 -->
+    <Pad>g98</Pad> <!-- 焊盘 -->
+    <Pad>g99</Pad> <!-- 焊盘 -->
+    <Pad>g100</Pad> <!-- 焊盘 -->
+    <Pad>g101</Pad> <!-- 焊盘 -->
+    <Pad>g102</Pad> <!-- 焊盘 -->
+    <Pad>g103</Pad> <!-- 焊盘 -->
+    <Pad>g104</Pad> <!-- 焊盘 -->
+    <Pad>g105</Pad> <!-- 焊盘 -->
+    <Pad>g106</Pad> <!-- 焊盘 -->
+    <Pad>g107</Pad> <!-- 焊盘 -->
+    <Pad>g108</Pad> <!-- 焊盘 -->
+    <Pad>g109</Pad> <!-- 焊盘 -->
+    <Pad>g110</Pad> <!-- 焊盘 -->
+    <Pad>g111</Pad> <!-- 焊盘 -->
+    <Pad>g112</Pad> <!-- 焊盘 -->
+    <Pad>g113</Pad> <!-- 焊盘 -->
+    <Pad>g114</Pad> <!-- 焊盘 -->
+    <Pad>g115</Pad> <!-- 焊盘 -->
+    <Pad>g116</Pad> <!-- 焊盘 -->
+    <Pad>g117</Pad> <!-- 焊盘 -->
+    <Pad>g118</Pad> <!-- 焊盘 -->
+    <Pad>g119</Pad> <!-- 焊盘 -->
+    <Pad>g120</Pad> <!-- 焊盘 -->
+    <Pad>g121</Pad> <!-- 焊盘 -->
+    <Pad>g122</Pad> <!-- 焊盘 -->
+    <Pad>g123</Pad> <!-- 焊盘 -->
+    <Pad>g124</Pad> <!-- 焊盘 -->
+    <Pad>g125</Pad> <!-- 焊盘 -->
+    <Pad>g126</Pad> <!-- 焊盘 -->
+    <Pad>g127</Pad> <!-- 焊盘 -->
+    <Pad>g128</Pad> <!-- 焊盘 -->
+    <Pad>g129</Pad> <!-- 焊盘 -->
+    <Pad>g130</Pad> <!-- 焊盘 -->
+    <Pad>g131</Pad> <!-- 焊盘 -->
+    <Pad>g132</Pad> <!-- 焊盘 -->
+    <Pad>g133</Pad> <!-- 焊盘 -->
+    <Pad>g134</Pad> <!-- 焊盘 -->
+    <Pad>g135</Pad> <!-- 焊盘 -->
+    <Pad>g136</Pad> <!-- 焊盘 -->
+    <Pad>g137</Pad> <!-- 焊盘 -->
+    <Pad>g138</Pad> <!-- 焊盘 -->
+    <Pad>g139</Pad> <!-- 焊盘 -->
+    <Pad>g140</Pad> <!-- 焊盘 -->
+    <Pad>g141</Pad> <!-- 焊盘 -->
+    <Pad>g142</Pad> <!-- 焊盘 -->
+    <Pad>g143</Pad> <!-- 焊盘 -->
+    <Pad>g144</Pad> <!-- 焊盘 -->
+    <Pad>g145</Pad> <!-- 焊盘 -->
+    <Purpose>Component</Purpose> <!-- 用途 -->
+    <Shapes>g3</Shapes>
+    <Shapes>g6</Shapes>
+    <Shapes>g9</Shapes>
+    <Shapes>g12</Shapes>
+    <Shapes>g15</Shapes>
+    <Shapes>g18</Shapes>
+    <Shapes>g21</Shapes>
+    <Shapes>g148</Shapes>
+    <Shapes>g149</Shapes>
+    <Shapes>g152</Shapes>
+    <Tolerance>
+      <IsZero>true</IsZero> <!-- 是否为零 -->
+      <LimitsValue>1e-8</LimitsValue> <!-- 容差范围限定 -->
+      <ToleranceType>DistanceTolerance</ToleranceType> <!-- 容差类型 -->
+    </Tolerance>
+  </Footprint>
+  <FootprintAttribute>
+    <ID>g148</ID> <!-- 编号 -->
+    <Depth>8</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <Key>Name</Key> <!-- 键 -->
+    <KeyVisible>false</KeyVisible> <!-- 是否显示键 -->
+    <Text>g147</Text> <!-- 文本 -->
+    <Value>BUSPCI</Value> <!-- 值 -->
+    <ValueVisible>false</ValueVisible> <!-- 是否显示值 -->
+  </FootprintAttribute>
+  <FootprintAttribute>
+    <ID>g149</ID> <!-- 编号 -->
+    <Depth>9</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <Key>Device</Key> <!-- 键 -->
+    <KeyVisible>false</KeyVisible> <!-- 是否显示键 -->
+    <Text>g147</Text> <!-- 文本 -->
+    <Value>BUSPCI</Value> <!-- 值 -->
+    <ValueVisible>false</ValueVisible> <!-- 是否显示值 -->
+  </FootprintAttribute>
+  <FootprintAttribute>
+    <ID>g152</ID> <!-- 编号 -->
+    <Depth>10</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <Key>Designator</Key> <!-- 键 -->
+    <KeyVisible>false</KeyVisible> <!-- 是否显示键 -->
+    <Text>g151</Text> <!-- 文本 -->
+    <Value>REF**?</Value> <!-- 值 -->
+    <ValueVisible>true</ValueVisible> <!-- 是否显示值 -->
+  </FootprintAttribute>
+  <FootprintLine>
+    <ID>g3</ID> <!-- 编号 -->
+    <Depth>1</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <LineWidth>0.2032</LineWidth> <!-- 线宽 -->
+    <Shape>g2</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <FootprintLine>
+    <ID>g6</ID> <!-- 编号 -->
+    <Depth>2</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <LineWidth>0.2032</LineWidth> <!-- 线宽 -->
+    <Shape>g5</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <FootprintLine>
+    <ID>g9</ID> <!-- 编号 -->
+    <Depth>3</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <LineWidth>0.2032</LineWidth> <!-- 线宽 -->
+    <Shape>g8</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <FootprintLine>
+    <ID>g12</ID> <!-- 编号 -->
+    <Depth>4</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <LineWidth>0.2032</LineWidth> <!-- 线宽 -->
+    <Shape>g11</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <FootprintLine>
+    <ID>g15</ID> <!-- 编号 -->
+    <Depth>5</Depth> <!-- 深度 -->
+    <Layer>TopSilkscreenLayer</Layer> <!-- 层 -->
+    <LineWidth>0.2032</LineWidth> <!-- 线宽 -->
+    <Shape>g14</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <FootprintLine>
+    <ID>g18</ID> <!-- 编号 -->
+    <Depth>6</Depth> <!-- 深度 -->
+    <Layer>TopAssemblyLayer</Layer> <!-- 层 -->
+    <LineWidth>0.10000005399999999</LineWidth> <!-- 线宽 -->
+    <Shape>g17</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <FootprintLine>
+    <ID>g21</ID> <!-- 编号 -->
+    <Depth>7</Depth> <!-- 深度 -->
+    <Layer>TopAssemblyLayer</Layer> <!-- 层 -->
+    <LineWidth>0.10000005399999999</LineWidth> <!-- 线宽 -->
+    <Shape>g20</Shape> <!-- 几何形状 -->
+  </FootprintLine>
+  <Pad> <!-- 焊盘 -->
+    <ID>g25</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-62.864999999999995</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A1</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g26</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-61.595</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A2</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g27</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-60.324999999999996</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A3</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g28</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-59.055</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A4</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g29</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-57.785</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A5</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g30</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-56.515</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A6</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g31</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-55.245</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A7</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g32</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-53.974999999999994</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A8</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g33</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-52.705</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A9</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g34</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-51.434999999999995</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A10</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g35</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-50.165</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A11</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g36</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-48.894999999999996</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A12</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g37</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-47.625</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A13</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g38</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-46.355</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A14</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g39</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-45.085</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A15</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g40</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-43.815</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A16</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g41</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-42.545</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A17</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g42</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-41.275</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A18</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g43</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-40.004999999999995</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A19</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g44</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-38.735</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A20</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g45</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-37.464999999999996</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A21</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g46</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-36.195</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A22</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g47</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-34.925</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A23</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g48</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-33.655</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A24</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g49</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-32.385</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A25</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g50</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-31.115</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A26</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g51</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-29.845</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A27</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g52</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-28.575</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A28</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g53</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-27.305</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A29</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g54</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-26.035</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A30</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g55</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-24.765</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A31</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g56</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-23.494999999999997</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A32</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g57</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-22.224999999999998</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A33</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g58</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-20.955</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A34</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g59</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-19.685</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A35</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g60</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-18.415</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A36</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g61</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-17.145</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A37</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g62</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-15.875</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A38</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g63</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-14.604999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A39</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g64</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-13.334999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A40</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g65</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-12.065</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A41</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g66</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-10.795</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A42</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g67</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-9.525</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A43</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g68</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-8.254999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A44</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g69</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-6.984999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A45</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g70</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-5.715</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A46</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g71</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-4.444999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A47</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g72</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-3.175</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A48</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g73</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-1.905</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A49</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g74</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>1.905</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A52</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g75</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>3.175</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A53</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g76</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>4.444999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A54</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g77</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>5.715</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A55</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g78</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>6.984999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A56</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g79</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>8.254999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A57</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g80</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>9.525</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A58</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g81</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>10.795</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A59</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g82</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>12.065</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A60</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g83</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>13.334999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A61</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g84</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>14.604999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>A62</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g24</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g86</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-62.864999999999995</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B1</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g87</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-61.595</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B2</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g88</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-60.324999999999996</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B3</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g89</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-59.055</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B4</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g90</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-57.785</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B5</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g91</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-56.515</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B6</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g92</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-55.245</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B7</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g93</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-53.974999999999994</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B8</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g94</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-52.705</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B9</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g95</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-51.434999999999995</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B10</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g96</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-50.165</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B11</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g97</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-48.894999999999996</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B12</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g98</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-47.625</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B13</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g99</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-46.355</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B14</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g100</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-45.085</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B15</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g101</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-43.815</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B16</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g102</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-42.545</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B17</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g103</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-41.275</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B18</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g104</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-40.004999999999995</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B19</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g105</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-38.735</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B20</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g106</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-37.464999999999996</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B21</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g107</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-36.195</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B22</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g108</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-34.925</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B23</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g109</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-33.655</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B24</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g110</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-32.385</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B25</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g111</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-31.115</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B26</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g112</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-29.845</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B27</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g113</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-28.575</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B28</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g114</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-27.305</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B29</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g115</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-26.035</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B30</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g116</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-24.765</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B31</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g117</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-23.494999999999997</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B32</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g118</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-22.224999999999998</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B33</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g119</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-20.955</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B34</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g120</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-19.685</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B35</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g121</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-18.415</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B36</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g122</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-17.145</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B37</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g123</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-15.875</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B38</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g124</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-14.604999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B39</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g125</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-13.334999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B40</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g126</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-12.065</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B41</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g127</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-10.795</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B42</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g128</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-9.525</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B43</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g129</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-8.254999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B44</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g130</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-6.984999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B45</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g131</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-5.715</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B46</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g132</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-4.444999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B47</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g133</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-3.175</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B48</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g134</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>-1.905</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B49</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g135</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>1.905</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B52</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g136</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>3.175</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B53</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g137</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>4.444999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B54</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g138</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>5.715</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B55</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g139</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>6.984999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B56</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g140</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>8.254999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B57</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g141</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>9.525</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B58</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g142</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>10.795</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B59</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g143</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>12.065</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B60</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g144</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>13.334999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B61</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <Pad> <!-- 焊盘 -->
+    <ID>g145</ID> <!-- 编号 -->
+    <Location> <!-- 位置 -->
+      <X>14.604999999999999</X>
+      <Y>0.254</Y>
+    </Location>
+    <PadNumber>B62</PadNumber> <!-- 焊盘编号 -->
+    <PadStack>g85</PadStack> <!-- 焊盘堆栈 -->
+    <Rotation>0</Rotation> <!-- 旋转弧度 -->
+  </Pad>
+  <PadStack> <!-- 焊盘堆栈 -->
+    <ID>g24</ID> <!-- 编号 -->
+    <LayerPadShape>
+      <Layer>BottomLayer</Layer> <!-- 层 -->
+      <RegularPad>g23</RegularPad> <!-- 常规焊盘 -->
+    </LayerPadShape>
+    <LayerPadShape>
+      <Layer>BottomSolderMaskLayer</Layer> <!-- 层 -->
+      <RegularPad>g23</RegularPad> <!-- 常规焊盘 -->
+    </LayerPadShape>
+    <LayerPadShape>
+      <Layer>BottomPasteMaskLayer</Layer> <!-- 层 -->
+      <RegularPad>g23</RegularPad> <!-- 常规焊盘 -->
+    </LayerPadShape>
+    <Name/>
+    <PadStackType>BlindBuriedVia</PadStackType> <!-- 焊盘堆栈类型 -->
+  </PadStack>
+  <PadStack> <!-- 焊盘堆栈 -->
+    <ID>g85</ID> <!-- 编号 -->
+    <LayerPadShape>
+      <Layer>TopLayer</Layer> <!-- 层 -->
+      <RegularPad>g23</RegularPad> <!-- 常规焊盘 -->
+    </LayerPadShape>
+    <LayerPadShape>
+      <Layer>TopSolderMaskLayer</Layer> <!-- 层 -->
+      <RegularPad>g23</RegularPad> <!-- 常规焊盘 -->
+    </LayerPadShape>
+    <LayerPadShape>
+      <Layer>TopPasteMaskLayer</Layer> <!-- 层 -->
+      <RegularPad>g23</RegularPad> <!-- 常规焊盘 -->
+    </LayerPadShape>
+    <Name/>
+    <PadStackType>BlindBuriedVia</PadStackType> <!-- 焊盘堆栈类型 -->
+  </PadStack>
+  <PadShape>
+    <ID>g23</ID> <!-- 编号 -->
+    <Shape>g22</Shape> <!-- 几何形状 -->
+  </PadShape>
+</root>

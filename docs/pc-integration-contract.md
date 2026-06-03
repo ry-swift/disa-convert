@@ -37,18 +37,27 @@ kicad-symbol-toolkit-win-x64.exe convert --input <path> --format <format> --file
 - `kicad-symbol-lib`
 - `gsch-symbol-lib`
 - `kicad-schematic`
+- `kicad-footprint`
 - `disa-json-dsym`
 - `disa-xml-dsym`
+- `disa-json-dfoo`
+- `disa-xml-dfoo`
 
 输出格式用 `--format` 指定：
 
 - `kicad-symbol-lib`
 - `gsch-symbol-lib`
 - `kicad-schematic`
+- `kicad-footprint`
 - `symbol-ir-json`
 - `schematic-ir-json`
+- `footprint-ir-json`
 - `disa-json-dsym`
 - `disa-xml-dsym`
+- `disa-json-dfoo`
+- `disa-xml-dfoo`
+
+footprint 是独立域：`kicad-footprint` 对应单个 KiCad `.kicad_mod` 文件，`disa-*-dfoo` 对应单个 DISA DFOO footprint 文件。CLI 不从 symbol library、schematic 或 `.kicad_pcb` 自动生成 footprint，也不把 `.pretty` footprint library 目录作为批量输入；PC 侧如需批量处理，应逐个 `.kicad_mod` 或 DFOO 文件调用。
 
 ## stdout JSON
 
@@ -60,8 +69,8 @@ stdout 只输出一段机器可解析 JSON，不写人类说明文字。PC 宿�
 - `ok`: 命令是否成功。
 - `exitCode`: 与进程退出码一致。
 - `formatId`: 输入或主结果格式。
-- `kind`: `symbol-library` 或 `schematic`。
-- `metrics`: 统计信息，例如符号、实例、连接节点或 blocking diagnostics 数量。
+- `kind`: `symbol-library`、`schematic` 或 `footprint`。
+- `metrics`: 统计信息，例如符号、实例、连接节点、footprint、pad、图元或 blocking diagnostics 数量；footprint 路径会填充 `footprintCount`、`footprintPadCount` 和 `footprintGraphicCount`。
 - `diagnostics`: 结构化诊断列表，PC UI 可按 `severity`、`code`、`category` 展示。
 - `document`: 轻量文档摘要或 IR 投影。
 - `artifacts`: 未写文件时的内联 artifact 摘要。
@@ -88,7 +97,8 @@ PC 宿主应保留原始 exit code，用于日志、故障归类和自动回归�
 
 - 指向文件时，CLI 写入该文件。
 - 指向已存在目录时，CLI 根据 `--filename` 和目标格式生成文件名。
-- 指向 DSYM 目录输出时，CLI 可写出多个 `.json.dsym` 或 `.xml.dsym` 文件。
+- 指向 DSYM 目录输出时，symbol library CLI 可写出多个 `.json.dsym` 或 `.xml.dsym` 文件。
+- 指向 DFOO 或 KiCad footprint 输出时，CLI 写出单个 `.json.dfoo`、`.xml.dfoo` 或 `.kicad_mod` 文件。
 - 未传 `--output` 时，CLI 可在 stdout JSON 的 `artifacts` 中返回轻量 artifact 摘要。
 
 PC 宿主应优先把导出结果写到工作区临时目录，确认 stdout JSON `ok:true` 后再移动到最终位置。

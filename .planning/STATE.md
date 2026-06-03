@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 31 decommission applied early by direct user request; Windows x64 smoke evidence still pending
-last_updated: "2026-06-02T16:12:21.000Z"
-last_activity: 2026-06-02
+stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
+last_updated: "2026-06-03T06:22:32Z"
+last_activity: 2026-06-03 -- Completed quick task 260603-juh: C++ Include 与未使用代码清理工具化
 progress:
-  total_phases: 8
-  completed_phases: 5
-  total_plans: 20
-  completed_plans: 19
+  total_phases: 9
+  completed_phases: 7
+  total_plans: 21
+  completed_plans: 21
   percent: 95
 ---
 
@@ -21,15 +21,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-06-02)
 
 **Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件。
-**Current focus:** Phase 31 — TypeScript/Web/API decommission applied early; Windows x64 smoke remains pending
+**Current focus:** Phase 32 complete — Architecture Hardening And Format Strategy Refactor; REL-02 Windows x64 smoke remains pending
 
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: 31 (typescript-web-api-decommission) — EXECUTING
-Plan: quick decommission
-Status: Non-C++ production paths removed by direct user request; waiting for Windows x64 smoke evidence
-Last activity: 2026-06-02
+Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
+Plan: 1 of 1 complete
+Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
+Last activity: 2026-06-03 -- Completed quick task 260603-juh: C++ Include 与未使用代码清理工具化
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -69,6 +69,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-03 | `260603-juh-c-include` | 为 C++ 子树新增 clangd Include Cleaner 严格配置、可选 `.clang-tidy`/CMake clang-tidy 入口和 warning-as-error 开关，文档化 clangd、clang-tidy、IWYU 使用方式，并通过本地 clangd、CMake、构建和 CTest 50/50。 |
 | 2026-06-02 | `260603-04c-cpp-c` | 重写 `cpp/` 目录下 C++ 源码、头文件和相关测试的业务/维护注释，统一说明 CLI 安全边界、S-expression 保真、Domain IR、lossless 扩展、semantic diff 和 schematic 阶段能力，并通过本地 CMake/CTest 42/42。 |
 | 2026-06-02 | `260602-wuq-c-cli-io` | 修复 C++ CLI 输出/输入格式合同、DISA 目录 IO guardrail、artifact 文件名校验、依赖审计和基础 CMake/clang-format 配置，并通过本地 CMake/CTest 42/42。 |
 | 2026-06-02 | `260602-v5i-v3-0-c-c-cli-cmake-fixtures-pc-gsd` | 提前执行 v3.0 decommission，删除 TS/Web/API/Node/WASM/C ABI 生产路径，保留 C++ CLI、CMake、fixtures、PC docs 和 GSD history，并通过本地 CMake/CTest 37/37。 |

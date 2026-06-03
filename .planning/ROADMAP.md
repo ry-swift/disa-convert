@@ -38,6 +38,7 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 | 29 | Complete | Schematic Export Matrix | 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。 | SCH-01, SCH-02, SCH-03, SCH-04 |
 | 30 | In Progress | PC Release Gate And Docs | 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。4/4 plans executed；REL-02 pending Windows x64 smoke evidence。 | REL-01, REL-02, REL-03, REL-04 |
 | 31 | Planned | TypeScript/Web/API Decommission | Phase 30 通过后删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。 | DEC-01, DEC-02, DEC-03, DEC-04 |
+| 32 | Complete | Architecture Hardening And Format Strategy Refactor | 用格式注册表、统一命令 pipeline 和领域 adapter 边界硬化 C++ CLI 内部架构，同时保持 PC public CLI 合同不变。 | ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05 |
 
 ## Phase Details
 
@@ -133,6 +134,16 @@ Plans:
 Plans:
 - [ ] TBD (run /gsd-plan-phase 31 to break down)
 
+### Phase 32: Architecture Hardening And Format Strategy Refactor
+
+**Goal:** 用 Ports & Adapters、Strategy Registry、Template Method Pipeline 和 Capability Matrix 硬化 C++ CLI 内部结构，让新增格式优先接入 registry 和 adapter，而不是在 CLI 主入口散落字符串分支。
+**Requirements**: ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05
+**Depends on:** Phase 29; incorporates the already-started Phase 30/31 C++-only production tree
+**Plans:** 1/1 plan complete
+
+Plans:
+- [x] 32-01 Format Registry And Command Pipeline Refactor (completed 2026-06-03)
+
 ## Success Criteria
 
 - CTest/GoogleTest 覆盖 tokenizer/parser/printer、AST/IR、serializer、diagnostics 和输出路径。
@@ -145,7 +156,7 @@ Plans:
 
 ## Current Phase
 
-**Phase 30: PC Release Gate And Docs** is in UAT. Plans 30-01 through 30-04 have executed, local release gates pass, and the remaining blocker is REL-02 Windows x64 native executable smoke evidence.
+**Phase 32: Architecture Hardening And Format Strategy Refactor** is complete. It hardened the internal C++ CLI architecture without changing the frozen PC stdout JSON contract, exit codes or artifact write semantics. The remaining v3.0 release blocker is still REL-02 Windows x64 native executable smoke evidence.
 
 ## Historical Milestones
 

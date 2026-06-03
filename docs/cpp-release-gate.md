@@ -17,7 +17,7 @@ ctest --test-dir cpp/build --output-on-failure
 - CTest/GoogleTest 全部通过。
 - `kicad-symbol-toolkit` target 可构建。
 - CLI help/version 输出 `schemaVersion:"1.0"` 且 exit code 为 `0`。
-- fixture matrix 覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.json.dsym`、`video_schlib_VCC.xml.dsym` 和 `MY-STM32/MY-STM32.kicad_sch`。
+- fixture matrix 覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.json.dsym`、`video_schlib_VCC.xml.dsym`、`MY-STM32/MY-STM32.kicad_sch`、`BUSPCI.json.dfoo` 和 `BUSPCI.xml.dfoo`。
 - 参数错误、解析/导出失败和 IO/path 错误仍分别保持 exit code `2`、`1`、`3`。
 
 ## Windows x64 smoke

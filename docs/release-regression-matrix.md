@@ -15,6 +15,8 @@ v3.0 发布矩阵只覆盖原生 C++ CLI `kicad-symbol-toolkit` / `kicad-symbol-
 | `video_schlib_VCC.xml.dsym` | DISA XML DSYM | DISA XML parse、Symbol IR import、KiCad symbol export。 |
 | `video_schlib_VCC.json.dsym` | DISA JSON DSYM | DISA JSON parse、Symbol IR import、KiCad symbol export。 |
 | `MY-STM32/MY-STM32.kicad_sch` | KiCad schematic | inspect、Schematic IR JSON export、native schematic export、unsupported symbol export blocking。 |
+| `BUSPCI.json.dfoo` | DISA JSON DFOO | inspect、Footprint IR JSON export、KiCad `.kicad_mod` export、DFOO JSON/XML round-trip、cross-kind export blocking。 |
+| `BUSPCI.xml.dfoo` | DISA XML DFOO | inspect、Footprint IR JSON export、KiCad `.kicad_mod` export、DFOO JSON/XML round-trip、cross-kind export blocking。 |
 
 ## Command Gates
 
@@ -35,6 +37,7 @@ v3.0 发布矩阵只覆盖原生 C++ CLI `kicad-symbol-toolkit` / `kicad-symbol-
 | PC process call | Host must pass executable + argument array, not shell strings. |
 | KiCad/GSch S-expression | Parser must preserve unknown CST/source where supported and enforce depth/token limits. |
 | DISA DSYM | Directory import must guard mixed/empty directories and unsupported files. |
+| DISA DFOO / KiCad footprint | Unsafe XML constructs, referenced unsupported geometry/layers, missing referenced objects, `.pretty` directory input, and cross-kind footprint exports must fail with blocking diagnostics instead of silent downgrade. |
 
 ## Release Decision
 

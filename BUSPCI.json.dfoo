@@ -1,0 +1,1201 @@
+{
+  "LineSegment2D": [ // 二维线段
+    {
+      "ID": "g1", // 编号
+      "EndPoint": {"X": -63.754, "Y": -4.444999999999999}, // 结束点
+      "StartPoint": {"X": -63.754, "Y": 3.81} // 起始点
+    },
+    {
+      "ID": "g4", // 编号
+      "EndPoint": {"X": 0.889, "Y": 3.81}, // 结束点
+      "StartPoint": {"X": -0.889, "Y": 3.81} // 起始点
+    },
+    {
+      "ID": "g7", // 编号
+      "EndPoint": {"X": -0.889, "Y": 3.81}, // 结束点
+      "StartPoint": {"X": -0.889, "Y": -4.444999999999999} // 起始点
+    },
+    {
+      "ID": "g10", // 编号
+      "EndPoint": {"X": 0.889, "Y": -4.444999999999999}, // 结束点
+      "StartPoint": {"X": 0.889, "Y": 3.81} // 起始点
+    },
+    {
+      "ID": "g13", // 编号
+      "EndPoint": {"X": 15.494, "Y": 3.81}, // 结束点
+      "StartPoint": {"X": 15.494, "Y": -4.444999999999999} // 起始点
+    },
+    {
+      "ID": "g16", // 编号
+      "EndPoint": {"X": -0.889, "Y": -4.444999999999999}, // 结束点
+      "StartPoint": {"X": -63.754, "Y": -4.444999999999999} // 起始点
+    },
+    {
+      "ID": "g19", // 编号
+      "EndPoint": {"X": 15.494, "Y": -4.444999999999999}, // 结束点
+      "StartPoint": {"X": 0.889, "Y": -4.444999999999999} // 起始点
+    }
+  ],
+  "Polycurve2D": [ // 二维折线
+    {"ID": "g2", "Curve": ["g1"]}, // 编号 - 曲线
+    {"ID": "g5", "Curve": ["g4"]}, // 编号 - 曲线
+    {"ID": "g8", "Curve": ["g7"]}, // 编号 - 曲线
+    {"ID": "g11", "Curve": ["g10"]}, // 编号 - 曲线
+    {"ID": "g14", "Curve": ["g13"]}, // 编号 - 曲线
+    {"ID": "g17", "Curve": ["g16"]}, // 编号 - 曲线
+    {"ID": "g20", "Curve": ["g19"]} // 编号 - 曲线
+  ],
+  "Rectangle": [ // 矩形
+    {
+      "ID": "g22", // 编号
+      "Height": 5.999999938, // 高
+      "Position": {"X": 0.508, "Y": -2.999999969}, // 位置
+      "Rotation": 0, // 旋转弧度
+      "Width": 1.016 // 宽
+    }
+  ],
+  "FontDefinition": [
+    {
+      "ID": "g146", // 编号
+      "Align": "BottomLeft", // 对齐方式
+      "CharSpace": 0,
+      "FontFamily": "default", // 字体名称
+      "Italic": false, // 斜体
+      "LineSpace": 0,
+      "Overline": false, // 上划线
+      "Strikenout": false, // 删除线
+      "Underline": false, // 下划线
+      "Width": 0.1524, // 宽
+      "Weight": 0 // 字重
+    },
+    {
+      "ID": "g150", // 编号
+      "Align": "Center", // 对齐方式
+      "CharSpace": 0,
+      "FontFamily": "default", // 字体名称
+      "Italic": false, // 斜体
+      "LineSpace": 0,
+      "Overline": false, // 上划线
+      "Strikenout": false, // 删除线
+      "Underline": false, // 下划线
+      "Width": 0.2032, // 宽
+      "Weight": 0 // 字重
+    }
+  ],
+  "Text2D": [
+    {
+      "ID": "g147", // 编号
+      "FontDefinition": "g146",
+      "FontSize": 1.7145, // 字体大小
+      "Mirror": false, // 镜像
+      "OriginPoint": {"X": 0, "Y": 0}, // 原点
+      "Rotation": 0, // 旋转弧度
+      "Text": "" // 文本
+    },
+    {
+      "ID": "g151", // 编号
+      "FontDefinition": "g150",
+      "FontSize": 1.016, // 字体大小
+      "Mirror": false, // 镜像
+      "OriginPoint": {"X": -35.940999999999995, "Y": 4.699}, // 原点
+      "Rotation": 0, // 旋转弧度
+      "Text": "REF**?" // 文本
+    }
+  ],
+  "Footprint": [
+    {
+      "ID": "g153", // 编号
+      "Name": "BUSPCI", // 名称
+      "Pad": [ // 焊盘
+        "g25",
+        "g26",
+        "g27",
+        "g28",
+        "g29",
+        "g30",
+        "g31",
+        "g32",
+        "g33",
+        "g34",
+        "g35",
+        "g36",
+        "g37",
+        "g38",
+        "g39",
+        "g40",
+        "g41",
+        "g42",
+        "g43",
+        "g44",
+        "g45",
+        "g46",
+        "g47",
+        "g48",
+        "g49",
+        "g50",
+        "g51",
+        "g52",
+        "g53",
+        "g54",
+        "g55",
+        "g56",
+        "g57",
+        "g58",
+        "g59",
+        "g60",
+        "g61",
+        "g62",
+        "g63",
+        "g64",
+        "g65",
+        "g66",
+        "g67",
+        "g68",
+        "g69",
+        "g70",
+        "g71",
+        "g72",
+        "g73",
+        "g74",
+        "g75",
+        "g76",
+        "g77",
+        "g78",
+        "g79",
+        "g80",
+        "g81",
+        "g82",
+        "g83",
+        "g84",
+        "g86",
+        "g87",
+        "g88",
+        "g89",
+        "g90",
+        "g91",
+        "g92",
+        "g93",
+        "g94",
+        "g95",
+        "g96",
+        "g97",
+        "g98",
+        "g99",
+        "g100",
+        "g101",
+        "g102",
+        "g103",
+        "g104",
+        "g105",
+        "g106",
+        "g107",
+        "g108",
+        "g109",
+        "g110",
+        "g111",
+        "g112",
+        "g113",
+        "g114",
+        "g115",
+        "g116",
+        "g117",
+        "g118",
+        "g119",
+        "g120",
+        "g121",
+        "g122",
+        "g123",
+        "g124",
+        "g125",
+        "g126",
+        "g127",
+        "g128",
+        "g129",
+        "g130",
+        "g131",
+        "g132",
+        "g133",
+        "g134",
+        "g135",
+        "g136",
+        "g137",
+        "g138",
+        "g139",
+        "g140",
+        "g141",
+        "g142",
+        "g143",
+        "g144",
+        "g145"
+      ],
+      "Purpose": "Component", // 用途 - 元件
+      "Shapes": [
+        "g3",
+        "g6",
+        "g9",
+        "g12",
+        "g15",
+        "g18",
+        "g21",
+        "g148",
+        "g149",
+        "g152"
+      ],
+      "Tolerance": [
+        {
+          "IsZero": true, // 是否为零
+          "LimitsValue": 1e-8, // 容差范围限定
+          "ToleranceType": "DistanceTolerance" // 容差类型
+        }
+      ]
+    }
+  ],
+  "FootprintAttribute": [
+    {
+      "ID": "g148", // 编号
+      "Depth": 8, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "Key": "Name", // 键 - 名称
+      "KeyVisible": false, // 是否显示键
+      "Text": "g147", // 文本
+      "Value": "BUSPCI", // 值
+      "ValueVisible": false // 是否显示值
+    },
+    {
+      "ID": "g149", // 编号
+      "Depth": 9, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "Key": "Device", // 键
+      "KeyVisible": false, // 是否显示键
+      "Text": "g147", // 文本
+      "Value": "BUSPCI", // 值
+      "ValueVisible": false // 是否显示值
+    },
+    {
+      "ID": "g152", // 编号
+      "Depth": 10, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "Key": "Designator", // 键
+      "KeyVisible": false, // 是否显示键
+      "Text": "g151", // 文本
+      "Value": "REF**?", // 值
+      "ValueVisible": true // 是否显示值
+    }
+  ],
+  "FootprintLine": [
+    {
+      "ID": "g3", // 编号
+      "Depth": 1, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "LineWidth": 0.2032, // 线宽
+      "Shape": "g2" // 几何形状
+    },
+    {
+      "ID": "g6", // 编号
+      "Depth": 2, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "LineWidth": 0.2032, // 线宽
+      "Shape": "g5" // 几何形状
+    },
+    {
+      "ID": "g9", // 编号
+      "Depth": 3, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "LineWidth": 0.2032, // 线宽
+      "Shape": "g8" // 几何形状
+    },
+    {
+      "ID": "g12", // 编号
+      "Depth": 4, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "LineWidth": 0.2032, // 线宽
+      "Shape": "g11" // 几何形状
+    },
+    {
+      "ID": "g15", // 编号
+      "Depth": 5, // 深度
+      "Layer": "TopSilkscreenLayer", // 层
+      "LineWidth": 0.2032, // 线宽
+      "Shape": "g14" // 几何形状
+    },
+    {
+      "ID": "g18", // 编号
+      "Depth": 6, // 深度
+      "Layer": "TopAssemblyLayer", // 层
+      "LineWidth": 0.10000005399999999, // 线宽
+      "Shape": "g17" // 几何形状
+    },
+    {
+      "ID": "g21", // 编号
+      "Depth": 7, // 深度
+      "Layer": "TopAssemblyLayer", // 层
+      "LineWidth": 0.10000005399999999, // 线宽
+      "Shape": "g20" // 几何形状
+    }
+  ],
+  "Pad": [ // 焊盘
+    {
+      "ID": "g25", // 编号
+      "Location": {"X": -62.864999999999995, "Y": 0.254}, // 位置
+      "PadNumber": "A1", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g26", // 编号
+      "Location": {"X": -61.595, "Y": 0.254}, // 位置
+      "PadNumber": "A2", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g27", // 编号
+      "Location": {"X": -60.324999999999996, "Y": 0.254}, // 位置
+      "PadNumber": "A3", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g28", // 编号
+      "Location": {"X": -59.055, "Y": 0.254}, // 位置
+      "PadNumber": "A4", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g29", // 编号
+      "Location": {"X": -57.785, "Y": 0.254}, // 位置
+      "PadNumber": "A5", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g30", // 编号
+      "Location": {"X": -56.515, "Y": 0.254}, // 位置
+      "PadNumber": "A6", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g31", // 编号
+      "Location": {"X": -55.245, "Y": 0.254}, // 位置
+      "PadNumber": "A7", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g32", // 编号
+      "Location": {"X": -53.974999999999994, "Y": 0.254}, // 位置
+      "PadNumber": "A8", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g33", // 编号
+      "Location": {"X": -52.705, "Y": 0.254}, // 位置
+      "PadNumber": "A9", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g34", // 编号
+      "Location": {"X": -51.434999999999995, "Y": 0.254}, // 位置
+      "PadNumber": "A10", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g35", // 编号
+      "Location": {"X": -50.165, "Y": 0.254}, // 位置
+      "PadNumber": "A11", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g36", // 编号
+      "Location": {"X": -48.894999999999996, "Y": 0.254}, // 位置
+      "PadNumber": "A12", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g37", // 编号
+      "Location": {"X": -47.625, "Y": 0.254}, // 位置
+      "PadNumber": "A13", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g38", // 编号
+      "Location": {"X": -46.355, "Y": 0.254}, // 位置
+      "PadNumber": "A14", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g39", // 编号
+      "Location": {"X": -45.085, "Y": 0.254}, // 位置
+      "PadNumber": "A15", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g40", // 编号
+      "Location": {"X": -43.815, "Y": 0.254}, // 位置
+      "PadNumber": "A16", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g41", // 编号
+      "Location": {"X": -42.545, "Y": 0.254}, // 位置
+      "PadNumber": "A17", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g42", // 编号
+      "Location": {"X": -41.275, "Y": 0.254}, // 位置
+      "PadNumber": "A18", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g43", // 编号
+      "Location": {"X": -40.004999999999995, "Y": 0.254}, // 位置
+      "PadNumber": "A19", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g44", // 编号
+      "Location": {"X": -38.735, "Y": 0.254}, // 位置
+      "PadNumber": "A20", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g45", // 编号
+      "Location": {"X": -37.464999999999996, "Y": 0.254}, // 位置
+      "PadNumber": "A21", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g46", // 编号
+      "Location": {"X": -36.195, "Y": 0.254}, // 位置
+      "PadNumber": "A22", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g47", // 编号
+      "Location": {"X": -34.925, "Y": 0.254}, // 位置
+      "PadNumber": "A23", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g48", // 编号
+      "Location": {"X": -33.655, "Y": 0.254}, // 位置
+      "PadNumber": "A24", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g49", // 编号
+      "Location": {"X": -32.385, "Y": 0.254}, // 位置
+      "PadNumber": "A25", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g50", // 编号
+      "Location": {"X": -31.115, "Y": 0.254}, // 位置
+      "PadNumber": "A26", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g51", // 编号
+      "Location": {"X": -29.845, "Y": 0.254}, // 位置
+      "PadNumber": "A27", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g52", // 编号
+      "Location": {"X": -28.575, "Y": 0.254}, // 位置
+      "PadNumber": "A28", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g53", // 编号
+      "Location": {"X": -27.305, "Y": 0.254}, // 位置
+      "PadNumber": "A29", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g54", // 编号
+      "Location": {"X": -26.035, "Y": 0.254}, // 位置
+      "PadNumber": "A30", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g55", // 编号
+      "Location": {"X": -24.765, "Y": 0.254}, // 位置
+      "PadNumber": "A31", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g56", // 编号
+      "Location": {"X": -23.494999999999997, "Y": 0.254}, // 位置
+      "PadNumber": "A32", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g57", // 编号
+      "Location": {"X": -22.224999999999998, "Y": 0.254}, // 位置
+      "PadNumber": "A33", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g58", // 编号
+      "Location": {"X": -20.955, "Y": 0.254}, // 位置
+      "PadNumber": "A34", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g59", // 编号
+      "Location": {"X": -19.685, "Y": 0.254}, // 位置
+      "PadNumber": "A35", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g60", // 编号
+      "Location": {"X": -18.415, "Y": 0.254}, // 位置
+      "PadNumber": "A36", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g61", // 编号
+      "Location": {"X": -17.145, "Y": 0.254}, // 位置
+      "PadNumber": "A37", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g62", // 编号
+      "Location": {"X": -15.875, "Y": 0.254}, // 位置
+      "PadNumber": "A38", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g63", // 编号
+      "Location": {"X": -14.604999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A39", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g64", // 编号
+      "Location": {"X": -13.334999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A40", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g65", // 编号
+      "Location": {"X": -12.065, "Y": 0.254}, // 位置
+      "PadNumber": "A41", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g66", // 编号
+      "Location": {"X": -10.795, "Y": 0.254}, // 位置
+      "PadNumber": "A42", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g67", // 编号
+      "Location": {"X": -9.525, "Y": 0.254}, // 位置
+      "PadNumber": "A43", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g68", // 编号
+      "Location": {"X": -8.254999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A44", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g69", // 编号
+      "Location": {"X": -6.984999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A45", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g70", // 编号
+      "Location": {"X": -5.715, "Y": 0.254}, // 位置
+      "PadNumber": "A46", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g71", // 编号
+      "Location": {"X": -4.444999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A47", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g72", // 编号
+      "Location": {"X": -3.175, "Y": 0.254}, // 位置
+      "PadNumber": "A48", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g73", // 编号
+      "Location": {"X": -1.905, "Y": 0.254}, // 位置
+      "PadNumber": "A49", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g74", // 编号
+      "Location": {"X": 1.905, "Y": 0.254}, // 位置
+      "PadNumber": "A52", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g75", // 编号
+      "Location": {"X": 3.175, "Y": 0.254}, // 位置
+      "PadNumber": "A53", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g76", // 编号
+      "Location": {"X": 4.444999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A54", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g77", // 编号
+      "Location": {"X": 5.715, "Y": 0.254}, // 位置
+      "PadNumber": "A55", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g78", // 编号
+      "Location": {"X": 6.984999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A56", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g79", // 编号
+      "Location": {"X": 8.254999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A57", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g80", // 编号
+      "Location": {"X": 9.525, "Y": 0.254}, // 位置
+      "PadNumber": "A58", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g81", // 编号
+      "Location": {"X": 10.795, "Y": 0.254}, // 位置
+      "PadNumber": "A59", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g82", // 编号
+      "Location": {"X": 12.065, "Y": 0.254}, // 位置
+      "PadNumber": "A60", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g83", // 编号
+      "Location": {"X": 13.334999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A61", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g84", // 编号
+      "Location": {"X": 14.604999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "A62", // 焊盘编号
+      "PadStack": "g24", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g86", // 编号
+      "Location": {"X": -62.864999999999995, "Y": 0.254}, // 位置
+      "PadNumber": "B1", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g87", // 编号
+      "Location": {"X": -61.595, "Y": 0.254}, // 位置
+      "PadNumber": "B2", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g88", // 编号
+      "Location": {"X": -60.324999999999996, "Y": 0.254}, // 位置
+      "PadNumber": "B3", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g89", // 编号
+      "Location": {"X": -59.055, "Y": 0.254}, // 位置
+      "PadNumber": "B4", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g90", // 编号
+      "Location": {"X": -57.785, "Y": 0.254}, // 位置
+      "PadNumber": "B5", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g91", // 编号
+      "Location": {"X": -56.515, "Y": 0.254}, // 位置
+      "PadNumber": "B6", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g92", // 编号
+      "Location": {"X": -55.245, "Y": 0.254}, // 位置
+      "PadNumber": "B7", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g93", // 编号
+      "Location": {"X": -53.974999999999994, "Y": 0.254}, // 位置
+      "PadNumber": "B8", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g94", // 编号
+      "Location": {"X": -52.705, "Y": 0.254}, // 位置
+      "PadNumber": "B9", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g95", // 编号
+      "Location": {"X": -51.434999999999995, "Y": 0.254}, // 位置
+      "PadNumber": "B10", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g96", // 编号
+      "Location": {"X": -50.165, "Y": 0.254}, // 位置
+      "PadNumber": "B11", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g97", // 编号
+      "Location": {"X": -48.894999999999996, "Y": 0.254}, // 位置
+      "PadNumber": "B12", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g98", // 编号
+      "Location": {"X": -47.625, "Y": 0.254}, // 位置
+      "PadNumber": "B13", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g99", // 编号
+      "Location": {"X": -46.355, "Y": 0.254}, // 位置
+      "PadNumber": "B14", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g100", // 编号
+      "Location": {"X": -45.085, "Y": 0.254}, // 位置
+      "PadNumber": "B15", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g101", // 编号
+      "Location": {"X": -43.815, "Y": 0.254}, // 位置
+      "PadNumber": "B16", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g102", // 编号
+      "Location": {"X": -42.545, "Y": 0.254}, // 位置
+      "PadNumber": "B17", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g103", // 编号
+      "Location": {"X": -41.275, "Y": 0.254}, // 位置
+      "PadNumber": "B18", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g104", // 编号
+      "Location": {"X": -40.004999999999995, "Y": 0.254}, // 位置
+      "PadNumber": "B19", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g105", // 编号
+      "Location": {"X": -38.735, "Y": 0.254}, // 位置
+      "PadNumber": "B20", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g106", // 编号
+      "Location": {"X": -37.464999999999996, "Y": 0.254}, // 位置
+      "PadNumber": "B21", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g107", // 编号
+      "Location": {"X": -36.195, "Y": 0.254}, // 位置
+      "PadNumber": "B22", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g108", // 编号
+      "Location": {"X": -34.925, "Y": 0.254}, // 位置
+      "PadNumber": "B23", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g109", // 编号
+      "Location": {"X": -33.655, "Y": 0.254}, // 位置
+      "PadNumber": "B24", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g110", // 编号
+      "Location": {"X": -32.385, "Y": 0.254}, // 位置
+      "PadNumber": "B25", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g111", // 编号
+      "Location": {"X": -31.115, "Y": 0.254}, // 位置
+      "PadNumber": "B26", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g112", // 编号
+      "Location": {"X": -29.845, "Y": 0.254}, // 位置
+      "PadNumber": "B27", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g113", // 编号
+      "Location": {"X": -28.575, "Y": 0.254}, // 位置
+      "PadNumber": "B28", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g114", // 编号
+      "Location": {"X": -27.305, "Y": 0.254}, // 位置
+      "PadNumber": "B29", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g115", // 编号
+      "Location": {"X": -26.035, "Y": 0.254}, // 位置
+      "PadNumber": "B30", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g116", // 编号
+      "Location": {"X": -24.765, "Y": 0.254}, // 位置
+      "PadNumber": "B31", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g117", // 编号
+      "Location": {"X": -23.494999999999997, "Y": 0.254}, // 位置
+      "PadNumber": "B32", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g118", // 编号
+      "Location": {"X": -22.224999999999998, "Y": 0.254}, // 位置
+      "PadNumber": "B33", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g119", // 编号
+      "Location": {"X": -20.955, "Y": 0.254}, // 位置
+      "PadNumber": "B34", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g120", // 编号
+      "Location": {"X": -19.685, "Y": 0.254}, // 位置
+      "PadNumber": "B35", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g121", // 编号
+      "Location": {"X": -18.415, "Y": 0.254}, // 位置
+      "PadNumber": "B36", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g122", // 编号
+      "Location": {"X": -17.145, "Y": 0.254}, // 位置
+      "PadNumber": "B37", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g123", // 编号
+      "Location": {"X": -15.875, "Y": 0.254}, // 位置
+      "PadNumber": "B38", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g124", // 编号
+      "Location": {"X": -14.604999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B39", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g125", // 编号
+      "Location": {"X": -13.334999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B40", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g126", // 编号
+      "Location": {"X": -12.065, "Y": 0.254}, // 位置
+      "PadNumber": "B41", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g127", // 编号
+      "Location": {"X": -10.795, "Y": 0.254}, // 位置
+      "PadNumber": "B42", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g128", // 编号
+      "Location": {"X": -9.525, "Y": 0.254}, // 位置
+      "PadNumber": "B43", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g129", // 编号
+      "Location": {"X": -8.254999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B44", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g130", // 编号
+      "Location": {"X": -6.984999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B45", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g131", // 编号
+      "Location": {"X": -5.715, "Y": 0.254}, // 位置
+      "PadNumber": "B46", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g132", // 编号
+      "Location": {"X": -4.444999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B47", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g133", // 编号
+      "Location": {"X": -3.175, "Y": 0.254}, // 位置
+      "PadNumber": "B48", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g134", // 编号
+      "Location": {"X": -1.905, "Y": 0.254}, // 位置
+      "PadNumber": "B49", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g135", // 编号
+      "Location": {"X": 1.905, "Y": 0.254}, // 位置
+      "PadNumber": "B52", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g136", // 编号
+      "Location": {"X": 3.175, "Y": 0.254}, // 位置
+      "PadNumber": "B53", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g137", // 编号
+      "Location": {"X": 4.444999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B54", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g138", // 编号
+      "Location": {"X": 5.715, "Y": 0.254}, // 位置
+      "PadNumber": "B55", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g139", // 编号
+      "Location": {"X": 6.984999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B56", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g140", // 编号
+      "Location": {"X": 8.254999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B57", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g141", // 编号
+      "Location": {"X": 9.525, "Y": 0.254}, // 位置
+      "PadNumber": "B58", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g142", // 编号
+      "Location": {"X": 10.795, "Y": 0.254}, // 位置
+      "PadNumber": "B59", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g143", // 编号
+      "Location": {"X": 12.065, "Y": 0.254}, // 位置
+      "PadNumber": "B60", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g144", // 编号
+      "Location": {"X": 13.334999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B61", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    },
+    {
+      "ID": "g145", // 编号
+      "Location": {"X": 14.604999999999999, "Y": 0.254}, // 位置
+      "PadNumber": "B62", // 焊盘编号
+      "PadStack": "g85", // 焊盘堆栈
+      "Rotation": 0 // 旋转弧度
+    }
+  ],
+  "PadStack": [ // 焊盘堆栈
+    {
+      "ID": "g24", // 编号
+      "LayerPadShape": [
+        {"Layer": "BottomLayer", "RegularPad": "g23"}, // 层 - 常规焊盘
+        {"Layer": "BottomSolderMaskLayer", "RegularPad": "g23"}, // 层 - 常规焊盘
+        {"Layer": "BottomPasteMaskLayer", "RegularPad": "g23"} // 层 - 常规焊盘
+      ],
+      "Name": "", // 名称
+      "PadStackType": "BlindBuriedVia" // 焊盘堆栈类型 - 盲埋孔
+    },
+    {
+      "ID": "g85", // 编号
+      "LayerPadShape": [
+        {"Layer": "TopLayer", "RegularPad": "g23"}, // 层 - 常规焊盘
+        {"Layer": "TopSolderMaskLayer", "RegularPad": "g23"}, // 层 - 常规焊盘
+        {"Layer": "TopPasteMaskLayer", "RegularPad": "g23"} // 层 - 常规焊盘
+      ],
+      "Name": "", // 名称
+      "PadStackType": "BlindBuriedVia" // 焊盘堆栈类型 - 盲埋孔
+    }
+  ],
+  "PadShape": [{"ID": "g23", "Shape": ["g22"]}] // 编号 - 几何形状
+}

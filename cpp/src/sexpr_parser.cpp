@@ -1,4 +1,5 @@
 #include "kicad_interop/sexpr.hpp"
+#include "kicad_interop/formats.hpp"
 
 #include <optional>
 #include <string>
@@ -88,14 +89,8 @@ std::optional<DocumentRoot> detect_document_root(const SExprDocument& document) 
   if (!head) {
     return std::nullopt;
   }
-  if (*head == "kicad_symbol_lib") {
-    return DocumentRoot{*head, "kicad-symbol-lib", "symbol-library"};
-  }
-  if (*head == "gsch_symbol_lib") {
-    return DocumentRoot{*head, "gsch-symbol-lib", "symbol-library"};
-  }
-  if (*head == "kicad_sch") {
-    return DocumentRoot{*head, "kicad-schematic", "schematic"};
+  if (const auto* format = find_format_by_root_token(*head)) {
+    return DocumentRoot{*head, std::string(format->format_id), std::string(document_kind_to_string(format->kind))};
   }
   return std::nullopt;
 }

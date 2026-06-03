@@ -26,6 +26,36 @@ ctest --test-dir cpp/build --output-on-failure
 
 仓库级 `.clangd` 已限定在 `cpp/**` 生效，并优先读取 `cpp/build/compile_commands.json`。首次打开项目或清理构建目录后，先运行一次 configure/build，让编辑器拿到 C++20、include path 和 CMake target 配置。
 
+## Static Analysis
+
+默认 CMake 构建只打开 warning，不把 warning 作为 error。需要把 compiler warning 升级为门禁时显式配置：
+
+```bash
+cmake -S cpp -B cpp/build -DKICAD_INTEROP_CPP_WARNINGS_AS_ERRORS=ON
+cmake --build cpp/build
+```
+
+`.clangd` 已启用 Include Cleaner 的 `UnusedIncludes: Strict` 和 `MissingIncludes: Strict`，用于在编辑器和 `clangd --check` 中提示无用 include 与缺失直接 include。仓库根目录下可运行代表性检查：
+
+```bash
+clangd --check=cpp/src/formats.cpp
+```
+
+`cpp/.clang-tidy` 提供可选命令行静态检查入口，覆盖 clang diagnostics、clang analyzer、unused 参数/using、unused RAII/返回值以及 include-cleaner。默认构建不会运行 clang-tidy；如果本机已安装，可显式开启：
+
+```bash
+cmake -S cpp -B cpp/build -DKICAD_INTEROP_CPP_ENABLE_CLANG_TIDY=ON
+cmake --build cpp/build
+```
+
+如果开启该开关但 `clang-tidy` 不在 `PATH`，CMake 会直接报错并提示关闭开关或安装工具。2026-06-03 在当前本机检查结果为：`clangd` 可用，`clang-tidy` 和 `include-what-you-use` 未安装，因此本仓库不把它们作为默认构建前置条件。
+
+如需做更严格的 include-what-you-use 审计，可在安装 IWYU 后基于已有 compilation database 单文件运行：
+
+```bash
+include-what-you-use -p cpp/build cpp/src/formats.cpp
+```
+
 ## Boundary
 
 - 生产入口只有进程级 CLI target `kicad-symbol-toolkit`。

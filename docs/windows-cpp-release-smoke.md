@@ -45,15 +45,20 @@ $exe = "dist-cpp\kicad-symbol-toolkit-win-x64.exe"
 & $exe inspect --input video_schlib_VCC.json.dsym --input-format disa-json-dsym
 & $exe inspect --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym
 & $exe inspect --input MY-STM32\MY-STM32.kicad_sch
+& $exe inspect --input BUSPCI.json.dfoo --input-format disa-json-dfoo
+& $exe inspect --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo
 & $exe convert --input tlp250.kicad_sym --format symbol-ir-json
 & $exe convert --input 4xxx --format kicad-symbol-lib
 & $exe convert --input video_schlib_VCC.json.dsym --input-format disa-json-dsym --format kicad-symbol-lib
+& $exe convert --input BUSPCI.json.dfoo --input-format disa-json-dfoo --format kicad-footprint --output BUSPCI.kicad_mod
+& $exe convert --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo --format footprint-ir-json
 ```
 
 失败边界：
 
 ```powershell
 & $exe convert --input MY-STM32\MY-STM32.kicad_sch --format symbol-ir-json; $LASTEXITCODE
+& $exe convert --input tlp250.kicad_sym --format kicad-footprint --output should-not-exist.kicad_mod; $LASTEXITCODE
 & $exe --bad-option; $LASTEXITCODE
 & $exe inspect --input does-not-exist.kicad_sym; $LASTEXITCODE
 ```
@@ -61,7 +66,7 @@ $exe = "dist-cpp\kicad-symbol-toolkit-win-x64.exe"
 通过条件：
 
 - 成功命令 stdout 是 `schemaVersion:"1.0"` 的 JSON，且 `$LASTEXITCODE` 为 `0`。
-- 三条失败边界分别返回 `1`、`2`、`3`。
+- 四条失败边界覆盖 cross-kind/blocking、参数错误和 IO 错误；其中 cross-kind 请求返回 `1`，参数错误返回 `2`，IO 错误返回 `3`。
 - stderr 只作为人工摘要，不用于结构化解析。
 - smoke transcript 记录 commit、构建命令、Windows 版本、CPU 架构、exe 路径和关键命令结果。
 

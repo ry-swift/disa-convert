@@ -64,6 +64,14 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 - [ ] **DEC-03**: 保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling，并确保仓库验证入口仍可运行。
 - [ ] **DEC-04**: decommission 必须有 rollback 说明，避免 C++ CLI 发布阻塞时失去已验证的 TypeScript oracle。
 
+## Architecture Hardening And Format Strategy Refactor
+
+- [x] **ARCH-01**: C++ core 必须有单一格式注册表，集中声明 `formatId`、`kind`、默认扩展名、输入能力、输出能力、目录输入支持和 compare-source 能力；CLI 参数校验不得继续新增散落格式列表。
+- [x] **ARCH-02**: `inspect`、`validate`、`import`、`export`、`convert` 必须经过统一 command pipeline，固定执行 inspect、parse/metrics、领域 import/export、diagnostics 和 `CliResult` 汇总流程。
+- [x] **ARCH-03**: symbol、schematic、footprint 必须通过领域 adapter 接入 pipeline；跨 kind 导出、unsupported export、lossless/source-preserving 和 compare-source 行为必须由显式能力或 adapter 策略决定。
+- [x] **ARCH-04**: Phase 32 重构不得改变 PC stdout JSON 顶层字段顺序、既有字段名、成功/失败 exit code、artifact 写出和 `outputFiles` 语义。
+- [x] **ARCH-05**: 新增 registry、pipeline、adapter 和 CLI contract 回归测试；新增格式时主要改 registry、对应 adapter/exporter 和测试，不需要继续改 CLI 主分发。
+
 ## Fixture Matrix
 
 | Fixture | Input Format | Required Outputs | Primary Gate |
@@ -97,3 +105,4 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 | SCH-01, SCH-02, SCH-03, SCH-04 | Phase 29 |
 | REL-01, REL-02, REL-03, REL-04 | Phase 30 |
 | DEC-01, DEC-02, DEC-03, DEC-04 | Phase 31 |
+| ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05 | Phase 32 |
