@@ -48,12 +48,33 @@ kicad-symbol-toolkit-win-x64.exe convert --input <path> --format <format> --outp
 
 footprint 作为独立域处理：`kicad-footprint` 是单个 `.kicad_mod` 文件，`disa-*-dfoo` 是单个 DFOO footprint 文件。CLI 不从 symbol、schematic 或 `.kicad_pcb` 自动生成 footprint，也不批量读取 `.pretty` footprint library 目录。
 
+DISA 文件应优先使用 `auto` 或传入与文件类型一致的显式 `--input-format`：
+
+- `.json.dsym` 使用 `disa-json-dsym`。
+- `.xml.dsym` 使用 `disa-xml-dsym`。
+- `.json.dfoo` 使用 `disa-json-dfoo`。
+- `.xml.dfoo` 使用 `disa-xml-dfoo`。
+
+不要把 `.dfoo` 文件按 `disa-*-dsym` 传入，也不要把 `.dsym` 文件按 `disa-*-dfoo` 传入。显式格式与文件内容不匹配时，CLI 会返回参数错误，PC 宿主应把它归类为调用参数或格式选择错误，而不是自动降级为其他转换路径。
+
+DSYM symbol 当前支持的语义子集包括：symbol 名称、SubPart/unit 名称、pin 名称和编号、pin 电气类型、pin 位置和长度、`pin_names.offset`、普通 `SymbolAttribute` property、rectangle/polyline/circle/arc/text 图形，以及 pin name/number 的字体大小、字体族、粗体和斜体 effects。导出到 KiCad/GSch 时不会额外嵌入 DISA 原文扩展。
+
+DFOO footprint 当前支持 BUSPCI 子集：矩形 SMD pad、top/bottom copper/mask/paste pad stack、TopSilkscreenLayer/TopAssemblyLayer 线段和可见属性文本。包含 `DocumentLayer`、非矩形 pad shape、region/polygon、复杂 arc/circle/polycurve 或内层 pad layer 的 DFOO 会返回 blocking diagnostics；PC 宿主应展示 diagnostics，并避免覆盖用户文件。
+
 footprint 常用示例：
 
 ```powershell
 kicad-symbol-toolkit-win-x64.exe inspect --input BUSPCI.json.dfoo --input-format disa-json-dfoo
 kicad-symbol-toolkit-win-x64.exe convert --input BUSPCI.json.dfoo --input-format disa-json-dfoo --format kicad-footprint --output BUSPCI.kicad_mod
 kicad-symbol-toolkit-win-x64.exe convert --input BUSPCI.kicad_mod --input-format kicad-footprint --format footprint-ir-json
+```
+
+DSYM 常用示例：
+
+```powershell
+kicad-symbol-toolkit-win-x64.exe inspect --input video_schlib_VCC.json.dsym --input-format disa-json-dsym
+kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.json.dsym --input-format disa-json-dsym --format kicad-symbol-lib --output video_schlib_VCC.kicad_sym
+kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsch_sym
 ```
 
 ## 3. stdout JSON
@@ -114,6 +135,7 @@ PC 集成前必须完成：
 - Windows x64 smoke：见 `docs/windows-cpp-release-smoke.md`。
 - PC 调用链使用 executable + argument array。
 - stdout JSON、stderr、exit code、`--output`、`--max-bytes` 和 unsupported format 都有 UI/日志处理。
+- DSYM/DFOO 显式格式选择、格式不匹配 exit code `2`、DFOO unsupported diagnostics 都有回归样例。
 
 ## 8. 回滚
 
