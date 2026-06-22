@@ -3,6 +3,7 @@
 #include <pugixml.hpp>
 
 #include <cmath>
+#include <iomanip>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -84,17 +85,32 @@ std::optional<bool> bool_child(pugi::xml_node node, const char* tag) {
   return std::nullopt;
 }
 
+KicadPoint point_child(pugi::xml_node node, const char* tag) {
+  const auto point = node.child(tag);
+  return point ? KicadPoint{.x = number_child(point, "X").value_or(0.0),
+                            .y = number_child(point, "Y").value_or(0.0)}
+               : KicadPoint{};
+}
+
+std::vector<std::string> text_children(pugi::xml_node node, const char* tag) {
+  std::vector<std::string> values;
+  for (auto child : node.children(tag)) values.emplace_back(child.child_value());
+  return values;
+}
+
 std::string disa_electrical_type(std::string_view kicad) {
   if (kicad == "input") return "Input";
   if (kicad == "output") return "Output";
   if (kicad == "bidirectional") return "Bidirectional";
   if (kicad == "tri_state") return "ThreeState";
   if (kicad == "passive") return "Passive";
+  if (kicad == "open_collector") return "OpenCollector";
+  if (kicad == "open_emitter") return "OpenEmitter";
   if (kicad == "power_in" || kicad == "power_out") return "Power";
   return "Undefined";
 }
 
-std::string attribute_value(const std::unordered_map<std::string, std::string>& attributes,
+std::string attribute_value(const std::unordered_map<std::string, DisaSymbolAttributeRecord>& attributes,
                             const std::optional<std::string>& reference,
                             DisaSymbolPackage& package, std::string path) {
   // SymbolAttribute 引用解析失败会让 pin 名称或编号变空，这会改变符号电气语义；不能降级成 warning
@@ -111,7 +127,7 @@ std::string attribute_value(const std::unordered_map<std::string, std::string>& 
                                            std::move(path)));
     return {};
   }
-  return found->second;
+  return found->second.value;
 }
 
 std::optional<LosslessSemanticSource> lossless_source_from_xml(pugi::xml_node root, DisaSymbolPackage& package) {
@@ -149,12 +165,26 @@ pugi::xml_node append_text(pugi::xml_node parent, const char* tag, const char* v
   return append_text(parent, tag, std::string_view(value == nullptr ? "" : value));
 }
 
+std::string format_disa_xml_decimal(double value) {
+  const double normalized = std::abs(value) < 1e-12 ? 0.0 : value;
+  std::ostringstream out;
+  out << std::setprecision(15) << normalized;
+  const auto text = out.str();
+  return text == "-0" ? "0" : text;
+}
+
 pugi::xml_node append_text(pugi::xml_node parent, const char* tag, double value) {
-  return append_text(parent, tag, format_s_expr_decimal(value));
+  return append_text(parent, tag, format_disa_xml_decimal(value));
 }
 
 pugi::xml_node append_text(pugi::xml_node parent, const char* tag, bool value) {
   return append_text(parent, tag, value ? "true" : "false");
+}
+
+void append_point(pugi::xml_node parent, const char* tag, const KicadPoint& point) {
+  auto node = parent.append_child(tag);
+  append_text(node, "X", point.x);
+  append_text(node, "Y", point.y);
 }
 
 void append_lossless_xml(pugi::xml_node root, const std::optional<LosslessSemanticSource>& lossless_source) {
@@ -218,14 +248,73 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   }
   package.lossless_source = lossless_source_from_xml(root, package);
 
-  std::unordered_map<std::string, std::string> attribute_values;
   for (auto attribute : root.children("SymbolAttribute")) {
-    const auto id = text_child(attribute, "ID");
-    const auto value = text_child(attribute, "Value");
-    if (id && value) attribute_values[*id] = *value;
+    package.attributes.push_back({.id = text_child(attribute, "ID").value_or(""),
+                                  .key = text_child(attribute, "Key").value_or(""),
+                                  .value = text_child(attribute, "Value").value_or(""),
+                                  .text = text_child(attribute, "Text").value_or(""),
+                                  .value_visible = bool_child(attribute, "ValueVisible").value_or(true)});
+  }
+  std::unordered_map<std::string, DisaSymbolAttributeRecord> attribute_values;
+  for (const auto& attribute : package.attributes) {
+    if (!attribute.id.empty()) attribute_values.emplace(attribute.id, attribute);
   }
 
-  std::vector<DisaPinRecord> pins;
+  for (auto node : root.children("FontDefinition")) {
+    package.font_definitions.push_back({.id = text_child(node, "ID").value_or(""),
+                                        .align = text_child(node, "Align").value_or(""),
+                                        .font_family = text_child(node, "FontFamily").value_or(""),
+                                        .italic = bool_child(node, "Italic"),
+                                        .weight = number_child(node, "Weight")});
+  }
+  for (auto node : root.children("Text2D")) {
+    package.texts.push_back({.id = text_child(node, "ID").value_or(""),
+                             .font_definition = text_child(node, "FontDefinition").value_or(""),
+                             .font_size = number_child(node, "FontSize"),
+                             .origin = point_child(node, "OriginPoint"),
+                             .rotation = number_child(node, "Rotation").value_or(0.0),
+                             .text = text_child(node, "Text").value_or("")});
+  }
+  for (auto node : root.children("SymbolText")) {
+    package.symbol_texts.push_back({.id = text_child(node, "ID").value_or(""),
+                                    .text = text_child(node, "Text").value_or("")});
+  }
+  for (auto node : root.children("Rectangle")) {
+    package.rectangles.push_back({.id = text_child(node, "ID").value_or(""),
+                                  .position = point_child(node, "Position"),
+                                  .width = number_child(node, "Width").value_or(0.0),
+                                  .height = number_child(node, "Height").value_or(0.0),
+                                  .rotation = number_child(node, "Rotation").value_or(0.0)});
+  }
+  for (auto node : root.children("LineSegment2D")) {
+    package.line_segments.push_back({.id = text_child(node, "ID").value_or(""),
+                                     .start = point_child(node, "StartPoint"),
+                                     .end = point_child(node, "EndPoint")});
+  }
+  for (auto node : root.children("Polycurve2D")) {
+    package.polycurves.push_back({.id = text_child(node, "ID").value_or(""),
+                                  .curves = text_children(node, "Curve")});
+  }
+  for (auto node : root.children("Circle2D")) {
+    package.circles.push_back({.id = text_child(node, "ID").value_or(""),
+                               .center = point_child(node, "CenterPoint"),
+                               .radius = number_child(node, "Radius").value_or(0.0)});
+  }
+  for (auto node : root.children("Arc2D")) {
+    package.arcs.push_back({.id = text_child(node, "ID").value_or(""),
+                            .center = point_child(node, "CenterPoint"),
+                            .radius = number_child(node, "Radius").value_or(0.0),
+                            .start_angle = number_child(node, "StartAngle").value_or(0.0),
+                            .end_angle = number_child(node, "EndAngle").value_or(0.0)});
+  }
+  for (auto node : root.children("SymbolShape")) {
+    package.symbol_shapes.push_back({.id = text_child(node, "ID").value_or(""),
+                                     .shape = text_child(node, "Shape").value_or(""),
+                                     .line_width = number_child(node, "LineWidth"),
+                                     .line_style = text_child(node, "LineStyle"),
+                                     .fill_style = text_child(node, "FillStyle")});
+  }
+
   std::size_t pin_index = 0;
   for (auto pin_node : root.children("Pin")) {
     DisaPinRecord pin;
@@ -237,38 +326,46 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     pin.at.x = number_child(location, "X").value_or(0.0);
     pin.at.y = number_child(location, "Y").value_or(0.0);
     pin.at.rotation = number_child(pin_node, "Rotation").value_or(0.0) * 180.0 / kPi;
+    pin.name_attribute_id = text_child(pin_node, "PinName").value_or("");
+    pin.number_attribute_id = text_child(pin_node, "PinNumber").value_or("");
     pin.name = attribute_value(attribute_values, text_child(pin_node, "PinName"), package,
                                "$.Pin[" + std::to_string(pin_index) + "].PinName");
     pin.number = attribute_value(attribute_values, text_child(pin_node, "PinNumber"), package,
                                  "$.Pin[" + std::to_string(pin_index) + "].PinNumber");
-    pins.push_back(std::move(pin));
+    package.pins.push_back(std::move(pin));
     ++pin_index;
   }
 
-  // 与 JSON 路线保持同一对象模型：当前 XML DSYM 中 Pin 是包级对象池，Symbol 记录只提供符号身份
-  // 和共享 pin 集合的宿主关系。
   for (auto symbol_node : root.children("Symbol")) {
     DisaSymbolRecord symbol;
     symbol.id = text_child(symbol_node, "ID").value_or("symbol");
     symbol.name = text_child(symbol_node, "Name").value_or(symbol.id);
-    symbol.pins = pins;
+    for (auto subpart_node : symbol_node.children("SubPart")) {
+      symbol.subparts.push_back({.name = text_child(subpart_node, "Name").value_or("1"),
+                                 .shapes = text_children(subpart_node, "Shapes")});
+    }
     package.symbols.push_back(std::move(symbol));
   }
   if (package.symbols.empty()) {
     package.diagnostics.push_back(blocking("XML_MALFORMED", "DISA XML DSYM is missing Symbol records.", "$.Symbol"));
   }
+  validate_disa_symbol_package(package);
   validate_lossless_extension(package);
   return package;
 }
 
 std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trailing_newline,
                                               const std::optional<LosslessSemanticSource>& lossless_source) {
-  // XML 输出固定 DISA 命名空间和对象池结构，确保 PC 侧或外部工具可以按 SymbolPackage schema 读取，
-  // 而不是依赖本工具的临时节点顺序假设。
-  std::vector<const PinIR*> pins;
-  for (const auto& unit : symbol.units) {
-    for (const auto& pin : unit.pins) pins.push_back(&pin);
-  }
+  std::size_t next_id = 0;
+  auto id = [&]() { return "g" + std::to_string(++next_id); };
+  auto at_point = [](const std::optional<KicadAt>& at) {
+    return KicadPoint{.x = at ? at->x : 0.0, .y = at ? at->y : 0.0};
+  };
+  auto font_size = [](const std::optional<TextEffects>& effects) -> std::optional<double> {
+    if (!effects || !effects->font || !effects->font->size) return std::nullopt;
+    return effects->font->size->x / 2.0;
+  };
+  auto text_rotation = [](const std::optional<KicadAt>& at) { return at ? at->rotation * kPi / 180.0 : 0.0; };
 
   pugi::xml_document document;
   auto declaration = document.prepend_child(pugi::node_declaration);
@@ -276,47 +373,160 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
   auto root = document.append_child("root");
   root.append_attribute("xmlns") = kDisaSymbolPackageXmlNamespace.data();
 
+  auto append_text2d = [&](std::string_view text, const std::optional<TextEffects>& effects,
+                           const std::optional<KicadAt>& at, bool force = false) -> std::string {
+    if (!force && !effects && !at) return {};
+    const std::string font_id = id();
+    const auto* font = effects && effects->font ? &*effects->font : nullptr;
+    auto font_node = root.append_child("FontDefinition");
+    append_text(font_node, "ID", font_id);
+    append_text(font_node, "Align", "CenterLeft");
+    append_text(font_node, "CharSpace", 0.0);
+    append_text(font_node, "FontFamily", font && font->face ? *font->face : "Arial");
+    append_text(font_node, "Italic", font && font->italic ? *font->italic : false);
+    append_text(font_node, "LineSpace", 0.0);
+    append_text(font_node, "Overline", false);
+    append_text(font_node, "Strikenout", false);
+    append_text(font_node, "Underline", false);
+    append_text(font_node, "Width", 0.0);
+    append_text(font_node, "Weight", font && font->bold == true ? 700.0 : 0.0);
+
+    const std::string text_id = id();
+    auto text_node = root.append_child("Text2D");
+    append_text(text_node, "ID", text_id);
+    append_text(text_node, "FontDefinition", font_id);
+    append_text(text_node, "FontSize", font_size(effects).value_or(0.635));
+    append_text(text_node, "Mirror", false);
+    append_point(text_node, "OriginPoint", at_point(at));
+    append_text(text_node, "Rotation", text_rotation(at));
+    append_text(text_node, "Text", std::string(text));
+    return text_id;
+  };
+
+  auto append_attribute = [&](std::string_view key, std::string_view value,
+                              const std::optional<TextEffects>& effects,
+                              const std::optional<KicadAt>& at, bool visible) {
+    const std::string attribute_id = id();
+    auto attribute = root.append_child("SymbolAttribute");
+    append_text(attribute, "ID", attribute_id);
+    append_text(attribute, "Key", std::string(key));
+    const auto text_id = append_text2d(value, effects, at);
+    if (!text_id.empty()) append_text(attribute, "Text", text_id);
+    append_text(attribute, "Value", std::string(value));
+    append_text(attribute, "ValueVisible", visible);
+    return attribute_id;
+  };
+
+  auto append_symbol_shape = [&](const GraphicItemIR& graphic) -> std::string {
+    const auto& ast = graphic.ast;
+    const std::string geometry_id = id();
+    if (ast.kind == "rectangle") {
+      const auto start = ast.start.value_or(KicadPoint{});
+      const auto end = ast.end.value_or(start);
+      auto rect = root.append_child("Rectangle");
+      append_text(rect, "ID", geometry_id);
+      append_point(rect, "Position", start);
+      append_text(rect, "Width", end.x - start.x);
+      append_text(rect, "Height", start.y - end.y);
+      append_text(rect, "Rotation", 0.0);
+    } else if (ast.kind == "circle") {
+      auto circle = root.append_child("Circle2D");
+      append_text(circle, "ID", geometry_id);
+      append_point(circle, "CenterPoint", ast.center.value_or(KicadPoint{}));
+      append_text(circle, "Radius", ast.radius.value_or(0.0));
+    } else if (ast.kind == "arc") {
+      const auto start = ast.start.value_or(KicadPoint{});
+      const auto mid = ast.mid.value_or(start);
+      const auto end = ast.end.value_or(start);
+      const double d = 2.0 * (start.x * (mid.y - end.y) + mid.x * (end.y - start.y) +
+                              end.x * (start.y - mid.y));
+      KicadPoint center{};
+      if (std::abs(d) > 1e-9) {
+        center.x = ((start.x * start.x + start.y * start.y) * (mid.y - end.y) +
+                    (mid.x * mid.x + mid.y * mid.y) * (end.y - start.y) +
+                    (end.x * end.x + end.y * end.y) * (start.y - mid.y)) /
+                   d;
+        center.y = ((start.x * start.x + start.y * start.y) * (end.x - mid.x) +
+                    (mid.x * mid.x + mid.y * mid.y) * (start.x - end.x) +
+                    (end.x * end.x + end.y * end.y) * (mid.x - start.x)) /
+                   d;
+      }
+      auto arc = root.append_child("Arc2D");
+      append_text(arc, "ID", geometry_id);
+      append_point(arc, "CenterPoint", center);
+      append_text(arc, "Radius", std::hypot(start.x - center.x, start.y - center.y));
+      append_text(arc, "StartAngle", std::atan2(start.y - center.y, start.x - center.x));
+      append_text(arc, "EndAngle", std::atan2(end.y - center.y, end.x - center.x));
+    } else if (ast.kind == "text") {
+      const auto text_id = append_text2d(ast.value.value_or(""), ast.effects, ast.at, true);
+      auto text = root.append_child("SymbolText");
+      append_text(text, "ID", geometry_id);
+      append_text(text, "Depth", 0.0);
+      append_text(text, "FillColor", "000000FF");
+      append_text(text, "Text", text_id);
+      return geometry_id;
+    } else {
+      auto poly = root.append_child("Polycurve2D");
+      append_text(poly, "ID", geometry_id);
+      for (std::size_t index = 1; index < ast.points.size(); ++index) {
+        const std::string line_id = id();
+        auto line = root.append_child("LineSegment2D");
+        append_text(line, "ID", line_id);
+        append_point(line, "StartPoint", ast.points[index - 1U]);
+        append_point(line, "EndPoint", ast.points[index]);
+        append_text(poly, "Curve", line_id);
+      }
+    }
+    const std::string shape_id = id();
+    auto shape = root.append_child("SymbolShape");
+    append_text(shape, "ID", shape_id);
+    append_text(shape, "FillColor", "00000000");
+    append_text(shape, "FillLineWidth", 1.0);
+    append_text(shape, "FillStyle", ast.fill && ast.fill->type ? *ast.fill->type : "None");
+    append_text(shape, "FillVisible", ast.fill && ast.fill->type && *ast.fill->type != "none");
+    append_text(shape, "LineColor", "A00000FF");
+    append_text(shape, "LineStyle", ast.stroke && ast.stroke->type ? *ast.stroke->type : "Solid");
+    append_text(shape, "LineVisible", true);
+    append_text(shape, "LineWidth", ast.stroke && ast.stroke->width ? *ast.stroke->width : 0.254);
+    append_text(shape, "Mirror", false);
+    append_text(shape, "Shape", geometry_id);
+    return shape_id;
+  };
+
   auto symbol_node = root.append_child("Symbol");
   append_text(symbol_node, "ID", "s1");
   append_text(symbol_node, "IsHomogeneous", false);
   append_text(symbol_node, "Name", symbol.name);
   append_text(symbol_node, "Purpose", "Component");
-  auto subpart = symbol_node.append_child("SubPart");
-  append_text(subpart, "Name", "1");
-  for (std::size_t index = 0; index < pins.size(); ++index) append_text(subpart, "Shapes", "p" + std::to_string(index + 1U));
+  for (const auto& unit : symbol.units) {
+    auto subpart = symbol_node.append_child("SubPart");
+    append_text(subpart, "Name", unit.name);
+    for (const auto& graphic : unit.graphics) append_text(subpart, "Shapes", append_symbol_shape(graphic));
+    for (const auto& pin : unit.pins) {
+      const auto name_id = append_attribute("Pin Name", pin.name.value_or(""), pin.name_effects, std::nullopt, true);
+      const auto number_id = append_attribute("Pin Number", pin.number.value_or(""), pin.number_effects, std::nullopt, true);
+      const std::string pin_id = id();
+      auto pin_node = root.append_child("Pin");
+      append_text(pin_node, "ID", pin_id);
+      append_text(pin_node, "ElectricalType", disa_electrical_type(pin.electrical_type));
+      auto location = pin_node.append_child("Location");
+      append_text(location, "X", pin.at ? pin.at->x : 0.0);
+      append_text(location, "Y", pin.at ? pin.at->y : 0.0);
+      append_text(pin_node, "PinColor", "880000FF");
+      append_text(pin_node, "PinLength", pin.length.value_or(0.0));
+      append_text(pin_node, "PinName", name_id);
+      append_text(pin_node, "PinNumber", number_id);
+      append_text(pin_node, "PinVisible", pin.hidden != true);
+      append_text(pin_node, "Rotation", pin.at ? pin.at->rotation * kPi / 180.0 : 0.0);
+      append_text(subpart, "Shapes", pin_id);
+    }
+  }
   auto tolerance = symbol_node.append_child("Tolerance");
   append_text(tolerance, "IsZero", true);
   append_text(tolerance, "LimitsValue", "1e-8");
   append_text(tolerance, "ToleranceType", "DistanceTolerance");
-
-  for (std::size_t index = 0; index < pins.size(); ++index) {
-    const auto& pin = *pins[index];
-    const std::string name_id = "a" + std::to_string(index * 2U + 1U);
-    const std::string number_id = "a" + std::to_string(index * 2U + 2U);
-    auto name_attribute = root.append_child("SymbolAttribute");
-    append_text(name_attribute, "ID", name_id);
-    append_text(name_attribute, "Key", "Pin Name");
-    append_text(name_attribute, "Value", pin.name.value_or(""));
-    append_text(name_attribute, "ValueVisible", true);
-    auto number_attribute = root.append_child("SymbolAttribute");
-    append_text(number_attribute, "ID", number_id);
-    append_text(number_attribute, "Key", "Pin Number");
-    append_text(number_attribute, "Value", pin.number.value_or(""));
-    append_text(number_attribute, "ValueVisible", true);
-
-    auto pin_node = root.append_child("Pin");
-    append_text(pin_node, "ID", "p" + std::to_string(index + 1U));
-    append_text(pin_node, "Depth", static_cast<double>(index + 1U));
-    append_text(pin_node, "ElectricalType", disa_electrical_type(pin.electrical_type));
-    auto location = pin_node.append_child("Location");
-    append_text(location, "X", pin.at ? pin.at->x : 0.0);
-    append_text(location, "Y", pin.at ? pin.at->y : 0.0);
-    append_text(pin_node, "PinColor", "880000FF");
-    append_text(pin_node, "PinLength", pin.length.value_or(0.0));
-    append_text(pin_node, "PinName", name_id);
-    append_text(pin_node, "PinNumber", number_id);
-    append_text(pin_node, "PinVisible", pin.hidden != true);
-    append_text(pin_node, "Rotation", pin.at ? pin.at->rotation * kPi / 180.0 : 0.0);
+  for (const auto& property : symbol.properties) {
+    append_attribute(property.key, property.value, property.effects, property.at, property.hidden != true);
   }
   append_lossless_xml(root, lossless_source);
 

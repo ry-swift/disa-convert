@@ -3,6 +3,8 @@
 #include <pugixml.hpp>
 
 #include <exception>
+#include <cmath>
+#include <iomanip>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -119,8 +121,16 @@ pugi::xml_node append_text(pugi::xml_node parent, const char* tag, const char* v
   return append_text(parent, tag, std::string_view(value == nullptr ? "" : value));
 }
 
+std::string format_disa_xml_decimal(double value) {
+  const double normalized = std::abs(value) < 1e-12 ? 0.0 : value;
+  std::ostringstream out;
+  out << std::setprecision(15) << normalized;
+  const auto text = out.str();
+  return text == "-0" ? "0" : text;
+}
+
 pugi::xml_node append_text(pugi::xml_node parent, const char* tag, double value) {
-  return append_text(parent, tag, format_s_expr_decimal(value));
+  return append_text(parent, tag, format_disa_xml_decimal(value));
 }
 
 pugi::xml_node append_text(pugi::xml_node parent, const char* tag, bool value) {

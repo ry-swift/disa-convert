@@ -92,6 +92,32 @@ void routes_internal_footprint_adapter_and_blocks_cross_kind() {
   require(has_diagnostic_code(blocked, "UNSUPPORTED_EXPORT"), "Expected unsupported export diagnostic.");
 }
 
+void accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch() {
+  const auto dfoo = read_fixture("BUSPCI.xml.dfoo");
+  const auto accepted = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "BUSPCI.xml.dfoo",
+      .input_format = "disa-xml-dfoo",
+      .formats = {"footprint-ir-json"},
+      .filename = "BUSPCI",
+      .source_bytes = dfoo.size(),
+  }, dfoo);
+  require(accepted.ok, "Expected explicit XML DFOO input format to succeed.");
+  require(accepted.format_id == "disa-xml-dfoo", "Expected DFOO format id.");
+
+  const auto blocked = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "BUSPCI.xml.dfoo",
+      .input_format = "disa-xml-dsym",
+      .formats = {"symbol-ir-json"},
+      .filename = "BUSPCI",
+      .source_bytes = dfoo.size(),
+  }, dfoo);
+  require(!blocked.ok, "Expected explicit DSYM/DFOO mismatch to fail.");
+  require(blocked.exit_code == 2, "Expected argument error exit code for format mismatch.");
+  require(has_diagnostic_code(blocked, "CLI_ARGUMENT_ERROR"), "Expected argument error diagnostic.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -101,12 +127,16 @@ TEST(CommandPipeline, BlocksSchematicCompareSourceWithoutArtifact) { blocks_sche
 TEST(CommandPipeline, RoutesInternalFootprintAdapterAndBlocksCrossKind) {
   routes_internal_footprint_adapter_and_blocks_cross_kind();
 }
+TEST(CommandPipeline, AcceptsExplicitXmlDfooAndBlocksDsymMismatch) {
+  accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch();
+}
 #else
 int main() {
   return kicad_interop::test::run_fallback(
       inspect_keeps_existing_symbol_contract,
       converts_symbol_through_domain_adapter,
       blocks_schematic_compare_source_without_artifact,
-      routes_internal_footprint_adapter_and_blocks_cross_kind);
+      routes_internal_footprint_adapter_and_blocks_cross_kind,
+      accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch);
 }
 #endif

@@ -44,6 +44,12 @@ const kicad_interop::Artifact& artifact_with_format(const kicad_interop::CliResu
   throw std::runtime_error("Expected artifact format: " + format_id);
 }
 
+std::size_t pin_count(const kicad_interop::SymbolIR& symbol) {
+  std::size_t count = 0;
+  for (const auto& unit : symbol.units) count += unit.pins.size();
+  return count;
+}
+
 void require_symbol_semantics_equal_ignoring_document_metadata(const kicad_interop::SymbolLibraryIR& expected,
                                                               const kicad_interop::SymbolLibraryIR& actual,
                                                               const char* message) {
@@ -64,6 +70,17 @@ void parses_disa_json_and_xml_fixtures_into_ir() {
   require(json_ir.symbols.size() == 1U, "Expected JSON fixture symbol.");
   require(json_ir.symbols.front().name == "video_schlib_VCC", "Expected JSON fixture symbol name.");
   require(!json_ir.symbols.front().units.front().pins.empty(), "Expected JSON fixture pin.");
+  require(json_ir.symbols.front().pin_names && json_ir.symbols.front().pin_names->offset &&
+              *json_ir.symbols.front().pin_names->offset > 1.015 &&
+              *json_ir.symbols.front().pin_names->offset < 1.017,
+          "Expected DISA pin_names offset.");
+  require(json_ir.symbols.front().units.front().graphics.size() == 2U, "Expected JSON fixture graphics.");
+  require(json_ir.symbols.front().units.front().pins.front().name_effects &&
+              json_ir.symbols.front().units.front().pins.front().name_effects->font &&
+              json_ir.symbols.front().units.front().pins.front().name_effects->font->size &&
+              json_ir.symbols.front().units.front().pins.front().name_effects->font->size->x > 1.015 &&
+              json_ir.symbols.front().units.front().pins.front().name_effects->font->size->x < 1.017,
+          "Expected DISA pin name font size.");
 
   const auto xml_package = kicad_interop::parse_disa_symbol_package_xml(read_fixture("video_schlib_VCC.xml.dsym"));
   require(!kicad_interop::has_blocking_disa_diagnostic(xml_package), "Expected valid DISA XML fixture.");
@@ -72,6 +89,7 @@ void parses_disa_json_and_xml_fixtures_into_ir() {
   require(xml_ir.symbols.size() == 1U, "Expected XML fixture symbol.");
   require(xml_ir.symbols.front().name == "video_schlib_VCC", "Expected XML fixture symbol name.");
   require(!xml_ir.symbols.front().units.front().pins.empty(), "Expected XML fixture pin.");
+  require(xml_ir.symbols.front().units.front().graphics.size() == 2U, "Expected XML fixture graphics.");
 }
 
 void reports_blocking_disa_input_diagnostics() {
@@ -104,11 +122,81 @@ void exports_disa_artifacts_and_reparses_them() {
   const auto json_package = kicad_interop::parse_disa_symbol_package_json(exported.artifacts[0].content);
   require(!kicad_interop::has_blocking_disa_diagnostic(json_package), "Expected generated JSON to reparse.");
   const auto json_ir = kicad_interop::to_symbol_library_ir(json_package);
-  require(!json_ir.symbols.front().units.front().pins.empty(), "Expected generated JSON to preserve pins.");
+  require(pin_count(json_ir.symbols.front()) > 0U, "Expected generated JSON to preserve pins.");
   const auto xml_package = kicad_interop::parse_disa_symbol_package_xml(exported.artifacts[1].content);
   require(!kicad_interop::has_blocking_disa_diagnostic(xml_package), "Expected generated XML to reparse.");
   const auto xml_ir = kicad_interop::to_symbol_library_ir(xml_package);
-  require(!xml_ir.symbols.front().units.front().pins.empty(), "Expected generated XML to preserve pins.");
+  require(pin_count(xml_ir.symbols.front()) > 0U, "Expected generated XML to preserve pins.");
+}
+
+void preserves_disa_symbol_native_semantics() {
+  const std::string source = R"({
+    "Rectangle": [{"ID": "r1", "Position": {"X": -1, "Y": 1}, "Width": 2, "Height": 2, "Rotation": 0}],
+    "Circle2D": [{"ID": "c1", "CenterPoint": {"X": 3, "Y": 4}, "Radius": 1.5}],
+    "LineSegment2D": [
+      {"ID": "l1", "StartPoint": {"X": 0, "Y": 0}, "EndPoint": {"X": 1, "Y": 0}},
+      {"ID": "l2", "StartPoint": {"X": 1, "Y": 0}, "EndPoint": {"X": 1, "Y": 1}}
+    ],
+    "Polycurve2D": [{"ID": "pc1", "Curve": ["l1", "l2"]}],
+    "Arc2D": [{"ID": "a1", "CenterPoint": {"X": 0, "Y": 0}, "Radius": 2, "StartAngle": 0, "EndAngle": 1.5707963267948966}],
+    "FontDefinition": [{"ID": "f1", "FontFamily": "Arial", "Italic": false, "Weight": 0}],
+    "Text2D": [
+      {"ID": "tn", "FontDefinition": "f1", "FontSize": 0.508, "OriginPoint": {"X": 0, "Y": 0}, "Rotation": 0, "Text": "A0"},
+      {"ID": "tno", "FontDefinition": "f1", "FontSize": 0.508, "OriginPoint": {"X": 0, "Y": 0}, "Rotation": 0, "Text": "1"},
+      {"ID": "tp", "FontDefinition": "f1", "FontSize": 0.762, "OriginPoint": {"X": 2, "Y": 3}, "Rotation": 0, "Text": "ACME"},
+      {"ID": "tt", "FontDefinition": "f1", "FontSize": 1.3, "OriginPoint": {"X": 5, "Y": 6}, "Rotation": 0, "Text": "GRID"}
+    ],
+    "SymbolText": [{"ID": "st", "Text": "tt"}],
+    "SymbolAttribute": [
+      {"ID": "an", "Key": "Pin Name", "Text": "tn", "Value": "A0", "ValueVisible": true},
+      {"ID": "ano", "Key": "Pin Number", "Text": "tno", "Value": "1", "ValueVisible": true},
+      {"ID": "ap", "Key": "Manufacturer", "Text": "tp", "Value": "ACME", "ValueVisible": true}
+    ],
+    "SymbolShape": [
+      {"ID": "sr", "Shape": "r1", "LineWidth": 0.254, "LineStyle": "Solid", "FillStyle": "None"},
+      {"ID": "sc", "Shape": "c1", "LineWidth": 0.254, "LineStyle": "Solid", "FillStyle": "None"},
+      {"ID": "sp", "Shape": "pc1", "LineWidth": 0.254, "LineStyle": "Solid", "FillStyle": "None"},
+      {"ID": "sa", "Shape": "a1", "LineWidth": 0.254, "LineStyle": "Solid", "FillStyle": "None"}
+    ],
+    "Pin": [{"ID": "p1", "ElectricalType": "OpenCollector", "Location": {"X": -2, "Y": 0}, "PinLength": 2.54, "PinName": "an", "PinNumber": "ano", "PinVisible": true, "Rotation": 0}],
+    "Symbol": [{"ID": "s1", "Name": "SIM4X32", "SubPart": [{"Name": "SIM4X32_0_1", "Shapes": ["sr", "sc", "sp", "sa", "st", "p1"]}]}]
+  })";
+  const auto package = kicad_interop::parse_disa_symbol_package_json(source);
+  require(!kicad_interop::has_blocking_disa_diagnostic(package), "Expected rich DISA JSON to parse.");
+  const auto ir = kicad_interop::to_symbol_library_ir(package);
+  const auto& symbol = ir.symbols.front();
+  require(symbol.units.front().name == "SIM4X32_0_1", "Expected SubPart name to become unit name.");
+  require(symbol.properties.size() == 1U && symbol.properties.front().key == "Manufacturer",
+          "Expected non-pin SymbolAttribute property.");
+  require(symbol.units.front().graphics.size() == 5U, "Expected rectangle/circle/polyline/arc/text graphics.");
+  require(symbol.units.front().graphics[0].kind == "rectangle", "Expected rectangle graphic.");
+  require(symbol.units.front().graphics[1].kind == "circle", "Expected circle graphic.");
+  require(symbol.units.front().graphics[2].kind == "polyline", "Expected polyline graphic.");
+  require(symbol.units.front().graphics[3].kind == "arc", "Expected arc graphic.");
+  require(symbol.units.front().graphics[4].kind == "text" &&
+              symbol.units.front().graphics[4].ast.value &&
+              *symbol.units.front().graphics[4].ast.value == "GRID",
+          "Expected SymbolText graphic.");
+  require(symbol.units.front().pins.front().electrical_type == "open_collector",
+          "Expected OpenCollector electrical type.");
+  require(symbol.units.front().pins.front().name_effects &&
+              symbol.units.front().pins.front().name_effects->font &&
+              symbol.units.front().pins.front().name_effects->font->size &&
+              symbol.units.front().pins.front().name_effects->font->size->x > 1.015 &&
+              symbol.units.front().pins.front().name_effects->font->size->x < 1.017,
+          "Expected pin name effects from Text2D FontSize.");
+
+  const auto json_roundtrip =
+      kicad_interop::to_symbol_library_ir(kicad_interop::parse_disa_symbol_package_json(
+          kicad_interop::serialize_disa_symbol_package_json(symbol, 2, false)));
+  require(kicad_interop::diff_symbol_library_semantics(ir, json_roundtrip).empty(),
+          "Expected DISA JSON native subset to round-trip.");
+
+  const auto xml_roundtrip =
+      kicad_interop::to_symbol_library_ir(kicad_interop::parse_disa_symbol_package_xml(
+          kicad_interop::serialize_disa_symbol_package_xml(symbol, false)));
+  require(kicad_interop::diff_symbol_library_semantics(ir, xml_roundtrip).empty(),
+          "Expected DISA XML native subset to round-trip.");
 }
 
 void blocks_empty_disa_export() {
@@ -137,6 +225,20 @@ void routes_cli_disa_convert_to_symbol_ir_json() {
   require(result.artifacts.size() == 1U, "Expected symbol IR artifact.");
   require(result.artifacts.front().content.find("video_schlib_VCC") != std::string::npos,
           "Expected symbol name in artifact.");
+
+  const auto kicad = kicad_interop::run_symbol_command({
+      .command = "convert",
+      .input = "video_schlib_VCC.json.dsym",
+      .input_format = "disa-json-dsym",
+      .formats = {"kicad-symbol-lib", "gsch-symbol-lib"},
+      .filename = "video_schlib_VCC",
+      .space = 2,
+  }, read_fixture("video_schlib_VCC.json.dsym"));
+  require(kicad.ok, "Expected DISA CLI convert to KiCad/GSch success.");
+  require(kicad.artifacts[0].content.find("kicad_interop_lossless") == std::string::npos,
+          "Expected KiCad output not to embed DISA lossless extension.");
+  require(kicad.artifacts[1].content.find("kicad_interop_lossless") == std::string::npos,
+          "Expected GSch output not to embed DISA lossless extension.");
 }
 
 void round_trips_kicad_through_disa_json_and_xml_losslessly() {
@@ -330,6 +432,7 @@ void blocks_tampered_lossless_json_summary() {
 TEST(DisaSymbol, ParsesDisaJsonAndXmlFixturesIntoIr) { parses_disa_json_and_xml_fixtures_into_ir(); }
 TEST(DisaSymbol, ReportsBlockingDisaInputDiagnostics) { reports_blocking_disa_input_diagnostics(); }
 TEST(DisaSymbol, ExportsDisaArtifactsAndReparsesThem) { exports_disa_artifacts_and_reparses_them(); }
+TEST(DisaSymbol, PreservesDisaSymbolNativeSemantics) { preserves_disa_symbol_native_semantics(); }
 TEST(DisaSymbol, BlocksEmptyDisaExport) { blocks_empty_disa_export(); }
 TEST(DisaSymbol, RoutesCliDisaConvertToSymbolIrJson) { routes_cli_disa_convert_to_symbol_ir_json(); }
 TEST(DisaSymbol, RoundTripsKicadThroughDisaJsonAndXmlLosslessly) {
@@ -348,6 +451,7 @@ int main() {
       parses_disa_json_and_xml_fixtures_into_ir,
       reports_blocking_disa_input_diagnostics,
       exports_disa_artifacts_and_reparses_them,
+      preserves_disa_symbol_native_semantics,
       blocks_empty_disa_export,
       routes_cli_disa_convert_to_symbol_ir_json,
       round_trips_kicad_through_disa_json_and_xml_losslessly,

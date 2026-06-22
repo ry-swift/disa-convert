@@ -106,7 +106,7 @@ ParsedSymbolInput parse_symbol_input(std::string_view source, std::string_view f
     parsed.ir = to_symbol_library_ir(package);
     parsed.ast.format_id = package.format_id;
     parsed.ast.root_token = package.format_id;
-    parsed.ast.lossless_source = package.lossless_source.value_or(make_lossless_source(package.format_id, source));
+    parsed.ast.lossless_source = package.lossless_source;
     for (const auto& diagnostic : package.diagnostics) parsed.diagnostics.push_back(to_diagnostic(diagnostic));
     return parsed;
   }
@@ -116,7 +116,7 @@ ParsedSymbolInput parse_symbol_input(std::string_view source, std::string_view f
     parsed.ir = to_symbol_library_ir(package);
     parsed.ast.format_id = package.format_id;
     parsed.ast.root_token = package.format_id;
-    parsed.ast.lossless_source = package.lossless_source.value_or(make_lossless_source(package.format_id, source));
+    parsed.ast.lossless_source = package.lossless_source;
     for (const auto& diagnostic : package.diagnostics) parsed.diagnostics.push_back(to_diagnostic(diagnostic));
     return parsed;
   }
