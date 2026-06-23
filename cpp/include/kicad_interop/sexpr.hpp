@@ -33,7 +33,7 @@ struct SExprParseLimits {
   // 避免恶意或异常文件在最底层耗尽内存与栈空间。
   std::size_t max_input_bytes = 5U * 1024U * 1024U;
   std::size_t max_depth = 128U;
-  std::size_t max_tokens = 200000U;
+  std::size_t max_tokens = 1000000U;
   std::size_t max_atom_bytes = 1024U * 1024U;
 };
 
@@ -46,14 +46,14 @@ struct SExprToken {
 };
 
 class SExprParseError : public std::runtime_error {
- public:
+public:
   explicit SExprParseError(std::string message);
   SExprParseError(std::string message, SourcePosition position);
 
   [[nodiscard]] const std::string& message() const noexcept { return message_; }
   [[nodiscard]] const std::optional<SourcePosition>& position() const noexcept { return position_; }
 
- private:
+private:
   std::string message_;
   std::optional<SourcePosition> position_;
 };

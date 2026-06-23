@@ -63,8 +63,8 @@ void exports_dfoo_to_kicad_mod_and_reparses() {
       ast, package.ir, {.formats = {"kicad-footprint", "footprint-ir-json"}, .filename = "BUSPCI"});
   require(exported.ok, "Expected footprint export success.");
   require(exported.artifacts.size() == 2U, "Expected native and IR artifacts.");
-  const auto reparsed = kicad_interop::parse_kicad_footprint(
-      kicad_interop::parse_s_expr_document(exported.artifacts.front().content));
+  const auto reparsed =
+      kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(exported.artifacts.front().content));
   const auto& footprint = reparsed.ir.footprints.front();
   require(footprint.name == "BUSPCI", "Expected KiCad footprint name.");
   require(footprint.pads.size() == 120U, "Expected KiCad pads.");
@@ -78,36 +78,55 @@ void exports_dfoo_to_kicad_mod_and_reparses() {
 void round_trips_kicad_mod_through_dfoo_json_and_xml() {
   const auto package = kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo"));
   const kicad_interop::KicadFootprintAst source_ast{.root_token = "disa-json-dfoo", .format_id = "disa-json-dfoo"};
-  const auto native = kicad_interop::export_footprint_artifacts(
-      source_ast, package.ir, {.formats = {"kicad-footprint"}, .filename = "BUSPCI"});
+  const auto native = kicad_interop::export_footprint_artifacts(source_ast, package.ir,
+                                                                {.formats = {"kicad-footprint"}, .filename = "BUSPCI"});
   require(native.ok, "Expected DFOO to KiCad success.");
   const auto kicad_source = native.artifacts.front().content;
 
-  const auto dfoo = kicad_interop::run_footprint_command({
-      .command = "convert",
-      .input = "BUSPCI.kicad_mod",
-      .formats = {"disa-json-dfoo", "disa-xml-dfoo"},
-      .filename = "BUSPCI",
-      .space = 2,
-  }, kicad_source);
+  const auto dfoo = kicad_interop::run_footprint_command(
+      {
+          .command = "convert",
+          .input = "BUSPCI.kicad_mod",
+          .formats = {"disa-json-dfoo", "disa-xml-dfoo"},
+          .filename = "BUSPCI",
+          .space = 2,
+      },
+      kicad_source);
   require(dfoo.ok, "Expected KiCad to DFOO success.");
 
   for (const auto& format : {"disa-json-dfoo", "disa-xml-dfoo"}) {
-    const auto back = kicad_interop::run_footprint_command({
-        .command = "convert",
-        .input = std::string("BUSPCI.") + (std::string(format) == "disa-json-dfoo" ? "json.dfoo" : "xml.dfoo"),
-        .input_format = format,
-        .formats = {"kicad-footprint"},
-        .filename = "BUSPCI-back",
-        .space = 2,
-    }, artifact_with_format(dfoo, format).content);
+    const auto back = kicad_interop::run_footprint_command(
+        {
+            .command = "convert",
+            .input = std::string("BUSPCI.") + (std::string(format) == "disa-json-dfoo" ? "json.dfoo" : "xml.dfoo"),
+            .input_format = format,
+            .formats = {"kicad-footprint"},
+            .filename = "BUSPCI-back",
+            .space = 2,
+        },
+        artifact_with_format(dfoo, format).content);
     require(back.ok, "Expected DFOO back to KiCad success.");
     const auto before = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(kicad_source)).ir;
-    const auto after = kicad_interop::parse_kicad_footprint(
-        kicad_interop::parse_s_expr_document(back.artifacts.front().content)).ir;
+    const auto after =
+        kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(back.artifacts.front().content)).ir;
     require(kicad_interop::diff_footprint_semantics(before, after).empty(),
             "Expected KiCad footprint semantics to round-trip through DFOO.");
   }
+}
+
+void documents_dfoo_to_kicad_attribute_projection_boundary() {
+  const auto package = kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo"));
+  require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected valid DFOO input.");
+  const kicad_interop::KicadFootprintAst ast{.root_token = "disa-json-dfoo", .format_id = "disa-json-dfoo"};
+  const auto exported = kicad_interop::export_footprint_artifacts(
+      ast, package.ir, {.formats = {"kicad-footprint"}, .filename = "BUSPCI"});
+  require(exported.ok, "Expected DFOO to KiCad footprint export success.");
+
+  const auto reparsed =
+      kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(exported.artifacts.front().content));
+  const auto changes = kicad_interop::diff_footprint_semantics(package.ir, reparsed.ir);
+  require(!changes.empty(), "Expected DFOO text attribute projection boundary to be explicit.");
+  require(changes.front().path == "footprints[0].attributes.count", "Expected attribute count boundary.");
 }
 
 void reports_blocking_dfoo_diagnostics() {
@@ -119,32 +138,37 @@ void reports_blocking_dfoo_diagnostics() {
   require(has_diagnostic_code(bad_layer, "UNSUPPORTED_DFOO_LAYER"), "Expected unsupported layer diagnostic.");
 
   const auto unsafe_xml = kicad_interop::parse_disa_footprint_package_xml(
-      "<?xml version=\"1.0\"?><!DOCTYPE root><root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\"/>");
+      "<?xml version=\"1.0\"?><!DOCTYPE root><root "
+      "xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\"/>");
   require(has_diagnostic_code(unsafe_xml, "XML_UNSAFE_CONSTRUCT"), "Expected unsafe XML diagnostic.");
 }
 
 void routes_cli_footprint_convert_and_blocks_cross_kind() {
   const auto source = read_fixture("BUSPCI.json.dfoo");
-  const auto result = kicad_interop::run_footprint_command({
-      .command = "convert",
-      .input = "BUSPCI.json.dfoo",
-      .input_format = "disa-json-dfoo",
-      .formats = {"kicad-footprint", "footprint-ir-json"},
-      .filename = "BUSPCI",
-      .space = 2,
-  }, source);
+  const auto result = kicad_interop::run_footprint_command(
+      {
+          .command = "convert",
+          .input = "BUSPCI.json.dfoo",
+          .input_format = "disa-json-dfoo",
+          .formats = {"kicad-footprint", "footprint-ir-json"},
+          .filename = "BUSPCI",
+          .space = 2,
+      },
+      source);
   require(result.ok, "Expected footprint command success.");
   require(result.metrics.footprint_count == 1U, "Expected footprint count metric.");
   require(result.metrics.footprint_pad_count == 120U, "Expected footprint pad count metric.");
   require(result.metrics.footprint_graphic_count == 10U, "Expected footprint graphic count metric.");
 
   const auto symbol_source = read_fixture("tlp250.kicad_sym");
-  const auto blocked = kicad_interop::run_symbol_command({
-      .command = "convert",
-      .input = "tlp250.kicad_sym",
-      .formats = {"kicad-footprint"},
-      .filename = "tlp250",
-  }, symbol_source);
+  const auto blocked = kicad_interop::run_symbol_command(
+      {
+          .command = "convert",
+          .input = "tlp250.kicad_sym",
+          .formats = {"kicad-footprint"},
+          .filename = "tlp250",
+      },
+      symbol_source);
   require(!blocked.ok, "Expected symbol to footprint export to be blocked.");
   require(has_result_diagnostic_code(blocked, "UNSUPPORTED_EXPORT"), "Expected unsupported symbol export diagnostic.");
   require(blocked.artifacts.empty(), "Expected blocked cross-kind route to produce no artifacts.");
@@ -153,18 +177,29 @@ void routes_cli_footprint_convert_and_blocks_cross_kind() {
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
-TEST(Footprint, ParsesDfooJsonAndXmlIntoFootprintIr) { parses_dfoo_json_and_xml_into_footprint_ir(); }
-TEST(Footprint, ExportsDfooToKicadModAndReparses) { exports_dfoo_to_kicad_mod_and_reparses(); }
-TEST(Footprint, RoundTripsKicadModThroughDfooJsonAndXml) { round_trips_kicad_mod_through_dfoo_json_and_xml(); }
-TEST(Footprint, ReportsBlockingDfooDiagnostics) { reports_blocking_dfoo_diagnostics(); }
-TEST(Footprint, RoutesCliFootprintConvertAndBlocksCrossKind) { routes_cli_footprint_convert_and_blocks_cross_kind(); }
+TEST(Footprint, ParsesDfooJsonAndXmlIntoFootprintIr) {
+  parses_dfoo_json_and_xml_into_footprint_ir();
+}
+TEST(Footprint, ExportsDfooToKicadModAndReparses) {
+  exports_dfoo_to_kicad_mod_and_reparses();
+}
+TEST(Footprint, RoundTripsKicadModThroughDfooJsonAndXml) {
+  round_trips_kicad_mod_through_dfoo_json_and_xml();
+}
+TEST(Footprint, DocumentsDfooToKicadAttributeProjectionBoundary) {
+  documents_dfoo_to_kicad_attribute_projection_boundary();
+}
+TEST(Footprint, ReportsBlockingDfooDiagnostics) {
+  reports_blocking_dfoo_diagnostics();
+}
+TEST(Footprint, RoutesCliFootprintConvertAndBlocksCrossKind) {
+  routes_cli_footprint_convert_and_blocks_cross_kind();
+}
 #else
 int main() {
   return kicad_interop::test::run_fallback(
-      parses_dfoo_json_and_xml_into_footprint_ir,
-      exports_dfoo_to_kicad_mod_and_reparses,
-      round_trips_kicad_mod_through_dfoo_json_and_xml,
-      reports_blocking_dfoo_diagnostics,
-      routes_cli_footprint_convert_and_blocks_cross_kind);
+      parses_dfoo_json_and_xml_into_footprint_ir, exports_dfoo_to_kicad_mod_and_reparses,
+      round_trips_kicad_mod_through_dfoo_json_and_xml, documents_dfoo_to_kicad_attribute_projection_boundary,
+      reports_blocking_dfoo_diagnostics, routes_cli_footprint_convert_and_blocks_cross_kind);
 }
 #endif

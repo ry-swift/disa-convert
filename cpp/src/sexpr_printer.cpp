@@ -21,6 +21,7 @@ std::string repeated(std::string_view value, std::size_t count) {
 std::string escape_string(std::string_view value) {
   std::string out;
   for (const char ch : value) {
+    const auto byte = static_cast<unsigned char>(ch);
     switch (ch) {
       case '\\':
         out += "\\\\";
@@ -38,7 +39,14 @@ std::string escape_string(std::string_view value) {
         out += "\\t";
         break;
       default:
-        out.push_back(ch);
+        if (byte < 0x20U || byte == 0x7fU) {
+          std::ostringstream escape;
+          escape << "\\x" << std::uppercase << std::hex << std::setw(2) << std::setfill('0')
+                 << static_cast<unsigned>(byte);
+          out += escape.str();
+        } else {
+          out.push_back(ch);
+        }
         break;
     }
   }
@@ -84,7 +92,8 @@ std::string print_list(const SExprNode& node, const SExprPrintOptions& options, 
     return out.str();
   }
 
-  if (options.style == SExprPrintStyle::Kicad && can_inline(node, {options.indent, options.trailing_newline, node.items.size(), options.style})) {
+  if (options.style == SExprPrintStyle::Kicad &&
+      can_inline(node, {options.indent, options.trailing_newline, node.items.size(), options.style})) {
     std::ostringstream out;
     out << '(';
     for (std::size_t i = 0; i < node.items.size(); ++i) {

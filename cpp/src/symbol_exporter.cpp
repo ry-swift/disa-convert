@@ -19,10 +19,18 @@ SExprNode atom(std::string value, SExprAtomType type = SExprAtomType::Symbol) {
   return node;
 }
 
-SExprNode symbol_atom(std::string value) { return atom(std::move(value)); }
-SExprNode string_atom(std::string value) { return atom(std::move(value), SExprAtomType::String); }
-SExprNode number_atom(double value) { return atom(format_s_expr_decimal(value), SExprAtomType::Number); }
-SExprNode bool_atom(bool value) { return symbol_atom(value ? "yes" : "no"); }
+SExprNode symbol_atom(std::string value) {
+  return atom(std::move(value));
+}
+SExprNode string_atom(std::string value) {
+  return atom(std::move(value), SExprAtomType::String);
+}
+SExprNode number_atom(double value) {
+  return atom(format_s_expr_decimal(value), SExprAtomType::Number);
+}
+SExprNode bool_atom(bool value) {
+  return symbol_atom(value ? "yes" : "no");
+}
 
 SExprNode list(std::vector<SExprNode> items) {
   SExprNode node;
@@ -240,6 +248,65 @@ SymbolExportDiagnostic blocking(std::string code, std::string message) {
   return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .category = "export"};
 }
 
+bool has_unsupported_control_character(std::string_view value) {
+  for (const char ch : value) {
+    const auto byte = static_cast<unsigned char>(ch);
+    if ((byte < 0x20U && ch != '\n' && ch != '\r' && ch != '\t') || byte == 0x7fU) return true;
+  }
+  return false;
+}
+
+std::optional<std::string> control_path_in_effects(const std::optional<TextEffects>& effects, const std::string& path) {
+  if (!effects) return std::nullopt;
+  if (effects->font && effects->font->face && has_unsupported_control_character(*effects->font->face)) {
+    return path + ".font.face";
+  }
+  for (std::size_t index = 0; index < effects->justify.size(); ++index) {
+    if (has_unsupported_control_character(effects->justify[index])) {
+      return path + ".justify[" + std::to_string(index) + "]";
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<std::string> first_unsupported_kicad_string_path(const SymbolLibraryIR& ir) {
+  for (std::size_t symbol_index = 0; symbol_index < ir.symbols.size(); ++symbol_index) {
+    const auto& symbol = ir.symbols[symbol_index];
+    const std::string symbol_path = "$.symbols[" + std::to_string(symbol_index) + "]";
+    if (has_unsupported_control_character(symbol.name)) return symbol_path + ".name";
+    if (symbol.extends_name && has_unsupported_control_character(*symbol.extends_name)) {
+      return symbol_path + ".extends";
+    }
+    for (std::size_t property_index = 0; property_index < symbol.properties.size(); ++property_index) {
+      const auto& property = symbol.properties[property_index];
+      const std::string property_path = symbol_path + ".properties[" + std::to_string(property_index) + "]";
+      if (has_unsupported_control_character(property.key)) return property_path + ".key";
+      if (has_unsupported_control_character(property.value)) return property_path + ".value";
+      if (const auto path = control_path_in_effects(property.effects, property_path + ".effects")) return path;
+    }
+    for (std::size_t unit_index = 0; unit_index < symbol.units.size(); ++unit_index) {
+      const auto& unit = symbol.units[unit_index];
+      const std::string unit_path = symbol_path + ".units[" + std::to_string(unit_index) + "]";
+      if (has_unsupported_control_character(unit.name)) return unit_path + ".name";
+      for (std::size_t graphic_index = 0; graphic_index < unit.graphics.size(); ++graphic_index) {
+        const auto& graphic = unit.graphics[graphic_index].ast;
+        const std::string graphic_path = unit_path + ".graphics[" + std::to_string(graphic_index) + "]";
+        if (graphic.value && has_unsupported_control_character(*graphic.value)) return graphic_path + ".value";
+        if (const auto path = control_path_in_effects(graphic.effects, graphic_path + ".effects")) return path;
+      }
+      for (std::size_t pin_index = 0; pin_index < unit.pins.size(); ++pin_index) {
+        const auto& pin = unit.pins[pin_index];
+        const std::string pin_path = unit_path + ".pins[" + std::to_string(pin_index) + "]";
+        if (pin.name && has_unsupported_control_character(*pin.name)) return pin_path + ".name";
+        if (pin.number && has_unsupported_control_character(*pin.number)) return pin_path + ".number";
+        if (const auto path = control_path_in_effects(pin.name_effects, pin_path + ".nameEffects")) return path;
+        if (const auto path = control_path_in_effects(pin.number_effects, pin_path + ".numberEffects")) return path;
+      }
+    }
+  }
+  return std::nullopt;
+}
+
 }  // namespace
 
 std::string serialize_kicad_symbol_library(const SymbolLibraryAst& library, const SymbolLibraryIR& ir,
@@ -275,19 +342,23 @@ SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const Sy
       result.artifacts.push_back({base + ".json", format, "symbol-library",
                                   serialize_symbol_library_json(ir, options.space, options.trailing_newline)});
     } else if (format == "kicad-symbol-lib") {
+      if (const auto path = first_unsupported_kicad_string_path(ir)) {
+        result.diagnostics.push_back(blocking(
+            "UNSUPPORTED_CONTROL_CHARACTER", "KiCad symbol export cannot safely encode control character at " + *path));
+        continue;
+      }
       const auto content = serialize_kicad_symbol_library(ast, ir, options.trailing_newline);
       (void)parse_s_expr_document(content);
       result.artifacts.push_back({base + ".kicad_sym", format, "symbol-library", content});
     } else if (format == "gsch-symbol-lib") {
       const auto unsupported = find_unsupported_gsch_unknown_entries(ast);
       if (!unsupported.empty() && !options.lossless_source) {
-        result.diagnostics.push_back(blocking(
-            "UNSUPPORTED_EXPORT",
-            "GSch export would drop unsupported unknown symbol-library entries."));
+        result.diagnostics.push_back(
+            blocking("UNSUPPORTED_EXPORT", "GSch export would drop unsupported unknown symbol-library entries."));
         continue;
       }
-      const auto content = serialize_from_ir(ir, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp",
-                                             options.trailing_newline, options.lossless_source);
+      const auto content = serialize_from_ir(ir, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp", options.trailing_newline,
+                                             options.lossless_source);
       (void)parse_s_expr_document(content);
       result.artifacts.push_back({base + ".gsch_sym", format, "symbol-library", content});
     } else if (format == "disa-json-dsym" || format == "disa-xml-dsym") {
@@ -298,9 +369,8 @@ SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const Sy
       result.diagnostics.push_back(blocking("UNSUPPORTED_EXPORT", "Unsupported symbol export format: " + format));
     }
   }
-  result.ok = std::none_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& diagnostic) {
-    return diagnostic.severity == "blocking";
-  });
+  result.ok = std::none_of(result.diagnostics.begin(), result.diagnostics.end(),
+                           [](const auto& diagnostic) { return diagnostic.severity == "blocking"; });
   return result;
 }
 

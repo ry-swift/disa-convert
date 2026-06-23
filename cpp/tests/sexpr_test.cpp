@@ -48,16 +48,14 @@ void verifies_internal_ast_helpers_preserve_parser_contract() {
   require(size != nullptr, "Expected first child list by head.");
   require(kicad_interop::detail::number_value(*size, 1).value_or(0.0) == 1.25, "Expected parsed number.");
   require(!kicad_interop::detail::number_value(*size, 2).has_value(), "Expected invalid number to be absent.");
-  require(kicad_interop::detail::optional_boolean_child(root, "flag").value_or(false),
-          "Expected yes/no child helper.");
+  require(kicad_interop::detail::optional_boolean_child(root, "flag").value_or(false), "Expected yes/no child helper.");
   require(kicad_interop::detail::optional_boolean_or_flag_child(root, "hide").value_or(false),
           "Expected bare flag helper.");
 
   const auto unknowns = kicad_interop::detail::collect_unknown_entries(root, {"size", "flag", "known", "empty"});
   require(unknowns.size() == 1U, "Expected only unknown child lists to be retained.");
   require(unknowns.front().head == "future", "Expected unknown entry head.");
-  require(kicad_interop::detail::list_head(unknowns.front().source) == "future",
-          "Expected unknown entry source CST.");
+  require(kicad_interop::detail::list_head(unknowns.front().source) == "future", "Expected unknown entry source CST.");
 }
 
 void expect_parse_error(const std::string& source, kicad_interop::SExprParseLimits limits,
@@ -121,10 +119,10 @@ void detects_fixture_roots() {
     const char* kind;
   };
   const FixtureExpectation fixtures[] = {
-    {"tlp250.kicad_sym", "kicad-symbol-lib", "symbol-library"},
-    {"4xxx", "gsch-symbol-lib", "symbol-library"},
-    {"74xGxx", "gsch-symbol-lib", "symbol-library"},
-    {"MY-STM32/MY-STM32.kicad_sch", "kicad-schematic", "schematic"},
+      {"tlp250.kicad_sym", "kicad-symbol-lib", "symbol-library"},
+      {"4xxx", "gsch-symbol-lib", "symbol-library"},
+      {"74xGxx", "gsch-symbol-lib", "symbol-library"},
+      {"MY-STM32/MY-STM32.kicad_sch", "kicad-schematic", "schematic"},
   };
   for (const auto& fixture : fixtures) {
     const auto document = kicad_interop::parse_s_expr_document(read_fixture(fixture.path));
@@ -142,14 +140,27 @@ void printer_escapes_and_preserves_raw() {
   require(printed.find("\"a\\\\b\\\"c\"") != std::string::npos, "Expected string escaping.");
 }
 
+void printer_escapes_control_characters_reversibly() {
+  const auto document = kicad_interop::parse_s_expr_document(std::string("(root \"A") + std::string(1, '\x01') + "\")");
+  const std::string printed = kicad_interop::print_s_expr_document(document, {.trailing_newline = false});
+  require(printed.find('\x01') == std::string::npos, "Expected no raw control character in printed output.");
+  require(printed.find("\"A\\x01\"") != std::string::npos, "Expected hex control-character escape.");
+
+  const auto reparsed = kicad_interop::parse_s_expr_document(printed);
+  const auto& root = root_of(reparsed);
+  require(root.items.size() == 2U, "Expected string atom after reparse.");
+  require(root.items[1].value == std::string("A") + std::string(1, '\x01'),
+          "Expected escaped control character to round-trip.");
+}
+
 void round_trips_fixtures() {
   const char* fixtures[] = {"tlp250.kicad_sym", "4xxx", "74xGxx", "MY-STM32/MY-STM32.kicad_sch"};
   for (const char* fixture : fixtures) {
     const auto original = kicad_interop::parse_s_expr_document(read_fixture(fixture));
     const auto original_root = kicad_interop::detect_document_root(original);
     require(original_root.has_value(), "Expected original fixture root.");
-    const std::string printed = kicad_interop::print_s_expr_document(
-        original, {.style = kicad_interop::SExprPrintStyle::Kicad});
+    const std::string printed =
+        kicad_interop::print_s_expr_document(original, {.style = kicad_interop::SExprPrintStyle::Kicad});
     const auto reparsed = kicad_interop::parse_s_expr_document(printed);
     const auto printed_root = kicad_interop::detect_document_root(reparsed);
     require(printed_root.has_value(), "Expected printed fixture root.");
@@ -173,22 +184,35 @@ void formats_decimals() {
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
-TEST(SExpr, TokenizesSpansRawAtoms) { tokenizes_spans_raw_atoms(); }
-TEST(SExpr, RejectsLimitsAndBadInput) { rejects_limits_and_bad_input(); }
-TEST(SExpr, ParsesDocumentAndDetectsRoots) { parses_document_and_detects_roots(); }
-TEST(SExpr, DetectsFixtureRoots) { detects_fixture_roots(); }
-TEST(SExpr, PrinterEscapesAndPreservesRaw) { printer_escapes_and_preserves_raw(); }
-TEST(SExpr, RoundTripsFixtures) { round_trips_fixtures(); }
-TEST(SExpr, FormatsDecimals) { formats_decimals(); }
+TEST(SExpr, TokenizesSpansRawAtoms) {
+  tokenizes_spans_raw_atoms();
+}
+TEST(SExpr, RejectsLimitsAndBadInput) {
+  rejects_limits_and_bad_input();
+}
+TEST(SExpr, ParsesDocumentAndDetectsRoots) {
+  parses_document_and_detects_roots();
+}
+TEST(SExpr, DetectsFixtureRoots) {
+  detects_fixture_roots();
+}
+TEST(SExpr, PrinterEscapesAndPreservesRaw) {
+  printer_escapes_and_preserves_raw();
+}
+TEST(SExpr, PrinterEscapesControlCharactersReversibly) {
+  printer_escapes_control_characters_reversibly();
+}
+TEST(SExpr, RoundTripsFixtures) {
+  round_trips_fixtures();
+}
+TEST(SExpr, FormatsDecimals) {
+  formats_decimals();
+}
 #else
 int main() {
   return kicad_interop::test::run_fallback(
-      tokenizes_spans_raw_atoms,
-      rejects_limits_and_bad_input,
-      parses_document_and_detects_roots,
-      detects_fixture_roots,
-      printer_escapes_and_preserves_raw,
-      round_trips_fixtures,
+      tokenizes_spans_raw_atoms, rejects_limits_and_bad_input, parses_document_and_detects_roots, detects_fixture_roots,
+      printer_escapes_and_preserves_raw, printer_escapes_control_characters_reversibly, round_trips_fixtures,
       formats_decimals);
 }
 #endif

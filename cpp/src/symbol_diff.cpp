@@ -11,16 +11,24 @@ namespace {
 std::string json_escape(std::string_view value) {
   std::string out;
   for (const char ch : value) {
-    if (ch == '\\') out += "\\\\";
-    else if (ch == '"') out += "\\\"";
-    else if (ch == '\n') out += "\\n";
-    else out.push_back(ch);
+    if (ch == '\\')
+      out += "\\\\";
+    else if (ch == '"')
+      out += "\\\"";
+    else if (ch == '\n')
+      out += "\\n";
+    else
+      out.push_back(ch);
   }
   return out;
 }
 
-std::string string_json(std::string_view value) { return "\"" + json_escape(value) + "\""; }
-std::string bool_json(bool value) { return value ? "true" : "false"; }
+std::string string_json(std::string_view value) {
+  return "\"" + json_escape(value) + "\"";
+}
+std::string bool_json(bool value) {
+  return value ? "true" : "false";
+}
 
 std::string number_json(double value) {
   const double rounded = std::round(value * 10000.0) / 10000.0;
@@ -31,8 +39,12 @@ std::string optional_string_json(const std::optional<std::string>& value) {
   return value ? string_json(*value) : "null";
 }
 
-std::string optional_bool_json(const std::optional<bool>& value) { return value ? bool_json(*value) : "null"; }
-std::string optional_number_json(const std::optional<double>& value) { return value ? number_json(*value) : "null"; }
+std::string optional_bool_json(const std::optional<bool>& value) {
+  return value ? bool_json(*value) : "null";
+}
+std::string optional_number_json(const std::optional<double>& value) {
+  return value ? number_json(*value) : "null";
+}
 
 void add_change(std::vector<SymbolSemanticChange>& changes, std::string path, std::string before, std::string after) {
   if (before != after) changes.push_back({std::move(path), std::move(before), std::move(after)});
@@ -136,8 +148,8 @@ void compare_property(std::vector<SymbolSemanticChange>& changes, const Property
   add_change(changes, path + ".effects", text_effects_json(before.effects), text_effects_json(after.effects));
 }
 
-void compare_graphic(std::vector<SymbolSemanticChange>& changes, const GraphicItemIR& before, const GraphicItemIR& after,
-                     const std::string& path) {
+void compare_graphic(std::vector<SymbolSemanticChange>& changes, const GraphicItemIR& before,
+                     const GraphicItemIR& after, const std::string& path) {
   add_change(changes, path + ".kind", string_json(before.kind), string_json(after.kind));
   add_change(changes, path + ".geometry", graphic_geometry_json(before.ast), graphic_geometry_json(after.ast));
   add_change(changes, path + ".stroke", stroke_json(before.ast.stroke), stroke_json(after.ast.stroke));
@@ -147,15 +159,18 @@ void compare_graphic(std::vector<SymbolSemanticChange>& changes, const GraphicIt
 
 void compare_pin(std::vector<SymbolSemanticChange>& changes, const PinIR& before, const PinIR& after,
                  const std::string& path) {
-  add_change(changes, path + ".electricalType", string_json(before.electrical_type), string_json(after.electrical_type));
+  add_change(changes, path + ".electricalType", string_json(before.electrical_type),
+             string_json(after.electrical_type));
   add_change(changes, path + ".graphicStyle", string_json(before.graphic_style), string_json(after.graphic_style));
   add_change(changes, path + ".at", at_json(before.at), at_json(after.at));
   add_change(changes, path + ".length", optional_number_json(before.length), optional_number_json(after.length));
   add_change(changes, path + ".hidden", optional_bool_json(before.hidden), optional_bool_json(after.hidden));
   add_change(changes, path + ".name", optional_string_json(before.name), optional_string_json(after.name));
   add_change(changes, path + ".number", optional_string_json(before.number), optional_string_json(after.number));
-  add_change(changes, path + ".nameEffects", text_effects_json(before.name_effects), text_effects_json(after.name_effects));
-  add_change(changes, path + ".numberEffects", text_effects_json(before.number_effects), text_effects_json(after.number_effects));
+  add_change(changes, path + ".nameEffects", text_effects_json(before.name_effects),
+             text_effects_json(after.name_effects));
+  add_change(changes, path + ".numberEffects", text_effects_json(before.number_effects),
+             text_effects_json(after.number_effects));
 }
 
 template <typename Item, typename CompareFn>
@@ -166,7 +181,8 @@ void compare_array(std::vector<SymbolSemanticChange>& changes, const std::vector
   add_change(changes, path + ".length", number_json(static_cast<double>(before.size())),
              number_json(static_cast<double>(after.size())));
   const std::size_t count = std::min(before.size(), after.size());
-  for (std::size_t index = 0; index < count; ++index) compare(changes, before[index], after[index], path + "[" + std::to_string(index) + "]");
+  for (std::size_t index = 0; index < count; ++index)
+    compare(changes, before[index], after[index], path + "[" + std::to_string(index) + "]");
 }
 
 void compare_unit(std::vector<SymbolSemanticChange>& changes, const SymbolUnitIR& before, const SymbolUnitIR& after,
@@ -179,7 +195,8 @@ void compare_unit(std::vector<SymbolSemanticChange>& changes, const SymbolUnitIR
 void compare_symbol(std::vector<SymbolSemanticChange>& changes, const SymbolIR& before, const SymbolIR& after,
                     const std::string& path) {
   add_change(changes, path + ".name", string_json(before.name), string_json(after.name));
-  add_change(changes, path + ".extends", optional_string_json(before.extends_name), optional_string_json(after.extends_name));
+  add_change(changes, path + ".extends", optional_string_json(before.extends_name),
+             optional_string_json(after.extends_name));
   add_change(changes, path + ".pinNames", pin_display_json(before.pin_names), pin_display_json(after.pin_names));
   add_change(changes, path + ".pinNumbers", pin_display_json(before.pin_numbers), pin_display_json(after.pin_numbers));
   compare_array(changes, before.properties, after.properties, path + ".properties", compare_property);
@@ -191,10 +208,6 @@ void compare_symbol(std::vector<SymbolSemanticChange>& changes, const SymbolIR& 
 std::vector<SymbolSemanticChange> diff_symbol_library_semantics(const SymbolLibraryIR& before,
                                                                 const SymbolLibraryIR& after) {
   std::vector<SymbolSemanticChange> changes;
-  add_change(changes, "$.version", optional_number_json(before.version), optional_number_json(after.version));
-  add_change(changes, "$.generator", optional_string_json(before.generator), optional_string_json(after.generator));
-  add_change(changes, "$.generatorVersion", optional_string_json(before.generator_version),
-             optional_string_json(after.generator_version));
   compare_array(changes, before.symbols, after.symbols, "$.symbols", compare_symbol);
   return changes;
 }

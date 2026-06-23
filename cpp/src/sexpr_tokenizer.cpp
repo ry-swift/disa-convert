@@ -19,9 +19,13 @@ std::string format_error_message(std::string_view message, const std::optional<S
   return out.str();
 }
 
-bool is_space(char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'; }
+bool is_space(char ch) {
+  return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r';
+}
 
-bool is_delimiter(char ch) { return is_space(ch) || ch == '(' || ch == ')' || ch == ';'; }
+bool is_delimiter(char ch) {
+  return is_space(ch) || ch == '(' || ch == ')' || ch == ';';
+}
 
 bool is_number_atom(std::string_view value) {
   std::size_t index = 0;
@@ -65,6 +69,20 @@ bool is_number_atom(std::string_view value) {
   return index == value.size();
 }
 
+std::optional<unsigned char> hex_escape_byte(std::string_view source, std::size_t offset) {
+  auto digit = [](char ch) -> std::optional<unsigned char> {
+    if (ch >= '0' && ch <= '9') return static_cast<unsigned char>(ch - '0');
+    if (ch >= 'a' && ch <= 'f') return static_cast<unsigned char>(10 + ch - 'a');
+    if (ch >= 'A' && ch <= 'F') return static_cast<unsigned char>(10 + ch - 'A');
+    return std::nullopt;
+  };
+  if (offset + 2U > source.size()) return std::nullopt;
+  const auto high = digit(source[offset]);
+  const auto low = digit(source[offset + 1U]);
+  if (!high || !low) return std::nullopt;
+  return static_cast<unsigned char>((*high << 4U) | *low);
+}
+
 std::size_t utf8_sequence_length(unsigned char byte) {
   if (byte < 0x80U) return 1U;
   if ((byte & 0xe0U) == 0xc0U) return 2U;
@@ -86,7 +104,7 @@ char32_t decode_utf8(std::string_view source, std::size_t offset, std::size_t le
 }
 
 class Scanner {
- public:
+public:
   Scanner(std::string_view source, const SExprParseLimits& limits) : source_(source), limits_(limits) {
     if (source_.size() > limits_.max_input_bytes) {
       throw SExprParseError("S-expression input exceeds maxInputBytes");
@@ -130,9 +148,8 @@ class Scanner {
     }
 
     const char32_t value = decode_utf8(source_, offset_, length);
-    if ((length == 2U && value < 0x80U) || (length == 3U && value < 0x800U) ||
-        (length == 4U && value < 0x10000U) || (value >= 0xd800U && value <= 0xdfffU) ||
-        value > 0x10ffffU) {
+    if ((length == 2U && value < 0x80U) || (length == 3U && value < 0x800U) || (length == 4U && value < 0x10000U) ||
+        (value >= 0xd800U && value <= 0xdfffU) || value > 0x10ffffU) {
       throw SExprParseError("invalid UTF-8 sequence", position());
     }
 
@@ -145,7 +162,7 @@ class Scanner {
     }
   }
 
- private:
+private:
   std::string_view source_;
   const SExprParseLimits& limits_;
   std::size_t offset_ = 0;
@@ -175,8 +192,11 @@ SExprToken scan_string(Scanner& scanner) {
     scanner.advance_codepoint();
     if (ch == '"') {
       const SourcePosition end = scanner.position();
-      return {SExprTokenKind::Atom, SExprAtomType::String, value,
-              std::string(scanner.source().substr(start.offset, end.offset - start.offset)), {start, end}};
+      return {SExprTokenKind::Atom,
+              SExprAtomType::String,
+              value,
+              std::string(scanner.source().substr(start.offset, end.offset - start.offset)),
+              {start, end}};
     }
     if (ch == '\\') {
       if (scanner.done()) {
@@ -194,6 +214,17 @@ SExprToken scan_string(Scanner& scanner) {
         case 't':
           value.push_back('\t');
           break;
+        case 'x': {
+          const auto offset = scanner.position().offset;
+          if (const auto byte = hex_escape_byte(scanner.source(), offset)) {
+            scanner.advance_codepoint();
+            scanner.advance_codepoint();
+            value.push_back(static_cast<char>(*byte));
+            break;
+          }
+          value.push_back(escaped);
+          break;
+        }
         default:
           value.push_back(escaped);
           break;
@@ -224,12 +255,12 @@ SExprToken scan_atom(Scanner& scanner) {
 }  // namespace
 
 SExprParseError::SExprParseError(std::string message)
-    : std::runtime_error(format_error_message(message, std::nullopt)), message_(std::move(message)) {}
+    : std::runtime_error(format_error_message(message, std::nullopt)), message_(std::move(message)) {
+}
 
 SExprParseError::SExprParseError(std::string message, SourcePosition position)
-    : std::runtime_error(format_error_message(message, position)),
-      message_(std::move(message)),
-      position_(position) {}
+    : std::runtime_error(format_error_message(message, position)), message_(std::move(message)), position_(position) {
+}
 
 std::vector<SExprToken> tokenize_s_expr(std::string_view source, const SExprParseLimits& limits) {
   Scanner scanner(source, limits);
