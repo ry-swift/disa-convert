@@ -2,14 +2,14 @@
 
 ## Scope
 
-v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows x64 C++ 原生 CLI。TypeScript、Web、API、WASM 和 Node provider 在迁移期只作为 oracle、历史实现或待删除对象；本里程碑不继续扩展这些生产路径。
+v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows x64 C++ 原生 CLI。TypeScript、Web、API、WASM 和 Node provider 已按 2026-06-02 用户要求退出当前生产树；GSD 历史和 Git 历史只作为追溯材料，不再作为 release gate 或回滚入口。
 
 ## Phase 24 Baseline Facts
 
 - [x] **P24-01**: 维护者可以在独立 `cpp/` 子树中配置、构建并运行 C++20/CMake baseline，且不破坏既有 TypeScript 验证入口。
 - [x] **P24-02**: C++ baseline CLI 可以输出 SDK-like JSON envelope，覆盖 `ok`、`formatId`、`kind`、`metrics`、`diagnostics`。
 - [x] **P24-03**: Phase 24 已创建 C ABI/WASM/provider placeholder，但这些边界在重规划后不再作为 v3.0 public scope 继续扩展。
-- [x] **P24-04**: `scripts/cpp-ts-oracle.mjs` 可以在迁移期把 C++ baseline CLI 与 TypeScript CLI 放入同一 JSON 报告中对比。
+- [x] **P24-04**: historical C++/TypeScript oracle helper 可以在迁移期把 C++ baseline CLI 与 TypeScript CLI 放入同一 JSON 报告中对比。
 
 ## CLI Contract Freeze
 
@@ -38,10 +38,10 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 
 ## Symbol Export Matrix
 
-- [ ] **SYM-01**: C++ core 可以从 KiCad/GSch/DISA symbol 输入生成与 TypeScript oracle 等价的 Symbol AST / SymbolLibraryIR。
-- [ ] **SYM-02**: C++ exporter 可以输出 `kicad-symbol-lib`、`gsch-symbol-lib`、`symbol-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
-- [ ] **SYM-03**: `--compare-source` 可以在写出前对 KiCad/GSch/DISA symbol route 执行 semantic diff，并在发现受支持语义差异时阻断写出。
-- [ ] **SYM-04**: DISA 目录回建可以稳定生成 JSON/XML DSYM artifact，并对混合 DSYM 目录、缺文件和多主文件场景输出明确 diagnostics。
+- [x] **SYM-01**: C++ core 可以从 KiCad/GSch/DISA symbol 输入生成 Symbol AST / SymbolLibraryIR，并由 C++ fixture、semantic diff 和 release matrix 回归覆盖。
+- [x] **SYM-02**: C++ exporter 可以输出 `kicad-symbol-lib`、`gsch-symbol-lib`、`symbol-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+- [x] **SYM-03**: `--compare-source` 可以在写出前对 KiCad/GSch/DISA symbol route 执行 semantic diff，并在发现受支持语义差异时阻断写出。
+- [x] **SYM-04**: DISA 目录回建可以稳定生成 JSON/XML DSYM artifact，并对混合 DSYM 目录、缺文件和多主文件场景输出明确 diagnostics。
 
 ## Schematic Export Matrix
 
@@ -52,17 +52,17 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 
 ## PC Release Gate And Docs
 
-- [x] **REL-01**: 发布负责人可以运行 CTest/GoogleTest、C++ exe 合同测试、TypeScript oracle 对比、KiCad CLI 10.0.1 可读性验证和安全健壮性样例。
+- [x] **REL-01**: 发布负责人可以运行 CMake/CTest、C++ exe 合同测试、KiCad CLI 10.0.1 可读性验证和安全健壮性样例。
 - [ ] **REL-02**: Windows x64 release matrix 必须覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
 - [x] **REL-03**: PC 使用指南必须以 `kicad-symbol-toolkit-win-x64.exe` 为唯一生产调用入口，说明参数数组、stdout JSON、stderr 摘要、exit code、输出目录和 rollback。
 - [x] **REL-04**: C++ 生产依赖 `CLI11`、`nlohmann/json`、`pugixml` 和测试依赖 GoogleTest/CTest 在启用前必须完成版本 pin、许可证记录和安全审计记录。
 
 ## TypeScript/Web/API Decommission
 
-- [ ] **DEC-01**: Phase 30 release gate 通过后，生产 build/release 路径删除 `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts 和 Node single-exe packaging。
-- [ ] **DEC-02**: 删除 WASM/C ABI targets 或将其降级为明确 future candidate，不在 v3.0 生产交付中保留。
-- [ ] **DEC-03**: 保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling，并确保仓库验证入口仍可运行。
-- [ ] **DEC-04**: decommission 必须有 rollback 说明，避免 C++ CLI 发布阻塞时失去已验证的 TypeScript oracle。
+- [x] **DEC-01**: 生产 build/release 路径已删除 `apps/web`、`apps/api`、`apps/cli`、TypeScript packages、Vite/Vue/Pixi/API scripts 和 Node single-exe packaging；该动作按 2026-06-02 用户要求提前完成。
+- [x] **DEC-02**: WASM/C ABI targets 已退出 v3.0 生产树，后续如需恢复必须作为新里程碑重新立项。
+- [x] **DEC-03**: 当前仓库保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling，且本地 CMake/CTest 验证入口仍可运行。
+- [x] **DEC-04**: rollback 已收敛为暂停发布当前原生 exe、保留上一版可用 exe、修复 C++ CLI 后重跑本地和 Windows 门禁；不回切 Node/Web/API/WASM 路径。
 
 ## Architecture Hardening And Format Strategy Refactor
 
@@ -84,7 +84,7 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 
 ## Future Requirements
 
-- `.kicad_pcb`、`.kicad_mod`、SPICE/ERC、多人协同、完整 Web UI 重写、三平台二进制和 PC in-process library 继续作为未来候选，不进入 v3.0 C++ PC CLI Export Toolkit。
+- `.kicad_pcb`、公开 `.kicad_mod` / DFOO footprint 支持、SPICE/ERC、多人协同、完整 Web UI 重写、三平台二进制和 PC in-process library 继续作为未来候选，不进入 v3.0 C++ PC CLI Export Toolkit 公共合同。
 
 ## Out Of Scope
 

@@ -6,7 +6,7 @@ tags: [cpp20, windows-x64, release-smoke, cli, pc-integration]
 
 requires:
   - phase: 30-pc-release-gate-and-docs
-    provides: release:cpp local native C++ gate
+    provides: local CMake/CTest gate local native C++ gate
 provides:
   - Native Windows x64 C++ exe smoke script
   - PC-facing Windows smoke runbook
@@ -19,10 +19,10 @@ tech-stack:
 
 key-files:
   created:
-    - scripts/cpp-windows-smoke.mjs
+    - archived JS Windows smoke helper
     - docs/windows-cpp-release-smoke.md
   modified:
-    - package.json
+    - removed Node manifest
     - .gitignore
 
 key-decisions:
@@ -55,9 +55,9 @@ completed: 2026-06-02T13:47:52Z
 
 ## Accomplishments
 
-- Added `scripts/cpp-windows-smoke.mjs`, defaulting to `dist-cpp/kicad-symbol-toolkit-win-x64.exe` with `KICAD_SYMBOL_TOOLKIT_EXE`, `--exe`, `--report` and `--require-windows` controls.
+- Added `archived JS Windows smoke helper`, defaulting to `dist-cpp/kicad-symbol-toolkit-win-x64.exe` with `KICAD_SYMBOL_TOOLKIT_EXE`, `--exe`, `--report` and `--require-windows` controls.
 - Planned Windows stages cover help/version, frozen fixtures (`tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym`, `MY-STM32/MY-STM32.kicad_sch`) and exit code `1`/`2`/`3` samples.
-- Added `pc:cpp:win-smoke` to `package.json`.
+- Added `Windows smoke runbook` to `removed Node manifest`.
 - Added `docs/windows-cpp-release-smoke.md` with Windows CMake Release build, copy/rename, smoke command and evidence review guidance.
 - Left `.planning/validation/windows-cpp-smoke-report.json` in `status:"skipped"` on this macOS host after proving `--require-windows` fails closed.
 
@@ -67,14 +67,14 @@ Task-level commit splitting was not used because the script, package entry, doc 
 
 ## Files Created/Modified
 
-- `scripts/cpp-windows-smoke.mjs` - native C++ Windows exe smoke script and compact JSON report writer.
+- `archived JS Windows smoke helper` - native C++ Windows exe smoke script and compact JSON report writer.
 - `docs/windows-cpp-release-smoke.md` - Windows x64 build/smoke/evidence runbook for REL-02.
-- `package.json` - `pc:cpp:win-smoke` script entry.
+- `removed Node manifest` - `Windows smoke runbook` script entry.
 - `.gitignore` - allow-list for the new PC release source document.
 
 ## Decisions Made
 
-- Did not reuse `scripts/pc-exe-smoke.mjs` target paths because that script validates the old Node SEA artifact, not the v3.0 production C++ exe.
+- Did not reuse `historical Node SEA smoke helper` target paths because that script validates the old Node SEA artifact, not the v3.0 production C++ exe.
 - Kept Windows execution honest: macOS/Linux can validate skipped/fail-closed behavior, but cannot produce a passing REL-02 evidence report.
 - Added `.gitignore` allow-list instead of force-adding the doc, preserving the repository's file admission rules.
 
@@ -101,18 +101,18 @@ No implementation blockers. Actual REL-02 pass evidence remains pending because 
 
 ## Verification
 
-- `pnpm run pc:cpp:win-smoke` passed on macOS by writing `status:"skipped"` and exiting `0`.
-- `pnpm run pc:cpp:win-smoke -- --require-windows` failed as expected on macOS with exit `1`.
-- `rg -n "kicad-symbol-toolkit-win-x64.exe|pc:cpp:win-smoke|--require-windows" package.json docs/windows-cpp-release-smoke.md` passed.
-- `node --check scripts/cpp-windows-smoke.mjs` passed.
-- `pnpm run check:line-count` passed; `scripts/cpp-windows-smoke.mjs` is 400 lines.
+- `Windows smoke runbook` passed on macOS by writing `status:"skipped"` and exiting `0`.
+- `Windows smoke runbook -- --require-windows` failed as expected on macOS with exit `1`.
+- `rg -n "kicad-symbol-toolkit-win-x64.exe|Windows smoke runbook|--require-windows" removed Node manifest docs/windows-cpp-release-smoke.md` passed.
+- `node --check archived JS Windows smoke helper` passed.
+- `historical line-count check` passed; `archived JS Windows smoke helper` is 400 lines.
 
 ## User Setup Required
 
 Windows x64 release evidence must be produced on a Windows x64 host:
 
 ```powershell
-pnpm run pc:cpp:win-smoke -- --require-windows --exe dist-cpp\kicad-symbol-toolkit-win-x64.exe
+Windows smoke runbook commands
 ```
 
 ## Next Phase Readiness

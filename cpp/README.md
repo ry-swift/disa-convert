@@ -8,7 +8,7 @@ kicad-symbol-toolkit-win-x64.exe
 
 ## Build
 
-默认构建不联网拉取依赖：
+默认构建不联网拉取生产依赖，要求本机已经安装 `nlohmann_json 3.12.0` 和 `pugixml 1.15`：
 
 ```bash
 cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
@@ -19,10 +19,12 @@ ctest --test-dir cpp/build --output-on-failure
 如果本机安装了 GoogleTest，CMake 会使用 `GTest::gtest_main` 和 `gtest_discover_tests`；否则使用离线 CTest fallback。需要 FetchContent 时显式启用：
 
 ```bash
-cmake -S cpp -B cpp/build -DKICAD_INTEROP_CPP_FETCH_GTEST=ON
-cmake --build cpp/build
-ctest --test-dir cpp/build --output-on-failure
+cmake --preset cpp-fetch-deps
+cmake --build --preset cpp-fetch-deps
+ctest --preset cpp-fetch-deps
 ```
+
+仅 GoogleTest 需要联网获取时，可在已有生产依赖的环境中额外传入 `-DKICAD_INTEROP_CPP_FETCH_GTEST=ON`。生产依赖和测试依赖的版本、来源和许可证记录见 `cpp/third_party/DEPENDENCIES.md`。
 
 仓库级 `.clangd` 已限定在 `cpp/**` 生效，并优先读取 `cpp/build/compile_commands.json`。首次打开项目或清理构建目录后，先运行一次 configure/build，让编辑器拿到 C++20、include path 和 CMake target 配置。
 

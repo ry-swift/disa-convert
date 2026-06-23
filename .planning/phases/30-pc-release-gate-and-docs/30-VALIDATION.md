@@ -7,7 +7,7 @@
 
 | Requirement | Evidence |
 |-------------|----------|
-| REL-01 | `release:cpp` passes CTest, C++/TS oracle, KiCad CLI schematic validation and C++ release fixture matrix. |
+| REL-01 | CMake configure/build and CTest pass for the current C++ CLI tree; KiCad CLI readback remains an external compatibility check where available. |
 | REL-02 | Windows x64 smoke report passes for `kicad-symbol-toolkit-win-x64.exe` and covers all frozen fixtures. |
 | REL-03 | PC usage guide names only the native exe as production entry and documents stdout/stderr/exit/output/rollback. |
 | REL-04 | Dependency audit records exact versions, licenses, source URLs and activation state for CLI11, nlohmann/json, pugixml and GoogleTest/CTest. |
@@ -15,31 +15,26 @@
 ## Local Automated Gates
 
 ```bash
-pnpm run test:cpp
-pnpm run oracle:cpp
-pnpm run validate:schematic -- --require-kicad-cli
-pnpm run check:line-count
+cmake -S cpp -B cpp/build
+cmake --build cpp/build
+ctest --test-dir cpp/build --output-on-failure
 ```
 
-Plan 30-01 should consolidate these into:
-
-```bash
-pnpm run release:cpp
-```
+In a clean environment without system packages for `nlohmann_json` and `pugixml`,
+use the `cpp-fetch-deps` preset or an equivalent pre-populated dependency cache.
 
 Expected local result:
 
 - CTest reports all C++ process and core tests passing.
-- Oracle JSON has top-level `ok: true`.
-- Schematic validation report has top-level `status:"pass"` and `cpp-schematic-export` pass.
-- C++ release matrix report has top-level `status:"pass"` and covers the frozen fixture matrix.
+- The C++ CLI executable is produced under the configured CMake build tree.
+- No Web, API, WASM, Node or TypeScript production build path is required for v3.0 release evidence.
 
 ## Windows x64 Gate
 
 Windows smoke must run on an actual Windows x64 host:
 
 ```powershell
-pnpm run pc:cpp:win-smoke -- --require-windows --exe dist-cpp\kicad-symbol-toolkit-win-x64.exe
+# Follow docs/windows-cpp-release-smoke.md on a Windows x64 host.
 ```
 
 Expected result:
@@ -53,7 +48,7 @@ If this repository is being executed on macOS/Linux, the plan may add the smoke 
 
 ## Manual Review Gates
 
-- PC guide review: verify no production instruction tells PC to call Node, Web, API, WASM or old sidecar paths.
+- PC guide review: verify no production instruction tells PC to call Node, Web, API, WASM or old sidecar paths, and verify DFOO/footprint is not listed as v3.0 public support.
 - Dependency audit review: verify no new dependency is enabled without exact version/license/source record.
 - Rollback review: verify rollback path is explicit and does not hide failed C++ release gates.
 

@@ -17,7 +17,7 @@ ctest --test-dir cpp/build --output-on-failure
 - CTest/GoogleTest 全部通过。
 - `kicad-symbol-toolkit` target 可构建。
 - CLI help/version 输出 `schemaVersion:"1.0"` 且 exit code 为 `0`。
-- fixture matrix 覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.json.dsym`、`video_schlib_VCC.xml.dsym`、`MY-STM32/MY-STM32.kicad_sch`、`BUSPCI.json.dfoo` 和 `BUSPCI.xml.dfoo`。
+- fixture matrix 覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.json.dsym`、`video_schlib_VCC.xml.dsym` 和 `MY-STM32/MY-STM32.kicad_sch`。
 - 参数错误、解析/导出失败和 IO/path 错误仍分别保持 exit code `2`、`1`、`3`。
 
 ## Windows x64 smoke
@@ -38,12 +38,12 @@ Windows 证据必须在 Windows x64 主机上运行。详见 `docs/windows-cpp-r
 | Local C++ release gate | CMake configure/build/CTest transcript |
 | Windows x64 smoke | Windows build + CTest + CLI smoke transcript |
 | Windows runbook | `docs/windows-cpp-release-smoke.md` |
-| PC integration contract | `docs/pc-integration-contract.md` |
+| PC integration contract | `docs/pc端使用指南.md` |
 | Dependency audit | `cpp/third_party/DEPENDENCIES.md` |
 
 ## Dependency Audit
 
-当前签收结论：C++ 生产树已启用 `nlohmann/json v3.12.0` 和 `pugixml v1.15`；CLI11 未启用，GoogleTest 只作为可选测试依赖。默认 CMake configure 不联网拉取依赖，只有显式打开 `KICAD_INTEROP_CPP_FETCH_DEPS` 或 `KICAD_INTEROP_CPP_FETCH_GTEST` 时才使用 pinned `FetchContent`。
+当前签收结论：C++ 生产树已启用 `nlohmann/json v3.12.0` 和 `pugixml v1.15`；CLI11 未启用，GoogleTest 只作为可选测试依赖。默认 CMake configure 不联网拉取依赖，只有本机已安装生产依赖时才会直接通过；干净环境应使用 `cpp-fetch-deps` preset 或显式打开 `KICAD_INTEROP_CPP_FETCH_DEPS` 获取 pinned `FetchContent`。
 
 发布前必须确认 `cpp/third_party/DEPENDENCIES.md` 与实际 CMake dependency target 一致，并把已启用生产依赖的 license 文本纳入发布包或 NOTICE。
 

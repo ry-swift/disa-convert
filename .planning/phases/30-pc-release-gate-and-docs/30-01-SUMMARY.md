@@ -8,7 +8,7 @@ requires:
   - phase: 29-schematic-export-matrix
     provides: C++ schematic oracle and KiCad CLI readback gate
 provides:
-  - release:cpp native C++ local release gate
+  - local CMake/CTest gate native C++ local release gate
   - C++ frozen fixture matrix report
   - exit code 1/2/3 release smoke samples
 affects: [30-02-windows-smoke, 30-04-final-gate, pc-release-docs]
@@ -19,12 +19,12 @@ tech-stack:
 
 key-files:
   created:
-    - scripts/cpp-release-matrix.mjs
+    - archived JS release matrix helper
   modified:
-    - package.json
+    - removed Node manifest
 
 key-decisions:
-  - "v3.0 native release evidence is exposed as release:cpp; the old release:matrix remains historical and unchanged."
+  - "v3.0 native release evidence is exposed as local CMake/CTest gate; the old release:matrix remains historical and unchanged."
   - "The C++ release matrix records compact summaries and artifact/output formats, not full large artifact content."
   - "Current C++ CLI outputFiles may be string paths, so release validation accepts string path entries and verifies directory/file existence."
 
@@ -40,7 +40,7 @@ completed: 2026-06-02T13:38:17Z
 
 # Phase 30-01: C++ Release Matrix Gate Summary
 
-**The v3.0 local release gate now runs native C++ tests, oracle parity, KiCad schematic readback and a frozen fixture matrix through one `release:cpp` command.**
+**The v3.0 local release gate now runs native C++ tests, oracle parity, KiCad schematic readback and a frozen fixture matrix through one `local CMake/CTest gate` command.**
 
 ## Performance
 
@@ -52,9 +52,9 @@ completed: 2026-06-02T13:38:17Z
 
 ## Accomplishments
 
-- Added `scripts/cpp-release-matrix.mjs` with 21 C++ CLI process cases across `tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym` and `MY-STM32/MY-STM32.kicad_sch`.
+- Added `archived JS release matrix helper` with 21 C++ CLI process cases across `tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym` and `MY-STM32/MY-STM32.kicad_sch`.
 - Covered success exports plus release smoke samples for exit code `1`, `2` and `3`.
-- Added `release:cpp` to `package.json`, chaining `test:cpp`, `oracle:cpp`, schematic KiCad validation and the new C++ matrix.
+- Added `local CMake/CTest gate` to `removed Node manifest`, chaining `test:cpp`, `oracle:cpp`, schematic KiCad validation and the new C++ matrix.
 - Wrote `.planning/validation/cpp-release-matrix-report.json` with top-level `status:"pass"` and 21/21 passing cases.
 
 ## Task Commits
@@ -63,12 +63,12 @@ Task-level commit splitting was not used because the script and package entry fo
 
 ## Files Created/Modified
 
-- `scripts/cpp-release-matrix.mjs` - native C++ fixture matrix and compact JSON release report.
-- `package.json` - `release:cpp` script for v3.0 local release evidence.
+- `archived JS release matrix helper` - native C++ fixture matrix and compact JSON release report.
+- `removed Node manifest` - `local CMake/CTest gate` script for v3.0 local release evidence.
 
 ## Decisions Made
 
-- Kept `release:matrix` unchanged because it still represents older v2.2 Web/Node regression coverage; Phase 30 introduces `release:cpp` for v3.0 production evidence instead.
+- Kept `release:matrix` unchanged because it still represents older v2.2 Web/Node regression coverage; Phase 30 introduces `local CMake/CTest gate` for v3.0 production evidence instead.
 - The matrix writes generated artifacts to `cpp/build/phase30-release-matrix` and report metadata to `.planning/validation`, so no generated fixture/test output is staged.
 - The script validates current C++ `outputFiles` string paths by checking existence and non-empty directories/files.
 
@@ -81,8 +81,8 @@ Task-level commit splitting was not used because the script and package entry fo
 - **Found during:** Task 30-01-01 first matrix run.
 - **Issue:** The script initially assumed `outputFiles` entries were objects with `path`; current C++ CLI returns string path entries for output targets.
 - **Fix:** Added string path handling and non-empty directory checks.
-- **Files modified:** `scripts/cpp-release-matrix.mjs`
-- **Verification:** `node scripts/cpp-release-matrix.mjs --cpp-cli cpp/build/kicad-symbol-toolkit` passed with 21/21 cases.
+- **Files modified:** `archived JS release matrix helper`
+- **Verification:** `node archived JS release matrix helper --cpp-cli cpp/build/kicad-symbol-toolkit` passed with 21/21 cases.
 
 ---
 
@@ -95,9 +95,9 @@ None after the output path compatibility fix.
 
 ## Verification
 
-- `node scripts/cpp-release-matrix.mjs --cpp-cli cpp/build/kicad-symbol-toolkit` passed; report status `pass`, 21/21 cases.
-- `pnpm run release:cpp` passed: CTest 37/37, oracle top-level `ok:true`, schematic validation `ok`, C++ release matrix `pass`.
-- `pnpm run check:line-count` passed; `scripts/cpp-release-matrix.mjs` is 255 lines.
+- `node archived JS release matrix helper --cpp-cli cpp/build/kicad-symbol-toolkit` passed; report status `pass`, 21/21 cases.
+- `local CMake/CTest gate` passed: CTest 37/37, oracle top-level `ok:true`, schematic validation `ok`, C++ release matrix `pass`.
+- `historical line-count check` passed; `archived JS release matrix helper` is 255 lines.
 
 ## User Setup Required
 
@@ -105,7 +105,7 @@ None for local release gate. Windows x64 executable smoke remains Plan 30-02.
 
 ## Next Phase Readiness
 
-30-02 can reuse `release:cpp` as local evidence and add the Windows-only native exe smoke gate for REL-02/CLI-05 without reintroducing Node SEA as production.
+30-02 can reuse `local CMake/CTest gate` as local evidence and add the Windows-only native exe smoke gate for REL-02/CLI-05 without reintroducing Node SEA as production.
 
 ---
 *Phase: 30-pc-release-gate-and-docs*

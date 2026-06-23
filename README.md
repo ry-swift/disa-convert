@@ -43,12 +43,20 @@ input file
 
 ## 验证边界
 
-本地验证以 CMake/CTest 为准：
+本地验证以 CMake/CTest 为准。默认 configure 不联网拉取生产依赖，要求本机已经安装 `nlohmann_json 3.12.0` 和 `pugixml 1.15`：
 
 ```bash
 cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build cpp/build
 ctest --test-dir cpp/build --output-on-failure
+```
+
+干净环境或 CI dependency cache 尚未预置依赖时，显式使用 pinned FetchContent preset：
+
+```bash
+cmake --preset cpp-fetch-deps
+cmake --build --preset cpp-fetch-deps
+ctest --preset cpp-fetch-deps
 ```
 
 测试覆盖：

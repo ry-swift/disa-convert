@@ -4,11 +4,11 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-06-03T06:54:27Z"
-last_activity: 2026-06-03 -- Completed quick task 260603-kc7: C++ CLI maintainability refactor
+last_updated: "2026-06-23T13:33:11Z"
+last_activity: 2026-06-23 -- Completed quick task 260623-txn: 收敛 v3.0 发布门禁与 PC 公共合同漂移
 progress:
   total_phases: 9
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 21
   completed_plans: 21
   percent: 95
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-06-03 -- Completed quick task 260603-kc7: C++ CLI maintainability refactor
+Last activity: 2026-06-23 -- Completed quick task 260623-txn: 收敛 v3.0 发布门禁与 PC 公共合同漂移
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -47,7 +47,7 @@ Target outcomes:
 - C++ S-expression/JSON/XML parsers, Domain IR, exporters, artifact writer and semantic diff.
 - Fixture matrix: `tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym`, `MY-STM32/MY-STM32.kicad_sch`.
 - PC release docs, Windows x64 smoke, dependency pin/audit and rollback plan.
-- Phase 31 removal of non-CLI production paths after C++ parity and release gate pass.
+- Phase 31 non-CLI production path removal was applied early on 2026-06-02 by direct user request; release readiness still depends on REL-02 Windows x64 smoke evidence.
 
 ## Milestone v2.2 Scope
 
@@ -69,6 +69,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-23 | `260623-txn-v3-0-pc` | 收敛 v3.0 发布门禁与 PC 公共合同漂移：补齐 Symbol Matrix 和 Phase 31 decommission 状态，撤回 DFOO/footprint 公共合同表述，修正 release/build 文档为 CMake/CTest + Windows 主机 smoke；REL-02 继续 pending。 |
 | 2026-06-03 | `260603-kc7-c-cli-maintainability-refactor-extract-s` | 抽出 C++ S-expression AST helper、IR JSON writer 和测试公共 helper，简化 CMake 测试注册，在不改变 CLI/格式合同的前提下降低 parser、JSON writer 和测试 fallback 重复；本地 CMake、构建、CTest 50/50、代表性 clangd 和 diff 空白检查通过。 |
 | 2026-06-03 | `260603-juh-c-include` | 为 C++ 子树新增 clangd Include Cleaner 严格配置、可选 `.clang-tidy`/CMake clang-tidy 入口和 warning-as-error 开关，文档化 clangd、clang-tidy、IWYU 使用方式，并通过本地 clangd、CMake、构建和 CTest 50/50。 |
 | 2026-06-02 | `260603-04c-cpp-c` | 重写 `cpp/` 目录下 C++ 源码、头文件和相关测试的业务/维护注释，统一说明 CLI 安全边界、S-expression 保真、Domain IR、lossless 扩展、semantic diff 和 schematic 阶段能力，并通过本地 CMake/CTest 42/42。 |
@@ -168,9 +169,9 @@ Recent decisions affecting current work:
 - 2026-05-11: Phase 22 completed, delivering Fastify API import/export/validate routes, worker_threads pool, parser provider catalog, Web API client/fallback and production Web entry parser import guard.
 - 2026-05-21: Phase 23 added for `4xxx.kicad_sym` KiCad native -> DISA XML/JSON -> KiCad native or `gsch_symbol_lib` strict round-trip parity and diff diagnostics.
 - 2026-05-21: Phase 23 completed and verified, delivering DISA JSON/XML semantic round-trip report, `KicadSymbolIr` extension preservation, CLI/sidecar coverage and release matrix gate.
-- 2026-05-21: Milestone v2.2 audit passed with 25/25 requirements satisfied, 8/8 phases verified, and `pnpm run release:matrix` passing.
+- 2026-05-21: Milestone v2.2 audit passed with 25/25 requirements satisfied, 8/8 phases verified, and historical release matrix evidence passing.
 - 2026-05-21: Milestone v2.2 archived to `.planning/milestones/v2.2-ROADMAP.md`, `.planning/milestones/v2.2-REQUIREMENTS.md` and `.planning/milestones/v2.2-MILESTONE-AUDIT.md`.
-- 2026-06-02: Phase 24 completed, establishing the C++20/CMake baseline, DTO envelope, placeholder provider boundaries and TypeScript oracle comparison entry.
+- 2026-06-02: Phase 24 completed, establishing the C++20/CMake baseline, DTO envelope, placeholder provider boundaries and historical TypeScript oracle comparison entry.
 - 2026-06-02: Phase 25 completed, re-scoping active v3.0 from cross-end C++ provider migration to PC Windows x64 C++ native CLI Export Toolkit.
 - 2026-06-02: v3.0 roadmap now defines phases 26-31: native CLI shell and Windows packaging, S-expression CST/source preservation, symbol export matrix, schematic export matrix, PC release gate/docs and TypeScript/Web/API decommission.
 - 2026-06-02: Phase 27 completed, delivering C++ S-expression tokenizer, CST parser, root-token format detection, source spans, printer and resource-limit tests.
@@ -179,12 +180,14 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - Collect Windows x64 smoke evidence for Phase 30 REL-02.
+- If footprint/DFOO should become a PC public contract later, open a dedicated milestone that promotes the current internal C++ route into documented requirements, release smoke and support policy.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 
 ### Blockers/Concerns
 
 - Do not expand active v3.0 back into Web/API/WASM/Node provider or public SDK work without an explicit new milestone decision.
 - Windows x64 smoke evidence is still required before claiming Windows release readiness.
+- DFOO/footprint code exists as internal C++ capability and regression coverage, but it is not part of the v3.0 PC public support contract.
 - KiCad visual fidelity and KiCad net semantics remain separate gates; both must pass before claiming schematic export parity.
 - `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsch_sym` file suffix filtering.
 
@@ -193,7 +196,7 @@ Recent decisions affecting current work:
 | Category | Item | Status | Deferred At |
 |----------|------|--------|-------------|
 | PCB | `.kicad_pcb` board import/render/edit | Future milestone | v2.0 scoping |
-| Footprint | `.kicad_mod` footprint geometry import/render/edit | Future milestone | v2.0 scoping |
+| Footprint | Public `.kicad_mod` / DFOO footprint geometry import/render/edit | Future milestone; current C++ route remains internal | v2.0 scoping; reaffirmed 2026-06-23 |
 | Collaboration | Multi-user schematic editing with CRDT/OT | Future milestone | v2.0 scoping |
 | Simulation | Full SPICE/ERC replacement | Future milestone | v2.0 scoping |
 | Native Embedding | C/C++ dynamic library or WASM component | Future milestone | v3.0 re-scope |

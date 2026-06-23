@@ -2,7 +2,7 @@
 
 ## Overview
 
-v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 CLI 导出/转换工具。项目后续不再规划 Web/API/WASM/Node provider 生产路径；TypeScript 只在迁移期作为 oracle，C++ CLI parity 和 PC release gate 通过后再删除 TS/Web/API 代码。
+v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 CLI 导出/转换工具。项目后续不再规划 Web/API/WASM/Node provider 生产路径；TypeScript/Web/API/Node/WASM 生产树已按 2026-06-02 用户要求提前退役，GSD 历史和 Git 历史只作为追溯材料保留。
 
 ## Milestone Goals
 
@@ -12,7 +12,7 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 - 输出格式覆盖 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
 - stdout 固定输出 `schemaVersion: "1.0"` PC 合同 JSON，stderr 只输出人类可读摘要，exit code 固定为 0/1/2/3。
 - C++20 internal core library 复用 parser、IR、diagnostics、exporter 和 artifact writer，但本里程碑不暴露 public SDK、C ABI、WASM、Node provider 或 API server。
-- C++ parity 后删除非 CLI 生产路径，保留 fixtures、PC docs、C++ source/tests、GSD history 和 CMake tooling。
+- 当前生产树只保留 C++ CLI、fixtures、PC docs、GSD history 和 CMake tooling；DFOO/footprint 仍是 C++ 内部能力和未来公共合同候选，不进入 v3.0 PC 公共支持矩阵。
 
 ## Public Contract
 
@@ -37,14 +37,14 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 | 28 | Complete | Symbol Export Matrix | 实现符号 AST/IR、KiCad/GSch/DISA/符号 IR 导出、DISA 目录回建和 `--compare-source`。 | SYM-01, SYM-02, SYM-03, SYM-04 |
 | 29 | Complete | Schematic Export Matrix | 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。 | SCH-01, SCH-02, SCH-03, SCH-04 |
 | 30 | In Progress | PC Release Gate And Docs | 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。4/4 plans executed；REL-02 pending Windows x64 smoke evidence。 | REL-01, REL-02, REL-03, REL-04 |
-| 31 | Planned | TypeScript/Web/API Decommission | Phase 30 通过后删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。 | DEC-01, DEC-02, DEC-03, DEC-04 |
+| 31 | Complete | TypeScript/Web/API Decommission | 按 2026-06-02 用户要求提前删除非 CLI 生产树，保留 C++ CLI、fixtures、PC docs 和 GSD history。 | DEC-01, DEC-02, DEC-03, DEC-04 |
 | 32 | Complete | Architecture Hardening And Format Strategy Refactor | 用格式注册表、统一命令 pipeline 和领域 adapter 边界硬化 C++ CLI 内部架构，同时保持 PC public CLI 合同不变。 | ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05 |
 
 ## Phase Details
 
 ### Phase 24: C++ Architecture And Migration Baseline
 
-**Goal:** 保留已完成的 C++ 工程、DTO、placeholder 和 TypeScript oracle baseline 事实；不再把 C ABI/WASM/provider 扩成 active scope。
+**Goal:** 保留已完成的 C++ 工程、DTO、placeholder 和 historical TypeScript oracle baseline 事实；不再把 C ABI/WASM/provider 扩成 active scope。
 **Requirements**: P24-01, P24-02, P24-03, P24-04
 **Plans:** 1/1 plans complete
 
@@ -126,13 +126,13 @@ Plans:
 
 ### Phase 31: TypeScript/Web/API Decommission
 
-**Goal:** Phase 30 通过后删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。
+**Goal:** 按 2026-06-02 用户要求提前删除非 CLI 项目部分，保留 C++ CLI、fixtures、PC docs 和 GSD history。
 **Requirements**: DEC-01, DEC-02, DEC-03, DEC-04
-**Depends on:** Phase 30
-**Plans:** 0 plans
+**Depends on:** Phase 25; completed before REL-02 Windows x64 smoke evidence
+**Plans:** 1/1 quick execution complete
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 31 to break down)
+- [x] `260602-v5i-v3-0-c-c-cli-cmake-fixtures-pc-gsd` early decommission quick task (completed 2026-06-02)
 
 ### Phase 32: Architecture Hardening And Format Strategy Refactor
 
@@ -148,11 +148,11 @@ Plans:
 
 - CTest/GoogleTest 覆盖 tokenizer/parser/printer、AST/IR、serializer、diagnostics 和输出路径。
 - C++ exe 合同测试覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
-- 迁移期用 TypeScript CLI 比较 JSON schema、diagnostics、artifacts 和 semantic diff。
+- 本地 CMake/CTest 覆盖 JSON schema、diagnostics、artifacts 和 semantic diff 的当前 C++ 合同。
 - KiCad CLI 10.0.1 验证受支持 KiCad native artifacts 可读、可导出。
 - 安全/健壮性覆盖 max bytes、depth/token limits、坏字符串、混合 DISA 目录、unsupported format、stdout/stderr 分离和文件/目录输出。
 - Windows x64 single exe smoke 是发布必跑；macOS/Linux native build 仅作为开发检查。
-- Phase 30 通过前不得删除 TypeScript oracle；Phase 30 通过后不得继续把 TS/Web/API 纳入生产 release。
+- 已退役的 TS/Web/API/Node/WASM 路径不得重新作为生产 release、rollback 或 smoke 入口；如需恢复必须新开里程碑。
 
 ## Current Phase
 
@@ -172,7 +172,7 @@ These items remain outside v3.0 unless a later milestone explicitly scopes them:
 - Windows/macOS/Linux 三平台原生二进制。
 - PC in-process C/C++ library 或稳定 C ABI。
 - `.kicad_pcb` board import、render and edit.
-- `.kicad_mod` footprint geometry import、render and edit.
+- 公开 `.kicad_mod` / DFOO footprint geometry import、render and edit.
 - Multi-user schematic editing with CRDT/OT or another real-time collaboration model.
 - Full SPICE simulation and ERC replacement.
 - Full Web Vue/Pixi rewrite.

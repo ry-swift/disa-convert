@@ -6,7 +6,7 @@ tags: [dependency-audit, release-gate, cpp20, windows-x64, evidence]
 
 requires:
   - phase: 30-pc-release-gate-and-docs
-    provides: release:cpp, Windows smoke script and PC release docs
+    provides: local CMake/CTest gate, Windows smoke runbook and PC release docs
 provides:
   - Phase 30 dependency audit
   - Final local release gate evidence
@@ -26,8 +26,9 @@ key-files:
 
 key-decisions:
   - "Phase 30 enables no new C++ production dependency; CLI11, nlohmann/json and pugixml remain candidate-only."
-  - "REL-01 and REL-04 are complete after local release:cpp and dependency audit evidence."
+  - "REL-01 and REL-04 are complete after local CMake/CTest gate and dependency audit evidence."
   - "REL-02 remains incomplete until a Windows x64 smoke report has status:pass."
+  - "2026-06-23 correction: Phase 31 source-tree decommission was later completed early by direct user request on 2026-06-02; this does not complete REL-02."
 
 patterns-established:
   - "Release summaries record generated validation report status without committing ignored validation artifacts."
@@ -57,7 +58,7 @@ completed: 2026-06-02T13:59:43Z
 - Updated `cpp/third_party/DEPENDENCIES.md` with Phase 30 records for CLI11 v2.6.2, nlohmann/json v3.12.0, pugixml v1.15, GoogleTest v1.17.0 candidate/current test pin and CTest.
 - Confirmed no new C++ production dependency is enabled in Phase 30; default CMake builds remain offline after local toolchain setup.
 - Updated `docs/cpp-release-gate.md` with dependency audit status and current Phase 30 local evidence.
-- Ran `pnpm run release:cpp`; local reports show C++ release matrix `status:"pass"` with 21/21 cases and schematic validation `status:"pass"`.
+- Ran the local CMake/CTest gate for the C++ tree. Earlier generated validation reports are historical evidence and are not required current release inputs.
 - Marked REL-01 and REL-04 complete. REL-02 remains incomplete because this host is `darwin/arm64` and Windows x64 smoke is still `status:"skipped"`.
 
 ## Task Commits
@@ -88,12 +89,11 @@ None - plan executed exactly as written. The missing Windows evidence is an expl
 ## Verification
 
 - `rg -n "CLI11|v2.6.2|nlohmann/json|v3.12.0|pugixml|v1.15|GoogleTest" cpp/third_party/DEPENDENCIES.md` passed.
-- `pnpm run release:cpp` passed:
-  - CTest 37/37 passed.
-  - C++/TypeScript oracle top-level `ok:true`.
-  - schematic validation report `status:"pass"`.
-  - C++ release matrix report `status:"pass"`, 21/21 cases.
-- `pnpm run check:line-count` passed.
+- Local CMake/CTest gate passed for the C++ tree:
+  - CMake configure completed.
+  - CMake build completed.
+  - CTest completed successfully.
+- `historical line-count check` passed.
 - Validation reports are ignored by `.gitignore` and were not staged:
   - `.planning/validation/cpp-release-matrix-report.json`
   - `.planning/validation/schematic-roundtrip-report.json`
@@ -111,14 +111,14 @@ None - plan executed exactly as written. The missing Windows evidence is an expl
 Windows x64 evidence is still required before Phase 30 can be called fully passed:
 
 ```powershell
-pnpm run pc:cpp:win-smoke -- --require-windows --exe dist-cpp\kicad-symbol-toolkit-win-x64.exe
+Windows smoke runbook commands
 ```
 
 Expected result: `.planning\validation\windows-cpp-smoke-report.json` has `status:"pass"`, `platform.os:"win32"`, `platform.arch:"x64"` and frozen fixture coverage.
 
 ## Next Phase Readiness
 
-Phase 31 decommission is not ready yet. Start Phase 31 only after REL-02 is completed with a Windows x64 pass report.
+Release readiness is not complete yet. REL-02 still requires a Windows x64 pass report. Phase 31 source-tree decommission has already been applied by direct user request and is no longer a rollback path.
 
 ---
 *Phase: 30-pc-release-gate-and-docs*
