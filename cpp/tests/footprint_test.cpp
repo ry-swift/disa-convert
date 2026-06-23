@@ -141,6 +141,11 @@ void reports_blocking_dfoo_diagnostics() {
       "<?xml version=\"1.0\"?><!DOCTYPE root><root "
       "xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\"/>");
   require(has_diagnostic_code(unsafe_xml, "XML_UNSAFE_CONSTRUCT"), "Expected unsafe XML diagnostic.");
+
+  const auto unterminated_comment = kicad_interop::parse_disa_footprint_package_json(
+      "{\"Footprint\":[{\"ID\":\"fp1\",\"Name\":\"F\"}]} /* bad");
+  require(has_diagnostic_code(unterminated_comment, "INVALID_JSON"),
+          "Expected unterminated JSON block comment diagnostic.");
 }
 
 void routes_cli_footprint_convert_and_blocks_cross_kind() {

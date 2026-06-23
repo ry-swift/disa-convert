@@ -5,7 +5,11 @@
 #include "kicad_interop/sexpr.hpp"
 #include "kicad_interop/symbol.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
+#include <exception>
+#include <optional>
 #include <sstream>
 #include <utility>
 
@@ -15,6 +19,8 @@
 
 namespace kicad_interop {
 namespace {
+
+using Json = nlohmann::json;
 
 // core_contract 聚合各格式命令结果，并输出 PC 团队依赖的 stdout JSON。这里保持手写序列化，是为了
 // 固定字段顺序、减少 CLI 运行期依赖面，并避免把 nlohmann/json 扩散成所有核心路径的隐式前提。
@@ -139,12 +145,85 @@ void fill_footprint_metrics(InspectResult& result, const FootprintPackageIR& ir)
   }
 }
 
-bool looks_like_dfoo_json(std::string_view source) {
-  return source.find("\"Footprint\"") != std::string_view::npos && source.find("\"PadStack\"") != std::string_view::npos;
-}
-
 bool looks_like_dfoo_xml(std::string_view source) {
   return source.find("<Footprint") != std::string_view::npos && source.find("<PadStack") != std::string_view::npos;
+}
+
+std::string strip_json_comments(std::string_view source, bool& ok) {
+  std::string out;
+  bool in_string = false;
+  bool escaped = false;
+  ok = true;
+  for (std::size_t index = 0; index < source.size(); ++index) {
+    const char ch = source[index];
+    const char next = index + 1U < source.size() ? source[index + 1U] : '\0';
+    if (in_string) {
+      out.push_back(ch);
+      if (escaped) {
+        escaped = false;
+      } else if (ch == '\\') {
+        escaped = true;
+      } else if (ch == '"') {
+        in_string = false;
+      }
+      continue;
+    }
+    if (ch == '"') {
+      in_string = true;
+      out.push_back(ch);
+    } else if (ch == '/' && next == '/') {
+      while (index + 1U < source.size() && source[index + 1U] != '\n') ++index;
+    } else if (ch == '/' && next == '*') {
+      const auto end = source.find("*/", index + 2U);
+      if (end == std::string_view::npos) {
+        ok = false;
+        return out;
+      }
+      index = end + 1U;
+    } else {
+      out.push_back(ch);
+    }
+  }
+  return out;
+}
+
+bool has_top_level_array(const Json& root, std::string_view key) {
+  if (!root.is_object()) return false;
+  const auto found = root.find(std::string(key));
+  return found != root.end() && found->is_array();
+}
+
+struct JsonFormatDetection {
+  std::string format_id = "disa-json-dsym";
+  std::optional<Diagnostic> diagnostic;
+};
+
+JsonFormatDetection detect_json_format(std::string_view source) {
+  bool comments_ok = true;
+  const auto stripped = strip_json_comments(source, comments_ok);
+  if (!comments_ok) {
+    return {.diagnostic = blocking("INVALID_JSON", "DISA JSON contains unterminated block comment.", "parser")};
+  }
+
+  Json root;
+  try {
+    root = Json::parse(stripped);
+  } catch (const std::exception& error) {
+    return {.diagnostic = blocking("INVALID_JSON", std::string("DISA JSON parse failed: ") + error.what(), "parser")};
+  }
+  if (!root.is_object()) {
+    return {.diagnostic = blocking("INVALID_JSON", "DISA JSON root must be an object.", "parser")};
+  }
+
+  const bool has_symbol = has_top_level_array(root, "Symbol");
+  const bool has_footprint = has_top_level_array(root, "Footprint");
+  if (has_symbol && has_footprint) {
+    return {.diagnostic = blocking("CPP_AMBIGUOUS_JSON_FORMAT",
+                                   "DISA JSON contains both Symbol and Footprint arrays; pass a single document kind.",
+                                   "parser")};
+  }
+  if (has_footprint) return {.format_id = "disa-json-dfoo"};
+  return {};
 }
 
 }  // namespace
@@ -195,7 +274,10 @@ InspectResult inspect_source(std::string_view source, std::string_view file_name
       result.diagnostics.push_back(parse_error(error));
     }
   } else if (starts_with(trimmed, "{")) {
-    if (looks_like_dfoo_json(trimmed)) {
+    const auto detected_json = detect_json_format(trimmed);
+    if (detected_json.diagnostic) {
+      result.diagnostics.push_back(*detected_json.diagnostic);
+    } else if (detected_json.format_id == "disa-json-dfoo") {
       const auto package = parse_disa_footprint_package_json(source);
       result.format_id = "disa-json-dfoo";
       result.kind = "footprint";

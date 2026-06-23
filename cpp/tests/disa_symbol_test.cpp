@@ -133,6 +133,11 @@ void reports_blocking_disa_input_diagnostics() {
 
   const auto namespace_mismatch = kicad_interop::parse_disa_symbol_package_xml("<root xmlns=\"urn:wrong\"></root>");
   require(has_diagnostic_code(namespace_mismatch, "XML_NAMESPACE_MISMATCH"), "Expected namespace mismatch diagnostic.");
+
+  const auto unterminated_comment = kicad_interop::parse_disa_symbol_package_json(
+      "{\"Symbol\":[{\"ID\":\"s1\",\"Name\":\"X\",\"SubPart\":[{\"Name\":\"1\",\"Shapes\":[]}]}]} /* bad");
+  require(has_diagnostic_code(unterminated_comment, "INVALID_JSON"),
+          "Expected unterminated JSON block comment diagnostic.");
 }
 
 void exports_disa_artifacts_and_reparses_them() {
@@ -556,6 +561,40 @@ void blocks_tampered_lossless_json_summary() {
           "Expected LOSSLESS_EXTENSION_MISMATCH diagnostic.");
 }
 
+void blocks_tampered_lossless_property_summary() {
+  const auto source = read_fixture("tlp250.kicad_sym");
+  const auto exported = kicad_interop::run_symbol_command(
+      {
+          .command = "convert",
+          .input = "tlp250.kicad_sym",
+          .formats = {"disa-json-dsym"},
+          .filename = "tlp250",
+          .space = 2,
+      },
+      source);
+  require(exported.ok, "Expected DISA JSON export success.");
+  std::string tampered = artifact_with_format(exported, "disa-json-dsym").content;
+  const std::string needle = "\"Value\": \"Package_DIP:DIP-8_W7.62mm\"";
+  const auto position = tampered.find(needle);
+  require(position != std::string::npos, "Expected generated JSON Footprint property.");
+  tampered.replace(position, needle.size(), "\"Value\": \"BROKEN\"");
+
+  const auto result = kicad_interop::run_symbol_command(
+      {
+          .command = "convert",
+          .input = "tampered-property.json.dsym",
+          .input_format = "disa-json-dsym",
+          .formats = {"kicad-symbol-lib"},
+          .compare_source = source,
+          .compare_source_name = "tlp250.kicad_sym",
+          .space = 2,
+      },
+      tampered);
+  require(!result.ok, "Expected tampered lossless property summary to fail.");
+  require(has_result_diagnostic_code(result, "LOSSLESS_EXTENSION_MISMATCH"),
+          "Expected property mismatch to trigger LOSSLESS_EXTENSION_MISMATCH.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -595,6 +634,9 @@ TEST(DisaSymbol, RoundTripsMultiSymbolKicadThroughDisaDirectoriesWithoutMetadata
 TEST(DisaSymbol, BlocksTamperedLosslessJsonSummary) {
   blocks_tampered_lossless_json_summary();
 }
+TEST(DisaSymbol, BlocksTamperedLosslessPropertySummary) {
+  blocks_tampered_lossless_property_summary();
+}
 #else
 int main() {
   return kicad_interop::test::run_fallback(
@@ -605,6 +647,6 @@ int main() {
       cross_round_trips_disa_json_and_xml_with_lossless_source,
       round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly,
       round_trips_multi_symbol_kicad_through_disa_directories_without_metadata_noise,
-      blocks_tampered_lossless_json_summary);
+      blocks_tampered_lossless_json_summary, blocks_tampered_lossless_property_summary);
 }
 #endif

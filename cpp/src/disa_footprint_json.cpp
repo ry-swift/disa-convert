@@ -19,10 +19,11 @@ FootprintDiagnostic blocking(std::string code, std::string message, std::string 
   return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
 }
 
-std::string strip_json_comments(std::string_view source) {
+std::string strip_json_comments(std::string_view source, bool& ok) {
   std::string out;
   bool in_string = false;
   bool escaped = false;
+  ok = true;
   for (std::size_t index = 0; index < source.size(); ++index) {
     const char ch = source[index];
     const char next = index + 1U < source.size() ? source[index + 1U] : '\0';
@@ -37,8 +38,12 @@ std::string strip_json_comments(std::string_view source) {
     } else if (ch == '/' && next == '/') {
       while (index + 1U < source.size() && source[index + 1U] != '\n') ++index;
     } else if (ch == '/' && next == '*') {
-      index += 2U;
-      while (index + 1U < source.size() && !(source[index] == '*' && source[index + 1U] == '/')) ++index;
+      const auto end = source.find("*/", index + 2U);
+      if (end == std::string_view::npos) {
+        ok = false;
+        return out;
+      }
+      index = end + 1U;
     } else {
       out.push_back(ch);
     }
@@ -154,7 +159,13 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
 
   Json root;
   try {
-    root = Json::parse(strip_json_comments(source));
+    bool comments_ok = true;
+    const auto stripped = strip_json_comments(source, comments_ok);
+    if (!comments_ok) {
+      package.diagnostics.push_back(blocking("INVALID_JSON", "DISA JSON DFOO contains unterminated block comment."));
+      return package;
+    }
+    root = Json::parse(stripped);
   } catch (const std::exception& error) {
     package.diagnostics.push_back(blocking("INVALID_JSON", std::string("DISA JSON DFOO parse failed: ") + error.what()));
     return package;

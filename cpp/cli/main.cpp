@@ -70,17 +70,19 @@ void split_formats(std::string_view value, std::vector<std::string>& formats) {
 
 std::optional<std::size_t> parse_size(std::string_view value) {
   if (value.empty()) return std::nullopt;
-  std::uint64_t parsed = 0;
+  std::size_t parsed = 0;
   for (const char ch : value) {
     if (!std::isdigit(static_cast<unsigned char>(ch))) {
       return std::nullopt;
     }
-    parsed = parsed * 10U + static_cast<unsigned>(ch - '0');
-    if (parsed > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
+    const auto digit = static_cast<std::size_t>(ch - '0');
+    const auto max = std::numeric_limits<std::size_t>::max();
+    if (parsed > (max - digit) / 10U) {
       return std::nullopt;
     }
+    parsed = parsed * 10U + digit;
   }
-  return static_cast<std::size_t>(parsed);
+  return parsed;
 }
 
 ParseOutcome parse_args(const std::vector<std::string>& args) {
@@ -97,7 +99,7 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
   }
 
   auto require_value = [&](std::size_t current, std::string_view option) -> std::optional<std::string> {
-    if (current + 1 >= args.size() || is_option(args[current + 1])) {
+    if (current + 1 >= args.size()) {
       outcome.has_error = true;
       outcome.error = kicad_interop::argument_error_result(outcome.options.command,
                                                            "Missing value for " + std::string(option));

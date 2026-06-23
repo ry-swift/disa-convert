@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <iomanip>
+#include <iterator>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -207,7 +208,23 @@ void validate_lossless_extension(DisaSymbolPackage& package) {
 
   DisaSymbolPackage summary = package;
   summary.lossless_source.reset();
-  const auto changes = validate_lossless_summary(to_symbol_library_ir(summary), *restored);
+  SymbolLibraryIR projected_restored;
+  projected_restored.generator = "disa-symbol-package";
+  bool projection_ok = true;
+  for (const auto& symbol : restored->symbols) {
+    const auto content = serialize_disa_symbol_package_xml(symbol, false, std::nullopt);
+    const auto projected = parse_disa_symbol_package_xml(content);
+    if (has_blocking_disa_diagnostic(projected)) {
+      projection_ok = false;
+      break;
+    }
+    auto symbol_library = to_symbol_library_ir(projected);
+    projected_restored.symbols.insert(projected_restored.symbols.end(),
+                                      std::make_move_iterator(symbol_library.symbols.begin()),
+                                      std::make_move_iterator(symbol_library.symbols.end()));
+  }
+  const auto& expected_summary = projection_ok ? projected_restored : *restored;
+  const auto changes = validate_lossless_summary(to_symbol_library_ir(summary), expected_summary);
   if (changes.empty()) return;
 
   const auto& first = changes.front();

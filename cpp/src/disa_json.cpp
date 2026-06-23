@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <exception>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -23,10 +24,11 @@ DisaDiagnostic blocking(std::string code, std::string message, std::string path 
   return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
 }
 
-std::string strip_json_comments(std::string_view source) {
+std::string strip_json_comments(std::string_view source, bool& ok) {
   std::string out;
   bool in_string = false;
   bool escaped = false;
+  ok = true;
   for (std::size_t index = 0; index < source.size(); ++index) {
     const char ch = source[index];
     const char next = index + 1U < source.size() ? source[index + 1U] : '\0';
@@ -43,8 +45,12 @@ std::string strip_json_comments(std::string_view source) {
     } else if (ch == '/' && next == '/') {
       while (index + 1U < source.size() && source[index + 1U] != '\n') ++index;
     } else if (ch == '/' && next == '*') {
-      index += 2U;
-      while (index + 1U < source.size() && !(source[index] == '*' && source[index + 1U] == '/')) ++index;
+      const auto end = source.find("*/", index + 2U);
+      if (end == std::string_view::npos) {
+        ok = false;
+        return out;
+      }
+      index = end + 1U;
     } else {
       out.push_back(ch);
     }
@@ -167,6 +173,20 @@ void append_lossless_json(Json& root, const std::optional<LosslessSemanticSource
   };
 }
 
+std::optional<SymbolLibraryIR> project_restored_to_disa_summary(const SymbolLibraryIR& restored) {
+  SymbolLibraryIR projected;
+  projected.generator = "disa-symbol-package";
+  for (const auto& symbol : restored.symbols) {
+    const auto content = serialize_disa_symbol_package_json(symbol, 2, false, std::nullopt);
+    const auto package = parse_disa_symbol_package_json(content);
+    if (has_blocking_disa_diagnostic(package)) return std::nullopt;
+    auto symbol_library = to_symbol_library_ir(package);
+    projected.symbols.insert(projected.symbols.end(), std::make_move_iterator(symbol_library.symbols.begin()),
+                             std::make_move_iterator(symbol_library.symbols.end()));
+  }
+  return projected;
+}
+
 void validate_lossless_extension(DisaSymbolPackage& package) {
   // DISA 原生字段只能覆盖 KiCad 子集；携带 lossless 扩展时，必须先确认扩展内容与显式 DISA 摘要
   // 一致，再允许后续恢复完整 KiCad/GSch 源。
@@ -176,7 +196,8 @@ void validate_lossless_extension(DisaSymbolPackage& package) {
 
   DisaSymbolPackage summary = package;
   summary.lossless_source.reset();
-  const auto changes = validate_lossless_summary(to_symbol_library_ir(summary), *restored);
+  const auto projected_restored = project_restored_to_disa_summary(*restored).value_or(*restored);
+  const auto changes = validate_lossless_summary(to_symbol_library_ir(summary), projected_restored);
   if (changes.empty()) return;
 
   const auto& first = changes.front();
@@ -198,7 +219,13 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
 
   Json root;
   try {
-    root = Json::parse(strip_json_comments(source));
+    bool comments_ok = true;
+    const auto stripped = strip_json_comments(source, comments_ok);
+    if (!comments_ok) {
+      package.diagnostics.push_back(blocking("INVALID_JSON", "DISA JSON DSYM contains unterminated block comment."));
+      return package;
+    }
+    root = Json::parse(stripped);
   } catch (const std::exception& error) {
     package.diagnostics.push_back(blocking("INVALID_JSON", std::string("DISA JSON DSYM parse failed: ") + error.what()));
     return package;

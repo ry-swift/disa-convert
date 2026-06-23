@@ -159,6 +159,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_SAMPLE_SCHEMATIC "${CMAKE_CURRENT_SOURCE_DIR}/../MY-STM32/MY-STM32.kicad_sch")
     set(KICAD_INTEROP_COMPARE_DIFFERENT "${CMAKE_CURRENT_BINARY_DIR}/phase28-semantic-different.kicad_sym")
     set(KICAD_INTEROP_BAD_SCHEMATIC "${CMAKE_CURRENT_BINARY_DIR}/phase29-bad.kicad_sch")
+    set(KICAD_INTEROP_STDIN_SYMBOL "${CMAKE_CURRENT_BINARY_DIR}/stdin-symbol.kicad_sym")
     set(KICAD_INTEROP_PHASE29_NATIVE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-MY-STM32.kicad_sch")
     set(KICAD_INTEROP_PHASE29_COMPARE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-compare-unsupported.kicad_sch")
     set(KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BUSPCI.kicad_mod")
@@ -190,6 +191,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
       "  )\n"
       ")\n")
     file(WRITE "${KICAD_INTEROP_BAD_SCHEMATIC}" "(kicad_sch (version 20250101)\n")
+    file(WRITE "${KICAD_INTEROP_STDIN_SYMBOL}" "(kicad_symbol_lib (version 20251024))")
 
     add_test(NAME kicad_symbol_toolkit_version COMMAND kicad-symbol-toolkit --version)
     set_tests_properties(kicad_symbol_toolkit_version PROPERTIES
@@ -236,6 +238,37 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
               --space 9999999999)
+
+    add_test(NAME kicad_symbol_toolkit_explicit_stdin
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=0
+              -DKICAD_INTEROP_EXPECTED_STDOUT=formatId.:.kicad-symbol-lib
+              -DKICAD_INTEROP_STDIN_FILE="${KICAD_INTEROP_STDIN_SYMBOL}"
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input -)
+
+    add_test(NAME kicad_symbol_toolkit_missing_input_value
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=Missing.value.for.--input
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input)
+
+    add_test(NAME kicad_symbol_toolkit_space_overflow
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=space.must.be.an.integer.between.0.and.8
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --space 18446744073709551616)
+
+    add_test(NAME kicad_symbol_toolkit_max_bytes_overflow
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=max-bytes.must.be.a.non-negative.integer
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> inspect --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
+              --max-bytes 18446744073709551616)
 
     add_test(NAME kicad_symbol_toolkit_unsafe_filename
       COMMAND "${CMAKE_COMMAND}"

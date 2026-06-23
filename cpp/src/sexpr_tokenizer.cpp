@@ -217,6 +217,9 @@ SExprToken scan_string(Scanner& scanner) {
         case 'x': {
           const auto offset = scanner.position().offset;
           if (const auto byte = hex_escape_byte(scanner.source(), offset)) {
+            if (*byte > 0x7fU) {
+              throw SExprParseError("hex escape byte is outside UTF-8 safe ASCII range", scanner.position());
+            }
             scanner.advance_codepoint();
             scanner.advance_codepoint();
             value.push_back(static_cast<char>(*byte));

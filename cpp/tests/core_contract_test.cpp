@@ -2,6 +2,24 @@
 
 #include "kicad_interop/core_contract.hpp"
 
+#include <string>
+
+namespace {
+
+bool has_diagnostic_code(const kicad_interop::CliResult& result, const std::string& code) {
+  for (const auto& diagnostic : result.diagnostics) {
+    if (diagnostic.code == code) return true;
+  }
+  return false;
+}
+
+const char* kDsymWithDfooWords =
+    "{\"Symbol\":[{\"ID\":\"s1\",\"Name\":\"X\",\"SubPart\":[{\"Name\":\"1\",\"Shapes\":[]}]}],"
+    "\"SymbolAttribute\":[{\"ID\":\"a1\",\"Key\":\"K1\",\"Value\":\"Footprint\"},"
+    "{\"ID\":\"a2\",\"Key\":\"K2\",\"Value\":\"PadStack\"}]}";
+
+}  // namespace
+
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
 
@@ -32,6 +50,19 @@ TEST(CoreContract, BlocksUnknownEnvelope) {
   EXPECT_NE(json.find("\"ok\":false"), std::string::npos);
   EXPECT_NE(json.find("\"exitCode\":1"), std::string::npos);
   EXPECT_NE(json.find("\"severity\":\"blocking\""), std::string::npos);
+}
+
+TEST(CoreContract, DetectsJsonDsymByTopLevelSymbolArray) {
+  const auto result = kicad_interop::inspect_source(kDsymWithDfooWords);
+  EXPECT_TRUE(result.ok);
+  EXPECT_EQ(result.format_id, "disa-json-dsym");
+  EXPECT_EQ(result.kind, "symbol-library");
+}
+
+TEST(CoreContract, BlocksAmbiguousJsonDocumentKind) {
+  const auto result = kicad_interop::inspect_source("{\"Symbol\":[],\"Footprint\":[]}");
+  EXPECT_FALSE(result.ok);
+  EXPECT_TRUE(has_diagnostic_code(result, "CPP_AMBIGUOUS_JSON_FORMAT"));
 }
 #else
 int main() {
@@ -64,6 +95,18 @@ int main() {
         require(unknown_json.find("\"exitCode\":1") != std::string::npos, "Expected exitCode 1 in JSON.");
         require(unknown_json.find("\"severity\":\"blocking\"") != std::string::npos,
                 "Expected blocking diagnostic in JSON.");
+      },
+      [] {
+        const auto dsym = kicad_interop::inspect_source(kDsymWithDfooWords);
+        require(dsym.ok, "Expected JSON DSYM with DFOO words to be accepted.");
+        require(dsym.format_id == "disa-json-dsym", "Expected structured JSON detection to choose DSYM.");
+        require(dsym.kind == "symbol-library", "Expected symbol-library kind.");
+      },
+      [] {
+        const auto ambiguous = kicad_interop::inspect_source("{\"Symbol\":[],\"Footprint\":[]}");
+        require(!ambiguous.ok, "Expected ambiguous DISA JSON to be blocked.");
+        require(has_diagnostic_code(ambiguous, "CPP_AMBIGUOUS_JSON_FORMAT"),
+                "Expected ambiguous JSON format diagnostic.");
       });
 }
 #endif

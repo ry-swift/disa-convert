@@ -151,6 +151,15 @@ void printer_escapes_control_characters_reversibly() {
   require(root.items.size() == 2U, "Expected string atom after reparse.");
   require(root.items[1].value == std::string("A") + std::string(1, '\x01'),
           "Expected escaped control character to round-trip.");
+
+  const auto del = kicad_interop::parse_s_expr_document("(root \"A\\x7F\")");
+  const auto& del_root = root_of(del);
+  require(del_root.items[1].value == std::string("A") + std::string(1, '\x7f'),
+          "Expected DEL hex escape to parse.");
+  const std::string del_printed = kicad_interop::print_s_expr_document(del, {.trailing_newline = false});
+  require(del_printed.find("\\x7F") != std::string::npos, "Expected DEL to print as hex escape.");
+
+  expect_parse_error("(root \"A\\x80\")", {}, "hex escape byte");
 }
 
 void round_trips_fixtures() {

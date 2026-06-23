@@ -22,6 +22,11 @@ bool has_diagnostic_code(const kicad_interop::CliResult& result, const std::stri
   return false;
 }
 
+const char* kDsymWithDfooWords =
+    "{\"Symbol\":[{\"ID\":\"s1\",\"Name\":\"X\",\"SubPart\":[{\"Name\":\"1\",\"Shapes\":[]}]}],"
+    "\"SymbolAttribute\":[{\"ID\":\"a1\",\"Key\":\"K1\",\"Value\":\"Footprint\"},"
+    "{\"ID\":\"a2\",\"Key\":\"K2\",\"Value\":\"PadStack\"}]}";
+
 void inspect_keeps_existing_symbol_contract() {
   const auto source = read_fixture("tlp250.kicad_sym");
   const auto result = kicad_interop::run_command_pipeline({
@@ -118,6 +123,27 @@ void accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch() {
   require(has_diagnostic_code(blocked, "CLI_ARGUMENT_ERROR"), "Expected argument error diagnostic.");
 }
 
+void accepts_explicit_json_dsym_with_dfoo_words() {
+  const auto accepted = kicad_interop::run_command_pipeline({
+      .command = "inspect",
+      .input = "wordy.json.dsym",
+      .input_format = "disa-json-dsym",
+      .source_bytes = std::string(kDsymWithDfooWords).size(),
+  }, kDsymWithDfooWords);
+  require(accepted.ok, "Expected explicit JSON DSYM input format to succeed.");
+  require(accepted.format_id == "disa-json-dsym", "Expected DSYM format id.");
+
+  const auto blocked = kicad_interop::run_command_pipeline({
+      .command = "inspect",
+      .input = "wordy.json.dsym",
+      .input_format = "disa-json-dfoo",
+      .source_bytes = std::string(kDsymWithDfooWords).size(),
+  }, kDsymWithDfooWords);
+  require(!blocked.ok, "Expected explicit DFOO/DSYM mismatch to fail.");
+  require(blocked.exit_code == 2, "Expected argument error exit code for format mismatch.");
+  require(has_diagnostic_code(blocked, "CLI_ARGUMENT_ERROR"), "Expected argument error diagnostic.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -130,6 +156,9 @@ TEST(CommandPipeline, RoutesInternalFootprintAdapterAndBlocksCrossKind) {
 TEST(CommandPipeline, AcceptsExplicitXmlDfooAndBlocksDsymMismatch) {
   accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch();
 }
+TEST(CommandPipeline, AcceptsExplicitJsonDsymWithDfooWords) {
+  accepts_explicit_json_dsym_with_dfoo_words();
+}
 #else
 int main() {
   return kicad_interop::test::run_fallback(
@@ -137,6 +166,7 @@ int main() {
       converts_symbol_through_domain_adapter,
       blocks_schematic_compare_source_without_artifact,
       routes_internal_footprint_adapter_and_blocks_cross_kind,
-      accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch);
+      accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch,
+      accepts_explicit_json_dsym_with_dfoo_words);
 }
 #endif
