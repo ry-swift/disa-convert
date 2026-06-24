@@ -150,7 +150,7 @@ inline bool has_effects(const TextEffects& effects) {
 }
 
 inline bool has_stroke(const StrokeStyle& stroke) {
-  return stroke.width || stroke.type || !stroke.color.empty();
+  return stroke.width || stroke.type || stroke.visible || !stroke.color.empty();
 }
 
 inline bool has_fill(const FillStyle& fill) {
@@ -248,6 +248,9 @@ inline void write_stroke_field(JsonWriter& json, const std::optional<StrokeStyle
   }
   if (stroke->type) {
     json.string_field("type", *stroke->type);
+  }
+  if (stroke->visible) {
+    json.bool_field("visible", *stroke->visible);
   }
   write_color_field(json, stroke->color);
   json.end_object();

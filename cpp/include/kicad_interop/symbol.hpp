@@ -46,6 +46,7 @@ struct TextEffects {
 struct StrokeStyle {
   std::optional<double> width;
   std::optional<std::string> type;
+  std::optional<bool> visible;
   std::vector<double> color;
   std::vector<UnknownKiCadEntry> unknown_entries;
 };
@@ -166,6 +167,7 @@ struct PropertyIR {
   std::optional<KicadAt> at;
   std::optional<bool> hidden;
   std::optional<TextEffects> effects;
+  bool synthesized = false;
 };
 
 struct GraphicItemIR {
@@ -185,6 +187,8 @@ struct PinIR {
   std::optional<std::string> number;
   std::optional<TextEffects> name_effects;
   std::optional<TextEffects> number_effects;
+  std::optional<KicadAt> name_at;
+  std::optional<KicadAt> number_at;
 };
 
 struct SymbolUnitIR {
@@ -192,6 +196,14 @@ struct SymbolUnitIR {
   std::string name;
   std::vector<GraphicItemIR> graphics;
   std::vector<PinIR> pins;
+};
+
+struct DisaSymbolIrMetadata {
+  std::optional<bool> is_homogeneous;
+  std::optional<std::string> purpose;
+  std::optional<bool> tolerance_is_zero;
+  std::optional<double> tolerance_limits_value;
+  std::optional<std::string> tolerance_type;
 };
 
 struct SymbolIR {
@@ -202,6 +214,7 @@ struct SymbolIR {
   std::vector<SymbolUnitIR> units;
   std::optional<PinDisplayOptions> pin_names;
   std::optional<PinDisplayOptions> pin_numbers;
+  std::optional<DisaSymbolIrMetadata> disa_metadata;
 };
 
 struct SymbolLibraryIR {

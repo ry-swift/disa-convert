@@ -2,6 +2,7 @@
 
 #include <pugixml.hpp>
 
+#include <cctype>
 #include <cmath>
 #include <iomanip>
 #include <iterator>
@@ -99,6 +100,17 @@ std::vector<std::string> text_children(pugi::xml_node node, const char* tag) {
   return values;
 }
 
+std::optional<DisaToleranceRecord> tolerance_child(pugi::xml_node node) {
+  const auto tolerance = node.child("Tolerance");
+  if (!tolerance) return std::nullopt;
+  DisaToleranceRecord record{.is_zero = bool_child(tolerance, "IsZero"),
+                             .limits_value = number_child(tolerance, "LimitsValue"),
+                             .tolerance_type = text_child(tolerance, "ToleranceType")};
+  return record.is_zero || record.limits_value || record.tolerance_type
+             ? std::optional<DisaToleranceRecord>(std::move(record))
+             : std::nullopt;
+}
+
 std::string disa_electrical_type(std::string_view kicad) {
   if (kicad == "input") return "Input";
   if (kicad == "output") return "Output";
@@ -108,7 +120,30 @@ std::string disa_electrical_type(std::string_view kicad) {
   if (kicad == "open_collector") return "OpenCollector";
   if (kicad == "open_emitter") return "OpenEmitter";
   if (kicad == "power_in" || kicad == "power_out") return "Power";
+  if (kicad == "no_connect") return "Undefined";
   return "Undefined";
+}
+
+std::string disa_pin_shape(std::string_view kicad_graphic_style) {
+  if (kicad_graphic_style == "inverted") return "Dot";
+  return "Line";
+}
+
+std::string lower_ascii(std::string value) {
+  for (char& ch : value) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+  return value;
+}
+
+std::string disa_fill_style(const std::optional<FillStyle>& fill) {
+  if (!fill || !fill->type) return "None";
+  const auto type = lower_ascii(*fill->type);
+  if (type == "none") return "None";
+  if (type == "outline" || type == "background" || type == "solid") return "Solid";
+  return *fill->type;
+}
+
+bool disa_fill_visible(const std::optional<FillStyle>& fill) {
+  return disa_fill_style(fill) != "None";
 }
 
 std::string attribute_value(const std::unordered_map<std::string, DisaSymbolAttributeRecord>& attributes,
@@ -329,7 +364,8 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
                                      .shape = text_child(node, "Shape").value_or(""),
                                      .line_width = number_child(node, "LineWidth"),
                                      .line_style = text_child(node, "LineStyle"),
-                                     .fill_style = text_child(node, "FillStyle")});
+                                     .fill_style = text_child(node, "FillStyle"),
+                                     .line_visible = bool_child(node, "LineVisible")});
   }
 
   std::size_t pin_index = 0;
@@ -339,6 +375,7 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     pin.electrical_type = text_child(pin_node, "ElectricalType").value_or("Power");
     pin.length = number_child(pin_node, "PinLength").value_or(0.0);
     pin.visible = bool_child(pin_node, "PinVisible").value_or(true);
+    pin.pin_shape = text_child(pin_node, "PinShape").value_or("Line");
     const auto location = pin_node.child("Location");
     pin.at.x = number_child(location, "X").value_or(0.0);
     pin.at.y = number_child(location, "Y").value_or(0.0);
@@ -357,6 +394,9 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     DisaSymbolRecord symbol;
     symbol.id = text_child(symbol_node, "ID").value_or("symbol");
     symbol.name = text_child(symbol_node, "Name").value_or(symbol.id);
+    symbol.is_homogeneous = bool_child(symbol_node, "IsHomogeneous");
+    symbol.purpose = text_child(symbol_node, "Purpose");
+    symbol.tolerance = tolerance_child(symbol_node);
     for (auto subpart_node : symbol_node.children("SubPart")) {
       symbol.subparts.push_back({.name = text_child(subpart_node, "Name").value_or("1"),
                                  .shapes = text_children(subpart_node, "Shapes")});
@@ -380,9 +420,18 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
   };
   auto font_size = [](const std::optional<TextEffects>& effects) -> std::optional<double> {
     if (!effects || !effects->font || !effects->font->size) return std::nullopt;
-    return effects->font->size->x / 2.0;
+    return effects->font->size->x;
   };
   auto text_rotation = [](const std::optional<KicadAt>& at) { return at ? at->rotation * kPi / 180.0 : 0.0; };
+  auto line_visible = [](const std::optional<StrokeStyle>& stroke) {
+    if (stroke && stroke->visible) return *stroke->visible;
+    if (stroke && stroke->width) return std::abs(*stroke->width) > 1e-12;
+    return true;
+  };
+  auto line_width = [&](const std::optional<StrokeStyle>& stroke) {
+    if (!line_visible(stroke)) return 0.0;
+    return stroke && stroke->width ? *stroke->width : 0.254;
+  };
 
   pugi::xml_document document;
   auto declaration = document.prepend_child(pugi::node_declaration);
@@ -499,12 +548,12 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
     append_text(shape, "ID", shape_id);
     append_text(shape, "FillColor", "00000000");
     append_text(shape, "FillLineWidth", 1.0);
-    append_text(shape, "FillStyle", ast.fill && ast.fill->type ? *ast.fill->type : "None");
-    append_text(shape, "FillVisible", ast.fill && ast.fill->type && *ast.fill->type != "none");
+    append_text(shape, "FillStyle", disa_fill_style(ast.fill));
+    append_text(shape, "FillVisible", disa_fill_visible(ast.fill));
     append_text(shape, "LineColor", "A00000FF");
     append_text(shape, "LineStyle", ast.stroke && ast.stroke->type ? *ast.stroke->type : "Solid");
-    append_text(shape, "LineVisible", true);
-    append_text(shape, "LineWidth", ast.stroke && ast.stroke->width ? *ast.stroke->width : 0.254);
+    append_text(shape, "LineVisible", line_visible(ast.stroke));
+    append_text(shape, "LineWidth", line_width(ast.stroke));
     append_text(shape, "Mirror", false);
     append_text(shape, "Shape", geometry_id);
     return shape_id;
@@ -512,16 +561,21 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
 
   auto symbol_node = root.append_child("Symbol");
   append_text(symbol_node, "ID", "s1");
-  append_text(symbol_node, "IsHomogeneous", false);
   append_text(symbol_node, "Name", symbol.name);
-  append_text(symbol_node, "Purpose", "Component");
+  if (symbol.disa_metadata) {
+    if (symbol.disa_metadata->is_homogeneous) {
+      append_text(symbol_node, "IsHomogeneous", *symbol.disa_metadata->is_homogeneous);
+    }
+    if (symbol.disa_metadata->purpose) append_text(symbol_node, "Purpose", *symbol.disa_metadata->purpose);
+  }
   for (const auto& unit : symbol.units) {
     auto subpart = symbol_node.append_child("SubPart");
     append_text(subpart, "Name", unit.name);
     for (const auto& graphic : unit.graphics) append_text(subpart, "Shapes", append_symbol_shape(graphic));
     for (const auto& pin : unit.pins) {
-      const auto name_id = append_attribute("Pin Name", pin.name.value_or(""), pin.name_effects, std::nullopt, true);
-      const auto number_id = append_attribute("Pin Number", pin.number.value_or(""), pin.number_effects, std::nullopt, true);
+      const auto name_id = append_attribute("Pin Name", pin.name.value_or(""), pin.name_effects, pin.name_at, true);
+      const auto number_id =
+          append_attribute("Pin Number", pin.number.value_or(""), pin.number_effects, pin.number_at, true);
       const std::string pin_id = id();
       auto pin_node = root.append_child("Pin");
       append_text(pin_node, "ID", pin_id);
@@ -533,16 +587,28 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
       append_text(pin_node, "PinLength", pin.length.value_or(0.0));
       append_text(pin_node, "PinName", name_id);
       append_text(pin_node, "PinNumber", number_id);
+      append_text(pin_node, "PinShape", disa_pin_shape(pin.graphic_style));
       append_text(pin_node, "PinVisible", pin.hidden != true);
       append_text(pin_node, "Rotation", pin.at ? pin.at->rotation * kPi / 180.0 : 0.0);
       append_text(subpart, "Shapes", pin_id);
     }
   }
-  auto tolerance = symbol_node.append_child("Tolerance");
-  append_text(tolerance, "IsZero", true);
-  append_text(tolerance, "LimitsValue", "1e-8");
-  append_text(tolerance, "ToleranceType", "DistanceTolerance");
+  if (symbol.disa_metadata && (symbol.disa_metadata->tolerance_is_zero ||
+                               symbol.disa_metadata->tolerance_limits_value ||
+                               symbol.disa_metadata->tolerance_type)) {
+    auto tolerance = symbol_node.append_child("Tolerance");
+    if (symbol.disa_metadata->tolerance_is_zero) {
+      append_text(tolerance, "IsZero", *symbol.disa_metadata->tolerance_is_zero);
+    }
+    if (symbol.disa_metadata->tolerance_limits_value) {
+      append_text(tolerance, "LimitsValue", *symbol.disa_metadata->tolerance_limits_value);
+    }
+    if (symbol.disa_metadata->tolerance_type) {
+      append_text(tolerance, "ToleranceType", *symbol.disa_metadata->tolerance_type);
+    }
+  }
   for (const auto& property : symbol.properties) {
+    if (property.synthesized) continue;
     append_attribute(property.key, property.value, property.effects, property.at, property.hidden != true);
   }
   append_lossless_xml(root, lossless_source);

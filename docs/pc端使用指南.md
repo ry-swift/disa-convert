@@ -51,7 +51,11 @@ DISA 文件应优先使用 `auto` 或传入与文件类型一致的显式 `--inp
 
 不要把非 DSYM 文件按 `disa-*-dsym` 传入。显式格式与文件内容不匹配时，CLI 会返回参数错误，PC 宿主应把它归类为调用参数或格式选择错误，而不是自动降级为其他转换路径。
 
-DSYM symbol 当前支持的语义子集包括：symbol 名称、SubPart/unit 名称、pin 名称和编号、pin 电气类型、pin 位置和长度、`pin_names.offset`、普通 `SymbolAttribute` property、rectangle/polyline/circle/arc/text 图形，以及 pin name/number 的字体大小、字体族、粗体和斜体 effects。导出到 KiCad/GSch 时不会额外嵌入 DISA 原文扩展。
+DSYM symbol 当前支持的语义子集包括：symbol 名称、SubPart/unit 名称、pin 名称和编号、pin 电气类型、pin 位置和长度、`pin_names.offset`、普通 `SymbolAttribute` property、rectangle/polyline/circle/arc/text 图形，以及 pin name/number 的位置、字体大小、字体族、粗体和斜体 effects。导出到 KiCad/GSch 时不会额外嵌入 DISA 原文扩展。
+
+`disa-json-dsym` / `disa-xml-dsym` 转 `gsch-symbol-lib` 的一致性承诺是“GSch 可表达子集语义一致”，不是完整 DISA 原文保真。纯 GSch 当前不承载 DISA `Symbol` 上的 `IsHomogeneous`、`Purpose`、`Tolerance`，也不承载 pin name/number 的 DISA `Text2D` 绝对位置；需要完整保真时，应使用 `symbol-ir-json` 或继续保留源 DSYM。
+
+DSYM 输出采用原样优先策略：源 `.json.dsym` / `.xml.dsym` 中不存在的 `IsHomogeneous`、`Purpose`、`Tolerance` 等 Symbol 字段不会在 DSYM 重新输出时被工具凭空合成。为保证 KiCad/GSch 可读性，转换到 `kicad-symbol-lib` 或 `gsch-symbol-lib` 时仍会在内部补齐 KiCad 必需的 `Reference`、`Value`、`Footprint`、`Datasheet` property；这些合成 property 不会反写回 DSYM 输出。
 
 DSYM 常用示例：
 

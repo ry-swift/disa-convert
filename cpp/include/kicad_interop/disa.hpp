@@ -26,6 +26,7 @@ struct DisaPinRecord {
   KicadAt at;
   double length = 0.0;
   bool visible = true;
+  std::string pin_shape;
   std::string name_attribute_id;
   std::string number_attribute_id;
   std::string name;
@@ -39,6 +40,12 @@ struct DisaSubPartRecord {
   std::vector<std::string> shapes;
 };
 
+struct DisaToleranceRecord {
+  std::optional<bool> is_zero;
+  std::optional<double> limits_value;
+  std::optional<std::string> tolerance_type;
+};
+
 struct DisaSymbolAttributeRecord {
   std::string id;
   std::string key;
@@ -50,6 +57,9 @@ struct DisaSymbolAttributeRecord {
 struct DisaSymbolRecord {
   std::string id;
   std::string name;
+  std::optional<bool> is_homogeneous;
+  std::optional<std::string> purpose;
+  std::optional<DisaToleranceRecord> tolerance;
   std::vector<DisaSubPartRecord> subparts;
 };
 
@@ -81,6 +91,7 @@ struct DisaSymbolShapeRecord {
   std::optional<double> line_width;
   std::optional<std::string> line_style;
   std::optional<std::string> fill_style;
+  std::optional<bool> line_visible;
 };
 
 struct DisaSymbolLineSegmentRecord {

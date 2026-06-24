@@ -78,6 +78,8 @@ void write_pin(JsonWriter& json, const PinIR& pin) {
   if (pin.number) json.string_field("number", *pin.number);
   write_effects_field(json, "nameEffects", pin.name_effects);
   write_effects_field(json, "numberEffects", pin.number_effects);
+  write_at_field(json, "nameAt", pin.name_at);
+  write_at_field(json, "numberAt", pin.number_at);
   json.end_object();
 }
 

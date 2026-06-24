@@ -28,7 +28,37 @@ std::string encode_id_component(std::string value) {
   return out;
 }
 
-std::string kicad_electrical_type(std::string_view disa) {
+std::string lower_ascii(std::string value) {
+  for (char& ch : value) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+  return value;
+}
+
+std::string trim_lower_ascii(std::string_view value) {
+  std::size_t first = 0;
+  while (first < value.size() && std::isspace(static_cast<unsigned char>(value[first]))) ++first;
+  std::size_t last = value.size();
+  while (last > first && std::isspace(static_cast<unsigned char>(value[last - 1U]))) --last;
+  return lower_ascii(std::string(value.substr(first, last - first)));
+}
+
+bool is_no_connect_pin_name(std::string_view name) {
+  const auto normalized = trim_lower_ascii(name);
+  return normalized == "nc" || normalized == "no_connect" || normalized == "no connect";
+}
+
+bool equals_ascii_ci(std::string_view left, std::string_view right) {
+  return trim_lower_ascii(left) == trim_lower_ascii(right);
+}
+
+std::string kicad_fill_type(std::string_view disa_fill_style) {
+  if (equals_ascii_ci(disa_fill_style, "None")) return "none";
+  // KiCad 符号库只接受 none/outline/background；DISA Solid 表示随线色实填充，
+  // 对应到 KiCad canonical fill 时使用 outline，避免导出非法的 solid 枚举。
+  if (equals_ascii_ci(disa_fill_style, "Solid")) return "outline";
+  return lower_ascii(std::string(disa_fill_style));
+}
+
+std::string kicad_electrical_type(std::string_view disa, std::string_view pin_name) {
   if (disa == "Input") return "input";
   if (disa == "Output") return "output";
   if (disa == "Bidirectional") return "bidirectional";
@@ -37,12 +67,13 @@ std::string kicad_electrical_type(std::string_view disa) {
   if (disa == "OpenCollector") return "open_collector";
   if (disa == "OpenEmitter") return "open_emitter";
   if (disa == "Power") return "power_in";
+  if (disa == "Undefined" && is_no_connect_pin_name(pin_name)) return "no_connect";
   return "unspecified";
 }
 
-std::string lower_ascii(std::string value) {
-  for (char& ch : value) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-  return value;
+std::string kicad_pin_graphic_style(std::string_view disa_pin_shape) {
+  if (equals_ascii_ci(disa_pin_shape, "Dot")) return "inverted";
+  return "line";
 }
 
 template <typename Record>
@@ -100,15 +131,16 @@ SymbolGraphicAst arc_graphic(const DisaSymbolArcRecord& arc) {
 }
 
 void apply_shape_style(SymbolGraphicAst& graphic, const DisaSymbolShapeRecord& source) {
-  if (source.line_width || source.line_style) {
+  if (source.line_width || source.line_style || source.line_visible) {
     StrokeStyle stroke;
-    stroke.width = source.line_width;
+    stroke.width = source.line_visible == false ? std::optional<double>(0.0) : source.line_width;
     if (source.line_style) stroke.type = lower_ascii(*source.line_style);
+    if (source.line_visible) stroke.visible = *source.line_visible;
     graphic.stroke = std::move(stroke);
   }
   if (source.fill_style) {
     FillStyle fill;
-    fill.type = lower_ascii(*source.fill_style);
+    fill.type = kicad_fill_type(*source.fill_style);
     graphic.fill = std::move(fill);
   }
 }
@@ -186,7 +218,7 @@ std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, c
   TextEffects effects;
   TextEffects::Font font;
   if (text->font_size) {
-    const double size = *text->font_size * 2.0;
+    const double size = *text->font_size;
     font.size = KicadPoint{.x = size, .y = size};
   }
   if (const auto found = maps.fonts.find(text->font_definition); found != maps.fonts.end()) {
@@ -244,28 +276,117 @@ bool has_property_key(const std::vector<PropertyIR>& properties, std::string_vie
   return std::any_of(properties.begin(), properties.end(), [&](const auto& property) { return property.key == key; });
 }
 
-PropertyIR default_property(const std::string& symbol_id, std::string key, std::string value, bool hidden) {
+TextEffects default_property_effects() {
+  TextEffects effects;
+  TextEffects::Font font;
+  font.size = KicadPoint{.x = 1.27, .y = 1.27};
+  font.italic = false;
+  font.face = "Arial";
+  effects.font = std::move(font);
+  return effects;
+}
+
+struct SymbolBounds {
+  bool has = false;
+  double left = 0.0;
+  double right = 0.0;
+  double top = 0.0;
+  double bottom = 0.0;
+};
+
+void include_point(SymbolBounds& bounds, const KicadPoint& point) {
+  if (!bounds.has) {
+    bounds = {.has = true, .left = point.x, .right = point.x, .top = point.y, .bottom = point.y};
+    return;
+  }
+  bounds.left = std::min(bounds.left, point.x);
+  bounds.right = std::max(bounds.right, point.x);
+  bounds.top = std::max(bounds.top, point.y);
+  bounds.bottom = std::min(bounds.bottom, point.y);
+}
+
+void include_at(SymbolBounds& bounds, const std::optional<KicadAt>& at) {
+  if (at) include_point(bounds, KicadPoint{.x = at->x, .y = at->y});
+}
+
+void include_graphic_bounds(SymbolBounds& bounds, const SymbolGraphicAst& graphic) {
+  if (graphic.start) include_point(bounds, *graphic.start);
+  if (graphic.end) include_point(bounds, *graphic.end);
+  if (graphic.mid) include_point(bounds, *graphic.mid);
+  if (graphic.center) {
+    const double radius = graphic.radius.value_or(0.0);
+    include_point(bounds, KicadPoint{.x = graphic.center->x - radius, .y = graphic.center->y - radius});
+    include_point(bounds, KicadPoint{.x = graphic.center->x + radius, .y = graphic.center->y + radius});
+  }
+  for (const auto& point : graphic.points) include_point(bounds, point);
+  include_at(bounds, graphic.at);
+}
+
+SymbolBounds symbol_bounds(const SymbolIR& symbol) {
+  SymbolBounds bounds;
+  for (const auto& unit : symbol.units) {
+    for (const auto& graphic : unit.graphics) include_graphic_bounds(bounds, graphic.ast);
+  }
+  if (bounds.has) return bounds;
+  for (const auto& unit : symbol.units) {
+    for (const auto& pin : unit.pins) include_at(bounds, pin.at);
+  }
+  return bounds;
+}
+
+PropertyIR default_property(const std::string& symbol_id, std::string key, std::string value,
+                            std::optional<KicadAt> at, bool hidden) {
   PropertyIR property;
   property.id = symbol_id + "/property:" + encode_id_component(key);
   property.key = std::move(key);
   property.value = std::move(value);
+  property.at = std::move(at);
   if (hidden) property.hidden = true;
+  property.effects = default_property_effects();
+  property.synthesized = true;
   return property;
 }
 
+std::optional<DisaSymbolIrMetadata> metadata_from_disa_symbol(const DisaSymbolRecord& source) {
+  DisaSymbolIrMetadata metadata;
+  bool has_metadata = false;
+  if (source.is_homogeneous) {
+    metadata.is_homogeneous = source.is_homogeneous;
+    has_metadata = true;
+  }
+  if (source.purpose) {
+    metadata.purpose = source.purpose;
+    has_metadata = true;
+  }
+  if (source.tolerance) {
+    metadata.tolerance_is_zero = source.tolerance->is_zero;
+    metadata.tolerance_limits_value = source.tolerance->limits_value;
+    metadata.tolerance_type = source.tolerance->tolerance_type;
+    has_metadata = metadata.tolerance_is_zero || metadata.tolerance_limits_value || metadata.tolerance_type || has_metadata;
+  }
+  return has_metadata ? std::optional<DisaSymbolIrMetadata>(std::move(metadata)) : std::nullopt;
+}
+
 void apply_required_kicad_properties(SymbolIR& symbol) {
+  const auto bounds = symbol_bounds(symbol);
+  const double center_x = bounds.has ? (bounds.left + bounds.right) / 2.0 : 0.0;
+  const double top = bounds.has ? bounds.top : 0.0;
+  const double bottom = bounds.has ? bounds.bottom : 0.0;
+  const KicadAt reference_at{.x = center_x, .y = top + 1.27, .rotation = 0.0};
+  const KicadAt value_at{.x = center_x, .y = bottom - 1.27, .rotation = 0.0};
+  const KicadAt hidden_at{.x = 0.0, .y = 0.0, .rotation = 0.0};
   std::vector<PropertyIR> required;
   if (!has_property_key(symbol.properties, "Reference")) {
-    required.push_back(default_property(symbol.id, "Reference", "U", false));
+    required.push_back(default_property(symbol.id, "Reference", "U", reference_at, false));
   }
   if (!has_property_key(symbol.properties, "Value")) {
-    required.push_back(default_property(symbol.id, "Value", symbol.name, false));
+    required.push_back(default_property(symbol.id, "Value", symbol.name, value_at, false));
   }
   if (!has_property_key(symbol.properties, "Footprint")) {
-    required.push_back(default_property(symbol.id, "Footprint", "", true));
+    required.push_back(default_property(symbol.id, "Footprint", "", hidden_at, true));
   }
   if (!has_property_key(symbol.properties, "Datasheet")) {
-    required.push_back(default_property(symbol.id, "Datasheet", "", true));
+    required.push_back(default_property(symbol.id, "Datasheet", "", hidden_at, true));
   }
   required.insert(required.end(), symbol.properties.begin(), symbol.properties.end());
   symbol.properties = std::move(required);
@@ -274,8 +395,8 @@ void apply_required_kicad_properties(SymbolIR& symbol) {
 PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pin, const DisaSymbolMaps& maps) {
   PinIR pin;
   pin.id = unit_id + "/pin:" + encode_id_component(source_pin.id);
-  pin.electrical_type = kicad_electrical_type(source_pin.electrical_type);
-  pin.graphic_style = "line";
+  pin.electrical_type = kicad_electrical_type(source_pin.electrical_type, source_pin.name);
+  pin.graphic_style = kicad_pin_graphic_style(source_pin.pin_shape);
   pin.at = source_pin.at;
   pin.length = source_pin.length;
   if (!source_pin.visible) pin.hidden = true;
@@ -284,16 +405,23 @@ PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pi
   if (const auto attribute = maps.attributes.find(source_pin.name_attribute_id); attribute != maps.attributes.end()) {
     const auto text = maps.texts.find(attribute->second->text);
     pin.name_effects = text == maps.texts.end() ? std::nullopt : effects_from_text(text->second, maps);
+    pin.name_at = text == maps.texts.end() ? std::nullopt : at_from_text(text->second);
   }
   if (const auto attribute = maps.attributes.find(source_pin.number_attribute_id); attribute != maps.attributes.end()) {
     const auto text = maps.texts.find(attribute->second->text);
     pin.number_effects = text == maps.texts.end() ? std::nullopt : effects_from_text(text->second, maps);
+    pin.number_at = text == maps.texts.end() ? std::nullopt : at_from_text(text->second);
   }
   return pin;
 }
 
 bool is_bare_disa_subpart_name(std::string_view name) {
   return name.empty() || name == "1";
+}
+
+bool is_explicit_kicad_unit_name(std::string_view symbol_name, std::string_view subpart_name) {
+  const std::string prefix = std::string(symbol_name) + "_";
+  return subpart_name.rfind(prefix, 0) == 0;
 }
 
 std::string common_unit_name(const SymbolIR& symbol) {
@@ -477,13 +605,13 @@ SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
     symbol.id = "disa:symbol:" + encode_id_component(source_symbol.id);
     symbol.name = source_symbol.name.empty() ? source_symbol.id : source_symbol.name;
     symbol.pin_names = PinDisplayOptions{.offset = 1.016};
+    symbol.disa_metadata = metadata_from_disa_symbol(source_symbol);
 
     for (const auto& attribute : package.attributes) {
       if (attribute.key == "Pin Name" || attribute.key == "Pin Number") continue;
       if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) continue;
       symbol.properties.push_back(property_from_attribute(symbol.id, attribute, maps));
     }
-    apply_required_kicad_properties(symbol);
 
     std::vector<DisaSubPartRecord> subparts = source_symbol.subparts;
     if (subparts.empty()) {
@@ -494,12 +622,14 @@ SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
       subparts.push_back(std::move(fallback));
     }
     for (const auto& source_subpart : subparts) {
-      if (is_bare_disa_subpart_name(source_subpart.name)) {
-        append_synthesized_subpart(symbol, source_subpart, maps);
-      } else {
+      if (!is_bare_disa_subpart_name(source_subpart.name) &&
+          is_explicit_kicad_unit_name(symbol.name, source_subpart.name)) {
         append_explicit_subpart(symbol, source_subpart, maps);
+      } else {
+        append_synthesized_subpart(symbol, source_subpart, maps);
       }
     }
+    apply_required_kicad_properties(symbol);
     library.symbols.push_back(std::move(symbol));
   }
   return library;

@@ -2,6 +2,7 @@
 
 #include "kicad_interop/symbol.hpp"
 
+#include <cmath>
 #include <string_view>
 
 namespace kicad_interop {
@@ -78,6 +79,7 @@ StrokeStyle parse_stroke(const SExprNode& list) {
     const auto& child = list.items[index];
     if (list_has_head(child, "width")) {
       stroke.width = number_value(child, 1);
+      if (stroke.width && std::abs(*stroke.width) <= 1e-12) stroke.visible = false;
     } else if (list_has_head(child, "type")) {
       stroke.type = atom_value(child, 1);
     } else if (list_has_head(child, "color")) {

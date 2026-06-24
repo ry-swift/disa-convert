@@ -63,9 +63,15 @@ std::optional<SExprNode> color_to_list(const std::vector<double>& color) {
 }
 
 std::optional<SExprNode> stroke_to_list(const std::optional<StrokeStyle>& stroke) {
-  if (!stroke || (!stroke->width && !stroke->type && stroke->color.empty())) return std::nullopt;
+  if (!stroke || (!stroke->width && !stroke->type && stroke->visible != false && stroke->color.empty())) {
+    return std::nullopt;
+  }
   std::vector<SExprNode> items{symbol_atom("stroke")};
-  if (stroke->width) items.push_back(list({symbol_atom("width"), number_atom(*stroke->width)}));
+  if (stroke->visible == false) {
+    items.push_back(list({symbol_atom("width"), number_atom(0.0)}));
+  } else if (stroke->width) {
+    items.push_back(list({symbol_atom("width"), number_atom(*stroke->width)}));
+  }
   if (stroke->type) items.push_back(list({symbol_atom("type"), symbol_atom(*stroke->type)}));
   add_optional(items, color_to_list(stroke->color));
   return list(std::move(items));

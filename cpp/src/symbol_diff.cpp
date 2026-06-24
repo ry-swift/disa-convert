@@ -100,8 +100,10 @@ std::string text_effects_json(const std::optional<TextEffects>& effects) {
 
 std::string stroke_json(const std::optional<StrokeStyle>& stroke) {
   if (!stroke) return "null";
+  const bool is_visible = stroke->visible.value_or(!stroke->width || std::abs(*stroke->width) > 1e-12);
+  const std::string visible = is_visible ? "true" : "false";
   return "{\"width\":" + optional_number_json(stroke->width) + ",\"type\":" + optional_string_json(stroke->type) +
-         ",\"color\":" + color_json(stroke->color) + "}";
+         ",\"visible\":" + visible + ",\"color\":" + color_json(stroke->color) + "}";
 }
 
 std::string fill_json(const std::optional<FillStyle>& fill) {
@@ -171,6 +173,8 @@ void compare_pin(std::vector<SymbolSemanticChange>& changes, const PinIR& before
              text_effects_json(after.name_effects));
   add_change(changes, path + ".numberEffects", text_effects_json(before.number_effects),
              text_effects_json(after.number_effects));
+  add_change(changes, path + ".nameAt", at_json(before.name_at), at_json(after.name_at));
+  add_change(changes, path + ".numberAt", at_json(before.number_at), at_json(after.number_at));
 }
 
 template <typename Item, typename CompareFn>

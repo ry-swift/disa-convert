@@ -106,6 +106,23 @@ std::vector<std::string> string_array_field(const Json& object, std::string_view
   return values;
 }
 
+std::optional<DisaToleranceRecord> tolerance_field(const Json& object) {
+  const Json* tolerance = object_field(object, "Tolerance");
+  if (tolerance == nullptr) {
+    if (const auto* values = array_field(object, "Tolerance"); values && !values->empty() && values->front().is_object()) {
+      tolerance = &values->front();
+    }
+  }
+  if (tolerance == nullptr) return std::nullopt;
+
+  DisaToleranceRecord record{.is_zero = bool_field(*tolerance, "IsZero"),
+                             .limits_value = number_field(*tolerance, "LimitsValue"),
+                             .tolerance_type = string_field(*tolerance, "ToleranceType")};
+  return record.is_zero || record.limits_value || record.tolerance_type
+             ? std::optional<DisaToleranceRecord>(std::move(record))
+             : std::nullopt;
+}
+
 std::string disa_electrical_type(std::string_view kicad) {
   if (kicad == "input") return "Input";
   if (kicad == "output") return "Output";
@@ -115,7 +132,30 @@ std::string disa_electrical_type(std::string_view kicad) {
   if (kicad == "open_collector") return "OpenCollector";
   if (kicad == "open_emitter") return "OpenEmitter";
   if (kicad == "power_in" || kicad == "power_out") return "Power";
+  if (kicad == "no_connect") return "Undefined";
   return "Undefined";
+}
+
+std::string disa_pin_shape(std::string_view kicad_graphic_style) {
+  if (kicad_graphic_style == "inverted") return "Dot";
+  return "Line";
+}
+
+std::string lower_ascii(std::string value) {
+  for (char& ch : value) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+  return value;
+}
+
+std::string disa_fill_style(const std::optional<FillStyle>& fill) {
+  if (!fill || !fill->type) return "None";
+  const auto type = lower_ascii(*fill->type);
+  if (type == "none") return "None";
+  if (type == "outline" || type == "background" || type == "solid") return "Solid";
+  return *fill->type;
+}
+
+bool disa_fill_visible(const std::optional<FillStyle>& fill) {
+  return disa_fill_style(fill) != "None";
 }
 
 std::string attribute_value(const std::unordered_map<std::string, DisaSymbolAttributeRecord>& attributes,
@@ -326,7 +366,8 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
                                        .shape = string_field(item, "Shape").value_or(""),
                                        .line_width = number_field(item, "LineWidth"),
                                        .line_style = string_field(item, "LineStyle"),
-                                       .fill_style = string_field(item, "FillStyle")});
+                                       .fill_style = string_field(item, "FillStyle"),
+                                       .line_visible = bool_field(item, "LineVisible")});
     }
   }
 
@@ -338,6 +379,7 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
       pin.electrical_type = string_field(pin_object, "ElectricalType").value_or("Power");
       pin.length = number_field(pin_object, "PinLength").value_or(0.0);
       pin.visible = bool_field(pin_object, "PinVisible").value_or(true);
+      pin.pin_shape = string_field(pin_object, "PinShape").value_or("Line");
       if (const auto* location = object_field(pin_object, "Location")) {
         pin.at.x = number_field(*location, "X").value_or(0.0);
         pin.at.y = number_field(*location, "Y").value_or(0.0);
@@ -357,6 +399,9 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
     DisaSymbolRecord symbol;
     symbol.id = string_field(symbol_object, "ID").value_or("symbol");
     symbol.name = string_field(symbol_object, "Name").value_or(symbol.id);
+    symbol.is_homogeneous = bool_field(symbol_object, "IsHomogeneous");
+    symbol.purpose = string_field(symbol_object, "Purpose");
+    symbol.tolerance = tolerance_field(symbol_object);
     if (const auto* subparts = array_field(symbol_object, "SubPart")) {
       for (const auto& subpart_object : *subparts) {
         symbol.subparts.push_back({.name = string_field(subpart_object, "Name").value_or("1"),
@@ -380,9 +425,18 @@ std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space
   };
   auto font_size = [](const std::optional<TextEffects>& effects) -> std::optional<double> {
     if (!effects || !effects->font || !effects->font->size) return std::nullopt;
-    return effects->font->size->x / 2.0;
+    return effects->font->size->x;
   };
   auto text_rotation = [](const std::optional<KicadAt>& at) { return at ? at->rotation * kPi / 180.0 : 0.0; };
+  auto line_visible = [](const std::optional<StrokeStyle>& stroke) {
+    if (stroke && stroke->visible) return *stroke->visible;
+    if (stroke && stroke->width) return std::abs(*stroke->width) > 1e-12;
+    return true;
+  };
+  auto line_width = [&](const std::optional<StrokeStyle>& stroke) {
+    if (!line_visible(stroke)) return 0.0;
+    return stroke && stroke->width ? *stroke->width : 0.254;
+  };
 
   Json root = Json::object();
   root["Rectangle"] = Json::array();
@@ -499,12 +553,12 @@ std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space
     root["SymbolShape"].push_back({{"ID", shape_id},
                                    {"FillColor", "00000000"},
                                    {"FillLineWidth", 1},
-                                   {"FillStyle", ast.fill && ast.fill->type ? *ast.fill->type : "None"},
-                                   {"FillVisible", ast.fill && ast.fill->type && *ast.fill->type != "none"},
+                                   {"FillStyle", disa_fill_style(ast.fill)},
+                                   {"FillVisible", disa_fill_visible(ast.fill)},
                                    {"LineColor", "A00000FF"},
                                    {"LineStyle", ast.stroke && ast.stroke->type ? *ast.stroke->type : "Solid"},
-                                   {"LineVisible", true},
-                                   {"LineWidth", ast.stroke && ast.stroke->width ? *ast.stroke->width : 0.254},
+                                   {"LineVisible", line_visible(ast.stroke)},
+                                   {"LineWidth", line_width(ast.stroke)},
                                    {"Mirror", false},
                                    {"Shape", geometry_id}});
     return shape_id;
@@ -517,8 +571,9 @@ std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space
       subpart["Shapes"].push_back(append_symbol_shape(graphic));
     }
     for (const auto& pin : unit.pins) {
-      const auto name_id = append_attribute("Pin Name", pin.name.value_or(""), pin.name_effects, std::nullopt, true);
-      const auto number_id = append_attribute("Pin Number", pin.number.value_or(""), pin.number_effects, std::nullopt, true);
+      const auto name_id = append_attribute("Pin Name", pin.name.value_or(""), pin.name_effects, pin.name_at, true);
+      const auto number_id =
+          append_attribute("Pin Number", pin.number.value_or(""), pin.number_effects, pin.number_at, true);
       const std::string pin_id = id();
       root["Pin"].push_back({{"ID", pin_id},
                              {"Attribute", Json::array()},
@@ -528,6 +583,7 @@ std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space
                              {"PinLength", pin.length.value_or(0.0)},
                              {"PinName", name_id},
                              {"PinNumber", number_id},
+                             {"PinShape", disa_pin_shape(pin.graphic_style)},
                              {"PinVisible", pin.hidden != true},
                              {"Rotation", pin.at ? pin.at->rotation * kPi / 180.0 : 0.0}});
       subpart["Shapes"].push_back(pin_id);
@@ -535,17 +591,25 @@ std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space
     subparts.push_back(std::move(subpart));
   }
   for (const auto& property : symbol.properties) {
+    if (property.synthesized) continue;
     append_attribute(property.key, property.value, property.effects, property.at, property.hidden != true);
   }
 
-  Json symbol_object = {
-      {"ID", "s1"},
-      {"IsHomogeneous", false},
-      {"Name", symbol.name},
-      {"Purpose", "Component"},
-      {"SubPart", std::move(subparts)},
-      {"Tolerance", Json::array({{{"IsZero", true}, {"LimitsValue", 1e-8}, {"ToleranceType", "DistanceTolerance"}}})},
-  };
+  Json symbol_object = {{"ID", "s1"}, {"Name", symbol.name}, {"SubPart", std::move(subparts)}};
+  if (symbol.disa_metadata) {
+    if (symbol.disa_metadata->is_homogeneous) symbol_object["IsHomogeneous"] = *symbol.disa_metadata->is_homogeneous;
+    if (symbol.disa_metadata->purpose) symbol_object["Purpose"] = *symbol.disa_metadata->purpose;
+    if (symbol.disa_metadata->tolerance_is_zero || symbol.disa_metadata->tolerance_limits_value ||
+        symbol.disa_metadata->tolerance_type) {
+      Json tolerance = Json::object();
+      if (symbol.disa_metadata->tolerance_is_zero) tolerance["IsZero"] = *symbol.disa_metadata->tolerance_is_zero;
+      if (symbol.disa_metadata->tolerance_limits_value) {
+        tolerance["LimitsValue"] = *symbol.disa_metadata->tolerance_limits_value;
+      }
+      if (symbol.disa_metadata->tolerance_type) tolerance["ToleranceType"] = *symbol.disa_metadata->tolerance_type;
+      symbol_object["Tolerance"] = Json::array({std::move(tolerance)});
+    }
+  }
   root["Symbol"] = Json::array({std::move(symbol_object)});
   append_lossless_json(root, lossless_source);
 
