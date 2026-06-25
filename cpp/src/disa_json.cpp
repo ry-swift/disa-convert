@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <iterator>
@@ -500,9 +501,10 @@ std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space
       const auto start = ast.start.value_or(KicadPoint{});
       const auto end = ast.end.value_or(start);
       root["Rectangle"].push_back({{"ID", geometry_id},
-                                   {"Position", point_json(start)},
-                                   {"Width", end.x - start.x},
-                                   {"Height", start.y - end.y},
+                                   {"Position", point_json({.x = std::min(start.x, end.x),
+                                                            .y = std::max(start.y, end.y)})},
+                                   {"Width", std::abs(end.x - start.x)},
+                                   {"Height", std::abs(end.y - start.y)},
                                    {"Rotation", 0}});
     } else if (ast.kind == "circle") {
       root["Circle2D"].push_back({{"ID", geometry_id},

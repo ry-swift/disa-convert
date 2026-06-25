@@ -166,8 +166,8 @@ std::optional<SymbolGraphicAst> graphic_from_symbol_shape(const DisaSymbolShapeR
       return std::nullopt;
     }
     graphic.kind = "rectangle";
-    graphic.start = rectangle.position;
-    graphic.end = KicadPoint{.x = rectangle.position.x + rectangle.width, .y = rectangle.position.y - rectangle.height};
+    graphic.start = KicadPoint{.x = rectangle.position.x, .y = rectangle.position.y - rectangle.height};
+    graphic.end = KicadPoint{.x = rectangle.position.x + rectangle.width, .y = rectangle.position.y};
   } else if (const auto found = maps.circles.find(source.shape); found != maps.circles.end()) {
     graphic.kind = "circle";
     graphic.center = found->second->center;
@@ -222,8 +222,10 @@ std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, c
     font.size = KicadPoint{.x = size, .y = size};
   }
   if (const auto found = maps.fonts.find(text->font_definition); found != maps.fonts.end()) {
-    if (!found->second->font_family.empty()) font.face = found->second->font_family;
-    if (found->second->italic) font.italic = found->second->italic;
+    if (!found->second->font_family.empty() && !equals_ascii_ci(found->second->font_family, "Arial")) {
+      font.face = found->second->font_family;
+    }
+    if (found->second->italic == true) font.italic = true;
     if (found->second->weight && *found->second->weight > 400.0) font.bold = true;
   }
   if (font.size || font.bold || font.italic || font.face) effects.font = std::move(font);
@@ -276,12 +278,10 @@ bool has_property_key(const std::vector<PropertyIR>& properties, std::string_vie
   return std::any_of(properties.begin(), properties.end(), [&](const auto& property) { return property.key == key; });
 }
 
-TextEffects default_property_effects() {
+TextEffects default_property_effects(double size) {
   TextEffects effects;
   TextEffects::Font font;
-  font.size = KicadPoint{.x = 1.27, .y = 1.27};
-  font.italic = false;
-  font.face = "Arial";
+  font.size = KicadPoint{.x = size, .y = size};
   effects.font = std::move(font);
   return effects;
 }
@@ -335,14 +335,14 @@ SymbolBounds symbol_bounds(const SymbolIR& symbol) {
 }
 
 PropertyIR default_property(const std::string& symbol_id, std::string key, std::string value,
-                            std::optional<KicadAt> at, bool hidden) {
+                            std::optional<KicadAt> at, bool hidden, double font_size) {
   PropertyIR property;
   property.id = symbol_id + "/property:" + encode_id_component(key);
   property.key = std::move(key);
   property.value = std::move(value);
   property.at = std::move(at);
   if (hidden) property.hidden = true;
-  property.effects = default_property_effects();
+  property.effects = default_property_effects(font_size);
   property.synthesized = true;
   return property;
 }
@@ -377,16 +377,16 @@ void apply_required_kicad_properties(SymbolIR& symbol) {
   const KicadAt hidden_at{.x = 0.0, .y = 0.0, .rotation = 0.0};
   std::vector<PropertyIR> required;
   if (!has_property_key(symbol.properties, "Reference")) {
-    required.push_back(default_property(symbol.id, "Reference", "U", reference_at, false));
+    required.push_back(default_property(symbol.id, "Reference", "U", reference_at, false, 1.27));
   }
   if (!has_property_key(symbol.properties, "Value")) {
-    required.push_back(default_property(symbol.id, "Value", symbol.name, value_at, false));
+    required.push_back(default_property(symbol.id, "Value", symbol.name, value_at, false, 1.778));
   }
   if (!has_property_key(symbol.properties, "Footprint")) {
-    required.push_back(default_property(symbol.id, "Footprint", "", hidden_at, true));
+    required.push_back(default_property(symbol.id, "Footprint", "", hidden_at, true, 1.524));
   }
   if (!has_property_key(symbol.properties, "Datasheet")) {
-    required.push_back(default_property(symbol.id, "Datasheet", "", hidden_at, true));
+    required.push_back(default_property(symbol.id, "Datasheet", "", hidden_at, true, 1.524));
   }
   required.insert(required.end(), symbol.properties.begin(), symbol.properties.end());
   symbol.properties = std::move(required);

@@ -4,8 +4,8 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-06-24T13:54:23Z"
-last_activity: 2026-06-24 -- Completed quick task 260624-ubm: 收口 DISA 到 GSym 再回读的一致性测试与文档
+last_updated: "2026-06-25T14:43:33Z"
+last_activity: 2026-06-25 -- Completed quick task 260625-vg6: 修复 6.25 DISA Symbol 导出问题
 progress:
   total_phases: 9
   completed_phases: 8
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-06-24 -- Completed quick task 260624-ubm: 收口 DISA 到 GSym 再回读的一致性测试与文档
+Last activity: 2026-06-25 -- Completed quick task 260625-vg6: 修复 6.25 DISA Symbol 导出问题
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -69,6 +69,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-25 | `260625-vg6-6-25-disa-symbol` | 修复 6.25 DISA Symbol 导出问题：调整 DSYM Rectangle y 坐标投影，过滤默认 Arial/italic-no 字体字段，按截图口径设置合成 KiCad 属性字号，并补 SIM4X32 回归；本地 CMake、构建、DISA symbol 定向测试、CTest 54/54 和最小 stdin 样例通过。 |
 | 2026-06-24 | `260624-ubm-disa-gsym` | 收口 DISA 到 GSym 再回读一致性：补 GSch 可表达语义投影、JSON/XML 单文件和目录输入回归，修复 `stroke width 0` 回读 `visible=false`，同步 PC 指南；本地 CMake、构建和 CTest 54/54 通过。 |
 | 2026-06-24 | `260624-sdn-dsym` | 收口 DSYM 原样优先输出：保留源 Symbol metadata、避免合成字段反写 DSYM，补 SIM4X32 absent/explicit metadata 回归并同步 PC 指南；本地 CMake、构建和 CTest 54/54 通过。 |
 | 2026-06-23 | `260623-txn-v3-0-pc` | 收敛 v3.0 发布门禁与 PC 公共合同漂移：补齐 Symbol Matrix 和 Phase 31 decommission 状态，撤回 DFOO/footprint 公共合同表述，修正 release/build 文档为 CMake/CTest + Windows 主机 smoke；REL-02 继续 pending。 |

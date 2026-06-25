@@ -77,6 +77,13 @@ bool near(double actual, double expected) {
   return std::abs(actual - expected) < 1e-9;
 }
 
+double required_font_size(const kicad_interop::PropertyIR* property) {
+  require(property != nullptr, "Expected property.");
+  require(property->effects && property->effects->font && property->effects->font->size,
+          "Expected property font size.");
+  return property->effects->font->size->x;
+}
+
 bool has_pin_text_location(const kicad_interop::SymbolLibraryIR& library) {
   for (const auto& symbol : library.symbols) {
     for (const auto& unit : symbol.units) {
@@ -335,8 +342,8 @@ void preserves_sim4x32_disa_display_semantics() {
   require(pins != nullptr && pins->pins.size() == 2U, "Expected synthesized pin unit.");
 
   const auto& rectangle = graphics->graphics.front().ast;
-  require(rectangle.start && near(rectangle.start->y, 48.26), "Expected rectangle start y to match DISA position.");
-  require(rectangle.end && near(rectangle.end->y, -48.26), "Expected rectangle end y from DISA height.");
+  require(rectangle.start && near(rectangle.start->y, -48.26), "Expected rectangle start y from DISA height.");
+  require(rectangle.end && near(rectangle.end->y, 48.26), "Expected rectangle end y to match DISA position.");
   require(rectangle.stroke && rectangle.stroke->width && near(*rectangle.stroke->width, 0.0),
           "Expected LineVisible=false to become zero KiCad stroke width.");
   require(rectangle.stroke->visible == false, "Expected LineVisible=false to be retained in IR.");
@@ -358,15 +365,26 @@ void preserves_sim4x32_disa_display_semantics() {
 
   const auto* reference = find_property(symbol, "Reference");
   const auto* value = find_property(symbol, "Value");
+  const auto* footprint = find_property(symbol, "Footprint");
+  const auto* datasheet = find_property(symbol, "Datasheet");
   require(reference && reference->at && reference->effects && reference->effects->font &&
               reference->effects->font->size && near(reference->at->y, 49.53) &&
               near(reference->effects->font->size->x, 1.27),
           "Expected synthesized Reference property to include at/effects.");
   require(value && value->at && value->effects && value->effects->font && value->effects->font->size &&
-              near(value->at->y, -49.53) && near(value->effects->font->size->x, 1.27),
+              near(value->at->y, -49.53) && near(value->effects->font->size->x, 1.778),
           "Expected synthesized Value property to include at/effects.");
+  require(near(required_font_size(footprint), 1.524), "Expected synthesized Footprint font size.");
+  require(near(required_font_size(datasheet), 1.524), "Expected synthesized Datasheet font size.");
 
   const auto kicad = kicad_interop::serialize_kicad_symbol_library_from_ir(ir, false);
+  require(kicad.find("(italic no)") == std::string::npos, "Expected KiCad output to omit default italic=no.");
+  require(kicad.find("(face \"Arial\")") == std::string::npos, "Expected KiCad output to omit default Arial face.");
+  require(kicad.find("(start -12.7 -48.26)") != std::string::npos, "Expected KiCad output rectangle start y.");
+  require(kicad.find("(end 12.7 48.26)") != std::string::npos, "Expected KiCad output rectangle end y.");
+  require(kicad.find("(size 1.778 1.778)") != std::string::npos, "Expected KiCad output Value font size.");
+  require(kicad.find("(size 1.524 1.524)") != std::string::npos,
+          "Expected KiCad output hidden property or pin font size.");
   const auto kicad_ir = kicad_interop::to_symbol_library_ir(parse_library(kicad));
   const auto* kicad_graphics = find_unit(kicad_ir.symbols.front(), "SIM4X32_0_1");
   const auto* kicad_pins = find_unit(kicad_ir.symbols.front(), "SIM4X32_1_1");
@@ -384,6 +402,10 @@ void preserves_sim4x32_disa_display_semantics() {
           "Expected KiCad output to carry no_connect pin type.");
 
   const auto gsch = kicad_interop::serialize_gsch_symbol_library_from_ir(ir, false);
+  require(gsch.find("(italic no)") == std::string::npos, "Expected GSch output to omit default italic=no.");
+  require(gsch.find("(face \"Arial\")") == std::string::npos, "Expected GSch output to omit default Arial face.");
+  require(gsch.find("(start -12.7 -48.26)") != std::string::npos, "Expected GSch output rectangle start y.");
+  require(gsch.find("(end 12.7 48.26)") != std::string::npos, "Expected GSch output rectangle end y.");
   const auto gsch_ir = kicad_interop::to_symbol_library_ir(parse_library(gsch));
   const auto* gsch_graphics = find_unit(gsch_ir.symbols.front(), "SIM4X32_0_1");
   require(gsch_graphics && gsch_graphics->graphics.front().ast.stroke &&

@@ -2,6 +2,7 @@
 
 #include <pugixml.hpp>
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <iomanip>
@@ -491,9 +492,9 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
       const auto end = ast.end.value_or(start);
       auto rect = root.append_child("Rectangle");
       append_text(rect, "ID", geometry_id);
-      append_point(rect, "Position", start);
-      append_text(rect, "Width", end.x - start.x);
-      append_text(rect, "Height", start.y - end.y);
+      append_point(rect, "Position", KicadPoint{.x = std::min(start.x, end.x), .y = std::max(start.y, end.y)});
+      append_text(rect, "Width", std::abs(end.x - start.x));
+      append_text(rect, "Height", std::abs(end.y - start.y));
       append_text(rect, "Rotation", 0.0);
     } else if (ast.kind == "circle") {
       auto circle = root.append_child("Circle2D");
