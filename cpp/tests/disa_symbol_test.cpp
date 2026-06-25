@@ -1,13 +1,9 @@
-#include "test_support.hpp"
+#include "disa_symbol_test_support.hpp"
 
 #include "kicad_interop/core_contract.hpp"
 #include "kicad_interop/disa.hpp"
-#include "kicad_interop/sexpr.hpp"
-#include "kicad_interop/symbol.hpp"
 
 #include <algorithm>
-#include <cmath>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -17,118 +13,20 @@
 
 namespace {
 
+using kicad_interop::test::artifact_with_format;
+using kicad_interop::test::find_property;
+using kicad_interop::test::find_unit;
+using kicad_interop::test::has_diagnostic_code;
+using kicad_interop::test::has_pin_text_location;
+using kicad_interop::test::has_property;
+using kicad_interop::test::has_result_diagnostic_code;
+using kicad_interop::test::near;
+using kicad_interop::test::parse_library;
+using kicad_interop::test::pin_count;
 using kicad_interop::test::read_fixture;
 using kicad_interop::test::require;
-
-kicad_interop::SymbolLibraryAst parse_library(const std::string& source) {
-  return kicad_interop::parse_symbol_library(kicad_interop::parse_s_expr_document(source));
-}
-
-bool has_diagnostic_code(const kicad_interop::DisaSymbolPackage& package, const std::string& code) {
-  for (const auto& diagnostic : package.diagnostics) {
-    if (diagnostic.code == code && diagnostic.severity == "blocking") return true;
-  }
-  return false;
-}
-
-bool has_result_diagnostic_code(const kicad_interop::CliResult& result, const std::string& code) {
-  for (const auto& diagnostic : result.diagnostics) {
-    if (diagnostic.code == code && diagnostic.severity == "blocking") return true;
-  }
-  return false;
-}
-
-const kicad_interop::Artifact& artifact_with_format(const kicad_interop::CliResult& result,
-                                                    const std::string& format_id) {
-  for (const auto& artifact : result.artifacts) {
-    if (artifact.format_id == format_id) return artifact;
-  }
-  throw std::runtime_error("Expected artifact format: " + format_id);
-}
-
-std::size_t pin_count(const kicad_interop::SymbolIR& symbol) {
-  std::size_t count = 0;
-  for (const auto& unit : symbol.units) count += unit.pins.size();
-  return count;
-}
-
-const kicad_interop::SymbolUnitIR* find_unit(const kicad_interop::SymbolIR& symbol, const std::string& name) {
-  for (const auto& unit : symbol.units) {
-    if (unit.name == name) return &unit;
-  }
-  return nullptr;
-}
-
-bool has_property(const kicad_interop::SymbolIR& symbol, const std::string& key, const std::string& value) {
-  for (const auto& property : symbol.properties) {
-    if (property.key == key && property.value == value) return true;
-  }
-  return false;
-}
-
-const kicad_interop::PropertyIR* find_property(const kicad_interop::SymbolIR& symbol, const std::string& key) {
-  for (const auto& property : symbol.properties) {
-    if (property.key == key) return &property;
-  }
-  return nullptr;
-}
-
-bool near(double actual, double expected) {
-  return std::abs(actual - expected) < 1e-9;
-}
-
-double required_font_size(const kicad_interop::PropertyIR* property) {
-  require(property != nullptr, "Expected property.");
-  require(property->effects && property->effects->font && property->effects->font->size,
-          "Expected property font size.");
-  return property->effects->font->size->x;
-}
-
-bool has_pin_text_location(const kicad_interop::SymbolLibraryIR& library) {
-  for (const auto& symbol : library.symbols) {
-    for (const auto& unit : symbol.units) {
-      for (const auto& pin : unit.pins) {
-        if (pin.name_at || pin.number_at) return true;
-      }
-    }
-  }
-  return false;
-}
-
-void require_symbol_semantics_equal_ignoring_document_metadata(const kicad_interop::SymbolLibraryIR& expected,
-                                                               const kicad_interop::SymbolLibraryIR& actual,
-                                                               const char* message) {
-  // KiCad/GSch 跨格式回转会按目标格式重写根级 generator；这里验证的是符号本体语义，避免把
-  // 文档生成器元数据变化误判为 pin、属性或图元丢失。
-  kicad_interop::SymbolLibraryIR comparable_expected = expected;
-  comparable_expected.generator = actual.generator;
-  comparable_expected.generator_version = actual.generator_version;
-  const auto changes = kicad_interop::diff_symbol_library_semantics(comparable_expected, actual);
-  require(changes.empty(), message);
-}
-
-kicad_interop::SymbolLibraryIR gsch_supported_projection(kicad_interop::SymbolLibraryIR library) {
-  for (auto& symbol : library.symbols) {
-    symbol.disa_metadata.reset();
-    for (auto& unit : symbol.units) {
-      for (auto& pin : unit.pins) {
-        pin.name_at.reset();
-        pin.number_at.reset();
-      }
-    }
-  }
-  return library;
-}
-
-void require_gsch_supported_semantics_equal(const kicad_interop::SymbolLibraryIR& expected,
-                                            const kicad_interop::SymbolLibraryIR& actual, const char* message) {
-  auto comparable_expected = gsch_supported_projection(expected);
-  auto comparable_actual = gsch_supported_projection(actual);
-  comparable_expected.generator = comparable_actual.generator;
-  comparable_expected.generator_version = comparable_actual.generator_version;
-  const auto changes = kicad_interop::diff_symbol_library_semantics(comparable_expected, comparable_actual);
-  require(changes.empty(), message);
-}
+using kicad_interop::test::require_gsch_supported_semantics_equal;
+using kicad_interop::test::required_font_size;
 
 void parses_disa_json_and_xml_fixtures_into_ir() {
   const auto json_package = kicad_interop::parse_disa_symbol_package_json(read_fixture("video_schlib_VCC.json.dsym"));
@@ -283,7 +181,8 @@ void preserves_disa_symbol_native_semantics() {
           "Expected pin name effects from Text2D FontSize.");
 
   const auto json_dsym = kicad_interop::serialize_disa_symbol_package_json(symbol, 2, false);
-  require(json_dsym.find("IsHomogeneous") != std::string::npos, "Expected explicit DISA IsHomogeneous to be preserved.");
+  require(json_dsym.find("IsHomogeneous") != std::string::npos,
+          "Expected explicit DISA IsHomogeneous to be preserved.");
   require(json_dsym.find("Purpose") != std::string::npos, "Expected explicit DISA Purpose to be preserved.");
   require(json_dsym.find("Tolerance") != std::string::npos, "Expected explicit DISA Tolerance to be preserved.");
   require(json_dsym.find("\"FillStyle\": \"Solid\"") != std::string::npos,
@@ -398,8 +297,7 @@ void preserves_sim4x32_disa_display_semantics() {
               kicad_pins->pins[0].name_effects->font->size &&
               near(kicad_pins->pins[0].name_effects->font->size->x, 1.524),
           "Expected KiCad output to carry unscaled pin font.");
-  require(kicad_pins->pins[1].electrical_type == "no_connect",
-          "Expected KiCad output to carry no_connect pin type.");
+  require(kicad_pins->pins[1].electrical_type == "no_connect", "Expected KiCad output to carry no_connect pin type.");
 
   const auto gsch = kicad_interop::serialize_gsch_symbol_library_from_ir(ir, false);
   require(gsch.find("(italic no)") == std::string::npos, "Expected GSch output to omit default italic=no.");
@@ -416,8 +314,7 @@ void preserves_sim4x32_disa_display_semantics() {
           "Expected GSch width 0 reparse to restore visible=false.");
 
   const auto json_dsym = kicad_interop::serialize_disa_symbol_package_json(symbol, 2, false);
-  require(json_dsym.find("IsHomogeneous") == std::string::npos,
-          "Expected absent DISA IsHomogeneous to stay absent.");
+  require(json_dsym.find("IsHomogeneous") == std::string::npos, "Expected absent DISA IsHomogeneous to stay absent.");
   require(json_dsym.find("Purpose") == std::string::npos, "Expected absent DISA Purpose to stay absent.");
   require(json_dsym.find("Tolerance") == std::string::npos, "Expected absent DISA Tolerance to stay absent.");
   require(json_dsym.find("Reference") == std::string::npos, "Expected synthesized Reference to stay out of DSYM.");
@@ -429,8 +326,7 @@ void preserves_sim4x32_disa_display_semantics() {
           "Expected SIM4X32-style DISA JSON semantics to round-trip.");
 
   const auto xml_dsym = kicad_interop::serialize_disa_symbol_package_xml(symbol, false);
-  require(xml_dsym.find("IsHomogeneous") == std::string::npos,
-          "Expected absent XML IsHomogeneous to stay absent.");
+  require(xml_dsym.find("IsHomogeneous") == std::string::npos, "Expected absent XML IsHomogeneous to stay absent.");
   require(xml_dsym.find("Purpose") == std::string::npos, "Expected absent XML Purpose to stay absent.");
   require(xml_dsym.find("Tolerance") == std::string::npos, "Expected absent XML Tolerance to stay absent.");
   require(xml_dsym.find("Reference") == std::string::npos, "Expected synthesized XML Reference to stay out of DSYM.");
@@ -571,7 +467,7 @@ void round_trips_disa_to_gsch_supported_semantics() {
     require(has_pin_text_location(source_ir), "Expected source DISA fixture to contain pin Text2D locations.");
     require(!has_pin_text_location(gsch_ir), "Expected pure GSch reparse not to claim pin Text2D locations.");
     require_gsch_supported_semantics_equal(source_ir, gsch_ir,
-                                          "Expected DISA to GSch to preserve GSch-supported semantics.");
+                                           "Expected DISA to GSch to preserve GSch-supported semantics.");
   }
 }
 
@@ -602,299 +498,12 @@ void round_trips_disa_directory_to_gsch_supported_semantics() {
     require(rebuilt.ok, "Expected DISA directory input to rebuild as GSch.");
     require(rebuilt.artifacts.size() == 1U, "Expected one rebuilt GSch artifact.");
     const auto rebuilt_ir = kicad_interop::to_symbol_library_ir(parse_library(rebuilt.artifacts.front().content));
-    require(has_pin_text_location(source_ir), "Expected source DISA directory fixture to contain pin Text2D locations.");
+    require(has_pin_text_location(source_ir),
+            "Expected source DISA directory fixture to contain pin Text2D locations.");
     require(!has_pin_text_location(rebuilt_ir), "Expected directory GSch reparse not to claim pin Text2D locations.");
     require_gsch_supported_semantics_equal(source_ir, rebuilt_ir,
-                                          "Expected DISA directory to GSch to preserve supported semantics.");
+                                           "Expected DISA directory to GSch to preserve supported semantics.");
   }
-}
-
-void round_trips_kicad_through_disa_json_and_xml_losslessly() {
-  const auto source = read_fixture("tlp250.kicad_sym");
-  const kicad_interop::SymbolCommandRequest export_request{
-      .command = "convert",
-      .input = "tlp250.kicad_sym",
-      .formats = {"disa-json-dsym", "disa-xml-dsym"},
-      .filename = "tlp250",
-      .space = 2,
-  };
-  const auto exported = kicad_interop::run_symbol_command(export_request, source);
-  require(exported.ok, "Expected KiCad to DISA export success.");
-  const auto& json = artifact_with_format(exported, "disa-json-dsym").content;
-  const auto& xml = artifact_with_format(exported, "disa-xml-dsym").content;
-  require(json.find("KicadInteropLossless") != std::string::npos, "Expected JSON lossless extension.");
-  require(xml.find("KicadInteropLossless") != std::string::npos, "Expected XML lossless extension.");
-
-  const kicad_interop::SymbolCommandRequest json_back_request{
-      .command = "convert",
-      .input = "tlp250.json.dsym",
-      .input_format = "disa-json-dsym",
-      .formats = {"kicad-symbol-lib"},
-      .compare_source = source,
-      .compare_source_name = "tlp250.kicad_sym",
-      .space = 2,
-  };
-  const auto json_back = kicad_interop::run_symbol_command(json_back_request, json);
-  require(json_back.ok, "Expected DISA JSON to KiCad compare-source success.");
-
-  const kicad_interop::SymbolCommandRequest xml_back_request{
-      .command = "convert",
-      .input = "tlp250.xml.dsym",
-      .input_format = "disa-xml-dsym",
-      .formats = {"kicad-symbol-lib"},
-      .compare_source = source,
-      .compare_source_name = "tlp250.kicad_sym",
-      .space = 2,
-  };
-  const auto xml_back = kicad_interop::run_symbol_command(xml_back_request, xml);
-  require(xml_back.ok, "Expected DISA XML to KiCad compare-source success.");
-}
-
-void cross_round_trips_disa_json_and_xml_with_lossless_source() {
-  const auto source = read_fixture("tlp250.kicad_sym");
-  const auto exported = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250.kicad_sym",
-          .formats = {"disa-json-dsym", "disa-xml-dsym"},
-          .filename = "tlp250",
-          .space = 2,
-      },
-      source);
-  require(exported.ok, "Expected initial DISA export success.");
-  const auto& json = artifact_with_format(exported, "disa-json-dsym").content;
-  const auto& xml = artifact_with_format(exported, "disa-xml-dsym").content;
-
-  const auto xml_from_json = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250.json.dsym",
-          .input_format = "disa-json-dsym",
-          .formats = {"disa-xml-dsym"},
-          .filename = "tlp250-from-json",
-          .space = 2,
-      },
-      json);
-  require(xml_from_json.ok, "Expected DISA JSON to XML success.");
-  const auto xml_to_kicad = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250-from-json.xml.dsym",
-          .input_format = "disa-xml-dsym",
-          .formats = {"kicad-symbol-lib"},
-          .compare_source = source,
-          .compare_source_name = "tlp250.kicad_sym",
-          .space = 2,
-      },
-      artifact_with_format(xml_from_json, "disa-xml-dsym").content);
-  require(xml_to_kicad.ok, "Expected DISA JSON to XML to KiCad compare-source success.");
-
-  const auto json_from_xml = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250.xml.dsym",
-          .input_format = "disa-xml-dsym",
-          .formats = {"disa-json-dsym"},
-          .filename = "tlp250-from-xml",
-          .space = 2,
-      },
-      xml);
-  require(json_from_xml.ok, "Expected DISA XML to JSON success.");
-  const auto json_to_kicad = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250-from-xml.json.dsym",
-          .input_format = "disa-json-dsym",
-          .formats = {"kicad-symbol-lib"},
-          .compare_source = source,
-          .compare_source_name = "tlp250.kicad_sym",
-          .space = 2,
-      },
-      artifact_with_format(json_from_xml, "disa-json-dsym").content);
-  require(json_to_kicad.ok, "Expected DISA XML to JSON to KiCad compare-source success.");
-}
-
-void round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly() {
-  const auto source = read_fixture("74xGxx");
-  const auto source_ir = to_symbol_library_ir(parse_library(source));
-  require(source_ir.symbols.size() > 1U, "Expected 74xGxx to cover a multi-symbol library.");
-
-  const auto exported = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "74xGxx",
-          .formats = {"disa-xml-dsym"},
-          .filename = "74xGxx",
-          .space = 2,
-      },
-      source);
-  require(exported.ok, "Expected multi-symbol GSch to DISA XML export success.");
-  require(exported.artifacts.size() == source_ir.symbols.size(), "Expected one XML DSYM per symbol.");
-
-  std::size_t source_bytes = 0;
-  std::vector<kicad_interop::SymbolCommandBatchFile> batch_files;
-  for (const auto& artifact : exported.artifacts) {
-    require(artifact.format_id == "disa-xml-dsym", "Expected XML DSYM artifact.");
-    source_bytes += artifact.content.size();
-    batch_files.push_back({artifact.filename, artifact.content});
-  }
-  std::sort(batch_files.begin(), batch_files.end(),
-            [](const auto& left, const auto& right) { return left.file_name < right.file_name; });
-
-  const auto rebuilt = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "74xGxx-xml-dir",
-          .input_format = "disa-xml-dsym",
-          .formats = {"kicad-symbol-lib"},
-          .batch_files = batch_files,
-          .input_directory_name = "74xGxx-xml-dir",
-          .source_bytes = source_bytes,
-          .space = 2,
-      },
-      {});
-  require(rebuilt.ok, "Expected XML DSYM directory rebuild success.");
-  require(rebuilt.artifacts.size() == 1U, "Expected one rebuilt KiCad symbol library.");
-
-  const auto rebuilt_ir = to_symbol_library_ir(parse_library(rebuilt.artifacts.front().content));
-  require_symbol_semantics_equal_ignoring_document_metadata(
-      source_ir, rebuilt_ir, "Expected 74xGxx XML DSYM directory round-trip to KiCad to preserve symbol semantics.");
-
-  const auto rebuilt_gsch = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "74xGxx-xml-dir",
-          .input_format = "disa-xml-dsym",
-          .formats = {"gsch-symbol-lib"},
-          .batch_files = batch_files,
-          .input_directory_name = "74xGxx-xml-dir",
-          .source_bytes = source_bytes,
-          .space = 2,
-      },
-      {});
-  require(rebuilt_gsch.ok, "Expected XML DSYM directory rebuild to GSch success.");
-  require(rebuilt_gsch.artifacts.size() == 1U, "Expected one rebuilt GSch symbol library.");
-  const auto rebuilt_gsch_ir = to_symbol_library_ir(parse_library(rebuilt_gsch.artifacts.front().content));
-  require_symbol_semantics_equal_ignoring_document_metadata(
-      source_ir, rebuilt_gsch_ir,
-      "Expected 74xGxx XML DSYM directory round-trip to GSch to preserve symbol semantics.");
-}
-
-void round_trips_multi_symbol_kicad_through_disa_directories_without_metadata_noise() {
-  const auto source = read_fixture("4xxx.kicad_sym");
-  const auto source_ir = to_symbol_library_ir(parse_library(source));
-  require(source_ir.symbols.size() > 1U, "Expected 4xxx to cover a multi-symbol KiCad library.");
-
-  for (const auto* format : {"disa-json-dsym", "disa-xml-dsym"}) {
-    const auto exported = kicad_interop::run_symbol_command(
-        {
-            .command = "convert",
-            .input = "4xxx.kicad_sym",
-            .input_format = "kicad-symbol-lib",
-            .formats = {format},
-            .filename = "4xxx",
-            .space = 2,
-        },
-        source);
-    require(exported.ok, "Expected 4xxx DISA export success.");
-    require(exported.artifacts.size() == source_ir.symbols.size(), "Expected one DSYM per KiCad symbol.");
-
-    std::size_t source_bytes = 0;
-    std::vector<kicad_interop::SymbolCommandBatchFile> batch_files;
-    for (const auto& artifact : exported.artifacts) {
-      source_bytes += artifact.content.size();
-      batch_files.push_back({artifact.filename, artifact.content});
-    }
-    std::sort(batch_files.begin(), batch_files.end(),
-              [](const auto& left, const auto& right) { return left.file_name < right.file_name; });
-
-    const auto rebuilt = kicad_interop::run_symbol_command(
-        {
-            .command = "convert",
-            .input = "4xxx-disa-dir",
-            .input_format = format,
-            .formats = {"kicad-symbol-lib"},
-            .compare_source = source,
-            .compare_source_name = "4xxx.kicad_sym",
-            .batch_files = batch_files,
-            .input_directory_name = "4xxx-disa-dir",
-            .source_bytes = source_bytes,
-            .space = 2,
-        },
-        {});
-    require(rebuilt.ok, "Expected 4xxx directory rebuild compare-source success.");
-    const auto rebuilt_ir = to_symbol_library_ir(parse_library(rebuilt.artifacts.front().content));
-    require_symbol_semantics_equal_ignoring_document_metadata(
-        source_ir, rebuilt_ir, "Expected 4xxx body semantics after DISA directory round-trip.");
-  }
-}
-
-void blocks_tampered_lossless_json_summary() {
-  const auto source = read_fixture("tlp250.kicad_sym");
-  const auto exported = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250.kicad_sym",
-          .formats = {"disa-json-dsym"},
-          .filename = "tlp250",
-          .space = 2,
-      },
-      source);
-  require(exported.ok, "Expected DISA JSON export success.");
-  std::string tampered = artifact_with_format(exported, "disa-json-dsym").content;
-  const std::string needle = "\"Name\": \"TLP250\"";
-  const auto position = tampered.find(needle);
-  require(position != std::string::npos, "Expected generated JSON symbol name.");
-  tampered.replace(position, needle.size(), "\"Name\": \"BROKEN\"");
-
-  const auto result = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tampered.json.dsym",
-          .input_format = "disa-json-dsym",
-          .formats = {"kicad-symbol-lib"},
-          .compare_source = source,
-          .compare_source_name = "tlp250.kicad_sym",
-          .space = 2,
-      },
-      tampered);
-  require(!result.ok, "Expected tampered lossless summary to fail.");
-  require(has_result_diagnostic_code(result, "LOSSLESS_EXTENSION_MISMATCH"),
-          "Expected LOSSLESS_EXTENSION_MISMATCH diagnostic.");
-}
-
-void blocks_tampered_lossless_property_summary() {
-  const auto source = read_fixture("tlp250.kicad_sym");
-  const auto exported = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tlp250.kicad_sym",
-          .formats = {"disa-json-dsym"},
-          .filename = "tlp250",
-          .space = 2,
-      },
-      source);
-  require(exported.ok, "Expected DISA JSON export success.");
-  std::string tampered = artifact_with_format(exported, "disa-json-dsym").content;
-  const std::string needle = "\"Value\": \"Package_DIP:DIP-8_W7.62mm\"";
-  const auto position = tampered.find(needle);
-  require(position != std::string::npos, "Expected generated JSON Footprint property.");
-  tampered.replace(position, needle.size(), "\"Value\": \"BROKEN\"");
-
-  const auto result = kicad_interop::run_symbol_command(
-      {
-          .command = "convert",
-          .input = "tampered-property.json.dsym",
-          .input_format = "disa-json-dsym",
-          .formats = {"kicad-symbol-lib"},
-          .compare_source = source,
-          .compare_source_name = "tlp250.kicad_sym",
-          .space = 2,
-      },
-      tampered);
-  require(!result.ok, "Expected tampered lossless property summary to fail.");
-  require(has_result_diagnostic_code(result, "LOSSLESS_EXTENSION_MISMATCH"),
-          "Expected property mismatch to trigger LOSSLESS_EXTENSION_MISMATCH.");
 }
 
 }  // namespace
@@ -933,24 +542,6 @@ TEST(DisaSymbol, RoundTripsDisaToGschSupportedSemantics) {
 TEST(DisaSymbol, RoundTripsDisaDirectoryToGschSupportedSemantics) {
   round_trips_disa_directory_to_gsch_supported_semantics();
 }
-TEST(DisaSymbol, RoundTripsKicadThroughDisaJsonAndXmlLosslessly) {
-  round_trips_kicad_through_disa_json_and_xml_losslessly();
-}
-TEST(DisaSymbol, CrossRoundTripsDisaJsonAndXmlWithLosslessSource) {
-  cross_round_trips_disa_json_and_xml_with_lossless_source();
-}
-TEST(DisaSymbol, RoundTripsMultiSymbolGschThroughXmlDsymDirectoryLosslessly) {
-  round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly();
-}
-TEST(DisaSymbol, RoundTripsMultiSymbolKicadThroughDisaDirectoriesWithoutMetadataNoise) {
-  round_trips_multi_symbol_kicad_through_disa_directories_without_metadata_noise();
-}
-TEST(DisaSymbol, BlocksTamperedLosslessJsonSummary) {
-  blocks_tampered_lossless_json_summary();
-}
-TEST(DisaSymbol, BlocksTamperedLosslessPropertySummary) {
-  blocks_tampered_lossless_property_summary();
-}
 #else
 int main() {
   return kicad_interop::test::run_fallback(
@@ -959,10 +550,6 @@ int main() {
       preserves_sim4x32_disa_display_semantics, synthesizes_kicad_unit_name_for_non_kicad_subpart_names,
       escapes_control_characters_for_gsch_and_blocks_kicad_export, blocks_empty_disa_export,
       routes_cli_disa_convert_to_symbol_ir_json, round_trips_disa_to_gsch_supported_semantics,
-      round_trips_disa_directory_to_gsch_supported_semantics,
-      round_trips_kicad_through_disa_json_and_xml_losslessly, cross_round_trips_disa_json_and_xml_with_lossless_source,
-      round_trips_multi_symbol_gsch_through_xml_dsym_directory_losslessly,
-      round_trips_multi_symbol_kicad_through_disa_directories_without_metadata_noise,
-      blocks_tampered_lossless_json_summary, blocks_tampered_lossless_property_summary);
+      round_trips_disa_directory_to_gsch_supported_semantics);
 }
 #endif

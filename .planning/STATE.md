@@ -4,8 +4,8 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-06-25T14:43:33Z"
-last_activity: 2026-06-25 -- Completed quick task 260625-vg6: 修复 6.25 DISA Symbol 导出问题
+last_updated: "2026-06-25T15:59:39Z"
+last_activity: 2026-06-25 -- Completed quick task 260625-x7h: DISA symbols corpus semantic parity audit
 progress:
   total_phases: 9
   completed_phases: 8
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-06-25 -- Completed quick task 260625-vg6: 修复 6.25 DISA Symbol 导出问题
+Last activity: 2026-06-25 -- Completed quick task 260625-x7h: DISA symbols corpus semantic parity audit
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -69,6 +69,8 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-06-25 | `260625-x7h-disa-symbols-corpus-semantic-parity-audi` | 新增只读 DISA symbols corpus audit 脚本并纳入 release gate 文档；112 对外部 JSON/XML DSYM 完整 IR parity 通过，DSYM -> KiCad/GSch -> IR 可表达语义 mismatch 为 0，完整 IR 差异仅为目标格式不承载的 `pin.nameAt` / `pin.numberAt`，`BUSPCI-5V` / `video_schlib_BUSPCI-5V` 记录为已知源数据差异；本地脚本、构建、CTest 55/55 和 diff 空白检查通过。 |
+| 2026-06-25 | `260625-wf4-release-hardening-reproducible-build-rep` | 补 Windows smoke 本地脚本和 PC stdout schema，明确干净 build/FetchContent 证据边界，清理 68 个被忽略旧 planning 索引项，更新 C++ CLI 架构说明，并抽出 DISA JSON/XML 共享 helper 与 lossless 测试 target；本地 CMake、构建和 CTest 55/55 通过；Windows smoke 仍需 Windows x64 主机执行。 |
 | 2026-06-25 | `260625-vg6-6-25-disa-symbol` | 修复 6.25 DISA Symbol 导出问题：调整 DSYM Rectangle y 坐标投影，过滤默认 Arial/italic-no 字体字段，按截图口径设置合成 KiCad 属性字号，并补 SIM4X32 回归；本地 CMake、构建、DISA symbol 定向测试、CTest 54/54 和最小 stdin 样例通过。 |
 | 2026-06-24 | `260624-ubm-disa-gsym` | 收口 DISA 到 GSym 再回读一致性：补 GSch 可表达语义投影、JSON/XML 单文件和目录输入回归，修复 `stroke width 0` 回读 `visible=false`，同步 PC 指南；本地 CMake、构建和 CTest 54/54 通过。 |
 | 2026-06-24 | `260624-sdn-dsym` | 收口 DSYM 原样优先输出：保留源 Symbol metadata、避免合成字段反写 DSYM，补 SIM4X32 absent/explicit metadata 回归并同步 PC 指南；本地 CMake、构建和 CTest 54/54 通过。 |

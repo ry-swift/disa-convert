@@ -120,6 +120,7 @@ PC 集成前必须完成：
 
 - 本地 CMake/CTest release gate：见 `docs/cpp-release-gate.md`。
 - Windows x64 smoke：见 `docs/windows-cpp-release-smoke.md`。
+- stdout JSON 合同资产：见 `cpp/contracts/pc-stdout.schema.json`。
 - PC 调用链使用 executable + argument array。
 - stdout JSON、stderr、exit code、`--output`、`--max-bytes` 和 unsupported format 都有 UI/日志处理。
 - DSYM 显式格式选择和格式不匹配 exit code `2` 都有回归样例。

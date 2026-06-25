@@ -14,8 +14,10 @@
 | `cpp/src/` | S-expression、KiCad symbol/schematic、GSch、DISA、导出和语义 diff 实现。 |
 | `cpp/tests/` | host-side C++ 回归测试和 CLI contract 测试。 |
 | `cpp/cmake/` | CMake 依赖边界、CTest helper 和 CLI 结果断言脚本。 |
+| `cpp/contracts/` | PC stdout JSON schema 等机器可校验合同资产。 |
 | 根目录 fixtures | `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/` 等冻结输入样例。 |
 | `docs/` | PC 集成合同、C++ release gate、Windows smoke 和发布矩阵。 |
+| `scripts/` | 本地发布 smoke / package 辅助脚本。 |
 | `.planning/` | GSD 历史、决策和验证记录；只作为项目记忆，不是生产代码。 |
 
 ## 数据流
@@ -33,6 +35,13 @@ input file
 ```
 
 业务真相只存在于 CST/AST/IR 和 source-preserving parser/exporter 中。CLI stdout JSON、文本 artifact、diagnostics 和 metrics 都从这些模型派生。
+
+当前 C++ 内部边界：
+
+- `formats` 注册格式、kind、导入/导出能力和 compare-source 支持面。
+- `command_pipeline` 统一处理 inspect/convert 路由、跨 kind 阻断和 artifact 输出。
+- symbol、schematic、footprint 各自通过领域 adapter 转成 `CliResult`，避免 CLI 层理解格式细节。
+- DISA JSON/XML 先落到 `DisaSymbolPackage` DTO，再进入 Symbol IR；DFOO/footprint 仍只作为内部能力和回归覆盖。
 
 ## 入口策略
 
@@ -66,5 +75,6 @@ ctest --preset cpp-fetch-deps
 - IR JSON、KiCad/GSch/DISA artifact 导出。
 - `--compare-source` semantic diff guard。
 - CLI stdout JSON、help/version、参数错误、IO 错误和 unsupported format 边界。
+- PC stdout JSON schema 合同资产：`cpp/contracts/pc-stdout.schema.json`。
 
 Windows x64 发布前还必须在真实 Windows x64 主机上构建 Release target，并用 `docs/windows-cpp-release-smoke.md` 的命令完成 smoke。

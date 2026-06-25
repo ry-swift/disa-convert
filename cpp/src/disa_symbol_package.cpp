@@ -1,5 +1,7 @@
 #include "kicad_interop/disa.hpp"
 
+#include "disa_symbol_common.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -12,8 +14,6 @@
 
 namespace kicad_interop {
 namespace {
-
-constexpr double kPi = 3.14159265358979323846;
 
 // DISA -> KiCad 电气类型映射采用保守默认：未知类型落到 unspecified。这样不会把外部未识别类型
 // 错误提升为 power/input 等更强语义。
@@ -28,17 +28,12 @@ std::string encode_id_component(std::string value) {
   return out;
 }
 
-std::string lower_ascii(std::string value) {
-  for (char& ch : value) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-  return value;
-}
-
 std::string trim_lower_ascii(std::string_view value) {
   std::size_t first = 0;
   while (first < value.size() && std::isspace(static_cast<unsigned char>(value[first]))) ++first;
   std::size_t last = value.size();
   while (last > first && std::isspace(static_cast<unsigned char>(value[last - 1U]))) --last;
-  return lower_ascii(std::string(value.substr(first, last - first)));
+  return detail::lower_ascii(std::string(value.substr(first, last - first)));
 }
 
 bool is_no_connect_pin_name(std::string_view name) {
@@ -55,7 +50,7 @@ std::string kicad_fill_type(std::string_view disa_fill_style) {
   // KiCad 符号库只接受 none/outline/background；DISA Solid 表示随线色实填充，
   // 对应到 KiCad canonical fill 时使用 outline，避免导出非法的 solid 枚举。
   if (equals_ascii_ci(disa_fill_style, "Solid")) return "outline";
-  return lower_ascii(std::string(disa_fill_style));
+  return detail::lower_ascii(std::string(disa_fill_style));
 }
 
 std::string kicad_electrical_type(std::string_view disa, std::string_view pin_name) {
@@ -113,10 +108,6 @@ DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package) {
           .rectangles = by_id(package.rectangles)};
 }
 
-DisaDiagnostic disa_blocking(std::string code, std::string message, std::string path = {}) {
-  return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
-}
-
 KicadPoint arc_point(const DisaSymbolArcRecord& arc, double angle) {
   return {.x = arc.center.x + arc.radius * std::cos(angle), .y = arc.center.y + arc.radius * std::sin(angle)};
 }
@@ -134,7 +125,7 @@ void apply_shape_style(SymbolGraphicAst& graphic, const DisaSymbolShapeRecord& s
   if (source.line_width || source.line_style || source.line_visible) {
     StrokeStyle stroke;
     stroke.width = source.line_visible == false ? std::optional<double>(0.0) : source.line_width;
-    if (source.line_style) stroke.type = lower_ascii(*source.line_style);
+    if (source.line_style) stroke.type = detail::lower_ascii(*source.line_style);
     if (source.line_visible) stroke.visible = *source.line_visible;
     graphic.stroke = std::move(stroke);
   }
@@ -150,12 +141,13 @@ std::optional<SymbolGraphicAst> graphic_from_symbol_shape(const DisaSymbolShapeR
                                                           std::vector<DisaDiagnostic>* diagnostics, std::string path) {
   auto push_missing = [&](std::string ref) {
     if (diagnostics) {
-      diagnostics->push_back(disa_blocking("MISSING_OBJECT_REFERENCE",
-                                           "DISA SymbolShape references a missing geometry object: " + ref, path));
+      diagnostics->push_back(detail::disa_blocking(
+          "MISSING_OBJECT_REFERENCE", "DISA SymbolShape references a missing geometry object: " + ref, path));
     }
   };
   auto push_unsupported = [&](std::string message) {
-    if (diagnostics) diagnostics->push_back(disa_blocking("UNSUPPORTED_SYMBOL_SHAPE", std::move(message), path));
+    if (diagnostics)
+      diagnostics->push_back(detail::disa_blocking("UNSUPPORTED_SYMBOL_SHAPE", std::move(message), path));
   };
 
   SymbolGraphicAst graphic;
@@ -234,7 +226,7 @@ std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, c
 
 std::optional<KicadAt> at_from_text(const DisaSymbolTextRecord* text) {
   if (text == nullptr) return std::nullopt;
-  return KicadAt{.x = text->origin.x, .y = text->origin.y, .rotation = text->rotation * 180.0 / kPi};
+  return KicadAt{.x = text->origin.x, .y = text->origin.y, .rotation = text->rotation * 180.0 / detail::kDisaPi};
 }
 
 std::optional<SymbolGraphicAst> graphic_from_text_record(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps) {
@@ -253,7 +245,7 @@ std::optional<SymbolGraphicAst> graphic_from_symbol_text(const DisaSymbolTextSha
   const auto found = maps.texts.find(source.text);
   if (found == maps.texts.end()) {
     if (diagnostics) {
-      diagnostics->push_back(disa_blocking(
+      diagnostics->push_back(detail::disa_blocking(
           "MISSING_OBJECT_REFERENCE", "DISA SymbolText references a missing Text2D: " + source.text, std::move(path)));
     }
     return std::nullopt;
@@ -334,8 +326,8 @@ SymbolBounds symbol_bounds(const SymbolIR& symbol) {
   return bounds;
 }
 
-PropertyIR default_property(const std::string& symbol_id, std::string key, std::string value,
-                            std::optional<KicadAt> at, bool hidden, double font_size) {
+PropertyIR default_property(const std::string& symbol_id, std::string key, std::string value, std::optional<KicadAt> at,
+                            bool hidden, double font_size) {
   PropertyIR property;
   property.id = symbol_id + "/property:" + encode_id_component(key);
   property.key = std::move(key);
@@ -362,7 +354,8 @@ std::optional<DisaSymbolIrMetadata> metadata_from_disa_symbol(const DisaSymbolRe
     metadata.tolerance_is_zero = source.tolerance->is_zero;
     metadata.tolerance_limits_value = source.tolerance->limits_value;
     metadata.tolerance_type = source.tolerance->tolerance_type;
-    has_metadata = metadata.tolerance_is_zero || metadata.tolerance_limits_value || metadata.tolerance_type || has_metadata;
+    has_metadata =
+        metadata.tolerance_is_zero || metadata.tolerance_limits_value || metadata.tolerance_type || has_metadata;
   }
   return has_metadata ? std::optional<DisaSymbolIrMetadata>(std::move(metadata)) : std::nullopt;
 }
@@ -556,9 +549,9 @@ void validate_disa_symbol_package(DisaSymbolPackage& package) {
   for (std::size_t index = 0; index < package.attributes.size(); ++index) {
     const auto& attribute = package.attributes[index];
     if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) {
-      package.diagnostics.push_back(disa_blocking("MISSING_OBJECT_REFERENCE",
-                                                  "DISA SymbolAttribute references a missing Text2D: " + attribute.text,
-                                                  "$.SymbolAttribute[" + std::to_string(index) + "].Text"));
+      package.diagnostics.push_back(detail::disa_blocking(
+          "MISSING_OBJECT_REFERENCE", "DISA SymbolAttribute references a missing Text2D: " + attribute.text,
+          "$.SymbolAttribute[" + std::to_string(index) + "].Text"));
     }
   }
   for (std::size_t symbol_index = 0; symbol_index < package.symbols.size(); ++symbol_index) {
@@ -577,9 +570,9 @@ void validate_disa_symbol_package(DisaSymbolPackage& package) {
         if (maps.texts.find(shape_ref) != maps.texts.end()) continue;
         const auto shape = maps.symbol_shapes.find(shape_ref);
         if (shape == maps.symbol_shapes.end()) {
-          package.diagnostics.push_back(
-              disa_blocking("MISSING_OBJECT_REFERENCE",
-                            "DISA SubPart references a missing Pin, SymbolShape or SymbolText: " + shape_ref, path));
+          package.diagnostics.push_back(detail::disa_blocking(
+              "MISSING_OBJECT_REFERENCE",
+              "DISA SubPart references a missing Pin, SymbolShape or SymbolText: " + shape_ref, path));
           continue;
         }
         (void)graphic_from_symbol_shape(*shape->second, maps, &package.diagnostics, path);

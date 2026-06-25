@@ -62,6 +62,7 @@ add_library(kicad_interop_cpp_core STATIC
   src/footprint_kicad.cpp
   src/disa_footprint_json.cpp
   src/disa_footprint_xml.cpp
+  src/disa_symbol_common.cpp
   src/footprint_exporter.cpp
   src/footprint_command.cpp
   src/lossless_symbol.cpp
@@ -121,7 +122,7 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_CPP_TEST_TARGETS "${KICAD_INTEROP_CPP_TEST_TARGETS}" PARENT_SCOPE)
   endfunction()
 
-  kicad_interop_add_cpp_test(kicad_interop_cpp_contract_tests tests/core_contract_test.cpp)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_contract_tests tests/core_contract_test.cpp USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_format_registry_tests tests/format_registry_test.cpp)
   kicad_interop_add_cpp_test(kicad_interop_cpp_command_pipeline_tests tests/command_pipeline_test.cpp USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_sexpr_tests tests/sexpr_test.cpp USES_FIXTURES)
@@ -131,6 +132,8 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
   kicad_interop_add_cpp_test(kicad_interop_cpp_schematic_command_tests tests/schematic_command_test.cpp USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_symbol_export_tests tests/symbol_export_test.cpp USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_disa_symbol_tests tests/disa_symbol_test.cpp USES_FIXTURES)
+  kicad_interop_add_cpp_test(kicad_interop_cpp_disa_symbol_lossless_tests tests/disa_symbol_lossless_test.cpp
+                             USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_symbol_diff_tests tests/symbol_diff_test.cpp USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_disa_batch_tests tests/disa_batch_test.cpp USES_FIXTURES)
   kicad_interop_add_cpp_test(kicad_interop_cpp_footprint_tests tests/footprint_test.cpp USES_FIXTURES)

@@ -1,9 +1,10 @@
 #include "kicad_interop/disa.hpp"
 
+#include "disa_symbol_common.hpp"
+
 #include <pugixml.hpp>
 
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <iomanip>
 #include <iterator>
@@ -16,16 +17,12 @@
 namespace kicad_interop {
 namespace {
 
-constexpr std::size_t kMaxDisaBytes = 5U * 1024U * 1024U;
-constexpr double kPi = 3.14159265358979323846;
-
 // XML 路线与 JSON 路线保持独立解析，因为命名空间、危险构造、文本节点和转义规则都不同。二者只在
 // DisaSymbolPackage DTO 之后汇合，避免把格式安全细节泄漏到 IR 转换层。
-DisaDiagnostic blocking(std::string code, std::string message, std::string path = {}) {
-  return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
-}
 
-bool is_space(char ch) { return ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t'; }
+bool is_space(char ch) {
+  return ch == ' ' || ch == '\n' || ch == '\r' || ch == '\t';
+}
 
 std::string strip_xml_comments(std::string_view source, bool& ok) {
   std::string out;
@@ -90,8 +87,7 @@ std::optional<bool> bool_child(pugi::xml_node node, const char* tag) {
 
 KicadPoint point_child(pugi::xml_node node, const char* tag) {
   const auto point = node.child(tag);
-  return point ? KicadPoint{.x = number_child(point, "X").value_or(0.0),
-                            .y = number_child(point, "Y").value_or(0.0)}
+  return point ? KicadPoint{.x = number_child(point, "X").value_or(0.0), .y = number_child(point, "Y").value_or(0.0)}
                : KicadPoint{};
 }
 
@@ -112,61 +108,6 @@ std::optional<DisaToleranceRecord> tolerance_child(pugi::xml_node node) {
              : std::nullopt;
 }
 
-std::string disa_electrical_type(std::string_view kicad) {
-  if (kicad == "input") return "Input";
-  if (kicad == "output") return "Output";
-  if (kicad == "bidirectional") return "Bidirectional";
-  if (kicad == "tri_state") return "ThreeState";
-  if (kicad == "passive") return "Passive";
-  if (kicad == "open_collector") return "OpenCollector";
-  if (kicad == "open_emitter") return "OpenEmitter";
-  if (kicad == "power_in" || kicad == "power_out") return "Power";
-  if (kicad == "no_connect") return "Undefined";
-  return "Undefined";
-}
-
-std::string disa_pin_shape(std::string_view kicad_graphic_style) {
-  if (kicad_graphic_style == "inverted") return "Dot";
-  return "Line";
-}
-
-std::string lower_ascii(std::string value) {
-  for (char& ch : value) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-  return value;
-}
-
-std::string disa_fill_style(const std::optional<FillStyle>& fill) {
-  if (!fill || !fill->type) return "None";
-  const auto type = lower_ascii(*fill->type);
-  if (type == "none") return "None";
-  if (type == "outline" || type == "background" || type == "solid") return "Solid";
-  return *fill->type;
-}
-
-bool disa_fill_visible(const std::optional<FillStyle>& fill) {
-  return disa_fill_style(fill) != "None";
-}
-
-std::string attribute_value(const std::unordered_map<std::string, DisaSymbolAttributeRecord>& attributes,
-                            const std::optional<std::string>& reference,
-                            DisaSymbolPackage& package, std::string path) {
-  // SymbolAttribute 引用解析失败会让 pin 名称或编号变空，这会改变符号电气语义；不能降级成 warning
-  // 继续导出。
-  if (!reference || reference->empty()) {
-    package.diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE", "DISA pin is missing a required attribute reference.",
-                                           std::move(path)));
-    return {};
-  }
-  const auto found = attributes.find(*reference);
-  if (found == attributes.end()) {
-    package.diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                           "DISA pin references a missing SymbolAttribute: " + *reference,
-                                           std::move(path)));
-    return {};
-  }
-  return found->second.value;
-}
-
 std::optional<LosslessSemanticSource> lossless_source_from_xml(pugi::xml_node root, DisaSymbolPackage& package) {
   const auto node = root.child("KicadInteropLossless");
   if (!node) return std::nullopt;
@@ -178,11 +119,10 @@ std::optional<LosslessSemanticSource> lossless_source_from_xml(pugi::xml_node ro
   auto content = text_child(node, "Content");
   if (!content) content = text_child(node, "content");
 
-  if (!schema_version || !format_id || !content || *schema_version != "1.0" || format_id->empty() ||
-      content->empty()) {
-    package.diagnostics.push_back(blocking("LOSSLESS_EXTENSION_INVALID",
-                                           "KicadInteropLossless requires SchemaVersion=1.0, FormatId and Content.",
-                                           "$.KicadInteropLossless"));
+  if (!schema_version || !format_id || !content || *schema_version != "1.0" || format_id->empty() || content->empty()) {
+    package.diagnostics.push_back(detail::disa_blocking(
+        "LOSSLESS_EXTENSION_INVALID", "KicadInteropLossless requires SchemaVersion=1.0, FormatId and Content.",
+        "$.KicadInteropLossless"));
     return std::nullopt;
   }
   return LosslessSemanticSource{.schema_version = *schema_version, .format_id = *format_id, .content = *content};
@@ -264,25 +204,20 @@ void validate_lossless_extension(DisaSymbolPackage& package) {
   if (changes.empty()) return;
 
   const auto& first = changes.front();
-  package.diagnostics.push_back(blocking(
+  package.diagnostics.push_back(detail::disa_blocking(
       "LOSSLESS_EXTENSION_MISMATCH",
       "Lossless extension summary mismatch: changeCount=" + std::to_string(changes.size()) +
           " firstDifferencePath=" + first.path + " before=" + first.before + " after=" + first.after,
       "$.KicadInteropLossless"));
 }
 
-std::string apply_trailing_newline_policy(std::string text, bool trailing_newline) {
-  while (!trailing_newline && !text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
-  if (trailing_newline && (text.empty() || text.back() != '\n')) text.push_back('\n');
-  return text;
-}
-
 }  // namespace
 
 DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   DisaSymbolPackage package{.format_id = "disa-xml-dsym"};
-  if (source.size() > kMaxDisaBytes || has_unsafe_xml_construct(source)) {
-    package.diagnostics.push_back(blocking("XML_UNSAFE_CONSTRUCT", "DISA XML DSYM contains unsafe or oversized XML."));
+  if (source.size() > detail::kMaxDisaSymbolPackageBytes || has_unsafe_xml_construct(source)) {
+    package.diagnostics.push_back(
+        detail::disa_blocking("XML_UNSAFE_CONSTRUCT", "DISA XML DSYM contains unsafe or oversized XML."));
     return package;
   }
 
@@ -290,13 +225,15 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   pugi::xml_document document;
   const auto parsed = document.load_string(source_text.c_str(), pugi::parse_default);
   if (!parsed) {
-    package.diagnostics.push_back(blocking("XML_MALFORMED", std::string("DISA XML DSYM parse failed: ") + parsed.description()));
+    package.diagnostics.push_back(
+        detail::disa_blocking("XML_MALFORMED", std::string("DISA XML DSYM parse failed: ") + parsed.description()));
     return package;
   }
 
   const auto root = document.child("root");
   if (!root || std::string(root.attribute("xmlns").value()) != std::string(kDisaSymbolPackageXmlNamespace)) {
-    package.diagnostics.push_back(blocking("XML_NAMESPACE_MISMATCH", "DISA XML DSYM namespace does not match SymbolPackage."));
+    package.diagnostics.push_back(
+        detail::disa_blocking("XML_NAMESPACE_MISMATCH", "DISA XML DSYM namespace does not match SymbolPackage."));
     return package;
   }
   package.lossless_source = lossless_source_from_xml(root, package);
@@ -329,8 +266,8 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
                              .text = text_child(node, "Text").value_or("")});
   }
   for (auto node : root.children("SymbolText")) {
-    package.symbol_texts.push_back({.id = text_child(node, "ID").value_or(""),
-                                    .text = text_child(node, "Text").value_or("")});
+    package.symbol_texts.push_back(
+        {.id = text_child(node, "ID").value_or(""), .text = text_child(node, "Text").value_or("")});
   }
   for (auto node : root.children("Rectangle")) {
     package.rectangles.push_back({.id = text_child(node, "ID").value_or(""),
@@ -345,8 +282,7 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
                                      .end = point_child(node, "EndPoint")});
   }
   for (auto node : root.children("Polycurve2D")) {
-    package.polycurves.push_back({.id = text_child(node, "ID").value_or(""),
-                                  .curves = text_children(node, "Curve")});
+    package.polycurves.push_back({.id = text_child(node, "ID").value_or(""), .curves = text_children(node, "Curve")});
   }
   for (auto node : root.children("Circle2D")) {
     package.circles.push_back({.id = text_child(node, "ID").value_or(""),
@@ -380,13 +316,13 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     const auto location = pin_node.child("Location");
     pin.at.x = number_child(location, "X").value_or(0.0);
     pin.at.y = number_child(location, "Y").value_or(0.0);
-    pin.at.rotation = number_child(pin_node, "Rotation").value_or(0.0) * 180.0 / kPi;
+    pin.at.rotation = number_child(pin_node, "Rotation").value_or(0.0) * 180.0 / detail::kDisaPi;
     pin.name_attribute_id = text_child(pin_node, "PinName").value_or("");
     pin.number_attribute_id = text_child(pin_node, "PinNumber").value_or("");
-    pin.name = attribute_value(attribute_values, text_child(pin_node, "PinName"), package,
-                               "$.Pin[" + std::to_string(pin_index) + "].PinName");
-    pin.number = attribute_value(attribute_values, text_child(pin_node, "PinNumber"), package,
-                                 "$.Pin[" + std::to_string(pin_index) + "].PinNumber");
+    pin.name = detail::disa_attribute_value(attribute_values, text_child(pin_node, "PinName"), package,
+                                            "$.Pin[" + std::to_string(pin_index) + "].PinName");
+    pin.number = detail::disa_attribute_value(attribute_values, text_child(pin_node, "PinNumber"), package,
+                                              "$.Pin[" + std::to_string(pin_index) + "].PinNumber");
     package.pins.push_back(std::move(pin));
     ++pin_index;
   }
@@ -399,13 +335,14 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     symbol.purpose = text_child(symbol_node, "Purpose");
     symbol.tolerance = tolerance_child(symbol_node);
     for (auto subpart_node : symbol_node.children("SubPart")) {
-      symbol.subparts.push_back({.name = text_child(subpart_node, "Name").value_or("1"),
-                                 .shapes = text_children(subpart_node, "Shapes")});
+      symbol.subparts.push_back(
+          {.name = text_child(subpart_node, "Name").value_or("1"), .shapes = text_children(subpart_node, "Shapes")});
     }
     package.symbols.push_back(std::move(symbol));
   }
   if (package.symbols.empty()) {
-    package.diagnostics.push_back(blocking("XML_MALFORMED", "DISA XML DSYM is missing Symbol records.", "$.Symbol"));
+    package.diagnostics.push_back(
+        detail::disa_blocking("XML_MALFORMED", "DISA XML DSYM is missing Symbol records.", "$.Symbol"));
   }
   validate_disa_symbol_package(package);
   validate_lossless_extension(package);
@@ -423,15 +360,8 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
     if (!effects || !effects->font || !effects->font->size) return std::nullopt;
     return effects->font->size->x;
   };
-  auto text_rotation = [](const std::optional<KicadAt>& at) { return at ? at->rotation * kPi / 180.0 : 0.0; };
-  auto line_visible = [](const std::optional<StrokeStyle>& stroke) {
-    if (stroke && stroke->visible) return *stroke->visible;
-    if (stroke && stroke->width) return std::abs(*stroke->width) > 1e-12;
-    return true;
-  };
-  auto line_width = [&](const std::optional<StrokeStyle>& stroke) {
-    if (!line_visible(stroke)) return 0.0;
-    return stroke && stroke->width ? *stroke->width : 0.254;
+  auto text_rotation = [](const std::optional<KicadAt>& at) {
+    return at ? at->rotation * detail::kDisaPi / 180.0 : 0.0;
   };
 
   pugi::xml_document document;
@@ -470,8 +400,7 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
     return text_id;
   };
 
-  auto append_attribute = [&](std::string_view key, std::string_view value,
-                              const std::optional<TextEffects>& effects,
+  auto append_attribute = [&](std::string_view key, std::string_view value, const std::optional<TextEffects>& effects,
                               const std::optional<KicadAt>& at, bool visible) {
     const std::string attribute_id = id();
     auto attribute = root.append_child("SymbolAttribute");
@@ -505,8 +434,7 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
       const auto start = ast.start.value_or(KicadPoint{});
       const auto mid = ast.mid.value_or(start);
       const auto end = ast.end.value_or(start);
-      const double d = 2.0 * (start.x * (mid.y - end.y) + mid.x * (end.y - start.y) +
-                              end.x * (start.y - mid.y));
+      const double d = 2.0 * (start.x * (mid.y - end.y) + mid.x * (end.y - start.y) + end.x * (start.y - mid.y));
       KicadPoint center{};
       if (std::abs(d) > 1e-9) {
         center.x = ((start.x * start.x + start.y * start.y) * (mid.y - end.y) +
@@ -549,12 +477,12 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
     append_text(shape, "ID", shape_id);
     append_text(shape, "FillColor", "00000000");
     append_text(shape, "FillLineWidth", 1.0);
-    append_text(shape, "FillStyle", disa_fill_style(ast.fill));
-    append_text(shape, "FillVisible", disa_fill_visible(ast.fill));
+    append_text(shape, "FillStyle", detail::disa_fill_style(ast.fill));
+    append_text(shape, "FillVisible", detail::disa_fill_visible(ast.fill));
     append_text(shape, "LineColor", "A00000FF");
     append_text(shape, "LineStyle", ast.stroke && ast.stroke->type ? *ast.stroke->type : "Solid");
-    append_text(shape, "LineVisible", line_visible(ast.stroke));
-    append_text(shape, "LineWidth", line_width(ast.stroke));
+    append_text(shape, "LineVisible", detail::disa_line_visible(ast.stroke));
+    append_text(shape, "LineWidth", detail::disa_line_width(ast.stroke));
     append_text(shape, "Mirror", false);
     append_text(shape, "Shape", geometry_id);
     return shape_id;
@@ -580,7 +508,7 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
       const std::string pin_id = id();
       auto pin_node = root.append_child("Pin");
       append_text(pin_node, "ID", pin_id);
-      append_text(pin_node, "ElectricalType", disa_electrical_type(pin.electrical_type));
+      append_text(pin_node, "ElectricalType", detail::disa_electrical_type(pin.electrical_type));
       auto location = pin_node.append_child("Location");
       append_text(location, "X", pin.at ? pin.at->x : 0.0);
       append_text(location, "Y", pin.at ? pin.at->y : 0.0);
@@ -588,15 +516,14 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
       append_text(pin_node, "PinLength", pin.length.value_or(0.0));
       append_text(pin_node, "PinName", name_id);
       append_text(pin_node, "PinNumber", number_id);
-      append_text(pin_node, "PinShape", disa_pin_shape(pin.graphic_style));
+      append_text(pin_node, "PinShape", detail::disa_pin_shape(pin.graphic_style));
       append_text(pin_node, "PinVisible", pin.hidden != true);
-      append_text(pin_node, "Rotation", pin.at ? pin.at->rotation * kPi / 180.0 : 0.0);
+      append_text(pin_node, "Rotation", pin.at ? pin.at->rotation * detail::kDisaPi / 180.0 : 0.0);
       append_text(subpart, "Shapes", pin_id);
     }
   }
   if (symbol.disa_metadata && (symbol.disa_metadata->tolerance_is_zero ||
-                               symbol.disa_metadata->tolerance_limits_value ||
-                               symbol.disa_metadata->tolerance_type)) {
+                               symbol.disa_metadata->tolerance_limits_value || symbol.disa_metadata->tolerance_type)) {
     auto tolerance = symbol_node.append_child("Tolerance");
     if (symbol.disa_metadata->tolerance_is_zero) {
       append_text(tolerance, "IsZero", *symbol.disa_metadata->tolerance_is_zero);
@@ -616,7 +543,7 @@ std::string serialize_disa_symbol_package_xml(const SymbolIR& symbol, bool trail
 
   std::ostringstream out;
   document.save(out, "  ");
-  return apply_trailing_newline_policy(out.str(), trailing_newline);
+  return detail::apply_trailing_newline_policy(out.str(), trailing_newline);
 }
 
 }  // namespace kicad_interop

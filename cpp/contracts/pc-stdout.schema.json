@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/kicad-symbol-toolkit/pc-stdout.schema.json",
+  "title": "KiCad Symbol Toolkit PC stdout result",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "command",
+    "ok",
+    "exitCode",
+    "metrics",
+    "diagnostics",
+    "artifacts",
+    "outputFiles"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "command": {
+      "type": "string"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "exitCode": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3]
+    },
+    "formatId": {
+      "type": ["string", "null"]
+    },
+    "kind": {
+      "type": ["string", "null"]
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "kind",
+        "sourceBytes",
+        "symbolDefinitionCount",
+        "schematicSymbolInstanceCount",
+        "connectionNodeCount",
+        "footprintCount",
+        "footprintPadCount",
+        "footprintGraphicCount",
+        "diagnosticCount",
+        "blockingDiagnosticCount"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "kind": {"type": "string"},
+        "sourceBytes": {"type": "integer", "minimum": 0},
+        "symbolDefinitionCount": {"type": "integer", "minimum": 0},
+        "schematicSymbolInstanceCount": {"type": "integer", "minimum": 0},
+        "connectionNodeCount": {"type": "integer", "minimum": 0},
+        "footprintCount": {"type": "integer", "minimum": 0},
+        "footprintPadCount": {"type": "integer", "minimum": 0},
+        "footprintGraphicCount": {"type": "integer", "minimum": 0},
+        "diagnosticCount": {"type": "integer", "minimum": 0},
+        "blockingDiagnosticCount": {"type": "integer", "minimum": 0}
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "code", "message", "category"],
+        "additionalProperties": true,
+        "properties": {
+          "severity": {"type": "string"},
+          "code": {"type": "string"},
+          "message": {"type": "string"},
+          "category": {"type": "string"}
+        }
+      }
+    },
+    "document": {
+      "type": ["object", "array", "string", "number", "boolean", "null"]
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["filename", "formatId", "kind"],
+        "additionalProperties": true,
+        "properties": {
+          "filename": {"type": "string"},
+          "formatId": {"type": "string"},
+          "kind": {"type": "string"}
+        }
+      }
+    },
+    "outputFiles": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  }
+}

@@ -4,12 +4,24 @@
 
 ## 本地 C++ 门禁
 
-在开发机上运行：
+本地门禁必须使用可复现的 build 目录。不要把已经缓存过 `KICAD_INTEROP_CPP_FETCH_DEPS=ON`
+或 `_deps/` 的旧 `cpp/build` 目录当作干净发布证据。
+
+本机已安装生产依赖时运行：
 
 ```bash
-cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-cmake --build cpp/build
-ctest --test-dir cpp/build --output-on-failure
+cmake --preset cpp-default
+cmake --build --preset cpp-default
+ctest --preset cpp-default
+```
+
+干净环境或 CI dependency cache 尚未预置 `nlohmann_json 3.12.0` 和 `pugixml 1.15` 时，显式使用
+pinned FetchContent preset：
+
+```bash
+cmake --preset cpp-fetch-deps
+cmake --build --preset cpp-fetch-deps
+ctest --preset cpp-fetch-deps
 ```
 
 通过条件：
@@ -23,6 +35,14 @@ ctest --test-dir cpp/build --output-on-failure
 ## Windows x64 smoke
 
 Windows 证据必须在 Windows x64 主机上运行。详见 `docs/windows-cpp-release-smoke.md`。
+标准入口是：
+
+```powershell
+.\scripts\windows-cpp-release-smoke.ps1 -FetchDeps
+```
+
+如果 Windows 主机已经预置并审计过生产依赖，可省略 `-FetchDeps`。
+非 Windows 主机不得产生 pass 证据；只能显式运行 `-AllowSkip` 写入 skipped report。
 
 通过条件：
 
@@ -30,6 +50,24 @@ Windows 证据必须在 Windows x64 主机上运行。详见 `docs/windows-cpp-r
 - `ctest --test-dir cpp/build-win -C Release --output-on-failure` 全部通过。
 - smoke transcript 记录 help/version、fixture 成功路径和 exit code `1/2/3` 失败路径。
 - `platform` 为 Windows x64；macOS/Linux 结果不能替代 Windows pass 证据。
+- `.planning/validation/windows-cpp-smoke-report.json` 的 `status` 必须为 `pass`。
+
+## DISA Symbols Corpus Audit
+
+外部 DISA symbols 语料用于复核 JSON/XML DSYM、KiCad 和 GSch 之间的语义一致性。语料目录只读，不纳入仓库：
+
+```bash
+python3 scripts/disa-symbol-corpus-audit.py \
+  --symbols-dir "/Users/renyuxiao/Documents/文稿/原理图资料/disa/video/symbols" \
+  --report /tmp/disa-symbol-corpus-audit-report.json
+```
+
+通过条件：
+
+- 112 对 `*.json.dsym` / `*.xml.dsym` 均可转 `symbol-ir-json`，完整 IR mismatch 为 0。
+- DSYM -> KiCad/GSch -> IR 的可表达语义 mismatch 为 0。
+- 完整 IR 差异只允许出现在 `pin.nameAt` / `pin.numberAt`，因为 KiCad/GSch 目标格式不承载 DISA pin 文本绝对位置。
+- `BUSPCI-5V` / `video_schlib_BUSPCI-5V` 作为已知源数据差异记录，不计入转换失败。
 
 ## 证据路径
 
@@ -39,6 +77,8 @@ Windows 证据必须在 Windows x64 主机上运行。详见 `docs/windows-cpp-r
 | Windows x64 smoke | Windows build + CTest + CLI smoke transcript |
 | Windows runbook | `docs/windows-cpp-release-smoke.md` |
 | PC integration contract | `docs/pc端使用指南.md` |
+| PC stdout JSON schema | `cpp/contracts/pc-stdout.schema.json` |
+| DISA symbols corpus audit | `scripts/disa-symbol-corpus-audit.py --report /tmp/disa-symbol-corpus-audit-report.json` |
 | Dependency audit | `cpp/third_party/DEPENDENCIES.md` |
 
 ## Dependency Audit
@@ -54,5 +94,7 @@ Windows 证据必须在 Windows x64 主机上运行。详见 `docs/windows-cpp-r
 - 本地 CMake/CTest release gate 通过。
 - Windows x64 smoke pass 证据存在。
 - PC 文档只把 `kicad-symbol-toolkit-win-x64.exe` 作为出货调用入口。
+- stdout JSON 合同资产 `cpp/contracts/pc-stdout.schema.json` 与 CLI 实际输出保持一致。
+- DISA symbols corpus audit 通过，且只把 `BUSPCI-5V` / `video_schlib_BUSPCI-5V` 记录为已知源数据差异。
 - dependency audit 记录候选依赖版本、许可证、来源 URL 和启用状态。
 - rollback 规则明确：失败时暂停发布原生 exe，修复 C++ CLI 后重新运行本地和 Windows 门禁。

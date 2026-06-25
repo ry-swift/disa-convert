@@ -52,13 +52,28 @@
 <!-- GSD:conventions-start source:CONVENTIONS.md -->
 ## Conventions
 
-Conventions not yet established. Will populate as patterns emerge during development.
+- 生产入口保持进程级 C++ CLI；`cpp/include/kicad_interop/` 是内部公共头，不承诺稳定 SDK/ABI。
+- CLI stdout JSON 是 PC 合同面；内部 C++ DTO 可用 snake_case，但序列化字段必须保持既有 camelCase。
+- 新增格式能力必须先进入格式注册表和领域 adapter，再接入 command pipeline，避免在 CLI 参数层硬编码格式细节。
+- DFOO/footprint 当前只作为内部能力和回归覆盖；除非单独立项，不写入 v3.0 PC 公共支持矩阵。
 <!-- GSD:conventions-end -->
 
 <!-- GSD:architecture-start source:ARCHITECTURE.md -->
 ## Architecture
 
-Architecture not yet mapped. Follow existing patterns found in the codebase.
+当前生产架构是 C++ CLI + internal core library：
+
+```text
+CLI args / input loader
+  -> format registry
+  -> S-expression / JSON / XML parser
+  -> CST / typed AST / Domain IR
+  -> command pipeline
+  -> domain adapter export / diagnostics
+  -> stdout JSON + optional artifact files
+```
+
+`formats` 负责格式能力，`command_pipeline` 负责统一命令路由，symbol/schematic/footprint adapter 负责领域语义。KiCad/GSch/Schematic 通过 CST/source-preserving 路线保护未知节点；DISA JSON/XML 先统一到 DTO，再投影到 Symbol IR。发布证据以 CMake/CTest、本地 PC contract、Windows x64 smoke report 和 dependency audit 为准。
 <!-- GSD:architecture-end -->
 
 <!-- GSD:skills-start source:skills/ -->

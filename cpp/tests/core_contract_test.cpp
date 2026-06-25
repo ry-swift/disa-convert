@@ -18,6 +18,20 @@ const char* kDsymWithDfooWords =
     "\"SymbolAttribute\":[{\"ID\":\"a1\",\"Key\":\"K1\",\"Value\":\"Footprint\"},"
     "{\"ID\":\"a2\",\"Key\":\"K2\",\"Value\":\"PadStack\"}]}";
 
+void verifies_pc_stdout_schema_asset() {
+  const auto schema = kicad_interop::test::read_fixture("cpp/contracts/pc-stdout.schema.json");
+  kicad_interop::test::require(schema.find("\"schemaVersion\"") != std::string::npos,
+                               "Expected schemaVersion in PC stdout schema.");
+  kicad_interop::test::require(schema.find("\"exitCode\"") != std::string::npos,
+                               "Expected exitCode in PC stdout schema.");
+  kicad_interop::test::require(schema.find("\"diagnostics\"") != std::string::npos,
+                               "Expected diagnostics in PC stdout schema.");
+  kicad_interop::test::require(schema.find("\"artifacts\"") != std::string::npos,
+                               "Expected artifacts in PC stdout schema.");
+  kicad_interop::test::require(schema.find("\"outputFiles\"") != std::string::npos,
+                               "Expected outputFiles in PC stdout schema.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -64,6 +78,10 @@ TEST(CoreContract, BlocksAmbiguousJsonDocumentKind) {
   EXPECT_FALSE(result.ok);
   EXPECT_TRUE(has_diagnostic_code(result, "CPP_AMBIGUOUS_JSON_FORMAT"));
 }
+
+TEST(CoreContract, VerifiesPcStdoutSchemaAsset) {
+  verifies_pc_stdout_schema_asset();
+}
 #else
 int main() {
   using kicad_interop::test::require;
@@ -77,8 +95,7 @@ int main() {
         require(symbol.kind == "symbol-library", "Expected symbol-library kind.");
         require(symbol.metrics.blocking_diagnostic_count == 0, "Expected no blocking diagnostics.");
         const auto symbol_json = kicad_interop::inspect_source_json("(kicad_symbol_lib (version 20251024))");
-        require(symbol_json.find("\"schemaVersion\":\"1.0\"") != std::string::npos,
-                "Expected schemaVersion in JSON.");
+        require(symbol_json.find("\"schemaVersion\":\"1.0\"") != std::string::npos, "Expected schemaVersion in JSON.");
         require(symbol_json.find("\"ok\":true") != std::string::npos, "Expected ok true in JSON.");
         require(symbol_json.find("\"formatId\":\"kicad-symbol-lib\"") != std::string::npos,
                 "Expected format id in JSON.");
@@ -107,6 +124,7 @@ int main() {
         require(!ambiguous.ok, "Expected ambiguous DISA JSON to be blocked.");
         require(has_diagnostic_code(ambiguous, "CPP_AMBIGUOUS_JSON_FORMAT"),
                 "Expected ambiguous JSON format diagnostic.");
-      });
+      },
+      verifies_pc_stdout_schema_asset);
 }
 #endif

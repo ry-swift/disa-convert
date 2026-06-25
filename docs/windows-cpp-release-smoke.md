@@ -14,26 +14,28 @@ Node SEA、Node sidecar、Web、API、WASM 或动态库路径不能作为 v3.0 �
 
 ## Windows x64 构建
 
-在 Windows x64 主机上执行：
+推荐使用仓库脚本执行完整 smoke。干净 Windows 主机可显式拉取 pinned 依赖：
+
+```powershell
+.\scripts\windows-cpp-release-smoke.ps1 -FetchDeps
+```
+
+已预置 `nlohmann_json 3.12.0` 和 `pugixml 1.15` 的 Windows 主机可省略 `-FetchDeps`。脚本默认使用
+`Visual Studio 17 2022`、`x64`、`cpp/build-win` 和 `dist-cpp\kicad-symbol-toolkit-win-x64.exe`。
+如需只验证已有 exe，可传入 `-SkipBuild -ExePath <path>`。
+
+## 执行 smoke
+
+脚本会按顺序执行：
 
 ```powershell
 cmake -S cpp -B cpp/build-win -G "Visual Studio 17 2022" -A x64 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build cpp/build-win --config Release --target kicad-symbol-toolkit
-New-Item -ItemType Directory -Force dist-cpp
 Copy-Item cpp/build-win/Release/kicad-symbol-toolkit.exe dist-cpp/kicad-symbol-toolkit-win-x64.exe
-```
-
-如果 CMake generator 把 exe 放在不同配置目录，应只调整 `Copy-Item` 的源路径；目标文件名仍必须保持 `kicad-symbol-toolkit-win-x64.exe`，这样 PC 集成和 smoke 证据都能引用同一生产 artifact。
-
-## 执行 smoke
-
-先运行 CTest：
-
-```powershell
 ctest --test-dir cpp/build-win -C Release --output-on-failure
 ```
 
-再对发布 exe 执行最小真实进程 smoke：
+并对发布 exe 执行最小真实进程 smoke：
 
 ```powershell
 $exe = "dist-cpp\kicad-symbol-toolkit-win-x64.exe"
@@ -63,7 +65,15 @@ $exe = "dist-cpp\kicad-symbol-toolkit-win-x64.exe"
 - 成功命令 stdout 是 `schemaVersion:"1.0"` 的 JSON，且 `$LASTEXITCODE` 为 `0`。
 - 三条失败边界覆盖 unsupported export、参数错误和 IO 错误；其中 unsupported export 返回 `1`，参数错误返回 `2`，IO 错误返回 `3`。
 - stderr 只作为人工摘要，不用于结构化解析。
-- smoke transcript 记录 commit、构建命令、Windows 版本、CPU 架构、exe 路径和关键命令结果。
+- `.planning\validation\windows-cpp-smoke-report.json` 记录 Windows 版本、CPU 架构、exe 路径、关键命令 stdout JSON 摘要和 exit code，且 `status` 为 `pass`。
+
+非 Windows 主机只能运行：
+
+```powershell
+pwsh ./scripts/windows-cpp-release-smoke.ps1 -AllowSkip
+```
+
+这只会写入 `status:"skipped"`，不能作为 Windows release pass 证据。
 
 ## 证据归档
 
@@ -71,5 +81,5 @@ $exe = "dist-cpp\kicad-symbol-toolkit-win-x64.exe"
 
 - `dist-cpp\kicad-symbol-toolkit-win-x64.exe` 的构建来源和 commit。
 - CMake configure/build/CTest transcript。
-- 上述真实进程 smoke 命令、stdout JSON 摘要和 exit code。
+- `.planning\validation\windows-cpp-smoke-report.json`。
 - 如失败，附上失败命令参数数组、stderr 摘要和 stdout diagnostics。
