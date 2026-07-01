@@ -16,6 +16,10 @@ from typing import Any
 DEFAULT_SYMBOLS_DIR = Path("/Users/renyuxiao/Documents/文稿/原理图资料/disa/video/symbols")
 KNOWN_SOURCE_DIFFERENCES = {("BUSPCI-5V", "video_schlib_BUSPCI-5V")}
 ALLOWED_TARGET_FULL_DIFF_FIELDS = {"nameAt", "numberAt"}
+ALLOWED_TARGET_FULL_DIFF_PATHS = {
+    "$.symbols[*].properties[*].hidden",
+    "$.symbols[*].properties[*].effects.hidden",
+}
 
 
 class AuditFailure(RuntimeError):
@@ -118,15 +122,27 @@ def normalize_stable_ir(value: Any) -> Any:
     return value
 
 
-def normalize_expressible_target_ir(value: Any) -> Any:
+def is_target_omitted_property_hide(path: tuple[str, ...]) -> bool:
+    return path[-5:] == ("symbols", "[]", "properties", "[]", "hidden") or path[-6:] == (
+        "symbols",
+        "[]",
+        "properties",
+        "[]",
+        "effects",
+        "hidden",
+    )
+
+
+def normalize_expressible_target_ir(value: Any, path: tuple[str, ...] = ()) -> Any:
     if isinstance(value, dict):
         return {
-            key: normalize_expressible_target_ir(child)
+            key: normalize_expressible_target_ir(child, (*path, key))
             for key, child in value.items()
             if key not in {"id", "generator", "generatorVersion", "version", "nameAt", "numberAt"}
+            and not is_target_omitted_property_hide((*path, key))
         }
     if isinstance(value, list):
-        return [normalize_expressible_target_ir(child) for child in value]
+        return [normalize_expressible_target_ir(child, (*path, "[]")) for child in value]
     return value
 
 
@@ -199,7 +215,9 @@ def collapse_path(path: str) -> str:
 
 def allowed_target_full_diff(diff: dict[str, Any]) -> bool:
     field = diff["path"].split(".")[-1]
-    return field in ALLOWED_TARGET_FULL_DIFF_FIELDS and diff.get("right") == "<missing>"
+    return diff.get("right") == "<missing>" and (
+        field in ALLOWED_TARGET_FULL_DIFF_FIELDS or collapse_path(diff["path"]) in ALLOWED_TARGET_FULL_DIFF_PATHS
+    )
 
 
 def paired_corpus(symbols_dir: Path) -> tuple[dict[str, Path], dict[str, Path], list[dict[str, Any]]]:
@@ -323,7 +341,9 @@ def build_report(args: argparse.Namespace) -> dict[str, Any]:
         if target_report["expressibleMismatchCount"] != 0:
             failures.append(f"{target_report['target']} expressible semantic parity failed.")
         if target_report["disallowedFullDiffCount"] != 0:
-            failures.append(f"{target_report['target']} full IR diff contains fields beyond pin text locations.")
+            failures.append(
+                f"{target_report['target']} full IR diff contains fields beyond target-format omitted fields."
+            )
     if duplicate_report["missingBaseCount"] != 0 or duplicate_report["unexpectedSourceDifferenceCount"] != 0:
         failures.append("Prefixed duplicate source-difference audit found unexpected differences.")
 

@@ -16,7 +16,7 @@
 | `cpp/cmake/` | CMake 依赖边界、CTest helper 和 CLI 结果断言脚本。 |
 | `cpp/contracts/` | PC stdout JSON schema 等机器可校验合同资产。 |
 | 根目录 fixtures | `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/` 等冻结输入样例。 |
-| `docs/` | PC 集成合同、C++ release gate、Windows smoke 和发布矩阵。 |
+| `docs/` | PC 端使用指南，包含集成合同、release gate 和 Windows smoke 入口。 |
 | `scripts/` | 本地发布 smoke / package 辅助脚本。 |
 | `.planning/` | GSD 历史、决策和验证记录；只作为项目记忆，不是生产代码。 |
 
@@ -77,4 +77,4 @@ ctest --preset cpp-fetch-deps
 - CLI stdout JSON、help/version、参数错误、IO 错误和 unsupported format 边界。
 - PC stdout JSON schema 合同资产：`cpp/contracts/pc-stdout.schema.json`。
 
-Windows x64 发布前还必须在真实 Windows x64 主机上构建 Release target，并用 `docs/windows-cpp-release-smoke.md` 的命令完成 smoke。
+Windows x64 发布前还必须在真实 Windows x64 主机上构建 Release target，并运行 `scripts/windows-cpp-release-smoke.ps1 -FetchDeps` 完成 smoke；PC 侧完整集成与验收要求见 `docs/pc端使用指南.md`。

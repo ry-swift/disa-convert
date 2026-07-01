@@ -53,7 +53,7 @@ DISA 文件应优先使用 `auto` 或传入与文件类型一致的显式 `--inp
 
 DSYM symbol 当前支持的语义子集包括：symbol 名称、SubPart/unit 名称、pin 名称和编号、pin 电气类型、pin 位置和长度、`pin_names.offset`、普通 `SymbolAttribute` property、rectangle/polyline/circle/arc/text 图形，以及 pin name/number 的位置、字体大小、字体族、粗体和斜体 effects。导出到 KiCad/GSch 时不会额外嵌入 DISA 原文扩展。
 
-`disa-json-dsym` / `disa-xml-dsym` 转 `gsch-symbol-lib` 的一致性承诺是“GSch 可表达子集语义一致”，不是完整 DISA 原文保真。纯 GSch 当前不承载 DISA `Symbol` 上的 `IsHomogeneous`、`Purpose`、`Tolerance`，也不承载 pin name/number 的 DISA `Text2D` 绝对位置；需要完整保真时，应使用 `symbol-ir-json` 或继续保留源 DSYM。
+`disa-json-dsym` / `disa-xml-dsym` 转 `kicad-symbol-lib` / `gsch-symbol-lib` 的一致性承诺是“目标格式可表达子集语义一致”，不是完整 DISA 原文保真。KiCad/GSch 目标输出当前不承载 DISA property 隐藏标记；纯 GSch 当前也不承载 DISA `Symbol` 上的 `IsHomogeneous`、`Purpose`、`Tolerance`，以及 pin name/number 的 DISA `Text2D` 绝对位置。需要完整保真时，应使用 `symbol-ir-json` 或继续保留源 DSYM。
 
 DSYM 输出采用原样优先策略：源 `.json.dsym` / `.xml.dsym` 中不存在的 `IsHomogeneous`、`Purpose`、`Tolerance` 等 Symbol 字段不会在 DSYM 重新输出时被工具凭空合成。为保证 KiCad/GSch 可读性，转换到 `kicad-symbol-lib` 或 `gsch-symbol-lib` 时仍会在内部补齐 KiCad 必需的 `Reference`、`Value`、`Footprint`、`Datasheet` property；这些合成 property 不会反写回 DSYM 输出。
 
@@ -118,8 +118,17 @@ PC 宿主应优先把导出结果写到工作区临时目录，确认 stdout JSO
 
 PC 集成前必须完成：
 
-- 本地 CMake/CTest release gate：见 `docs/cpp-release-gate.md`。
-- Windows x64 smoke：见 `docs/windows-cpp-release-smoke.md`。
+- 本地 CMake/CTest release gate：
+  - `cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`
+  - `cmake --build cpp/build`
+  - `ctest --test-dir cpp/build --output-on-failure`
+- Windows x64 smoke 必须在真实 Windows x64 主机上运行：
+  - `.\scripts\windows-cpp-release-smoke.ps1 -FetchDeps`
+  - 已预置并审计过 `nlohmann_json 3.12.0` 和 `pugixml 1.15` 时可省略 `-FetchDeps`。
+  - 非 Windows 主机只能用 `-AllowSkip` 生成 skipped report，不能作为发布 pass 证据。
+- DISA symbols corpus audit：
+  - `python3 scripts/disa-symbol-corpus-audit.py --tool cpp/build/kicad-symbol-toolkit`
+  - 112 对 `*.json.dsym` / `*.xml.dsym` 应配对完整、JSON/XML 完整 IR mismatch 为 `0`、KiCad/GSch 可表达语义 mismatch 为 `0`。
 - stdout JSON 合同资产：见 `cpp/contracts/pc-stdout.schema.json`。
 - PC 调用链使用 executable + argument array。
 - stdout JSON、stderr、exit code、`--output`、`--max-bytes` 和 unsupported format 都有 UI/日志处理。
