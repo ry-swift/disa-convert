@@ -7,15 +7,17 @@ namespace {
 
 // 能力表同时承载 public PC 合同和内部扩展能力。`internal_only` 表示该格式可以进入 C++ 架构和回归
 // 测试；
-constexpr std::array<FormatInfo, 11> kFormats{{
+constexpr std::array<FormatInfo, 12> kFormats{{
     {FormatId::KicadSymbolLib, DocumentKind::SymbolLibrary, "kicad-symbol-lib", "kicad_symbol_lib",
      ".kicad_sym", true, true, false, true, false, false},
     {FormatId::GschSymbolLib, DocumentKind::SymbolLibrary, "gsch-symbol-lib", "gsch_symbol_lib",
-     ".gsch_sym", true, true, false, true, false, false},
+     ".gsym", true, true, false, true, false, false},
     {FormatId::KicadSchematic, DocumentKind::Schematic, "kicad-schematic", "kicad_sch",
      ".kicad_sch", true, true, false, false, false, false},
     {FormatId::KicadFootprint, DocumentKind::Footprint, "kicad-footprint", "footprint",
      ".kicad_mod", true, true, false, false, false, true},
+    {FormatId::GftpFootprint, DocumentKind::Footprint, "gftp-footprint", "",
+     ".gftp", false, true, false, false, false, true},
     {FormatId::SymbolIrJson, DocumentKind::SymbolLibrary, "symbol-ir-json", "",
      ".symbol-ir.json", false, true, false, false, true, false},
     {FormatId::SchematicIrJson, DocumentKind::Schematic, "schematic-ir-json", "",

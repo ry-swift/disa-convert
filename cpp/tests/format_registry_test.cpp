@@ -21,6 +21,9 @@ void declares_public_symbol_and_schematic_formats() {
   require(symbol->can_read && symbol->can_write, "Expected KiCad symbol read/write capability.");
   require(symbol->supports_compare_source, "Expected symbol compare-source capability.");
   require(symbol->default_extension == ".kicad_sym", "Expected KiCad symbol default extension.");
+  const auto* gsch = kicad_interop::find_format("gsch-symbol-lib");
+  require(gsch != nullptr, "Expected GSch symbol format in registry.");
+  require(gsch->default_extension == ".gsym", "Expected GSch/GSym default extension.");
 
   const auto* schematic = kicad_interop::find_format("kicad-schematic");
   require(schematic != nullptr, "Expected KiCad schematic format in registry.");
@@ -33,6 +36,13 @@ void declares_internal_footprint_and_dfoo_capabilities() {
   require(footprint != nullptr, "Expected KiCad footprint format in registry.");
   require(footprint->internal_only, "Footprint must remain an internal Phase 32 capability.");
   require(footprint->default_extension == ".kicad_mod", "Expected footprint extension.");
+
+  const auto* gftp = kicad_interop::find_format("gftp-footprint");
+  require(gftp != nullptr, "Expected GFTP footprint format in registry.");
+  require(gftp->kind == kicad_interop::DocumentKind::Footprint, "Expected GFTP footprint kind.");
+  require(!gftp->can_read && gftp->can_write, "Expected GFTP to be write-only.");
+  require(gftp->default_extension == ".gftp", "Expected GFTP extension.");
+  require(gftp->internal_only, "GFTP must remain internal-only.");
 
   const auto* dfoo = kicad_interop::find_format("disa-json-dfoo");
   require(dfoo != nullptr, "Expected JSON DFOO format in registry.");

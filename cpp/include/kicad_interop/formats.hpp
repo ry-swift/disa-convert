@@ -20,6 +20,7 @@ enum class FormatId {
   GschSymbolLib,
   KicadSchematic,
   KicadFootprint,
+  GftpFootprint,
   SymbolIrJson,
   SchematicIrJson,
   FootprintIrJson,

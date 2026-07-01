@@ -382,7 +382,7 @@ SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const Sy
       const auto content = serialize_from_ir(ir, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp", options.trailing_newline,
                                              options.lossless_source);
       (void)parse_s_expr_document(content);
-      result.artifacts.push_back({base + ".gsch_sym", format, "symbol-library", content});
+      result.artifacts.push_back({base + ".gsym", format, "symbol-library", content});
     } else if (format == "disa-json-dsym" || format == "disa-xml-dsym") {
       const auto disa = export_disa_symbol_artifacts(ir, options, format);
       result.diagnostics.insert(result.diagnostics.end(), disa.diagnostics.begin(), disa.diagnostics.end());

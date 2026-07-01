@@ -215,8 +215,8 @@
       ],
       "outputFiles": [
         {
-          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/4xxx.gsch_sym",
-          "sizeBytes": 401143,
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/4xxx.gsym",
+          "sizeBytes": 651508,
           "exists": true
         }
       ],
@@ -310,8 +310,8 @@
       ],
       "outputFiles": [
         {
-          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/74xGxx.gsch_sym",
-          "sizeBytes": 379238,
+          "filename": "/Users/renyuxiao/Documents/KiCad/MY-STM32/cpp/build/phase30-release-matrix/74xGxx.gsym",
+          "sizeBytes": 614149,
           "exists": true
         }
       ],

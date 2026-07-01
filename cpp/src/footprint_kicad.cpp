@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <optional>
+#include <string_view>
 
 namespace kicad_interop {
 namespace {
@@ -158,6 +159,90 @@ SExprNode pad_to_list(const FootprintPadIR& pad) {
   return list(std::move(items));
 }
 
+std::string gftp_layer_name(std::string_view layer) {
+  if (layer == "F.Cu") return "TopLayer";
+  if (layer == "B.Cu") return "BottomLayer";
+  if (layer == "F.Mask") return "TopSolderMaskLayer";
+  if (layer == "B.Mask") return "BottomSolderMaskLayer";
+  if (layer == "F.Paste") return "TopPasteMaskLayer";
+  if (layer == "B.Paste") return "BottomPasteMaskLayer";
+  if (layer == "F.SilkS") return "Silkscreen_Top";
+  if (layer == "B.SilkS") return "Silkscreen_Bottom";
+  if (layer == "F.Fab") return "Assembly_Top";
+  if (layer == "B.Fab") return "Assembly_Bottom";
+  if (layer == "Dwgs.User") return "DocumentLayer";
+  if (layer == "*.Cu") return "InnerLayer";
+  return std::string(layer);
+}
+
+SExprNode gftp_effects_to_list(double font_size) {
+  const double size = font_size > 0.0 ? font_size : 1.0;
+  return list({
+      symbol_atom("effects"),
+      list({
+          symbol_atom("font"),
+          symbol_atom("A"),
+          list({symbol_atom("size"), number_atom(size), number_atom(size)}),
+          list({symbol_atom("thickness"), number_atom(0.15)}),
+      }),
+  });
+}
+
+SExprNode gftp_text_to_list(std::string kind, std::string value, const FootprintTextIR& text,
+                            int subclass, std::string subclass_name) {
+  const std::string layer = text.layer.empty() ? "Silkscreen_Top" : gftp_layer_name(text.layer);
+  return list({
+      symbol_atom("fp_text"),
+      symbol_atom(std::move(kind)),
+      string_atom(std::move(value)),
+      list({symbol_atom("at"), number_atom(text.at.x), number_atom(text.at.y), number_atom(text.at.rotation)}),
+      list({symbol_atom("layer"), string_atom(layer)}),
+      list({symbol_atom("subclass"), number_atom(static_cast<double>(subclass)), number_atom(197.0)}),
+      list({symbol_atom("subclass_des"), string_atom(std::move(subclass_name)), string_atom(layer)}),
+      gftp_effects_to_list(text.font_size),
+  });
+}
+
+SExprNode gftp_property_to_list(const FootprintPropertyIR& property) {
+  return list({symbol_atom("property"), string_atom(property.key), string_atom(property.value)});
+}
+
+bool is_reference_attribute(std::string_view key) { return key == "Designator"; }
+
+bool is_value_attribute(std::string_view key) { return key == "Name" || key == "value"; }
+
+bool has_property(const FootprintIR& footprint, std::string_view key, std::string_view value) {
+  return std::any_of(footprint.properties.begin(), footprint.properties.end(), [&](const auto& property) {
+    return property.key == key && property.value == value;
+  });
+}
+
+SExprNode gftp_line_to_list(const FootprintLineIR& line_ir) {
+  return list({
+      symbol_atom("fp_line"),
+      list({symbol_atom("start"), number_atom(line_ir.start.x), number_atom(line_ir.start.y)}),
+      list({symbol_atom("end"), number_atom(line_ir.end.x), number_atom(line_ir.end.y)}),
+      list({symbol_atom("layer"), string_atom(gftp_layer_name(line_ir.layer))}),
+      list({symbol_atom("width"), number_atom(line_ir.width)}),
+  });
+}
+
+SExprNode gftp_pad_to_list(const FootprintPadIR& pad) {
+  std::vector<SExprNode> layers{symbol_atom("layers")};
+  for (const auto& layer_name : pad.layers) layers.push_back(string_atom(gftp_layer_name(layer_name)));
+  std::vector<SExprNode> items{
+      symbol_atom("pad"),
+      string_atom(pad.number),
+      symbol_atom(pad.type.empty() ? "smd" : pad.type),
+      symbol_atom(pad.shape.empty() ? "rect" : pad.shape),
+      list({symbol_atom("at"), number_atom(pad.at.x), number_atom(pad.at.y), number_atom(pad.at.rotation)}),
+      list({symbol_atom("size"), number_atom(pad.size.x), number_atom(pad.size.y)}),
+  };
+  if (pad.drill_diameter) items.push_back(list({symbol_atom("drill"), number_atom(*pad.drill_diameter)}));
+  items.push_back(list(std::move(layers)));
+  return list(std::move(items));
+}
+
 std::string apply_trailing_newline_policy(std::string text, bool trailing_newline) {
   while (!trailing_newline && !text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
   if (trailing_newline && (text.empty() || text.back() != '\n')) text.push_back('\n');
@@ -243,6 +328,56 @@ std::string serialize_kicad_footprint_from_ir(const FootprintPackageIR& package,
   }
   for (const auto& line : footprint.lines) root.push_back(line_to_list(line));
   for (const auto& pad : footprint.pads) root.push_back(pad_to_list(pad));
+  return print_s_expr_document({.expressions = {list(std::move(root))}},
+                               {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Kicad});
+}
+
+std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline) {
+  const FootprintIR footprint = package.footprints.empty() ? FootprintIR{.name = "footprint"} : package.footprints.front();
+  const std::string name = footprint.name.empty() ? "footprint" : footprint.name;
+
+  FootprintTextIR reference_text;
+  FootprintTextIR value_text;
+  reference_text.kind = "reference";
+  reference_text.value = footprint.reference.empty() ? "REF**" : footprint.reference;
+  reference_text.layer = "F.SilkS";
+  value_text.kind = "value";
+  value_text.value = footprint.value.empty() ? name : footprint.value;
+  value_text.layer = "F.SilkS";
+  for (const auto& attribute : footprint.attributes) {
+    if (is_reference_attribute(attribute.key)) reference_text = attribute.text;
+    else if (is_value_attribute(attribute.key)) value_text = attribute.text;
+  }
+
+  std::vector<SExprNode> root{symbol_atom("footprint"), string_atom(name)};
+  root.push_back(list({symbol_atom("version"), number_atom(20260410.0)}));
+  root.push_back(list({symbol_atom("generator"), symbol_atom("gpcbeditor")}));
+  root.push_back(list({symbol_atom("layer"), string_atom("TOP")}));
+  root.push_back(list({symbol_atom("desc"), string_atom(name)}));
+  root.push_back(list({symbol_atom("tags"), string_atom(name)}));
+  root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
+  root.push_back(gftp_text_to_list("value", value_text.value.empty() ? name : value_text.value, value_text, 1,
+                                   "Component Value"));
+  for (const auto& attribute : footprint.attributes) {
+    if (is_reference_attribute(attribute.key) || is_value_attribute(attribute.key)) continue;
+    auto text = attribute.text;
+    if (text.layer.empty()) text.layer = attribute.layer;
+    const auto value = text.value.empty() ? attribute.value : text.value;
+    root.push_back(gftp_text_to_list("user", value, text, 1, "User Text"));
+  }
+  for (const auto& property : footprint.properties) {
+    if (!property.key.empty()) root.push_back(gftp_property_to_list(property));
+  }
+  for (const auto& attribute : footprint.attributes) {
+    if (is_reference_attribute(attribute.key) || attribute.key.empty() ||
+        has_property(footprint, attribute.key, attribute.value)) {
+      continue;
+    }
+    root.push_back(gftp_property_to_list({.key = attribute.key, .value = attribute.value}));
+  }
+  for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
+  for (const auto& pad : footprint.pads) root.push_back(gftp_pad_to_list(pad));
+
   return print_s_expr_document({.expressions = {list(std::move(root))}},
                                {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Kicad});
 }

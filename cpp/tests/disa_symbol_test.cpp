@@ -435,6 +435,7 @@ void routes_cli_disa_convert_to_symbol_ir_json() {
       },
       read_fixture("video_schlib_VCC.json.dsym"));
   require(kicad.ok, "Expected DISA CLI convert to KiCad/GSch success.");
+  require(kicad.artifacts[1].filename == "video_schlib_VCC.gsym", "Expected DISA to GSym filename.");
   require(kicad.artifacts[0].content.find("kicad_interop_lossless") == std::string::npos,
           "Expected KiCad output not to embed DISA lossless extension.");
   require(kicad.artifacts[1].content.find("kicad_interop_lossless") == std::string::npos,
@@ -464,6 +465,7 @@ void round_trips_disa_to_gsch_supported_semantics() {
         source);
     require(exported.ok, "Expected DISA fixture to export to GSch.");
     require(exported.artifacts.size() == 1U, "Expected one GSch artifact.");
+    require(exported.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected GSym filename.");
     const auto gsch_ir = kicad_interop::to_symbol_library_ir(parse_library(exported.artifacts.front().content));
     require(has_pin_text_location(source_ir), "Expected source DISA fixture to contain pin Text2D locations.");
     require(!has_pin_text_location(gsch_ir), "Expected pure GSch reparse not to claim pin Text2D locations.");

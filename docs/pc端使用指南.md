@@ -18,7 +18,7 @@ arguments  = [
   "convert",
   "--input", "C:\work\project\tlp250.kicad_sym",
   "--format", "gsch-symbol-lib",
-  "--output", "C:\work\out\TLP250.gsch_sym",
+  "--output", "C:\work\out\TLP250.gsym",
   "--max-bytes", "10485760"
 ]
 ```
@@ -42,7 +42,7 @@ kicad-symbol-toolkit-win-x64.exe convert --input <path> --format <format> --outp
 - `disa-json-dsym`
 - `disa-xml-dsym`
 
-footprint/DFOO 路线目前只是 C++ 内部能力和回归覆盖，不属于 v3.0 PC 公共合同。PC 产品不得把 `.kicad_mod`、`.json.dfoo`、`.xml.dfoo` 或 `.pretty` footprint library 作为当前出货支持格式，后续如需公开必须单独立项并补齐发布矩阵。
+footprint/DFOO/GFTP 路线目前只是 C++ 内部能力和回归覆盖，不属于 v3.0 PC 公共合同。PC 产品不得把 `.kicad_mod`、`.json.dfoo`、`.xml.dfoo`、`.gftp` 或 `.pretty` footprint library 作为当前出货支持格式，后续如需公开必须单独立项并补齐发布矩阵。
 
 DISA 文件应优先使用 `auto` 或传入与文件类型一致的显式 `--input-format`：
 
@@ -62,7 +62,7 @@ DSYM 常用示例：
 ```powershell
 kicad-symbol-toolkit-win-x64.exe inspect --input video_schlib_VCC.json.dsym --input-format disa-json-dsym
 kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.json.dsym --input-format disa-json-dsym --format kicad-symbol-lib --output video_schlib_VCC.kicad_sym
-kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsch_sym
+kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsym
 ```
 
 ## 3. stdout JSON

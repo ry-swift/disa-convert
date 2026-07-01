@@ -84,6 +84,7 @@ void exports_kicad_and_gsch_text_artifacts() {
   const auto gsch = kicad_interop::export_symbol_artifacts(
       gsch_ast, gsch_ir, {.formats = {"gsch-symbol-lib"}, .filename = "74xGxx"});
   require(gsch.ok, "Expected GSch export success.");
+  require(gsch.artifacts.front().filename == "74xGxx.gsym", "Expected GSym filename.");
   require(gsch.artifacts.front().content.rfind("(gsch_symbol_lib", 0) == 0,
           "Expected GSch symbol root.");
   (void)kicad_interop::parse_s_expr_document(gsch.artifacts.front().content);
@@ -173,7 +174,7 @@ void round_trips_kicad_through_gsch_losslessly() {
 
   const auto back = kicad_interop::run_symbol_command({
       .command = "convert",
-      .input = "tlp250.gsch_sym",
+      .input = "tlp250.gsym",
       .formats = {"kicad-symbol-lib"},
       .compare_source = source,
       .compare_source_name = "tlp250.kicad_sym",

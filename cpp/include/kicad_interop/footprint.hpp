@@ -253,6 +253,7 @@ std::string serialize_footprint_ir_json(const FootprintPackageIR& package, int s
 std::string serialize_kicad_footprint(const KicadFootprintAst& ast, const FootprintPackageIR& package,
                                       bool trailing_newline = true);
 std::string serialize_kicad_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline = true);
+std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline = true);
 std::string serialize_disa_footprint_package_json(const FootprintPackageIR& package, int space = 2,
                                                   bool trailing_newline = true,
                                                   const std::optional<LosslessSemanticSource>& lossless_source =

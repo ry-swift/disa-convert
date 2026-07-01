@@ -170,6 +170,39 @@ void exports_dfoo_to_kicad_mod_and_reparses() {
   require(footprint.lines.size() == 7U, "Expected KiCad footprint lines.");
 }
 
+void exports_dfoo_to_gftp_s_expression() {
+  const auto assert_gftp = [](const kicad_interop::DisaFootprintPackage& package) {
+    require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected valid DFOO input.");
+    const kicad_interop::KicadFootprintAst ast{.root_token = package.format_id, .format_id = package.format_id};
+    const auto exported = kicad_interop::export_footprint_artifacts(
+        ast, package.ir, {.formats = {"gftp-footprint"}, .filename = "BUSPCI"});
+    require(exported.ok, "Expected GFTP export success.");
+    require(exported.artifacts.size() == 1U, "Expected one GFTP artifact.");
+    const auto& artifact = exported.artifacts.front();
+    require(artifact.filename == "BUSPCI.gftp", "Expected GFTP filename.");
+    require(artifact.format_id == "gftp-footprint", "Expected GFTP format id.");
+    require(artifact.content.find("(footprint") != std::string::npos, "Expected GFTP footprint root.");
+    require(artifact.content.find("\"BUSPCI\"") != std::string::npos, "Expected GFTP footprint name.");
+    require(artifact.content.find("(generator gpcbeditor)") != std::string::npos, "Expected GFTP generator.");
+    require(artifact.content.find("(layer \"TOP\")") != std::string::npos, "Expected GFTP root layer.");
+    require(artifact.content.find("(fp_text") != std::string::npos, "Expected GFTP text nodes.");
+    require(artifact.content.find("reference") != std::string::npos, "Expected GFTP reference text.");
+    require(artifact.content.find("value") != std::string::npos, "Expected GFTP value text.");
+    require(artifact.content.find("user") != std::string::npos, "Expected GFTP user text nodes.");
+    require(artifact.content.find("(font") != std::string::npos, "Expected GFTP font node.");
+    require(artifact.content.find("thickness") != std::string::npos, "Expected GFTP font thickness.");
+    require(artifact.content.find("(property") != std::string::npos, "Expected GFTP property nodes.");
+    require(artifact.content.find("\"Name\"") != std::string::npos, "Expected GFTP Name property.");
+    require(artifact.content.find("\"Device\"") != std::string::npos, "Expected GFTP Device property.");
+    require(artifact.content.find("(fp_line") != std::string::npos, "Expected GFTP line nodes.");
+    require(artifact.content.find("(pad") != std::string::npos, "Expected GFTP pad nodes.");
+    (void)kicad_interop::parse_s_expr_document(artifact.content);
+  };
+
+  assert_gftp(kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo")));
+  assert_gftp(kicad_interop::parse_disa_footprint_package_xml(read_fixture("BUSPCI.xml.dfoo")));
+}
+
 void round_trips_kicad_mod_through_dfoo_json_and_xml() {
   const auto package = kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo"));
   const kicad_interop::KicadFootprintAst source_ast{.root_token = "disa-json-dfoo", .format_id = "disa-json-dfoo"};
@@ -286,6 +319,9 @@ TEST(Footprint, ParsesExtendedDfooGeometrySubset) {
 TEST(Footprint, ExportsDfooToKicadModAndReparses) {
   exports_dfoo_to_kicad_mod_and_reparses();
 }
+TEST(Footprint, ExportsDfooToGftpSExpression) {
+  exports_dfoo_to_gftp_s_expression();
+}
 TEST(Footprint, RoundTripsKicadModThroughDfooJsonAndXml) {
   round_trips_kicad_mod_through_dfoo_json_and_xml();
 }
@@ -303,6 +339,7 @@ int main() {
   return kicad_interop::test::run_fallback(
       parses_dfoo_json_and_xml_into_footprint_ir, parses_extended_dfoo_geometry_subset,
       exports_dfoo_to_kicad_mod_and_reparses,
+      exports_dfoo_to_gftp_s_expression,
       round_trips_kicad_mod_through_dfoo_json_and_xml, documents_dfoo_to_kicad_attribute_projection_boundary,
       reports_blocking_dfoo_diagnostics, routes_cli_footprint_convert_and_blocks_cross_kind);
 }

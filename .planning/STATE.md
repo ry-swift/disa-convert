@@ -4,8 +4,8 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-06-25T15:59:39Z"
-last_activity: 2026-06-25 -- Completed quick task 260625-x7h: DISA symbols corpus semantic parity audit
+last_updated: "2026-07-01T08:37:56Z"
+last_activity: 2026-07-01 -- Completed quick task 260701-n3m: 修正 GSym/GFTP 导出后缀与格式
 progress:
   total_phases: 9
   completed_phases: 8
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-06-25 -- Completed quick task 260625-x7h: DISA symbols corpus semantic parity audit
+Last activity: 2026-07-01 -- Completed quick task 260701-n3m: 修正 GSym/GFTP 导出后缀与格式
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -69,6 +69,8 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-07-01 | `260701-ojn-gftp-footprint-attributes-properties-gsy` | 补齐 GFTP footprint 输出覆盖：`.gftp` 继续保持只写 S-expression，同时写出已建模 `property` 节点和额外 `fp_text user`，覆盖 `Name` / `Device` 等字段；刷新 release matrix 报告里的 `.gsym` 文件名证据；本地 CMake 构建、footprint 定向测试、CTest 59/59 和 diff 空白检查通过。 |
+| 2026-07-01 | `260701-n3m-gsym-gftp` | 修正 GSym/GFTP 导出合同：GSch artifact 默认后缀切换为 `.gsym`，新增只写 `gftp-footprint` 和 `.gftp` S-expression 导出，补格式注册、symbol/footprint 回归、CTest CLI contract 和 PC 指南；本地 CMake 构建与 CTest 59/59 通过。 |
 | 2026-06-25 | `260625-x7h-disa-symbols-corpus-semantic-parity-audi` | 新增只读 DISA symbols corpus audit 脚本并纳入 release gate 文档；112 对外部 JSON/XML DSYM 完整 IR parity 通过，DSYM -> KiCad/GSch -> IR 可表达语义 mismatch 为 0，完整 IR 差异仅为目标格式不承载的 `pin.nameAt` / `pin.numberAt`，`BUSPCI-5V` / `video_schlib_BUSPCI-5V` 记录为已知源数据差异；本地脚本、构建、CTest 55/55 和 diff 空白检查通过。 |
 | 2026-06-25 | `260625-wf4-release-hardening-reproducible-build-rep` | 补 Windows smoke 本地脚本和 PC stdout schema，明确干净 build/FetchContent 证据边界，清理 68 个被忽略旧 planning 索引项，更新 C++ CLI 架构说明，并抽出 DISA JSON/XML 共享 helper 与 lossless 测试 target；本地 CMake、构建和 CTest 55/55 通过；Windows smoke 仍需 Windows x64 主机执行。 |
 | 2026-06-25 | `260625-vg6-6-25-disa-symbol` | 修复 6.25 DISA Symbol 导出问题：调整 DSYM Rectangle y 坐标投影，过滤默认 Arial/italic-no 字体字段，按截图口径设置合成 KiCad 属性字号，并补 SIM4X32 回归；本地 CMake、构建、DISA symbol 定向测试、CTest 54/54 和最小 stdin 样例通过。 |
@@ -192,9 +194,9 @@ Recent decisions affecting current work:
 
 - Do not expand active v3.0 back into Web/API/WASM/Node provider or public SDK work without an explicit new milestone decision.
 - Windows x64 smoke evidence is still required before claiming Windows release readiness.
-- DFOO/footprint code exists as internal C++ capability and regression coverage, but it is not part of the v3.0 PC public support contract.
+- DFOO/footprint/GFTP code exists as internal C++ capability and regression coverage, but it is not part of the v3.0 PC public support contract.
 - KiCad visual fidelity and KiCad net semantics remain separate gates; both must pass before claiming schematic export parity.
-- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsch_sym` file suffix filtering.
+- `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsym` file suffix filtering.
 
 ## Deferred Items
 
