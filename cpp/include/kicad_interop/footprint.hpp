@@ -10,7 +10,7 @@
 namespace kicad_interop {
 
 // Footprint 路线独立于 symbol/schematic：封装具有真实物理几何、焊盘层和制造层语义，不能由
-// 原理图符号强行推导。IR 只覆盖第一版 BUSPCI DFOO 子集；未覆盖的已引用对象必须通过诊断阻断。
+// 原理图符号强行推导。IR 覆盖当前 DFOO footprint 可表达子集；未覆盖的已引用对象必须通过诊断阻断。
 struct FootprintDiagnostic {
   std::string severity;
   std::string code;
@@ -45,9 +45,11 @@ struct FootprintPropertyIR {
 struct FootprintPadIR {
   std::string id;
   std::string number;
+  std::string type = "smd";
   KicadAt at;
   KicadPoint size;
   std::string shape = "rect";
+  std::optional<double> drill_diameter;
   std::vector<std::string> layers;
 };
 
@@ -90,9 +92,15 @@ struct DisaLayerPadShapeRecord {
   std::string regular_pad;
 };
 
+struct DisaDrillRecord {
+  std::string hole_shape;
+  bool plated = true;
+};
+
 struct DisaPadStackRecord {
   std::string id;
   std::vector<DisaLayerPadShapeRecord> layer_pad_shapes;
+  std::optional<DisaDrillRecord> drill;
 };
 
 struct DisaPadShapeRecord {
@@ -108,6 +116,20 @@ struct DisaRectangleRecord {
   double rotation = 0.0;
 };
 
+struct DisaCircleRecord {
+  std::string id;
+  KicadPoint center;
+  double radius = 0.0;
+};
+
+struct DisaArcRecord {
+  std::string id;
+  KicadPoint center;
+  double radius = 0.0;
+  double start_angle = 0.0;
+  double end_angle = 0.0;
+};
+
 struct DisaLineSegmentRecord {
   std::string id;
   KicadPoint start;
@@ -117,6 +139,19 @@ struct DisaLineSegmentRecord {
 struct DisaPolycurveRecord {
   std::string id;
   std::vector<std::string> curves;
+};
+
+struct DisaPolygonRecord {
+  std::string id;
+  std::string outline;
+  std::vector<std::string> holes;
+};
+
+struct DisaFootprintRegionRecord {
+  std::string id;
+  std::string layer;
+  std::string region_type;
+  std::string shape;
 };
 
 struct DisaTextRecord {
@@ -163,8 +198,12 @@ struct DisaFootprintRecordSet {
   std::vector<DisaPadStackRecord> pad_stacks;
   std::vector<DisaPadShapeRecord> pad_shapes;
   std::vector<DisaRectangleRecord> rectangles;
+  std::vector<DisaCircleRecord> circles;
+  std::vector<DisaArcRecord> arcs;
   std::vector<DisaLineSegmentRecord> line_segments;
   std::vector<DisaPolycurveRecord> polycurves;
+  std::vector<DisaPolygonRecord> polygons;
+  std::vector<DisaFootprintRegionRecord> regions;
   std::vector<DisaTextRecord> texts;
   std::vector<DisaFootprintAttributeRecord> attributes;
   std::vector<DisaFootprintLineRecord> lines;

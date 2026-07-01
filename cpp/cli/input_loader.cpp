@@ -13,12 +13,18 @@ namespace {
 constexpr std::size_t kDisaDirectoryMaxFiles = 4096U;
 
 // 输入读取层是 CLI 接触外部文件系统的第一道边界：这里不解释 KiCad/DISA 业务格式，只把路径、
-// stdin 或 DSYM 目录收敛成受大小约束的内存文本。目录批处理同时限制文件数和总字节数，避免大量
-// 小 DSYM 文件绕过单文件 --max-bytes 限制。
+// stdin 或 DISA 目录收敛成受大小约束的内存文本。目录批处理同时限制文件数和总字节数，避免大量
+// 小文件绕过单文件 --max-bytes 限制。
 struct DirectoryListing {
   bool ok = false;
   std::string message;
   std::vector<std::string> names;
+};
+
+struct DisaDirectoryFormat {
+  std::string format_id;
+  std::string extension;
+  std::size_t count = 0;
 };
 
 LoadedInput failure(std::string message, bool argument_error = false) {
@@ -110,30 +116,47 @@ std::size_t count_extension(const std::vector<std::string>& names, std::string_v
 std::optional<std::string> resolve_disa_batch_format(const InputLoadOptions& options,
                                                      const std::vector<std::string>& names,
                                                      std::string& message) {
-  // auto 模式必须从目录内容推导出唯一 DSYM 方言；JSON/XML 混用会让同一次 convert 请求对应两套
+  // auto 模式必须从目录内容推导出唯一 DISA 方言；DSYM/DFOO 或 JSON/XML 混用会让同一次 convert 请求对应两套
   // 解析合同，因此要求调用方显式拆分或指定格式。
-  const auto json_count = count_extension(names, ".json.dsym");
-  const auto xml_count = count_extension(names, ".xml.dsym");
-  if (options.input_format == "disa-json-dsym") {
-    if (json_count == 0) message = "No .json.dsym files found in directory \"" + options.input + "\".";
-    return json_count == 0 ? std::nullopt : std::optional<std::string>("disa-json-dsym");
-  }
-  if (options.input_format == "disa-xml-dsym") {
-    if (xml_count == 0) message = "No .xml.dsym files found in directory \"" + options.input + "\".";
-    return xml_count == 0 ? std::nullopt : std::optional<std::string>("disa-xml-dsym");
+  const DisaDirectoryFormat formats[] = {
+      {"disa-json-dsym", ".json.dsym", count_extension(names, ".json.dsym")},
+      {"disa-xml-dsym", ".xml.dsym", count_extension(names, ".xml.dsym")},
+      {"disa-json-dfoo", ".json.dfoo", count_extension(names, ".json.dfoo")},
+      {"disa-xml-dfoo", ".xml.dfoo", count_extension(names, ".xml.dfoo")},
+  };
+  for (const auto& format : formats) {
+    if (options.input_format == format.format_id) {
+      if (format.count == 0) {
+        message = "No " + format.extension + " files found in directory \"" + options.input + "\".";
+        return std::nullopt;
+      }
+      return format.format_id;
+    }
   }
   if (options.input_format != "auto") {
-    message = "Directory input only supports DISA JSON/XML DSYM input formats.";
+    message = "Directory input only supports DISA JSON/XML DSYM/DFOO input formats.";
     return std::nullopt;
   }
-  if (json_count > 0 && xml_count > 0) {
-    message = "Directory input contains both .json.dsym and .xml.dsym files; pass --input-format explicitly.";
-    return std::nullopt;
+  std::optional<std::string> selected;
+  for (const auto& format : formats) {
+    if (format.count == 0) continue;
+    if (selected) {
+      message = "Directory input contains multiple DISA file families; pass --input-format explicitly.";
+      return std::nullopt;
+    }
+    selected = format.format_id;
   }
-  if (json_count > 0) return "disa-json-dsym";
-  if (xml_count > 0) return "disa-xml-dsym";
-  message = "No DISA DSYM files found in directory \"" + options.input + "\".";
+  if (selected) return selected;
+  message = "No DISA DSYM/DFOO files found in directory \"" + options.input + "\".";
   return std::nullopt;
+}
+
+std::string extension_for_disa_batch_format(std::string_view format_id) {
+  if (format_id == "disa-json-dsym") return ".json.dsym";
+  if (format_id == "disa-xml-dsym") return ".xml.dsym";
+  if (format_id == "disa-json-dfoo") return ".json.dfoo";
+  if (format_id == "disa-xml-dfoo") return ".xml.dfoo";
+  return {};
 }
 
 LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const InputLoadOptions& options) {
@@ -143,14 +166,17 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
   if (!listing.ok) return failure(listing.message);
   const auto format = resolve_disa_batch_format(options, listing.names, message);
   if (!format) return failure(message, true);
-  const std::string extension = *format == "disa-json-dsym" ? ".json.dsym" : ".xml.dsym";
+  const std::string extension = extension_for_disa_batch_format(*format);
+  if (extension.empty()) {
+    return failure("Directory input only supports DISA JSON/XML DSYM/DFOO input formats.", true);
+  }
 
   LoadedInput input;
   input.ok = true;
   input.batch_format = *format;
   input.directory_name = path.filename().string().empty() ? "disa-batch" : path.filename().string();
   for (const auto& name : listing.names) {
-    // 每个 DSYM 先受单文件上限约束，再计入目录总量；两层限制分别覆盖单个异常大文件和大量
+    // 每个 DISA 文件先受单文件上限约束，再计入目录总量；两层限制分别覆盖单个异常大文件和大量
     // 小文件累积耗尽内存这两类输入风险。
     if (!ends_with(lower_ascii(name), extension)) continue;
     auto file = read_regular_file_bounded(path / name, options.max_bytes);

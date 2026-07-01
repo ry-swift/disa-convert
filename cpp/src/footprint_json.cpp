@@ -15,7 +15,9 @@ void write_pad(JsonWriter& json, const FootprintPadIR& pad) {
   json.begin_object_element();
   json.string_field("id", pad.id);
   json.string_field("number", pad.number);
+  json.string_field("type", pad.type);
   json.string_field("shape", pad.shape);
+  if (pad.drill_diameter) json.number_field("drillDiameter", *pad.drill_diameter);
   json.begin_object_field("at");
   write_at_object(json, pad.at);
   json.end_object();

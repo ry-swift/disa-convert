@@ -27,9 +27,9 @@ constexpr std::array<FormatInfo, 11> kFormats{{
     {FormatId::DisaXmlDsym, DocumentKind::SymbolLibrary, "disa-xml-dsym", "",
      ".xml.dsym", true, true, true, true, false, false},
     {FormatId::DisaJsonDfoo, DocumentKind::Footprint, "disa-json-dfoo", "",
-     ".json.dfoo", true, true, false, false, false, true},
+     ".json.dfoo", true, true, true, false, false, true},
     {FormatId::DisaXmlDfoo, DocumentKind::Footprint, "disa-xml-dfoo", "",
-     ".xml.dfoo", true, true, false, false, false, true},
+     ".xml.dfoo", true, true, true, false, false, true},
 }};
 
 }  // namespace

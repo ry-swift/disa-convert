@@ -149,7 +149,7 @@ void validate_lossless_extension(DisaFootprintPackage& package) {
 }  // namespace
 
 DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) {
-  // 第一版 DFOO JSON parser 只承诺 BUSPCI 已覆盖的对象集合。字段缺失不会在这里猜测补全，而是
+  // DFOO JSON parser 抽取当前 footprint 路线可表达的对象集合。字段缺失不会在这里猜测补全，而是
   // 交给 IR 构造阶段通过引用校验决定是否 blocking；这样可以和 XML 路线共享同一套语义边界。
   DisaFootprintPackage package{.format_id = "disa-json-dfoo"};
   if (source.size() > kMaxDisaBytes) {
@@ -199,6 +199,22 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
                                     .rotation = number_field(item, "Rotation").value_or(0.0)});
     }
   }
+  if (const auto* circles = array_field(root, "Circle2D")) {
+    for (const auto& item : *circles) {
+      records.circles.push_back({.id = string_field(item, "ID").value_or(""),
+                                 .center = point_field(item, "CenterPoint"),
+                                 .radius = number_field(item, "Radius").value_or(0.0)});
+    }
+  }
+  if (const auto* arcs = array_field(root, "Arc2D")) {
+    for (const auto& item : *arcs) {
+      records.arcs.push_back({.id = string_field(item, "ID").value_or(""),
+                              .center = point_field(item, "CenterPoint"),
+                              .radius = number_field(item, "Radius").value_or(0.0),
+                              .start_angle = number_field(item, "StartAngle").value_or(0.0),
+                              .end_angle = number_field(item, "EndAngle").value_or(0.0)});
+    }
+  }
   if (const auto* segments = array_field(root, "LineSegment2D")) {
     for (const auto& item : *segments) {
       records.line_segments.push_back({.id = string_field(item, "ID").value_or(""),
@@ -210,6 +226,13 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
     for (const auto& item : *curves) {
       records.polycurves.push_back({.id = string_field(item, "ID").value_or(""),
                                     .curves = string_array_field(item, "Curve")});
+    }
+  }
+  if (const auto* polygons = array_field(root, "Polygon2D")) {
+    for (const auto& item : *polygons) {
+      records.polygons.push_back({.id = string_field(item, "ID").value_or(""),
+                                  .outline = string_field(item, "Outline").value_or(""),
+                                  .holes = string_array_field(item, "Hole")});
     }
   }
   if (const auto* texts = array_field(root, "Text2D")) {
@@ -240,6 +263,14 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
                                .width = number_field(item, "LineWidth").value_or(0.0)});
     }
   }
+  if (const auto* regions = array_field(root, "FootprintRegion")) {
+    for (const auto& item : *regions) {
+      records.regions.push_back({.id = string_field(item, "ID").value_or(""),
+                                 .layer = string_field(item, "Layer").value_or(""),
+                                 .region_type = string_field(item, "RegionType").value_or(""),
+                                 .shape = string_field(item, "Shape").value_or("")});
+    }
+  }
   if (const auto* pads = array_field(root, "Pad")) {
     for (const auto& item : *pads) {
       records.pads.push_back({.id = string_field(item, "ID").value_or(""),
@@ -257,6 +288,10 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
           stack.layer_pad_shapes.push_back({.layer = string_field(shape, "Layer").value_or(""),
                                             .regular_pad = string_field(shape, "RegularPad").value_or("")});
         }
+      }
+      if (const auto* drill = object_field(item, "Drill")) {
+        stack.drill = DisaDrillRecord{.hole_shape = string_field(*drill, "HoleShape").value_or(""),
+                                      .plated = bool_field(*drill, "Plated").value_or(true)};
       }
       records.pad_stacks.push_back(std::move(stack));
     }

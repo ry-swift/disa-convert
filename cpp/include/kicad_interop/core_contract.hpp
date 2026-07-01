@@ -97,6 +97,8 @@ struct FootprintCommandRequest {
   std::string input_format = "auto";
   std::vector<std::string> formats;
   std::optional<std::string> filename;
+  std::vector<SymbolCommandBatchFile> batch_files;
+  std::optional<std::string> input_directory_name;
   std::size_t source_bytes = 0;
   int space = 2;
 };

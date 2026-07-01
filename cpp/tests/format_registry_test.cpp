@@ -38,6 +38,7 @@ void declares_internal_footprint_and_dfoo_capabilities() {
   require(dfoo != nullptr, "Expected JSON DFOO format in registry.");
   require(dfoo->kind == kicad_interop::DocumentKind::Footprint, "Expected DFOO footprint kind.");
   require(dfoo->can_read && dfoo->can_write, "Expected DFOO read/write capability.");
+  require(dfoo->supports_directory_input, "Expected DFOO directory input capability.");
   require(dfoo->internal_only, "DFOO must remain internal-only.");
 }
 
@@ -49,6 +50,8 @@ void maps_root_tokens_and_directory_capabilities() {
 
   const auto* dsym = kicad_interop::find_format("disa-json-dsym");
   require(dsym != nullptr && dsym->supports_directory_input, "Expected DSYM directory input capability.");
+  const auto* dfoo = kicad_interop::find_format("disa-xml-dfoo");
+  require(dfoo != nullptr && dfoo->supports_directory_input, "Expected XML DFOO directory input capability.");
   require(kicad_interop::is_supported_input_format("auto"), "Expected auto input format support.");
   require(!kicad_interop::is_supported_input_format("symbol-ir-json"), "IR JSON is not an input format.");
 }

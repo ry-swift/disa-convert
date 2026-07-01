@@ -76,6 +76,8 @@ CliResult run_footprint_adapter(const CommandPipelineRequest& request, std::stri
       .input_format = request.input_format,
       .formats = request.formats,
       .filename = request.filename,
+      .batch_files = request.batch_files,
+      .input_directory_name = request.input_directory_name,
       .source_bytes = request.source_bytes,
       .space = request.space,
   }, source);

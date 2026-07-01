@@ -25,19 +25,38 @@ std::unordered_map<std::string, const Record*> by_id(const std::vector<Record>& 
 
 std::optional<std::vector<std::string>> kicad_layers_from_disa(const DisaPadStackRecord& stack,
                                                                std::vector<FootprintDiagnostic>& diagnostics,
-                                                               std::string path) {
+                                                               std::string path, bool through_hole) {
   std::vector<std::string> layers;
+  bool has_copper = false;
   for (const auto& layer : stack.layer_pad_shapes) {
-    if (layer.layer == "TopLayer") layers.push_back("F.Cu");
-    else if (layer.layer == "TopSolderMaskLayer") layers.push_back("F.Mask");
+    if (layer.layer == "TopLayer") {
+      layers.push_back("F.Cu");
+      has_copper = true;
+    } else if (layer.layer == "TopSolderMaskLayer") layers.push_back("F.Mask");
     else if (layer.layer == "TopPasteMaskLayer") layers.push_back("F.Paste");
-    else if (layer.layer == "BottomLayer") layers.push_back("B.Cu");
+    else if (layer.layer == "BottomLayer") {
+      layers.push_back("B.Cu");
+      has_copper = true;
+    }
     else if (layer.layer == "BottomSolderMaskLayer") layers.push_back("B.Mask");
     else if (layer.layer == "BottomPasteMaskLayer") layers.push_back("B.Paste");
+    else if (layer.layer == "InnerLayer") {
+      layers.push_back("*.Cu");
+      has_copper = true;
+    }
     else diagnostics.push_back(blocking("UNSUPPORTED_DFOO_LAYER", "Unsupported DFOO pad layer: " + layer.layer, path));
   }
+  if (through_hole && has_copper) layers.push_back("*.Cu");
   std::sort(layers.begin(), layers.end());
   layers.erase(std::unique(layers.begin(), layers.end()), layers.end());
+  if (std::find(layers.begin(), layers.end(), "*.Cu") != layers.end()) {
+    layers.erase(std::remove(layers.begin(), layers.end(), "F.Cu"), layers.end());
+    layers.erase(std::remove(layers.begin(), layers.end(), "B.Cu"), layers.end());
+  }
+  if (through_hole) {
+    layers.erase(std::remove(layers.begin(), layers.end(), "F.Paste"), layers.end());
+    layers.erase(std::remove(layers.begin(), layers.end(), "B.Paste"), layers.end());
+  }
   return layers.empty() ? std::nullopt : std::optional<std::vector<std::string>>(layers);
 }
 
@@ -45,10 +64,125 @@ std::string map_graphic_layer(std::string_view layer, std::vector<FootprintDiagn
                               std::string path) {
   if (layer == "TopSilkscreenLayer") return "F.SilkS";
   if (layer == "TopAssemblyLayer") return "F.Fab";
+  if (layer == "BottomSilkscreenLayer") return "B.SilkS";
+  if (layer == "BottomAssemblyLayer") return "B.Fab";
+  if (layer == "DocumentLayer") return "Dwgs.User";
   diagnostics.push_back(blocking("UNSUPPORTED_DFOO_LAYER", "Unsupported DFOO footprint graphic layer: " +
                                                                 std::string(layer),
                                  std::move(path)));
   return {};
+}
+
+struct PadShapeProjection {
+  KicadPoint offset;
+  KicadPoint size;
+  double rotation = 0.0;
+  std::string shape = "rect";
+};
+
+std::optional<PadShapeProjection> project_pad_shape(
+    const DisaPadShapeRecord& shape,
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
+    std::vector<FootprintDiagnostic>& diagnostics) {
+  if (shape.shapes.size() != 1U) {
+    diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
+                                   "DFOO PadShape must reference exactly one supported geometry.",
+                                   "$.PadShape." + shape.id));
+    return std::nullopt;
+  }
+  const auto& shape_ref = shape.shapes.front();
+  if (const auto rect = rectangles.find(shape_ref); rect != rectangles.end()) {
+    return PadShapeProjection{.offset = rect->second->position,
+                              .size = {.x = rect->second->width, .y = rect->second->height},
+                              .rotation = rect->second->rotation,
+                              .shape = "rect"};
+  }
+  if (const auto circle = circles.find(shape_ref); circle != circles.end()) {
+    const double diameter = circle->second->radius * 2.0;
+    return PadShapeProjection{.offset = circle->second->center,
+                              .size = {.x = diameter, .y = diameter},
+                              .rotation = 0.0,
+                              .shape = "circle"};
+  }
+  diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
+                                 "DFOO pad shape must reference Rectangle or Circle2D geometry.",
+                                 "$.PadShape." + shape.id));
+  return std::nullopt;
+}
+
+std::optional<double> drill_diameter_from_stack(
+    const DisaPadStackRecord& stack,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
+    std::vector<FootprintDiagnostic>& diagnostics) {
+  if (!stack.drill) return std::nullopt;
+  const auto circle = circles.find(stack.drill->hole_shape);
+  if (circle == circles.end()) {
+    diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
+                                   "DFOO PadStack drill HoleShape must reference Circle2D geometry.",
+                                   "$.PadStack." + stack.id + ".Drill.HoleShape"));
+    return std::nullopt;
+  }
+  return circle->second->radius * 2.0;
+}
+
+KicadPoint arc_point(const DisaArcRecord& arc, double angle) {
+  return {.x = arc.center.x + std::cos(angle) * arc.radius,
+          .y = arc.center.y + std::sin(angle) * arc.radius};
+}
+
+void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::string owner_id,
+                         std::string layer, double width) {
+  double delta = arc.end_angle - arc.start_angle;
+  if (std::abs(delta) <= kTolerance) delta = 2.0 * kPi;
+  const auto steps = std::clamp(static_cast<int>(std::ceil(std::abs(delta) / (kPi / 18.0))), 4, 64);
+  KicadPoint previous = arc_point(arc, arc.start_angle);
+  for (int index = 1; index <= steps; ++index) {
+    const double t = static_cast<double>(index) / static_cast<double>(steps);
+    const KicadPoint next = arc_point(arc, arc.start_angle + delta * t);
+    footprint.lines.push_back({.id = owner_id + "-arc" + std::to_string(index),
+                               .start = previous,
+                               .end = next,
+                               .layer = layer,
+                               .width = width});
+    previous = next;
+  }
+}
+
+void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circle, std::string owner_id,
+                            std::string layer, double width) {
+  append_arc_segments(footprint,
+                      {.id = circle.id,
+                       .center = circle.center,
+                       .radius = circle.radius,
+                       .start_angle = 0.0,
+                       .end_angle = 2.0 * kPi},
+                      std::move(owner_id), std::move(layer), width);
+}
+
+void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& polycurve,
+                            const std::unordered_map<std::string, const DisaLineSegmentRecord*>& segments,
+                            const std::unordered_map<std::string, const DisaArcRecord*>& arcs,
+                            std::string owner_id, std::string layer, double width,
+                            std::vector<FootprintDiagnostic>& diagnostics) {
+  for (std::size_t index = 0; index < polycurve.curves.size(); ++index) {
+    const auto& curve_ref = polycurve.curves[index];
+    if (const auto segment = segments.find(curve_ref); segment != segments.end()) {
+      footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index),
+                                 .start = segment->second->start,
+                                 .end = segment->second->end,
+                                 .layer = layer,
+                                 .width = width});
+      continue;
+    }
+    if (const auto arc = arcs.find(curve_ref); arc != arcs.end()) {
+      append_arc_segments(footprint, *arc->second, owner_id + "-" + std::to_string(index), layer, width);
+      continue;
+    }
+    diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
+                                   "DFOO Polycurve2D references a missing LineSegment2D or Arc2D: " + curve_ref,
+                                   "$.Polycurve2D." + polycurve.id + ".Curve"));
+  }
 }
 
 std::string scalar(double value) {
@@ -73,15 +207,19 @@ void change_double(std::vector<FootprintSemanticChange>& changes, std::string pa
 FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecordSet& records,
                                                        std::vector<FootprintDiagnostic>& diagnostics) {
   // DFOO 的对象是引用图：Footprint 只保存 Pad 和 Shapes 引用，真正的几何散落在 PadStack、
-  // PadShape、Rectangle、Polycurve2D 等记录里。这里先建立 ID 索引，再按 BUSPCI v1 子集把被引用对象
+  // PadShape、Rectangle、Circle2D、Polycurve2D 等记录里。这里先建立 ID 索引，再把可表达对象
   // 投影到 KiCad footprint IR；任何“已被 Footprint 引用但暂不支持”的对象都产生 blocking 诊断，
   // 避免导出一个看似成功但缺焊盘、缺丝印或层语义错误的 `.kicad_mod`。
   const auto pads = by_id(records.pads);
   const auto stacks = by_id(records.pad_stacks);
   const auto pad_shapes = by_id(records.pad_shapes);
   const auto rectangles = by_id(records.rectangles);
+  const auto circles = by_id(records.circles);
+  const auto arcs = by_id(records.arcs);
   const auto segments = by_id(records.line_segments);
   const auto polycurves = by_id(records.polycurves);
+  const auto polygons = by_id(records.polygons);
+  const auto regions = by_id(records.regions);
   const auto texts = by_id(records.texts);
   const auto attributes = by_id(records.attributes);
   const auto lines = by_id(records.lines);
@@ -119,29 +257,32 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         }
       }
       const auto pad_shape = pad_shapes.find(regular_pad);
-      if (pad_shape == pad_shapes.end() || pad_shape->second->shapes.size() != 1U) {
+      if (pad_shape == pad_shapes.end()) {
         diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                       "DFOO PadStack regular pad must reference one PadShape rectangle.",
+                                       "DFOO PadStack regular pad must reference one PadShape geometry.",
                                        "$.PadStack." + stack->second->id));
         continue;
       }
-      const auto rect = rectangles.find(pad_shape->second->shapes.front());
-      if (rect == rectangles.end()) {
-        diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
-                                       "DFOO first pass only supports Rectangle pad shapes.",
-                                       "$.PadShape." + pad_shape->second->id));
-        continue;
-      }
-      auto layers = kicad_layers_from_disa(*stack->second, diagnostics, "$.PadStack." + stack->second->id);
+      const auto projected_shape = project_pad_shape(*pad_shape->second, rectangles, circles, diagnostics);
+      if (!projected_shape) continue;
+      const auto drill_diameter = drill_diameter_from_stack(*stack->second, circles, diagnostics);
+      if (stack->second->drill && !drill_diameter) continue;
+      const bool through_hole = drill_diameter.has_value();
+      auto layers = kicad_layers_from_disa(*stack->second, diagnostics,
+                                           "$.PadStack." + stack->second->id, through_hole);
       if (!layers) continue;
+      std::string pad_type = "smd";
+      if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
           .id = pad->second->id,
           .number = pad->second->number,
-          .at = {.x = pad->second->location.x + rect->second->position.x,
-                 .y = pad->second->location.y + rect->second->position.y,
-                 .rotation = (pad->second->rotation + rect->second->rotation) * 180.0 / kPi},
-          .size = {.x = rect->second->width, .y = rect->second->height},
-          .shape = "rect",
+          .type = pad_type,
+          .at = {.x = pad->second->location.x + projected_shape->offset.x,
+                 .y = pad->second->location.y + projected_shape->offset.y,
+                 .rotation = (pad->second->rotation + projected_shape->rotation) * 180.0 / kPi},
+          .size = projected_shape->size,
+          .shape = projected_shape->shape,
+          .drill_diameter = drill_diameter,
           .layers = *layers,
       });
     }
@@ -149,26 +290,61 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
     for (const auto& shape_ref : record.shapes) {
       if (const auto line = lines.find(shape_ref); line != lines.end()) {
         const auto polycurve = polycurves.find(line->second->shape);
-        if (polycurve == polycurves.end()) {
+        const auto layer = map_graphic_layer(line->second->layer, diagnostics, "$.FootprintLine." + line->second->id);
+        if (layer.empty()) continue;
+        if (polycurve != polycurves.end()) {
+          append_polycurve_lines(footprint, *polycurve->second, segments, arcs, line->second->id, layer,
+                                 line->second->width, diagnostics);
+          continue;
+        }
+        if (const auto circle = circles.find(line->second->shape); circle != circles.end()) {
+          append_circle_segments(footprint, *circle->second, line->second->id, layer, line->second->width);
+          continue;
+        }
+        if (const auto arc = arcs.find(line->second->shape); arc != arcs.end()) {
+          append_arc_segments(footprint, *arc->second, line->second->id, layer, line->second->width);
+          continue;
+        }
+        {
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                         "DFOO FootprintLine references a missing Polycurve2D: " + line->second->shape,
+                                         "DFOO FootprintLine references a missing Polycurve2D/Circle2D/Arc2D: " +
+                                             line->second->shape,
                                          "$.FootprintLine." + line->second->id + ".Shape"));
           continue;
         }
-        const auto layer = map_graphic_layer(line->second->layer, diagnostics, "$.FootprintLine." + line->second->id);
-        for (const auto& curve_ref : polycurve->second->curves) {
-          const auto segment = segments.find(curve_ref);
-          if (segment == segments.end()) {
+      } else if (const auto region = regions.find(shape_ref); region != regions.end()) {
+        const auto polygon = polygons.find(region->second->shape);
+        if (polygon == polygons.end()) {
+          diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
+                                         "DFOO FootprintRegion references a missing Polygon2D: " +
+                                             region->second->shape,
+                                         "$.FootprintRegion." + region->second->id + ".Shape"));
+          continue;
+        }
+        const auto layer = map_graphic_layer(region->second->layer, diagnostics,
+                                             "$.FootprintRegion." + region->second->id);
+        if (layer.empty()) continue;
+        const auto outline = polycurves.find(polygon->second->outline);
+        if (outline == polycurves.end()) {
+          diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
+                                         "DFOO Polygon2D references a missing outline Polycurve2D: " +
+                                             polygon->second->outline,
+                                         "$.Polygon2D." + polygon->second->id + ".Outline"));
+          continue;
+        }
+        constexpr double kRegionOutlineWidth = 0.01;
+        append_polycurve_lines(footprint, *outline->second, segments, arcs, region->second->id, layer,
+                               kRegionOutlineWidth, diagnostics);
+        for (const auto& hole_ref : polygon->second->holes) {
+          const auto hole = polycurves.find(hole_ref);
+          if (hole == polycurves.end()) {
             diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                           "DFOO Polycurve2D references a missing LineSegment2D: " + curve_ref,
-                                           "$.Polycurve2D." + polycurve->second->id + ".Curve"));
+                                           "DFOO Polygon2D references a missing hole Polycurve2D: " + hole_ref,
+                                           "$.Polygon2D." + polygon->second->id + ".Hole"));
             continue;
           }
-          footprint.lines.push_back({.id = line->second->id,
-                                     .start = segment->second->start,
-                                     .end = segment->second->end,
-                                     .layer = layer,
-                                     .width = line->second->width});
+          append_polycurve_lines(footprint, *hole->second, segments, arcs, region->second->id + "-hole",
+                                 layer, kRegionOutlineWidth, diagnostics);
         }
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
         FootprintTextIR text{.id = attr->second->text, .kind = attr->second->key, .value = attr->second->value};
@@ -229,10 +405,14 @@ std::vector<FootprintSemanticChange> diff_footprint_semantics(const FootprintPac
       const auto& b = right.pads[pad];
       const std::string path = base + ".pads[" + std::to_string(pad) + "]";
       change(changes, path + ".number", a.number, b.number);
+      change(changes, path + ".type", a.type, b.type);
+      change(changes, path + ".shape", a.shape, b.shape);
       change_double(changes, path + ".at.x", a.at.x, b.at.x);
       change_double(changes, path + ".at.y", a.at.y, b.at.y);
       change_double(changes, path + ".size.x", a.size.x, b.size.x);
       change_double(changes, path + ".size.y", a.size.y, b.size.y);
+      change(changes, path + ".drillDiameter", a.drill_diameter ? scalar(*a.drill_diameter) : "",
+             b.drill_diameter ? scalar(*b.drill_diameter) : "");
       change(changes, path + ".layers", std::to_string(a.layers.size()), std::to_string(b.layers.size()));
     }
     change(changes, base + ".lines.count", std::to_string(left.lines.size()), std::to_string(right.lines.size()));

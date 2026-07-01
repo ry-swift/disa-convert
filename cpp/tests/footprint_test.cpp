@@ -38,6 +38,13 @@ const kicad_interop::Artifact& artifact_with_format(const kicad_interop::CliResu
   throw std::runtime_error("Expected artifact format: " + format_id);
 }
 
+bool contains(const std::vector<std::string>& values, const std::string& expected) {
+  for (const auto& value : values) {
+    if (value == expected) return true;
+  }
+  return false;
+}
+
 void parses_dfoo_json_and_xml_into_footprint_ir() {
   const auto json = kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo"));
   require(!kicad_interop::has_blocking_footprint_diagnostic(json), "Expected valid BUSPCI JSON DFOO.");
@@ -53,6 +60,94 @@ void parses_dfoo_json_and_xml_into_footprint_ir() {
   require(xml.ir.footprints.front().pads.size() == 120U, "Expected 120 XML pads.");
   require(xml.ir.footprints.front().lines.size() == 7U, "Expected 7 XML footprint lines.");
   require(xml.ir.footprints.front().attributes.size() == 3U, "Expected 3 XML footprint attributes.");
+}
+
+void parses_extended_dfoo_geometry_subset() {
+  const std::string dfoo = R"json({
+    "Circle2D": [
+      {"ID": "pad-circle", "CenterPoint": {"X": 0.1, "Y": -0.2}, "Radius": 0.6},
+      {"ID": "drill-circle", "CenterPoint": {"X": 0, "Y": 0}, "Radius": 0.3},
+      {"ID": "line-circle", "CenterPoint": {"X": 0, "Y": 0}, "Radius": 1.2}
+    ],
+    "Arc2D": [
+      {"ID": "arc1", "CenterPoint": {"X": 0, "Y": 0}, "Radius": 2.0, "StartAngle": 0, "EndAngle": 1.5707963267948966}
+    ],
+    "LineSegment2D": [
+      {"ID": "seg1", "StartPoint": {"X": -1, "Y": -1}, "EndPoint": {"X": 1, "Y": -1}},
+      {"ID": "seg2", "StartPoint": {"X": -1, "Y": 1}, "EndPoint": {"X": 1, "Y": 1}}
+    ],
+    "Polycurve2D": [
+      {"ID": "curve1", "Curve": ["seg1", "arc1"]},
+      {"ID": "outline1", "Curve": ["seg1", "seg2"]}
+    ],
+    "Polygon2D": [
+      {"ID": "polygon1", "Outline": "outline1", "Hole": []}
+    ],
+    "FootprintLine": [
+      {"ID": "line1", "Layer": "DocumentLayer", "LineWidth": 0.12, "Shape": "curve1"},
+      {"ID": "line2", "Layer": "TopSilkscreenLayer", "LineWidth": 0.1, "Shape": "line-circle"}
+    ],
+    "FootprintRegion": [
+      {"ID": "region1", "Layer": "DocumentLayer", "RegionType": "Copper", "Shape": "polygon1"}
+    ],
+    "Text2D": [
+      {"ID": "text1", "Text": "REF**", "OriginPoint": {"X": 0, "Y": 0}, "Rotation": 0, "FontSize": 1.0}
+    ],
+    "FootprintAttribute": [
+      {"ID": "attr1", "Layer": "TopSilkscreenLayer", "Key": "Designator", "Text": "text1", "Value": "REF**", "ValueVisible": true}
+    ],
+    "PadShape": [
+      {"ID": "pad-shape1", "Shape": ["pad-circle"]}
+    ],
+    "PadStack": [
+      {"ID": "stack1",
+       "LayerPadShape": [
+         {"Layer": "TopLayer", "RegularPad": "pad-shape1"},
+         {"Layer": "BottomLayer", "RegularPad": "pad-shape1"},
+         {"Layer": "InnerLayer", "RegularPad": "pad-shape1"},
+         {"Layer": "TopSolderMaskLayer", "RegularPad": "pad-shape1"},
+         {"Layer": "BottomSolderMaskLayer", "RegularPad": "pad-shape1"},
+         {"Layer": "TopPasteMaskLayer", "RegularPad": "pad-shape1"}
+       ],
+       "Drill": {"HoleShape": "drill-circle", "Plated": true}}
+    ],
+    "Pad": [
+      {"ID": "pad1", "Location": {"X": 1, "Y": 2}, "PadNumber": "1", "PadStack": "stack1", "Rotation": 0}
+    ],
+    "Footprint": [
+      {"ID": "fp1", "Name": "extended", "Pad": ["pad1"], "Shapes": ["line1", "line2", "region1", "attr1"]}
+    ]
+  })json";
+
+  const auto package = kicad_interop::parse_disa_footprint_package_json(dfoo);
+  require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected extended DFOO subset to parse.");
+  const auto& footprint = package.ir.footprints.front();
+  require(footprint.pads.size() == 1U, "Expected one extended pad.");
+  const auto& pad = footprint.pads.front();
+  require(pad.type == "thru_hole", "Expected plated drill to become KiCad thru_hole.");
+  require(pad.shape == "circle", "Expected Circle2D pad shape.");
+  require(pad.drill_diameter && *pad.drill_diameter > 0.59 && *pad.drill_diameter < 0.61,
+          "Expected drill diameter from Circle2D hole shape.");
+  require(contains(pad.layers, "*.Cu"), "Expected InnerLayer/thru-hole copper layer set.");
+  require(!contains(pad.layers, "F.Paste"), "Expected thru-hole pads to omit paste layers.");
+  require(footprint.lines.size() > 6U, "Expected arc, circle and region outlines to project to line segments.");
+
+  const kicad_interop::KicadFootprintAst ast{.root_token = "disa-json-dfoo", .format_id = "disa-json-dfoo"};
+  const auto exported = kicad_interop::export_footprint_artifacts(
+      ast, package.ir, {.formats = {"kicad-footprint", "footprint-ir-json"}, .filename = "extended"});
+  require(exported.ok, "Expected extended DFOO KiCad export.");
+  std::string native;
+  for (const auto& artifact : exported.artifacts) {
+    if (artifact.format_id == "kicad-footprint") native = artifact.content;
+  }
+  require(!native.empty(), "Expected KiCad footprint artifact.");
+  require(native.find("thru_hole") != std::string::npos, "Expected KiCad thru_hole pad.");
+  require(native.find("circle") != std::string::npos, "Expected KiCad circle pad.");
+  require(native.find("drill") != std::string::npos, "Expected KiCad drill field.");
+  require(native.find("Dwgs.User") != std::string::npos, "Expected DocumentLayer to map to Dwgs.User.");
+  const auto reparsed = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(native));
+  require(reparsed.ir.footprints.front().pads.front().type == "thru_hole", "Expected KiCad reparse to keep pad type.");
+  require(reparsed.ir.footprints.front().pads.front().drill_diameter.has_value(), "Expected KiCad reparse to keep drill.");
 }
 
 void exports_dfoo_to_kicad_mod_and_reparses() {
@@ -185,6 +280,9 @@ void routes_cli_footprint_convert_and_blocks_cross_kind() {
 TEST(Footprint, ParsesDfooJsonAndXmlIntoFootprintIr) {
   parses_dfoo_json_and_xml_into_footprint_ir();
 }
+TEST(Footprint, ParsesExtendedDfooGeometrySubset) {
+  parses_extended_dfoo_geometry_subset();
+}
 TEST(Footprint, ExportsDfooToKicadModAndReparses) {
   exports_dfoo_to_kicad_mod_and_reparses();
 }
@@ -203,7 +301,8 @@ TEST(Footprint, RoutesCliFootprintConvertAndBlocksCrossKind) {
 #else
 int main() {
   return kicad_interop::test::run_fallback(
-      parses_dfoo_json_and_xml_into_footprint_ir, exports_dfoo_to_kicad_mod_and_reparses,
+      parses_dfoo_json_and_xml_into_footprint_ir, parses_extended_dfoo_geometry_subset,
+      exports_dfoo_to_kicad_mod_and_reparses,
       round_trips_kicad_mod_through_dfoo_json_and_xml, documents_dfoo_to_kicad_attribute_projection_boundary,
       reports_blocking_dfoo_diagnostics, routes_cli_footprint_convert_and_blocks_cross_kind);
 }

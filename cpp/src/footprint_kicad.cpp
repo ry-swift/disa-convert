@@ -69,9 +69,11 @@ FootprintPadIR parse_pad(const SExprNode& list, std::size_t index) {
   FootprintPadIR pad;
   pad.id = "pad-" + std::to_string(index);
   pad.number = atom_value(list, 1).value_or("");
+  pad.type = atom_value(list, 2).value_or("smd");
   pad.shape = atom_value(list, 3).value_or("rect");
   if (const auto* at = first_child_list(list, "at")) pad.at = parse_at(*at);
   if (const auto* size = first_child_list(list, "size")) pad.size = parse_point(*size).value_or(KicadPoint{});
+  if (const auto* drill = first_child_list(list, "drill")) pad.drill_diameter = number_value(*drill, 1);
   if (const auto* layers = first_child_list(list, "layers")) pad.layers = parse_layers(*layers);
   return pad;
 }
@@ -143,15 +145,17 @@ SExprNode line_to_list(const FootprintLineIR& line_ir) {
 SExprNode pad_to_list(const FootprintPadIR& pad) {
   std::vector<SExprNode> layers{symbol_atom("layers")};
   for (const auto& layer_name : pad.layers) layers.push_back(string_atom(layer_name));
-  return list({
+  std::vector<SExprNode> items{
       symbol_atom("pad"),
       string_atom(pad.number),
-      symbol_atom("smd"),
+      symbol_atom(pad.type.empty() ? "smd" : pad.type),
       symbol_atom(pad.shape.empty() ? "rect" : pad.shape),
       list({symbol_atom("at"), number_atom(pad.at.x), number_atom(pad.at.y), number_atom(pad.at.rotation)}),
       list({symbol_atom("size"), number_atom(pad.size.x), number_atom(pad.size.y)}),
-      list(std::move(layers)),
-  });
+  };
+  if (pad.drill_diameter) items.push_back(list({symbol_atom("drill"), number_atom(*pad.drill_diameter)}));
+  items.push_back(list(std::move(layers)));
+  return list(std::move(items));
 }
 
 std::string apply_trailing_newline_policy(std::string text, bool trailing_newline) {
@@ -211,8 +215,8 @@ KicadFootprintAst parse_kicad_footprint(const SExprDocument& document) {
 }
 
 std::string serialize_kicad_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline) {
-  // 从 DFOO/IR 生成 KiCad 时必须显式写出 reference/value、线、焊盘和层列表。第一版只生成 BUSPCI
-  // 覆盖的 SMD 矩形 pad；未知 KiCad 原生节点不会从这里伪造，而是由 source-preserving 分支保留。
+  // 从 DFOO/IR 生成 KiCad 时必须显式写出 reference/value、线、焊盘、drill 和层列表。未知 KiCad
+  // 原生节点不会从这里伪造，而是由 source-preserving 分支保留。
   const FootprintIR footprint = package.footprints.empty() ? FootprintIR{.name = "footprint"} : package.footprints.front();
   std::vector<SExprNode> root{symbol_atom("footprint"), string_atom(footprint.name.empty() ? "footprint" : footprint.name)};
   root.push_back(list({symbol_atom("version"), number_atom(20240108.0)}));

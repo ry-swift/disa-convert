@@ -213,6 +213,18 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
                                   .height = number_child(node, "Height").value_or(0.0),
                                   .rotation = number_child(node, "Rotation").value_or(0.0)});
   }
+  for (auto node : root.children("Circle2D")) {
+    records.circles.push_back({.id = text_child(node, "ID").value_or(""),
+                               .center = point_child(node, "CenterPoint"),
+                               .radius = number_child(node, "Radius").value_or(0.0)});
+  }
+  for (auto node : root.children("Arc2D")) {
+    records.arcs.push_back({.id = text_child(node, "ID").value_or(""),
+                            .center = point_child(node, "CenterPoint"),
+                            .radius = number_child(node, "Radius").value_or(0.0),
+                            .start_angle = number_child(node, "StartAngle").value_or(0.0),
+                            .end_angle = number_child(node, "EndAngle").value_or(0.0)});
+  }
   for (auto node : root.children("LineSegment2D")) {
     records.line_segments.push_back({.id = text_child(node, "ID").value_or(""),
                                      .start = point_child(node, "StartPoint"),
@@ -222,6 +234,12 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
     DisaPolycurveRecord curve{.id = text_child(node, "ID").value_or("")};
     for (auto item : node.children("Curve")) curve.curves.push_back(item.child_value());
     records.polycurves.push_back(std::move(curve));
+  }
+  for (auto node : root.children("Polygon2D")) {
+    DisaPolygonRecord polygon{.id = text_child(node, "ID").value_or(""),
+                              .outline = text_child(node, "Outline").value_or("")};
+    for (auto item : node.children("Hole")) polygon.holes.push_back(item.child_value());
+    records.polygons.push_back(std::move(polygon));
   }
   for (auto node : root.children("Text2D")) {
     const auto origin = point_child(node, "OriginPoint");
@@ -245,6 +263,12 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
                              .shape = text_child(node, "Shape").value_or(""),
                              .width = number_child(node, "LineWidth").value_or(0.0)});
   }
+  for (auto node : root.children("FootprintRegion")) {
+    records.regions.push_back({.id = text_child(node, "ID").value_or(""),
+                               .layer = text_child(node, "Layer").value_or(""),
+                               .region_type = text_child(node, "RegionType").value_or(""),
+                               .shape = text_child(node, "Shape").value_or("")});
+  }
   for (auto node : root.children("Pad")) {
     records.pads.push_back({.id = text_child(node, "ID").value_or(""),
                             .location = point_child(node, "Location"),
@@ -257,6 +281,10 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
     for (auto layer_shape : node.children("LayerPadShape")) {
       stack.layer_pad_shapes.push_back({.layer = text_child(layer_shape, "Layer").value_or(""),
                                         .regular_pad = text_child(layer_shape, "RegularPad").value_or("")});
+    }
+    if (const auto drill = node.child("Drill")) {
+      stack.drill = DisaDrillRecord{.hole_shape = text_child(drill, "HoleShape").value_or(""),
+                                    .plated = bool_child(drill, "Plated").value_or(true)};
     }
     records.pad_stacks.push_back(std::move(stack));
   }

@@ -31,6 +31,12 @@ bool has_blocking(const std::vector<FootprintDiagnostic>& diagnostics) {
   });
 }
 
+std::optional<std::string> same_format_lossless_content(std::string_view format,
+                                                        const FootprintExportOptions& options) {
+  if (!options.lossless_source || options.lossless_source->format_id != format) return std::nullopt;
+  return options.lossless_source->content;
+}
+
 std::string first_diagnostic_summary(const DisaFootprintPackage& package) {
   if (package.diagnostics.empty()) return "no parser diagnostic";
   const auto& diagnostic = package.diagnostics.front();
@@ -59,8 +65,9 @@ FootprintExportResult export_footprint_artifacts(const KicadFootprintAst& ast, c
       (void)parse_kicad_footprint(parse_s_expr_document(content));
       result.artifacts.push_back({base + ".kicad_mod", format, "footprint", content});
     } else if (format == "disa-json-dfoo") {
-      const auto content = serialize_disa_footprint_package_json(package, options.space, options.trailing_newline,
-                                                                 options.lossless_source);
+      auto content = same_format_lossless_content(format, options).value_or(
+          serialize_disa_footprint_package_json(package, options.space, options.trailing_newline,
+                                                options.lossless_source));
       const auto reparsed = parse_disa_footprint_package_json(content);
       if (has_blocking_footprint_diagnostic(reparsed)) {
         result.diagnostics.push_back(blocking("DFOO_JSON_REPARSE_FAILED",
@@ -70,8 +77,8 @@ FootprintExportResult export_footprint_artifacts(const KicadFootprintAst& ast, c
       }
       result.artifacts.push_back({base + ".json.dfoo", format, "footprint", content});
     } else if (format == "disa-xml-dfoo") {
-      const auto content = serialize_disa_footprint_package_xml(package, options.trailing_newline,
-                                                                options.lossless_source);
+      auto content = same_format_lossless_content(format, options).value_or(
+          serialize_disa_footprint_package_xml(package, options.trailing_newline, options.lossless_source));
       const auto reparsed = parse_disa_footprint_package_xml(content);
       if (has_blocking_footprint_diagnostic(reparsed)) {
         result.diagnostics.push_back(blocking("DFOO_XML_REPARSE_FAILED",

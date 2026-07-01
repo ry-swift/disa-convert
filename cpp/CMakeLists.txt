@@ -174,17 +174,26 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_DISA_MIXED_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-mixed-dir")
     set(KICAD_INTEROP_DISA_EMPTY_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase28-disa-empty-dir")
     set(KICAD_INTEROP_DISA_DOUBLE_JSON_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase30-disa-double-json-dir")
+    set(KICAD_INTEROP_DFOO_JSON_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase32-dfoo-json-dir")
+    set(KICAD_INTEROP_DFOO_XML_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase32-dfoo-xml-dir")
+    set(KICAD_INTEROP_DFOO_MIXED_DIR "${CMAKE_CURRENT_BINARY_DIR}/phase32-dfoo-mixed-dir")
     file(SIZE "${KICAD_INTEROP_SAMPLE_DISA_JSON}" KICAD_INTEROP_SAMPLE_DISA_JSON_SIZE)
     math(EXPR KICAD_INTEROP_DISA_TOTAL_LIMIT "${KICAD_INTEROP_SAMPLE_DISA_JSON_SIZE} + 1")
     file(MAKE_DIRECTORY "${KICAD_INTEROP_DISA_JSON_DIR}" "${KICAD_INTEROP_DISA_XML_DIR}"
                         "${KICAD_INTEROP_DISA_MIXED_DIR}" "${KICAD_INTEROP_DISA_EMPTY_DIR}"
-                        "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}")
+                        "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}"
+                        "${KICAD_INTEROP_DFOO_JSON_DIR}" "${KICAD_INTEROP_DFOO_XML_DIR}"
+                        "${KICAD_INTEROP_DFOO_MIXED_DIR}")
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_JSON_DIR}/video_schlib_VCC.json.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_XML}" "${KICAD_INTEROP_DISA_XML_DIR}/video_schlib_VCC.xml.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_MIXED_DIR}/video_schlib_VCC.json.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_XML}" "${KICAD_INTEROP_DISA_MIXED_DIR}/video_schlib_VCC.xml.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}/a.json.dsym" COPYONLY)
     configure_file("${KICAD_INTEROP_SAMPLE_DISA_JSON}" "${KICAD_INTEROP_DISA_DOUBLE_JSON_DIR}/b.json.dsym" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DFOO_JSON}" "${KICAD_INTEROP_DFOO_JSON_DIR}/BUSPCI.json.dfoo" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DFOO_XML}" "${KICAD_INTEROP_DFOO_XML_DIR}/BUSPCI.xml.dfoo" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DFOO_JSON}" "${KICAD_INTEROP_DFOO_MIXED_DIR}/BUSPCI.json.dfoo" COPYONLY)
+    configure_file("${KICAD_INTEROP_SAMPLE_DFOO_XML}" "${KICAD_INTEROP_DFOO_MIXED_DIR}/BUSPCI.xml.dfoo" COPYONLY)
     file(WRITE "${KICAD_INTEROP_COMPARE_DIFFERENT}"
       "(kicad_symbol_lib\n"
       "  (version 20251024)\n"
@@ -343,6 +352,18 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set_tests_properties(kicad_symbol_toolkit_convert_dfoo_xml_to_ir PROPERTIES
       PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dfoo\".*\"formatId\":\"footprint-ir-json\"")
 
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_json_dir_to_kicad_footprint
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_DFOO_JSON_DIR}"
+              --input-format disa-json-dfoo --format kicad-footprint)
+    set_tests_properties(kicad_symbol_toolkit_convert_dfoo_json_dir_to_kicad_footprint PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-json-dfoo\".*BUSPCI\\.kicad_mod")
+
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_xml_dir_to_ir
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_DFOO_XML_DIR}"
+              --input-format disa-xml-dfoo --format footprint-ir-json)
+    set_tests_properties(kicad_symbol_toolkit_convert_dfoo_xml_dir_to_ir PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dfoo\".*BUSPCI\\.json")
+
     add_test(NAME kicad_symbol_toolkit_symbol_to_footprint_blocked
       COMMAND "${CMAKE_COMMAND}"
               -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_FOOTPRINT_CROSS_KIND_OUTPUT}"
@@ -450,15 +471,23 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     add_test(NAME kicad_symbol_toolkit_convert_disa_mixed_dir_error
       COMMAND "${CMAKE_COMMAND}"
               -DKICAD_INTEROP_EXPECTED_EXIT=2
-              -DKICAD_INTEROP_EXPECTED_STDOUT=Directory.input.contains.both
+              -DKICAD_INTEROP_EXPECTED_STDOUT=Directory.input.contains.multiple.DISA.file.families
               -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DISA_MIXED_DIR}"
               --format kicad-symbol-lib)
 
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_mixed_dir_error
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=2
+              -DKICAD_INTEROP_EXPECTED_STDOUT=Directory.input.contains.multiple.DISA.file.families
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DFOO_MIXED_DIR}"
+              --format kicad-footprint)
+
     add_test(NAME kicad_symbol_toolkit_convert_disa_empty_dir_error
       COMMAND "${CMAKE_COMMAND}"
               -DKICAD_INTEROP_EXPECTED_EXIT=2
-              -DKICAD_INTEROP_EXPECTED_STDOUT=No.DISA.DSYM.files.found
+              -DKICAD_INTEROP_EXPECTED_STDOUT=No.DISA.DSYM.DFOO.files.found
               -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_DISA_EMPTY_DIR}"
               --format kicad-symbol-lib)

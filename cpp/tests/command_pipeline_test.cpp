@@ -123,6 +123,25 @@ void accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch() {
   require(has_diagnostic_code(blocked, "CLI_ARGUMENT_ERROR"), "Expected argument error diagnostic.");
 }
 
+void converts_dfoo_batch_through_footprint_adapter() {
+  const auto source = read_fixture("BUSPCI.json.dfoo");
+  const auto result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "footprints",
+      .input_format = "disa-json-dfoo",
+      .formats = {"kicad-footprint"},
+      .batch_files = {{"BUSPCI.json.dfoo", source}, {"BUSPCI-copy.json.dfoo", source}},
+      .input_directory_name = "footprints",
+      .source_bytes = source.size() * 2U,
+  }, {});
+  require(result.ok, "Expected DFOO batch footprint convert success.");
+  require(result.kind == "footprint", "Expected footprint batch kind.");
+  require(result.metrics.footprint_count == 2U, "Expected two batch footprints.");
+  require(result.artifacts.size() == 2U, "Expected one KiCad footprint per DFOO file.");
+  require(result.artifacts.front().filename == "BUSPCI.kicad_mod", "Expected first batch artifact filename.");
+  require(result.artifacts.back().filename == "BUSPCI-copy.kicad_mod", "Expected second batch artifact filename.");
+}
+
 void accepts_explicit_json_dsym_with_dfoo_words() {
   const auto accepted = kicad_interop::run_command_pipeline({
       .command = "inspect",
@@ -156,6 +175,9 @@ TEST(CommandPipeline, RoutesInternalFootprintAdapterAndBlocksCrossKind) {
 TEST(CommandPipeline, AcceptsExplicitXmlDfooAndBlocksDsymMismatch) {
   accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch();
 }
+TEST(CommandPipeline, ConvertsDfooBatchThroughFootprintAdapter) {
+  converts_dfoo_batch_through_footprint_adapter();
+}
 TEST(CommandPipeline, AcceptsExplicitJsonDsymWithDfooWords) {
   accepts_explicit_json_dsym_with_dfoo_words();
 }
@@ -167,6 +189,7 @@ int main() {
       blocks_schematic_compare_source_without_artifact,
       routes_internal_footprint_adapter_and_blocks_cross_kind,
       accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch,
+      converts_dfoo_batch_through_footprint_adapter,
       accepts_explicit_json_dsym_with_dfoo_words);
 }
 #endif
