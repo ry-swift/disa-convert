@@ -513,11 +513,11 @@ std::optional<LosslessSemanticSource> symbol_lossless_source(const SymbolIR& sym
   library.symbols.push_back(symbol);
   if (options.lossless_source->format_id == "kicad-symbol-lib") {
     return make_lossless_source("kicad-symbol-lib",
-                                serialize_kicad_symbol_library_from_ir(library, options.trailing_newline));
+                                serialize_kicad_symbol_library_lossless_from_ir(library, options.trailing_newline));
   }
   if (options.lossless_source->format_id == "gsch-symbol-lib") {
     return make_lossless_source("gsch-symbol-lib",
-                                serialize_gsch_symbol_library_from_ir(library, options.trailing_newline));
+                                serialize_gsch_symbol_library_lossless_from_ir(library, options.trailing_newline));
   }
   // 只有 KiCad/GSch 原文能恢复为 SymbolLibraryIR。其他 lossless 来源保留原样写入，交给对应解析器
   // 按格式合同处理，避免在这里把 DISA 自身的跨格式信息误改成 S-expression。

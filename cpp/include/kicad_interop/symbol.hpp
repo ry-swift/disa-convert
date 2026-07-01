@@ -268,6 +268,10 @@ std::string serialize_kicad_symbol_library(const SymbolLibraryAst& library, cons
                                            bool trailing_newline = true);
 std::string serialize_kicad_symbol_library_from_ir(const SymbolLibraryIR& library, bool trailing_newline = true);
 std::string serialize_gsch_symbol_library_from_ir(const SymbolLibraryIR& library, bool trailing_newline = true);
+std::string serialize_kicad_symbol_library_lossless_from_ir(const SymbolLibraryIR& library,
+                                                            bool trailing_newline = true);
+std::string serialize_gsch_symbol_library_lossless_from_ir(const SymbolLibraryIR& library,
+                                                           bool trailing_newline = true);
 std::vector<std::string> find_unsupported_gsch_unknown_entries(const SymbolLibraryAst& library);
 SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const SymbolLibraryIR& ir,
                                            const SymbolExportOptions& options);

@@ -8,6 +8,7 @@
 namespace kicad_interop {
 namespace {
 
+enum class PropertyHideMode { Omit, Preserve };
 // 这些小构造器只负责从 IR 生成新的 CST，不复制 unknown_entries。需要无损回写时必须走 source_text
 // 或 lossless_source 路径，避免把 canonical 重建输出误认为源文件格式保留。
 SExprNode atom(std::string value, SExprAtomType type = SExprAtomType::Symbol) {
@@ -138,12 +139,17 @@ std::optional<SExprNode> pin_text_to_list(std::string head, const std::optional<
   return list(std::move(items));
 }
 
-SExprNode property_to_list(const PropertyIR& property, std::size_t index) {
+SExprNode property_to_list(const PropertyIR& property, std::size_t index, PropertyHideMode hide_mode) {
   std::vector<SExprNode> items{symbol_atom("property"), string_atom(property.key), string_atom(property.value)};
   items.push_back(list({symbol_atom("id"), number_atom(static_cast<double>(index))}));
   add_optional(items, at_to_list(property.at));
-  if (property.hidden) items.push_back(list({symbol_atom("hide"), bool_atom(*property.hidden)}));
-  add_optional(items, effects_to_list(property.effects));
+  auto effects = property.effects;
+  if (hide_mode == PropertyHideMode::Preserve) {
+    if (property.hidden) items.push_back(list({symbol_atom("hide"), bool_atom(*property.hidden)}));
+  } else if (effects) {
+    effects->hidden = std::nullopt;
+  }
+  add_optional(items, effects_to_list(effects));
   return list(std::move(items));
 }
 
@@ -191,7 +197,7 @@ SExprNode unit_to_list(const SymbolUnitIR& unit) {
   return list(std::move(items));
 }
 
-SExprNode symbol_to_list(const SymbolIR& symbol) {
+SExprNode symbol_to_list(const SymbolIR& symbol, PropertyHideMode hide_mode) {
   std::vector<SExprNode> items{symbol_atom("symbol"), string_atom(symbol.name)};
   if (symbol.extends_name) items.push_back(list({symbol_atom("extends"), string_atom(*symbol.extends_name)}));
   add_optional(items, pin_display_to_list("pin_names", symbol.pin_names));
@@ -199,7 +205,7 @@ SExprNode symbol_to_list(const SymbolIR& symbol) {
   items.push_back(list({symbol_atom("in_bom"), bool_atom(true)}));
   items.push_back(list({symbol_atom("on_board"), bool_atom(true)}));
   for (std::size_t index = 0; index < symbol.properties.size(); ++index) {
-    items.push_back(property_to_list(symbol.properties[index], index));
+    items.push_back(property_to_list(symbol.properties[index], index, hide_mode));
   }
   for (const auto& unit : symbol.units) items.push_back(unit_to_list(unit));
   return list(std::move(items));
@@ -207,7 +213,8 @@ SExprNode symbol_to_list(const SymbolIR& symbol) {
 
 std::string serialize_from_ir(const SymbolLibraryIR& library, std::string_view root_token,
                               std::string_view default_generator, bool trailing_newline,
-                              const std::optional<LosslessSemanticSource>& lossless_source = std::nullopt) {
+                              const std::optional<LosslessSemanticSource>& lossless_source = std::nullopt,
+                              PropertyHideMode hide_mode = PropertyHideMode::Omit) {
   // 从 IR 构造的是受支持语义的 canonical 输出，适合导出和转换；它不承诺保留 KiCad 未知字段、
   // 原始字段顺序或 GUI 格式化细节。
   std::vector<SExprNode> root{symbol_atom(std::string(root_token))};
@@ -217,7 +224,7 @@ std::string serialize_from_ir(const SymbolLibraryIR& library, std::string_view r
     root.push_back(list({symbol_atom("generator_version"), string_atom(*library.generator_version)}));
   }
   add_optional(root, lossless_to_list(lossless_source));
-  for (const auto& symbol : library.symbols) root.push_back(symbol_to_list(symbol));
+  for (const auto& symbol : library.symbols) root.push_back(symbol_to_list(symbol, hide_mode));
   return print_s_expr_document({.expressions = {list(std::move(root))}}, {.trailing_newline = trailing_newline});
 }
 
@@ -335,6 +342,15 @@ std::string serialize_kicad_symbol_library_from_ir(const SymbolLibraryIR& librar
 
 std::string serialize_gsch_symbol_library_from_ir(const SymbolLibraryIR& library, bool trailing_newline) {
   return serialize_from_ir(library, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp", trailing_newline);
+}
+
+std::string serialize_kicad_symbol_library_lossless_from_ir(const SymbolLibraryIR& library, bool trailing_newline) {
+  return serialize_from_ir(library, "kicad_symbol_lib", "kicad_symbol_toolkit_cpp", trailing_newline, std::nullopt,
+                           PropertyHideMode::Preserve);
+}
+std::string serialize_gsch_symbol_library_lossless_from_ir(const SymbolLibraryIR& library, bool trailing_newline) {
+  return serialize_from_ir(library, "gsch_symbol_lib", "gsch_symbol_toolkit_cpp", trailing_newline, std::nullopt,
+                           PropertyHideMode::Preserve);
 }
 
 SymbolExportResult export_symbol_artifacts(const SymbolLibraryAst& ast, const SymbolLibraryIR& ir,

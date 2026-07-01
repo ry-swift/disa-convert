@@ -279,11 +279,12 @@ void preserves_sim4x32_disa_display_semantics() {
   const auto kicad = kicad_interop::serialize_kicad_symbol_library_from_ir(ir, false);
   require(kicad.find("(italic no)") == std::string::npos, "Expected KiCad output to omit default italic=no.");
   require(kicad.find("(face \"Arial\")") == std::string::npos, "Expected KiCad output to omit default Arial face.");
+  require(kicad.find("hide") == std::string::npos, "Expected KiCad output to omit hidden property markers.");
   require(kicad.find("(start -12.7 -48.26)") != std::string::npos, "Expected KiCad output rectangle start y.");
   require(kicad.find("(end 12.7 48.26)") != std::string::npos, "Expected KiCad output rectangle end y.");
   require(kicad.find("(size 1.778 1.778)") != std::string::npos, "Expected KiCad output Value font size.");
   require(kicad.find("(size 1.524 1.524)") != std::string::npos,
-          "Expected KiCad output hidden property or pin font size.");
+          "Expected KiCad output property or pin font size.");
   const auto kicad_ir = kicad_interop::to_symbol_library_ir(parse_library(kicad));
   const auto* kicad_graphics = find_unit(kicad_ir.symbols.front(), "SIM4X32_0_1");
   const auto* kicad_pins = find_unit(kicad_ir.symbols.front(), "SIM4X32_1_1");

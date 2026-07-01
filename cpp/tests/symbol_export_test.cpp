@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 #include <gtest/gtest.h>
@@ -121,6 +122,41 @@ void routes_cli_symbol_convert_to_real_artifacts() {
           "Expected scaffold metadata to be gone.");
 }
 
+void canonical_property_export_omits_hidden_markers() {
+  kicad_interop::TextEffects effects;
+  effects.font = kicad_interop::TextEffects::Font{};
+  effects.font->size = kicad_interop::KicadPoint{1.524, 1.524};
+  effects.hidden = true;
+
+  kicad_interop::PropertyIR property;
+  property.id = "symbol:X/property:Footprint";
+  property.key = "Footprint";
+  property.value = "";
+  property.at = kicad_interop::KicadAt{0.0, 0.0, 0.0};
+  property.hidden = true;
+  property.effects = effects;
+
+  kicad_interop::SymbolIR symbol;
+  symbol.id = "symbol:X";
+  symbol.name = "X";
+  symbol.properties.push_back(std::move(property));
+
+  kicad_interop::SymbolLibraryIR library;
+  library.symbols.push_back(std::move(symbol));
+
+  const auto kicad = kicad_interop::serialize_kicad_symbol_library_from_ir(library, false);
+  require(kicad.find("\"Footprint\"") != std::string::npos, "Expected KiCad property to remain exported.");
+  require(kicad.find("(size 1.524 1.524)") != std::string::npos, "Expected KiCad property effects to remain exported.");
+  require(kicad.find("hide") == std::string::npos, "Expected KiCad canonical export to omit property hide markers.");
+  (void)kicad_interop::parse_s_expr_document(kicad);
+
+  const auto gsch = kicad_interop::serialize_gsch_symbol_library_from_ir(library, false);
+  require(gsch.find("\"Footprint\"") != std::string::npos, "Expected GSch property to remain exported.");
+  require(gsch.find("(size 1.524 1.524)") != std::string::npos, "Expected GSch property effects to remain exported.");
+  require(gsch.find("hide") == std::string::npos, "Expected GSch canonical export to omit property hide markers.");
+  (void)kicad_interop::parse_s_expr_document(gsch);
+}
+
 void round_trips_kicad_through_gsch_losslessly() {
   const auto source = read_fixture("tlp250.kicad_sym");
   const auto gsch = kicad_interop::run_symbol_command({
@@ -155,6 +191,7 @@ TEST(SymbolExport, SerializesSymbolIrJsonWithoutParserInternals) {
 TEST(SymbolExport, ExportsKicadAndGschTextArtifacts) { exports_kicad_and_gsch_text_artifacts(); }
 TEST(SymbolExport, BlocksLossyGschUnknownExport) { blocks_lossy_gsch_unknown_export(); }
 TEST(SymbolExport, RoutesCliSymbolConvertToRealArtifacts) { routes_cli_symbol_convert_to_real_artifacts(); }
+TEST(SymbolExport, CanonicalPropertyExportOmitsHiddenMarkers) { canonical_property_export_omits_hidden_markers(); }
 TEST(SymbolExport, RoundTripsKicadThroughGschLosslessly) { round_trips_kicad_through_gsch_losslessly(); }
 #else
 int main() {
@@ -163,6 +200,7 @@ int main() {
       exports_kicad_and_gsch_text_artifacts,
       blocks_lossy_gsch_unknown_export,
       routes_cli_symbol_convert_to_real_artifacts,
+      canonical_property_export_omits_hidden_markers,
       round_trips_kicad_through_gsch_losslessly);
 }
 #endif

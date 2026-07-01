@@ -91,15 +91,32 @@ inline void require_symbol_semantics_equal_ignoring_document_metadata(const Symb
                                                                       const SymbolLibraryIR& actual,
                                                                       const char* message) {
   SymbolLibraryIR comparable_expected = expected;
-  comparable_expected.generator = actual.generator;
-  comparable_expected.generator_version = actual.generator_version;
-  const auto changes = diff_symbol_library_semantics(comparable_expected, actual);
+  SymbolLibraryIR comparable_actual = actual;
+  comparable_expected.generator = comparable_actual.generator;
+  comparable_expected.generator_version = comparable_actual.generator_version;
+  for (auto& symbol : comparable_expected.symbols) {
+    for (auto& property : symbol.properties) {
+      property.hidden.reset();
+      if (property.effects) property.effects->hidden.reset();
+    }
+  }
+  for (auto& symbol : comparable_actual.symbols) {
+    for (auto& property : symbol.properties) {
+      property.hidden.reset();
+      if (property.effects) property.effects->hidden.reset();
+    }
+  }
+  const auto changes = diff_symbol_library_semantics(comparable_expected, comparable_actual);
   require(changes.empty(), message);
 }
 
 inline SymbolLibraryIR gsch_supported_projection(SymbolLibraryIR library) {
   for (auto& symbol : library.symbols) {
     symbol.disa_metadata.reset();
+    for (auto& property : symbol.properties) {
+      property.hidden.reset();
+      if (property.effects) property.effects->hidden.reset();
+    }
     for (auto& unit : symbol.units) {
       for (auto& pin : unit.pins) {
         pin.name_at.reset();

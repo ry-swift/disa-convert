@@ -69,6 +69,15 @@ Diagnostic blocking_diagnostic(std::string code, std::string message, std::strin
   return {"blocking", std::move(code), std::move(message), std::move(category)};
 }
 
+void clear_property_hide_markers(SymbolLibraryIR& library) {
+  for (auto& symbol : library.symbols) {
+    for (auto& property : symbol.properties) {
+      property.hidden.reset();
+      if (property.effects) property.effects->hidden.reset();
+    }
+  }
+}
+
 void apply_lossless_extension(ParsedSymbolInput& parsed, const SymbolLibraryIR& summary_ir) {
   // lossless 扩展只有在摘要能匹配当前文件显式内容时才恢复；否则宁可阻断，也不能用旧扩展覆盖已经
   // 被修改过的新文件语义。
@@ -204,6 +213,8 @@ std::optional<Diagnostic> compare_source_guard(const SymbolCommandRequest& reque
   SymbolLibraryIR after;
   if (auto diagnostic = parse_kicad_symbol_ir(artifact->content, after, "Generated artifact")) return diagnostic;
 
+  clear_property_hide_markers(before);
+  clear_property_hide_markers(after);
   const auto changes = diff_symbol_library_semantics(before, after);
   if (changes.empty()) return std::nullopt;
   const auto& first = changes.front();

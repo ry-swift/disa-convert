@@ -9,6 +9,15 @@ bool is_supported_lossless_format(std::string_view format_id) {
   return format_id == "kicad-symbol-lib" || format_id == "gsch-symbol-lib";
 }
 
+void clear_property_hide_markers(SymbolLibraryIR& library) {
+  for (auto& symbol : library.symbols) {
+    for (auto& property : symbol.properties) {
+      property.hidden.reset();
+      if (property.effects) property.effects->hidden.reset();
+    }
+  }
+}
+
 }  // namespace
 
 LosslessSemanticSource make_lossless_source(std::string_view format_id, std::string_view source) {
@@ -40,9 +49,13 @@ std::optional<SymbolLibraryIR> ir_from_lossless_source(const LosslessSemanticSou
 
 std::vector<SymbolSemanticChange> validate_lossless_summary(const SymbolLibraryIR& summary,
                                                             const SymbolLibraryIR& restored) {
-  // lossless 扩展可以恢复完整 KiCad/GSch 原文，因此摘要校验也必须覆盖当前 IR 已支持的全部语义；
-  // raw 文本、unknown_entries 和排版仍不在 SymbolIR semantic diff 范围内。
-  return diff_symbol_library_semantics(summary, restored);
+  // 公开 canonical KiCad/GSch 输出会省略 property hide 标记；lossless 扩展仍可恢复原始隐藏语义。
+  // 因此摘要校验忽略 property 的展示隐藏差异，但继续覆盖值、几何、pin 和其他当前 IR 语义。
+  auto comparable_summary = summary;
+  auto comparable_restored = restored;
+  clear_property_hide_markers(comparable_summary);
+  clear_property_hide_markers(comparable_restored);
+  return diff_symbol_library_semantics(comparable_summary, comparable_restored);
 }
 
 }  // namespace kicad_interop
