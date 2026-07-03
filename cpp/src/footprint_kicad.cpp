@@ -26,10 +26,26 @@ KicadAt parse_at(const SExprNode& list) {
   return {.x = point.x, .y = point.y, .rotation = number_value(list, 3).value_or(0.0)};
 }
 
+std::string canonical_layer_name(std::string_view layer) {
+  if (layer == "TopLayer") return "F.Cu";
+  if (layer == "BottomLayer") return "B.Cu";
+  if (layer == "TopSolderMaskLayer") return "F.Mask";
+  if (layer == "BottomSolderMaskLayer") return "B.Mask";
+  if (layer == "TopPasteMaskLayer") return "F.Paste";
+  if (layer == "BottomPasteMaskLayer") return "B.Paste";
+  if (layer == "Silkscreen_Top") return "F.SilkS";
+  if (layer == "Silkscreen_Bottom") return "B.SilkS";
+  if (layer == "Assembly_Top") return "F.Fab";
+  if (layer == "Assembly_Bottom") return "B.Fab";
+  if (layer == "DocumentLayer") return "Dwgs.User";
+  if (layer == "InnerLayer") return "*.Cu";
+  return std::string(layer);
+}
+
 std::vector<std::string> parse_layers(const SExprNode& list) {
   std::vector<std::string> layers;
   for (std::size_t index = 1; index < list.items.size(); ++index) {
-    if (list.items[index].is_atom()) layers.push_back(list.items[index].value);
+    if (list.items[index].is_atom()) layers.push_back(canonical_layer_name(list.items[index].value));
   }
   return layers;
 }
@@ -56,7 +72,9 @@ FootprintTextIR parse_fp_text(const SExprNode& list, std::size_t index) {
   text.kind = atom_value(list, 1).value_or("user");
   text.value = atom_value(list, 2).value_or("");
   if (const auto* at = first_child_list(list, "at")) text.at = parse_at(*at);
-  if (const auto* layer = first_child_list(list, "layer")) text.layer = atom_value(*layer, 1).value_or("");
+  if (const auto* layer = first_child_list(list, "layer")) {
+    text.layer = canonical_layer_name(atom_value(*layer, 1).value_or(""));
+  }
   text.font_size = parse_font_size(list);
   text.hidden = parse_hidden(list);
   return text;
@@ -84,9 +102,13 @@ FootprintLineIR parse_line(const SExprNode& list, std::size_t index) {
   line.id = "line-" + std::to_string(index);
   if (const auto* start = first_child_list(list, "start")) line.start = parse_point(*start).value_or(KicadPoint{});
   if (const auto* end = first_child_list(list, "end")) line.end = parse_point(*end).value_or(KicadPoint{});
-  if (const auto* layer = first_child_list(list, "layer")) line.layer = atom_value(*layer, 1).value_or("");
+  if (const auto* layer = first_child_list(list, "layer")) {
+    line.layer = canonical_layer_name(atom_value(*layer, 1).value_or(""));
+  }
   if (const auto* stroke = first_child_list(list, "stroke")) {
     if (const auto* width = first_child_list(*stroke, "width")) line.width = number_value(*width, 1).value_or(0.0);
+  } else if (const auto* width = first_child_list(list, "width")) {
+    line.width = number_value(*width, 1).value_or(0.0);
   }
   return line;
 }

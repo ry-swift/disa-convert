@@ -196,7 +196,18 @@ void exports_dfoo_to_gftp_s_expression() {
     require(artifact.content.find("\"Device\"") != std::string::npos, "Expected GFTP Device property.");
     require(artifact.content.find("(fp_line") != std::string::npos, "Expected GFTP line nodes.");
     require(artifact.content.find("(pad") != std::string::npos, "Expected GFTP pad nodes.");
-    (void)kicad_interop::parse_s_expr_document(artifact.content);
+    const auto reparsed = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(artifact.content));
+    require(kicad_interop::diff_footprint_semantics(package.ir, reparsed.ir).empty(),
+            "Expected GFTP reparse to preserve footprint semantics.");
+    const auto& expected = package.ir.footprints.front();
+    const auto& actual = reparsed.ir.footprints.front();
+    require(actual.pads.front().layers == expected.pads.front().layers,
+            "Expected GFTP reparse to restore canonical pad layers.");
+    require(actual.lines.front().layer == expected.lines.front().layer,
+            "Expected GFTP reparse to restore canonical line layer.");
+    require(actual.lines.front().width > expected.lines.front().width - 0.0001 &&
+                actual.lines.front().width < expected.lines.front().width + 0.0001,
+            "Expected GFTP reparse to keep line width.");
   };
 
   assert_gftp(kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo")));
