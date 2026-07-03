@@ -32,6 +32,7 @@ $plannedStages = @(
   "tlp250 symbol json",
   "4xxx kicad export",
   "DISA JSON to KiCad symbol",
+  "DFOO XML to GFTP footprint",
   "unsupported export exits 1",
   "unknown argument exits 2",
   "missing input exits 3"
@@ -208,6 +209,10 @@ if (-not $SkipBuild) {
 
 $stages += Invoke-Stage -Name "ctest release" -FilePath "ctest" -Arguments @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
 
+$smokeOutputDir = Join-Path $BuildDir "smoke-output"
+New-Item -ItemType Directory -Force -Path $smokeOutputDir | Out-Null
+$dfooGftpOutput = Join-Path $smokeOutputDir "BUSPCI.gftp"
+
 $successCases = @(
   @("version", @("--version")),
   @("help", @("--help")),
@@ -219,7 +224,8 @@ $successCases = @(
   @("MY-STM32 schematic inspect", @("inspect", "--input", "MY-STM32/MY-STM32.kicad_sch")),
   @("tlp250 symbol json", @("convert", "--input", "tlp250.kicad_sym", "--format", "symbol-ir-json")),
   @("4xxx kicad export", @("convert", "--input", "4xxx", "--format", "kicad-symbol-lib")),
-  @("DISA JSON to KiCad symbol", @("convert", "--input", "video_schlib_VCC.json.dsym", "--input-format", "disa-json-dsym", "--format", "kicad-symbol-lib"))
+  @("DISA JSON to KiCad symbol", @("convert", "--input", "video_schlib_VCC.json.dsym", "--input-format", "disa-json-dsym", "--format", "kicad-symbol-lib")),
+  @("DFOO XML to GFTP footprint", @("convert", "--input", "BUSPCI.xml.dfoo", "--input-format", "disa-xml-dfoo", "--format", "gftp-footprint", "--output", $dfooGftpOutput))
 )
 foreach ($case in $successCases) {
   $stages += Invoke-Stage -Name $case[0] -FilePath $ExePath -Arguments $case[1] -ExpectedExitCode 0 -RequireJson

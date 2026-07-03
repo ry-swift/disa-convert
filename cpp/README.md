@@ -81,6 +81,9 @@ include-what-you-use -p cpp/build cpp/src/formats.cpp
 - `.kicad_sch`
 - `gsch_symbol_lib`
 - DISA JSON/XML DSYM
+- DISA JSON/XML DFOO
 - 内部 Symbol/Schematic IR JSON artifact
+
+DFOO footprint 的 PC 合同输出是 `gftp-footprint` / `.gftp`；`kicad-footprint` 和 `footprint-ir-json` 仍只作为 C++ 内部验证能力。
 
 KiCad/GSch/DISA 未知字段和未来节点必须通过 CST/source-preserving 路径保留或显式诊断，不能静默丢弃。

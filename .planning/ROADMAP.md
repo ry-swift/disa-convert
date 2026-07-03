@@ -8,11 +8,11 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 
 - 交付 `kicad-symbol-toolkit-win-x64.exe`，开发期 CMake target 为 `kicad-symbol-toolkit`。
 - CLI 支持 `inspect`、`validate`、`import`、`export`、`convert` 五个 command。
-- 输入格式覆盖 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`。
-- 输出格式覆盖 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+- 输入格式覆盖 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`、`disa-json-dfoo`、`disa-xml-dfoo`。
+- 输出格式覆盖 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`、`gftp-footprint`。
 - stdout 固定输出 `schemaVersion: "1.0"` PC 合同 JSON，stderr 只输出人类可读摘要，exit code 固定为 0/1/2/3。
 - C++20 internal core library 复用 parser、IR、diagnostics、exporter 和 artifact writer，但本里程碑不暴露 public SDK、C ABI、WASM、Node provider 或 API server。
-- 当前生产树只保留 C++ CLI、fixtures、PC docs、GSD history 和 CMake tooling；DFOO/footprint 仍是 C++ 内部能力和未来公共合同候选，不进入 v3.0 PC 公共支持矩阵。
+- 当前生产树只保留 C++ CLI、fixtures、PC docs、GSD history 和 CMake tooling；DFOO/GFTP 已进入 v3.0 PC footprint 合同，KiCad `.kicad_mod` 和 footprint IR JSON 仍是内部能力和未来公共合同候选。
 
 ## Public Contract
 
@@ -172,7 +172,7 @@ These items remain outside v3.0 unless a later milestone explicitly scopes them:
 - Windows/macOS/Linux 三平台原生二进制。
 - PC in-process C/C++ library 或稳定 C ABI。
 - `.kicad_pcb` board import、render and edit.
-- 公开 `.kicad_mod` / DFOO footprint geometry import、render and edit.
+- 公开 KiCad `.kicad_mod` footprint geometry import、export、render and edit.
 - Multi-user schematic editing with CRDT/OT or another real-time collaboration model.
 - Full SPICE simulation and ERC replacement.
 - Full Web Vue/Pixi rewrite.

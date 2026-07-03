@@ -42,9 +42,9 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 
 **Options:** `--input/-i`、`--output/-o`、`--input-format`、`--format/-f`、`--filename`、`--max-bytes`、`--space`、`--compare-source`、`--version`、`--help`。
 
-**Input formats:** `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`。
+**Input formats:** `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`、`disa-json-dfoo`、`disa-xml-dfoo`。
 
-**Output formats:** `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+**Output formats:** `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`、`gftp-footprint`。
 
 **stdout JSON:** CLI stdout 必须保持当前 PC 合同 JSON，顶层字段为 `schemaVersion: "1.0"`、`ok`、`exitCode`、`formatId`、`kind`、`metrics`、`diagnostics`、`document`、`artifacts`、`outputFiles`。stdout 不输出人类说明文字。
 
@@ -79,7 +79,7 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 - `cpp/` C++20 internal core library，复用 parser、IR、diagnostics、exporter 和 artifact writer。
 - `kicad-symbol-toolkit` CMake target，发布为 Windows x64 单 exe `kicad-symbol-toolkit-win-x64.exe`。
 - CLI 完整实现 `inspect`、`validate`、`import`、`export`、`convert`。
-- KiCad symbol library、GSch symbol library、KiCad schematic、DISA JSON/XML DSYM、Symbol IR JSON 和 Schematic IR JSON 格式矩阵。
+- KiCad symbol library、GSch symbol library、KiCad schematic、DISA JSON/XML DSYM、DFOO footprint 到 GFTP、Symbol IR JSON 和 Schematic IR JSON 格式矩阵。
 - stdout JSON、stderr 摘要和 0/1/2/3 exit code 与 PC 合同一致。
 - 生产 release gate 以 C++ CLI、CMake/CTest 和 Windows x64 smoke 为准。
 - Windows x64 smoke 是发布必跑；macOS/Linux native build 只作为开发检查。
@@ -88,7 +88,7 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 
 - 不交付 Web UI、API server、WASM provider、Node provider、public SDK、C ABI dynamic library 或 PC in-process library。
 - 不把 TypeScript SDK、Vue/Vite/Pixi、Fastify API、Node single-exe packaging 作为最终生产路径。
-- 不新增 `.kicad_pcb`、`.kicad_mod`、SPICE/ERC、多人协同或完整原理图编辑器。
+- 不新增 `.kicad_pcb`、公开 `.kicad_mod`、SPICE/ERC、多人协同或完整原理图编辑器。
 - 不承诺 DISA canonical 对象池字节级无损；只承诺受支持 Domain IR 语义和明确 diagnostics。
 
 ## Active Work
@@ -104,7 +104,7 @@ v3.0 requirements are tracked in `.planning/REQUIREMENTS.md`. v2.2 requirements 
 - Windows/macOS/Linux 三平台原生二进制发布。
 - PC in-process C/C++ dynamic library 或稳定 C ABI，前提是 PC 产品明确需要进程内集成。
 - `.kicad_pcb` board import、render、edit。
-- `.kicad_mod` footprint geometry import、render、edit。
+- 公开 KiCad `.kicad_mod` footprint geometry import、export、render、edit。
 - Multi-user schematic editing with CRDT/OT or another real-time collaboration model.
 - Full SPICE simulation and ERC replacement.
 - Backend upload queue、tenant rate limiting and API-level abuse controls.

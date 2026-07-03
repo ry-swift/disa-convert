@@ -55,7 +55,7 @@
 - 生产入口保持进程级 C++ CLI；`cpp/include/kicad_interop/` 是内部公共头，不承诺稳定 SDK/ABI。
 - CLI stdout JSON 是 PC 合同面；内部 C++ DTO 可用 snake_case，但序列化字段必须保持既有 camelCase。
 - 新增格式能力必须先进入格式注册表和领域 adapter，再接入 command pipeline，避免在 CLI 参数层硬编码格式细节。
-- DFOO/footprint 当前只作为内部能力和回归覆盖；除非单独立项，不写入 v3.0 PC 公共支持矩阵。
+- DFOO/GFTP 已进入 v3.0 PC footprint 合同：`.json.dfoo` / `.xml.dfoo` 使用 `gftp-footprint` 导出 `.gftp`；`kicad-footprint` 和 `footprint-ir-json` 仍是内部能力。
 <!-- GSD:conventions-end -->
 
 <!-- GSD:architecture-start source:ARCHITECTURE.md -->
@@ -73,7 +73,7 @@ CLI args / input loader
   -> stdout JSON + optional artifact files
 ```
 
-`formats` 负责格式能力，`command_pipeline` 负责统一命令路由，symbol/schematic/footprint adapter 负责领域语义。KiCad/GSch/Schematic 通过 CST/source-preserving 路线保护未知节点；DISA JSON/XML 先统一到 DTO，再投影到 Symbol IR。发布证据以 CMake/CTest、本地 PC contract、Windows x64 smoke report 和 dependency audit 为准。
+`formats` 负责格式能力，`command_pipeline` 负责统一命令路由，symbol/schematic/footprint adapter 负责领域语义。KiCad/GSch/Schematic 通过 CST/source-preserving 路线保护未知节点；DISA DSYM JSON/XML 先统一到 DTO，再投影到 Symbol IR，DFOO JSON/XML 先进入 Footprint IR，再按 PC 合同导出 GFTP。发布证据以 CMake/CTest、本地 PC contract、Windows x64 smoke report 和 dependency audit 为准。
 <!-- GSD:architecture-end -->
 
 <!-- GSD:skills-start source:skills/ -->

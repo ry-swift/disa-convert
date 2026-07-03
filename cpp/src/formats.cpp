@@ -5,8 +5,8 @@
 namespace kicad_interop {
 namespace {
 
-// 能力表同时承载 public PC 合同和内部扩展能力。`internal_only` 表示该格式可以进入 C++ 架构和回归
-// 测试；
+// 能力表同时承载 public PC 合同和内部扩展能力。`internal_only` 只表示该格式可进入 C++ 架构和
+// 回归测试，但不暴露给 PC 合同；DFOO/GFTP 已是 PC footprint 合同，KiCad footprint/IR 仍留在内部。
 constexpr std::array<FormatInfo, 12> kFormats{{
     {FormatId::KicadSymbolLib, DocumentKind::SymbolLibrary, "kicad-symbol-lib", "kicad_symbol_lib",
      ".kicad_sym", true, true, false, true, false, false},
@@ -17,7 +17,7 @@ constexpr std::array<FormatInfo, 12> kFormats{{
     {FormatId::KicadFootprint, DocumentKind::Footprint, "kicad-footprint", "footprint",
      ".kicad_mod", true, true, false, false, false, true},
     {FormatId::GftpFootprint, DocumentKind::Footprint, "gftp-footprint", "",
-     ".gftp", false, true, false, false, false, true},
+     ".gftp", false, true, false, false, false, false},
     {FormatId::SymbolIrJson, DocumentKind::SymbolLibrary, "symbol-ir-json", "",
      ".symbol-ir.json", false, true, false, false, true, false},
     {FormatId::SchematicIrJson, DocumentKind::Schematic, "schematic-ir-json", "",
@@ -29,9 +29,9 @@ constexpr std::array<FormatInfo, 12> kFormats{{
     {FormatId::DisaXmlDsym, DocumentKind::SymbolLibrary, "disa-xml-dsym", "",
      ".xml.dsym", true, true, true, true, false, false},
     {FormatId::DisaJsonDfoo, DocumentKind::Footprint, "disa-json-dfoo", "",
-     ".json.dfoo", true, true, true, false, false, true},
+     ".json.dfoo", true, true, true, false, false, false},
     {FormatId::DisaXmlDfoo, DocumentKind::Footprint, "disa-xml-dfoo", "",
-     ".xml.dfoo", true, true, true, false, false, true},
+     ".xml.dfoo", true, true, true, false, false, false},
 }};
 
 }  // namespace

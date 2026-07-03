@@ -11,7 +11,7 @@
 namespace {
 
 // pipeline 测试锁定 CLI 主分发抽薄后的关键行为：inspect 合同不漂移、领域 adapter 被正确调用、
-// compare-source unsupported 不提前触发 IO、跨 kind export 继续阻断且不产生 artifact。
+// compare-source unsupported 不提前触发 IO、footprint adapter 走显式 kind，跨 kind export 继续阻断且不产生 artifact。
 using kicad_interop::test::read_fixture;
 using kicad_interop::test::require;
 
@@ -71,7 +71,7 @@ void blocks_schematic_compare_source_without_artifact() {
   require(has_diagnostic_code(result, "SCHEMATIC_COMPARE_SOURCE_UNSUPPORTED"), "Expected explicit diagnostic.");
 }
 
-void routes_internal_footprint_adapter_and_blocks_cross_kind() {
+void routes_footprint_adapter_and_blocks_cross_kind() {
   const auto dfoo = read_fixture("BUSPCI.json.dfoo");
   const auto footprint = kicad_interop::run_command_pipeline({
       .command = "convert",
@@ -169,8 +169,8 @@ void accepts_explicit_json_dsym_with_dfoo_words() {
 TEST(CommandPipeline, InspectKeepsExistingSymbolContract) { inspect_keeps_existing_symbol_contract(); }
 TEST(CommandPipeline, ConvertsSymbolThroughDomainAdapter) { converts_symbol_through_domain_adapter(); }
 TEST(CommandPipeline, BlocksSchematicCompareSourceWithoutArtifact) { blocks_schematic_compare_source_without_artifact(); }
-TEST(CommandPipeline, RoutesInternalFootprintAdapterAndBlocksCrossKind) {
-  routes_internal_footprint_adapter_and_blocks_cross_kind();
+TEST(CommandPipeline, RoutesFootprintAdapterAndBlocksCrossKind) {
+  routes_footprint_adapter_and_blocks_cross_kind();
 }
 TEST(CommandPipeline, AcceptsExplicitXmlDfooAndBlocksDsymMismatch) {
   accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch();
@@ -187,7 +187,7 @@ int main() {
       inspect_keeps_existing_symbol_contract,
       converts_symbol_through_domain_adapter,
       blocks_schematic_compare_source_without_artifact,
-      routes_internal_footprint_adapter_and_blocks_cross_kind,
+      routes_footprint_adapter_and_blocks_cross_kind,
       accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch,
       converts_dfoo_batch_through_footprint_adapter,
       accepts_explicit_json_dsym_with_dfoo_words);

@@ -4,8 +4,8 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-07-01T08:37:56Z"
-last_activity: 2026-07-01 -- Completed quick task 260701-n3m: 修正 GSym/GFTP 导出后缀与格式
+last_updated: "2026-07-03T09:06:29Z"
+last_activity: 2026-07-03 -- Debug session dfoo-gftp-export promoted DFOO/GFTP PC contract and added XML DFOO -> GFTP smoke coverage
 progress:
   total_phases: 9
   completed_phases: 8
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-07-01 -- Completed quick task 260701-n3m: 修正 GSym/GFTP 导出后缀与格式
+Last activity: 2026-07-03 -- Debug session dfoo-gftp-export promoted DFOO/GFTP PC contract and added XML DFOO -> GFTP smoke coverage
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -187,14 +187,14 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - Collect Windows x64 smoke evidence for Phase 30 REL-02.
-- If footprint/DFOO should become a PC public contract later, open a dedicated milestone that promotes the current internal C++ route into documented requirements, release smoke and support policy.
+- Keep the DFOO/GFTP PC contract covered by local CTest and Windows x64 smoke evidence; KiCad `.kicad_mod` remains internal/future scope.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 
 ### Blockers/Concerns
 
 - Do not expand active v3.0 back into Web/API/WASM/Node provider or public SDK work without an explicit new milestone decision.
 - Windows x64 smoke evidence is still required before claiming Windows release readiness.
-- DFOO/footprint/GFTP code exists as internal C++ capability and regression coverage, but it is not part of the v3.0 PC public support contract.
+- DFOO/GFTP is part of the v3.0 PC footprint contract for `.json.dfoo` / `.xml.dfoo` -> `gftp-footprint`; KiCad `.kicad_mod` and footprint IR JSON remain internal capabilities.
 - KiCad visual fidelity and KiCad net semantics remain separate gates; both must pass before claiming schematic export parity.
 - `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsym` file suffix filtering.
 
@@ -203,7 +203,7 @@ Recent decisions affecting current work:
 | Category | Item | Status | Deferred At |
 |----------|------|--------|-------------|
 | PCB | `.kicad_pcb` board import/render/edit | Future milestone | v2.0 scoping |
-| Footprint | Public `.kicad_mod` / DFOO footprint geometry import/render/edit | Future milestone; current C++ route remains internal | v2.0 scoping; reaffirmed 2026-06-23 |
+| Footprint | Public KiCad `.kicad_mod` footprint geometry import/export/render/edit | Future milestone; DFOO/GFTP PC conversion is supported separately | v2.0 scoping; DFOO/GFTP promoted 2026-07-03 |
 | Collaboration | Multi-user schematic editing with CRDT/OT | Future milestone | v2.0 scoping |
 | Simulation | Full SPICE/ERC replacement | Future milestone | v2.0 scoping |
 | Native Embedding | C/C++ dynamic library or WASM component | Future milestone | v3.0 re-scope |

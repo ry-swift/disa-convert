@@ -31,10 +31,10 @@ void declares_public_symbol_and_schematic_formats() {
   require(!schematic->supports_compare_source, "Schematic compare-source remains unsupported.");
 }
 
-void declares_internal_footprint_and_dfoo_capabilities() {
+void declares_footprint_registry_contracts() {
   const auto* footprint = kicad_interop::find_format("kicad-footprint");
   require(footprint != nullptr, "Expected KiCad footprint format in registry.");
-  require(footprint->internal_only, "Footprint must remain an internal Phase 32 capability.");
+  require(footprint->internal_only, "KiCad footprint must remain an internal capability.");
   require(footprint->default_extension == ".kicad_mod", "Expected footprint extension.");
 
   const auto* gftp = kicad_interop::find_format("gftp-footprint");
@@ -42,14 +42,20 @@ void declares_internal_footprint_and_dfoo_capabilities() {
   require(gftp->kind == kicad_interop::DocumentKind::Footprint, "Expected GFTP footprint kind.");
   require(!gftp->can_read && gftp->can_write, "Expected GFTP to be write-only.");
   require(gftp->default_extension == ".gftp", "Expected GFTP extension.");
-  require(gftp->internal_only, "GFTP must remain internal-only.");
+  require(!gftp->internal_only, "GFTP must be a PC contract output format.");
 
   const auto* dfoo = kicad_interop::find_format("disa-json-dfoo");
   require(dfoo != nullptr, "Expected JSON DFOO format in registry.");
   require(dfoo->kind == kicad_interop::DocumentKind::Footprint, "Expected DFOO footprint kind.");
   require(dfoo->can_read && dfoo->can_write, "Expected DFOO read/write capability.");
   require(dfoo->supports_directory_input, "Expected DFOO directory input capability.");
-  require(dfoo->internal_only, "DFOO must remain internal-only.");
+  require(!dfoo->internal_only, "JSON DFOO must be a PC contract input format.");
+
+  const auto* xml_dfoo = kicad_interop::find_format("disa-xml-dfoo");
+  require(xml_dfoo != nullptr, "Expected XML DFOO format in registry.");
+  require(xml_dfoo->can_read && xml_dfoo->can_write, "Expected XML DFOO read/write capability.");
+  require(xml_dfoo->supports_directory_input, "Expected XML DFOO directory input capability.");
+  require(!xml_dfoo->internal_only, "XML DFOO must be a PC contract input format.");
 }
 
 void maps_root_tokens_and_directory_capabilities() {
@@ -77,14 +83,14 @@ void marks_only_ir_formats_as_scaffold_outputs() {
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 TEST(FormatRegistry, DeclaresPublicSymbolAndSchematicFormats) { declares_public_symbol_and_schematic_formats(); }
-TEST(FormatRegistry, DeclaresInternalFootprintAndDfooCapabilities) { declares_internal_footprint_and_dfoo_capabilities(); }
+TEST(FormatRegistry, DeclaresFootprintRegistryContracts) { declares_footprint_registry_contracts(); }
 TEST(FormatRegistry, MapsRootTokensAndDirectoryCapabilities) { maps_root_tokens_and_directory_capabilities(); }
 TEST(FormatRegistry, MarksOnlyIrFormatsAsScaffoldOutputs) { marks_only_ir_formats_as_scaffold_outputs(); }
 #else
 int main() {
   return kicad_interop::test::run_fallback(
       declares_public_symbol_and_schematic_formats,
-      declares_internal_footprint_and_dfoo_capabilities,
+      declares_footprint_registry_contracts,
       maps_root_tokens_and_directory_capabilities,
       marks_only_ir_formats_as_scaffold_outputs);
 }

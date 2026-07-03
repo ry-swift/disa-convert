@@ -32,7 +32,18 @@ kicad-symbol-toolkit-win-x64.exe validate --input <path>
 kicad-symbol-toolkit-win-x64.exe convert --input <path> --format <format> --output <path-or-dir>
 ```
 
-支持格式：
+PC 合同输入格式：
+
+- `auto`
+- `kicad-symbol-lib`
+- `gsch-symbol-lib`
+- `kicad-schematic`
+- `disa-json-dsym`
+- `disa-xml-dsym`
+- `disa-json-dfoo`
+- `disa-xml-dfoo`
+
+PC 合同输出格式：
 
 - `kicad-symbol-lib`
 - `gsch-symbol-lib`
@@ -41,15 +52,18 @@ kicad-symbol-toolkit-win-x64.exe convert --input <path> --format <format> --outp
 - `schematic-ir-json`
 - `disa-json-dsym`
 - `disa-xml-dsym`
+- `gftp-footprint`
 
-footprint/DFOO/GFTP 路线目前只是 C++ 内部能力和回归覆盖，不属于 v3.0 PC 公共合同。PC 产品不得把 `.kicad_mod`、`.json.dfoo`、`.xml.dfoo`、`.gftp` 或 `.pretty` footprint library 作为当前出货支持格式，后续如需公开必须单独立项并补齐发布矩阵。
+DFOO footprint 输入只导出为 GFTP footprint：`.json.dfoo` / `.xml.dfoo` 必须搭配 `--format gftp-footprint` 写出 `.gftp`。`gsch-symbol-lib` 只用于 symbol/DSYM，不是 DFOO 的别名；如果把 DFOO 输入错误地配成 `gsch-symbol-lib`，CLI 会按 unsupported footprint export 返回失败。`.kicad_mod`、`.pretty` footprint library 和 `footprint-ir-json` 仍是 C++ 内部能力，不属于 PC 公共支持格式。
 
 DISA 文件应优先使用 `auto` 或传入与文件类型一致的显式 `--input-format`：
 
 - `.json.dsym` 使用 `disa-json-dsym`。
 - `.xml.dsym` 使用 `disa-xml-dsym`。
+- `.json.dfoo` 使用 `disa-json-dfoo`。
+- `.xml.dfoo` 使用 `disa-xml-dfoo`。
 
-不要把非 DSYM 文件按 `disa-*-dsym` 传入。显式格式与文件内容不匹配时，CLI 会返回参数错误，PC 宿主应把它归类为调用参数或格式选择错误，而不是自动降级为其他转换路径。
+不要把 DSYM 和 DFOO 的显式格式混用。显式格式与文件内容不匹配时，CLI 会返回参数错误，PC 宿主应把它归类为调用参数或格式选择错误，而不是自动降级为其他转换路径。
 
 DSYM symbol 当前支持的语义子集包括：symbol 名称、SubPart/unit 名称、pin 名称和编号、pin 电气类型、pin 位置和长度、`pin_names.offset`、普通 `SymbolAttribute` property、rectangle/polyline/circle/arc/text 图形，以及 pin name/number 的位置、字体大小、字体族、粗体和斜体 effects。导出到 KiCad/GSch 时不会额外嵌入 DISA 原文扩展。
 
@@ -65,6 +79,13 @@ kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.json.dsym --in
 kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsym
 ```
 
+DFOO 常用示例：
+
+```powershell
+kicad-symbol-toolkit-win-x64.exe inspect --input BUSPCI.json.dfoo --input-format disa-json-dfoo
+kicad-symbol-toolkit-win-x64.exe convert --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo --format gftp-footprint --output BUSPCI.gftp
+```
+
 ## 3. stdout JSON
 
 stdout 只输出一段机器可解析 JSON。PC 宿主应先解析 stdout，再结合进程 exit code 判断结果。
@@ -75,7 +96,7 @@ stdout 只输出一段机器可解析 JSON。PC 宿主应先解析 stdout，再�
 - `ok`: 命令是否成功。
 - `exitCode`: 与进程退出码一致。
 - `formatId`: 输入或主结果格式。
-- `kind`: `symbol-library` 或 `schematic`。
+- `kind`: `symbol-library`、`schematic` 或 `footprint`。
 - `metrics`: 统计信息。
 - `diagnostics`: 结构化诊断列表。
 - `document`: 轻量文档摘要或 IR 投影。
@@ -126,6 +147,7 @@ PC 集成前必须完成：
   - `.\scripts\windows-cpp-release-smoke.ps1 -FetchDeps`
   - 已预置并审计过 `nlohmann_json 3.12.0` 和 `pugixml 1.15` 时可省略 `-FetchDeps`。
   - 非 Windows 主机只能用 `-AllowSkip` 生成 skipped report，不能作为发布 pass 证据。
+  - smoke 报告必须包含 `BUSPCI.xml.dfoo -> gftp-footprint -> BUSPCI.gftp` 成功用例。
 - DISA symbols corpus audit：
   - `python3 scripts/disa-symbol-corpus-audit.py --tool cpp/build/kicad-symbol-toolkit`
   - 112 对 `*.json.dsym` / `*.xml.dsym` 应配对完整、JSON/XML 完整 IR mismatch 为 `0`、KiCad/GSch 可表达语义 mismatch 为 `0`。
@@ -133,6 +155,7 @@ PC 集成前必须完成：
 - PC 调用链使用 executable + argument array。
 - stdout JSON、stderr、exit code、`--output`、`--max-bytes` 和 unsupported format 都有 UI/日志处理。
 - DSYM 显式格式选择和格式不匹配 exit code `2` 都有回归样例。
+- DFOO 显式格式选择、`gftp-footprint` 输出和错误输出格式失败都有回归样例。
 
 ## 8. 回滚
 

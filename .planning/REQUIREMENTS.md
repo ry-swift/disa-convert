@@ -16,11 +16,11 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 - [x] **CON-01**: 发布产物名称冻结为 `kicad-symbol-toolkit-win-x64.exe`，开发 CMake target 冻结为 `kicad-symbol-toolkit`。
 - [x] **CON-02**: CLI command set 冻结为 `inspect`、`validate`、`import`、`export`、`convert`。
 - [x] **CON-03**: CLI option set 冻结为 `--input/-i`、`--output/-o`、`--input-format`、`--format/-f`、`--filename`、`--max-bytes`、`--space`、`--compare-source`、`--version`、`--help`。
-- [x] **CON-04**: 输入格式冻结为 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`。
-- [x] **CON-05**: 输出格式冻结为 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`。
+- [x] **CON-04**: 输入格式冻结为 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`、`disa-json-dfoo`、`disa-xml-dfoo`。
+- [x] **CON-05**: 输出格式冻结为 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`、`gftp-footprint`。
 - [x] **CON-06**: stdout JSON 顶层字段冻结为 `schemaVersion: "1.0"`、`ok`、`exitCode`、`formatId`、`kind`、`metrics`、`diagnostics`、`document`、`artifacts`、`outputFiles`；stderr 只放人类可读摘要。
 - [x] **CON-07**: exit code 合同冻结为 `0` 成功，`1` 解析/校验/导出失败，`2` 参数错误，`3` IO/路径/大小限制错误。
-- [x] **CON-08**: fixture matrix 冻结为 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
+- [x] **CON-08**: fixture matrix 冻结为 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`BUSPCI.*.dfoo`、`MY-STM32/MY-STM32.kicad_sch`。
 
 ## Native CLI Shell And Windows Packaging
 
@@ -53,7 +53,7 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 ## PC Release Gate And Docs
 
 - [x] **REL-01**: 发布负责人可以运行 CMake/CTest、C++ exe 合同测试、KiCad CLI 10.0.1 可读性验证和安全健壮性样例。
-- [ ] **REL-02**: Windows x64 release matrix 必须覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/MY-STM32.kicad_sch`。
+- [ ] **REL-02**: Windows x64 release matrix 必须覆盖 `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`BUSPCI.xml.dfoo -> gftp-footprint`、`MY-STM32/MY-STM32.kicad_sch`。
 - [x] **REL-03**: PC 使用指南必须以 `kicad-symbol-toolkit-win-x64.exe` 为唯一生产调用入口，说明参数数组、stdout JSON、stderr 摘要、exit code、输出目录和 rollback。
 - [x] **REL-04**: C++ 生产依赖 `CLI11`、`nlohmann/json`、`pugixml` 和测试依赖 GoogleTest/CTest 在启用前必须完成版本 pin、许可证记录和安全审计记录。
 
@@ -80,11 +80,12 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 | `4xxx` | `gsch-symbol-lib` / auto | GSch symbol lib, KiCad symbol lib, DISA JSON/XML DSYM | TypeScript oracle + strict symbol parity |
 | `74xGxx` | `gsch-symbol-lib` / auto | GSch symbol lib, KiCad symbol lib, Symbol IR JSON | TypeScript oracle + resource limits |
 | `video_schlib_VCC.*.dsym` | `disa-json-dsym` / `disa-xml-dsym` | KiCad/GSch symbol lib, DSYM directory rebuild | DSYM consistency + diagnostics |
+| `BUSPCI.*.dfoo` | `disa-json-dfoo` / `disa-xml-dfoo` | GFTP footprint | DFOO parse + GFTP artifact regression |
 | `MY-STM32/MY-STM32.kicad_sch` | `kicad-schematic` | KiCad schematic, Schematic IR JSON | KiCad CLI 10.0.1 + schematic semantic regression |
 
 ## Future Requirements
 
-- `.kicad_pcb`、公开 `.kicad_mod` / DFOO footprint 支持、SPICE/ERC、多人协同、完整 Web UI 重写、三平台二进制和 PC in-process library 继续作为未来候选，不进入 v3.0 C++ PC CLI Export Toolkit 公共合同。
+- `.kicad_pcb`、公开 `.kicad_mod` footprint 支持、SPICE/ERC、多人协同、完整 Web UI 重写、三平台二进制和 PC in-process library 继续作为未来候选，不进入 v3.0 C++ PC CLI Export Toolkit 公共合同。
 
 ## Out Of Scope
 

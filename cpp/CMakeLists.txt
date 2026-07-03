@@ -167,6 +167,8 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set(KICAD_INTEROP_PHASE29_COMPARE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase29-compare-unsupported.kicad_sch")
     set(KICAD_INTEROP_FOOTPRINT_NATIVE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BUSPCI.kicad_mod")
     set(KICAD_INTEROP_FOOTPRINT_GFTP_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BUSPCI.gftp")
+    set(KICAD_INTEROP_FOOTPRINT_XML_GFTP_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BUSPCI-xml.gftp")
+    set(KICAD_INTEROP_FOOTPRINT_WRONG_KIND_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BUSPCI.gsym")
     set(KICAD_INTEROP_FOOTPRINT_CROSS_KIND_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/tlp250.kicad_mod")
     set(KICAD_INTEROP_PHASE26_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/phase26-symbol-ir.json")
     set(KICAD_INTEROP_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
@@ -358,11 +360,32 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
               $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_DFOO_JSON}"
               --input-format disa-json-dfoo --format gftp-footprint --output "${KICAD_INTEROP_FOOTPRINT_GFTP_OUTPUT}")
 
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_xml_to_gftp_footprint
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_FOOTPRINT_XML_GFTP_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_PRESENT="${KICAD_INTEROP_FOOTPRINT_XML_GFTP_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_NONEMPTY="${KICAD_INTEROP_FOOTPRINT_XML_GFTP_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=0
+              -DKICAD_INTEROP_EXPECTED_STDOUT=outputFiles.:\\[\".*BUSPCI-xml\\.gftp\"\\]
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_DFOO_XML}"
+              --input-format disa-xml-dfoo --format gftp-footprint --output "${KICAD_INTEROP_FOOTPRINT_XML_GFTP_OUTPUT}")
+
     add_test(NAME kicad_symbol_toolkit_convert_dfoo_xml_to_ir
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_DFOO_XML}"
               --input-format disa-xml-dfoo --format footprint-ir-json --filename BUSPCI)
     set_tests_properties(kicad_symbol_toolkit_convert_dfoo_xml_to_ir PROPERTIES
       PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dfoo\".*\"formatId\":\"footprint-ir-json\"")
+
+    add_test(NAME kicad_symbol_toolkit_convert_dfoo_to_gsch_symbol_blocked
+      COMMAND "${CMAKE_COMMAND}"
+              -DKICAD_INTEROP_REMOVE_BEFORE="${KICAD_INTEROP_FOOTPRINT_WRONG_KIND_OUTPUT}"
+              -DKICAD_INTEROP_EXPECT_ABSENT="${KICAD_INTEROP_FOOTPRINT_WRONG_KIND_OUTPUT}"
+              -DKICAD_INTEROP_EXPECTED_EXIT=1
+              -DKICAD_INTEROP_EXPECTED_STDOUT=UNSUPPORTED_FOOTPRINT_EXPORT
+              -P "${KICAD_INTEROP_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:kicad-symbol-toolkit> convert --input "${KICAD_INTEROP_SAMPLE_DFOO_XML}"
+              --input-format disa-xml-dfoo --format gsch-symbol-lib --output "${KICAD_INTEROP_FOOTPRINT_WRONG_KIND_OUTPUT}")
 
     add_test(NAME kicad_symbol_toolkit_convert_dfoo_json_dir_to_kicad_footprint
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_DFOO_JSON_DIR}"

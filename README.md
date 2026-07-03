@@ -41,7 +41,7 @@ input file
 - `formats` 注册格式、kind、导入/导出能力和 compare-source 支持面。
 - `command_pipeline` 统一处理 inspect/convert 路由、跨 kind 阻断和 artifact 输出。
 - symbol、schematic、footprint 各自通过领域 adapter 转成 `CliResult`，避免 CLI 层理解格式细节。
-- DISA JSON/XML 先落到 `DisaSymbolPackage` DTO，再进入 Symbol IR；DFOO/footprint 仍只作为内部能力和回归覆盖。
+- DISA JSON/XML DSYM 先落到 `DisaSymbolPackage` DTO，再进入 Symbol IR；DFOO footprint 进入 Footprint IR 后按 PC 合同导出 `gftp-footprint`，`.kicad_mod` 和 footprint IR JSON 仍只作为内部能力和回归覆盖。
 
 ## 入口策略
 
