@@ -33,6 +33,7 @@ std::string canonical_layer_name(std::string_view layer) {
   if (layer == "BottomSolderMaskLayer") return "B.Mask";
   if (layer == "TopPasteMaskLayer") return "F.Paste";
   if (layer == "BottomPasteMaskLayer") return "B.Paste";
+  if (layer == "SILKTOP") return "F.SilkS";
   if (layer == "Silkscreen_Top") return "F.SilkS";
   if (layer == "Silkscreen_Bottom") return "B.SilkS";
   if (layer == "Assembly_Top") return "F.Fab";
@@ -197,6 +198,16 @@ std::string gftp_layer_name(std::string_view layer) {
   return std::string(layer);
 }
 
+std::string gftp_line_layer_name(std::string_view layer) {
+  if (layer == "F.SilkS") return "SILKTOP";
+  return gftp_layer_name(layer);
+}
+
+std::string gftp_line_subclass_layer_name(std::string_view layer) {
+  if (layer == "F.SilkS") return "Silkscreen_Top";
+  return gftp_layer_name(layer);
+}
+
 SExprNode gftp_effects_to_list(double font_size) {
   const double size = font_size > 0.0 ? font_size : 1.0;
   return list({
@@ -240,11 +251,15 @@ bool has_property(const FootprintIR& footprint, std::string_view key, std::strin
 }
 
 SExprNode gftp_line_to_list(const FootprintLineIR& line_ir) {
+  const auto layer = gftp_line_layer_name(line_ir.layer);
+  const auto subclass_layer = gftp_line_subclass_layer_name(line_ir.layer);
   return list({
       symbol_atom("fp_line"),
       list({symbol_atom("start"), number_atom(line_ir.start.x), number_atom(line_ir.start.y)}),
       list({symbol_atom("end"), number_atom(line_ir.end.x), number_atom(line_ir.end.y)}),
-      list({symbol_atom("layer"), string_atom(gftp_layer_name(line_ir.layer))}),
+      list({symbol_atom("layer"), string_atom(layer)}),
+      list({symbol_atom("subclass"), number_atom(0.0), number_atom(197.0)}),
+      list({symbol_atom("subclass_des"), string_atom("Board Geometry"), string_atom(subclass_layer)}),
       list({symbol_atom("width"), number_atom(line_ir.width)}),
   });
 }
@@ -269,6 +284,19 @@ std::string apply_trailing_newline_policy(std::string text, bool trailing_newlin
   while (!trailing_newline && !text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
   if (trailing_newline && (text.empty() || text.back() != '\n')) text.push_back('\n');
   return text;
+}
+
+bool is_dfoo_lossless_source(const LosslessSemanticSource& source) {
+  return source.format_id == "disa-json-dfoo" || source.format_id == "disa-xml-dfoo";
+}
+
+void append_gftp_lossless_properties(std::vector<SExprNode>& root,
+                                     const std::optional<LosslessSemanticSource>& lossless_source) {
+  if (!lossless_source || !is_dfoo_lossless_source(*lossless_source)) return;
+  root.push_back(gftp_property_to_list(
+      {.key = "KicadInteropLossless.SchemaVersion", .value = lossless_source->schema_version}));
+  root.push_back(gftp_property_to_list({.key = "KicadInteropLossless.FormatId", .value = lossless_source->format_id}));
+  root.push_back(gftp_property_to_list({.key = "KicadInteropLossless.Content", .value = lossless_source->content}));
 }
 
 }  // namespace
@@ -354,7 +382,8 @@ std::string serialize_kicad_footprint_from_ir(const FootprintPackageIR& package,
                                {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Kicad});
 }
 
-std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline) {
+std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline,
+                                             const std::optional<LosslessSemanticSource>& lossless_source) {
   const FootprintIR footprint = package.footprints.empty() ? FootprintIR{.name = "footprint"} : package.footprints.front();
   const std::string name = footprint.name.empty() ? "footprint" : footprint.name;
 
@@ -375,7 +404,7 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
   root.push_back(list({symbol_atom("version"), number_atom(20260410.0)}));
   root.push_back(list({symbol_atom("generator"), symbol_atom("gpcbeditor")}));
   root.push_back(list({symbol_atom("layer"), string_atom("TOP")}));
-  root.push_back(list({symbol_atom("desc"), string_atom(name)}));
+  root.push_back(list({symbol_atom("descr"), string_atom(name)}));
   root.push_back(list({symbol_atom("tags"), string_atom(name)}));
   root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
   root.push_back(gftp_text_to_list("value", value_text.value.empty() ? name : value_text.value, value_text, 1,
@@ -397,6 +426,7 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
     }
     root.push_back(gftp_property_to_list({.key = attribute.key, .value = attribute.value}));
   }
+  append_gftp_lossless_properties(root, lossless_source);
   for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
   for (const auto& pad : footprint.pads) root.push_back(gftp_pad_to_list(pad));
 

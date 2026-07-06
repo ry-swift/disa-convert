@@ -4,6 +4,7 @@
 #include "kicad_interop/footprint.hpp"
 #include "kicad_interop/sexpr.hpp"
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -43,6 +44,24 @@ bool contains(const std::vector<std::string>& values, const std::string& expecte
     if (value == expected) return true;
   }
   return false;
+}
+
+std::string node_head(const kicad_interop::SExprNode& node) {
+  if (!node.is_list() || node.items.empty() || !node.items.front().is_atom()) return "";
+  return node.items.front().value;
+}
+
+std::optional<std::string> property_value(const std::string& sexpr, const std::string& key) {
+  const auto document = kicad_interop::parse_s_expr_document(sexpr);
+  if (document.expressions.empty() || !document.expressions.front().is_list()) return std::nullopt;
+  for (const auto& item : document.expressions.front().items) {
+    if (node_head(item) != "property" || item.items.size() < 3U || !item.items[1].is_atom() ||
+        !item.items[2].is_atom()) {
+      continue;
+    }
+    if (item.items[1].value == key) return item.items[2].value;
+  }
+  return std::nullopt;
 }
 
 void parses_dfoo_json_and_xml_into_footprint_ir() {
@@ -171,11 +190,14 @@ void exports_dfoo_to_kicad_mod_and_reparses() {
 }
 
 void exports_dfoo_to_gftp_s_expression() {
-  const auto assert_gftp = [](const kicad_interop::DisaFootprintPackage& package) {
+  const auto assert_gftp = [](const std::string& source, const std::string& format_id,
+                              const kicad_interop::DisaFootprintPackage& package) {
     require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected valid DFOO input.");
     const kicad_interop::KicadFootprintAst ast{.root_token = package.format_id, .format_id = package.format_id};
     const auto exported = kicad_interop::export_footprint_artifacts(
-        ast, package.ir, {.formats = {"gftp-footprint"}, .filename = "BUSPCI"});
+        ast, package.ir, {.formats = {"gftp-footprint"},
+                          .filename = "BUSPCI",
+                          .lossless_source = kicad_interop::make_footprint_lossless_source(format_id, source)});
     require(exported.ok, "Expected GFTP export success.");
     require(exported.artifacts.size() == 1U, "Expected one GFTP artifact.");
     const auto& artifact = exported.artifacts.front();
@@ -185,6 +207,8 @@ void exports_dfoo_to_gftp_s_expression() {
     require(artifact.content.find("\"BUSPCI\"") != std::string::npos, "Expected GFTP footprint name.");
     require(artifact.content.find("(generator gpcbeditor)") != std::string::npos, "Expected GFTP generator.");
     require(artifact.content.find("(layer \"TOP\")") != std::string::npos, "Expected GFTP root layer.");
+    require(artifact.content.find("(descr \"BUSPCI\")") != std::string::npos, "Expected GFTP description.");
+    require(artifact.content.find("(desc ") == std::string::npos, "Expected GFTP to avoid legacy desc node.");
     require(artifact.content.find("(fp_text") != std::string::npos, "Expected GFTP text nodes.");
     require(artifact.content.find("reference") != std::string::npos, "Expected GFTP reference text.");
     require(artifact.content.find("value") != std::string::npos, "Expected GFTP value text.");
@@ -195,7 +219,17 @@ void exports_dfoo_to_gftp_s_expression() {
     require(artifact.content.find("\"Name\"") != std::string::npos, "Expected GFTP Name property.");
     require(artifact.content.find("\"Device\"") != std::string::npos, "Expected GFTP Device property.");
     require(artifact.content.find("(fp_line") != std::string::npos, "Expected GFTP line nodes.");
+    require(artifact.content.find("(layer \"SILKTOP\")") != std::string::npos, "Expected GFTP silkscreen line layer.");
+    require(artifact.content.find("(subclass 0 197)") != std::string::npos, "Expected GFTP line subclass.");
+    require(artifact.content.find("(subclass_des \"Board Geometry\" \"Silkscreen_Top\")") != std::string::npos,
+            "Expected GFTP line subclass description.");
     require(artifact.content.find("(pad") != std::string::npos, "Expected GFTP pad nodes.");
+    require(property_value(artifact.content, "KicadInteropLossless.SchemaVersion") == std::optional<std::string>("1.0"),
+            "Expected GFTP lossless schema version property.");
+    require(property_value(artifact.content, "KicadInteropLossless.FormatId") == std::optional<std::string>(format_id),
+            "Expected GFTP lossless format id property.");
+    require(property_value(artifact.content, "KicadInteropLossless.Content") == std::optional<std::string>(source),
+            "Expected GFTP lossless content property to restore DFOO source exactly.");
     const auto reparsed = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(artifact.content));
     require(kicad_interop::diff_footprint_semantics(package.ir, reparsed.ir).empty(),
             "Expected GFTP reparse to preserve footprint semantics.");
@@ -210,8 +244,21 @@ void exports_dfoo_to_gftp_s_expression() {
             "Expected GFTP reparse to keep line width.");
   };
 
-  assert_gftp(kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo")));
-  assert_gftp(kicad_interop::parse_disa_footprint_package_xml(read_fixture("BUSPCI.xml.dfoo")));
+  const auto json_source = read_fixture("BUSPCI.json.dfoo");
+  assert_gftp(json_source, "disa-json-dfoo", kicad_interop::parse_disa_footprint_package_json(json_source));
+  const auto xml_source = read_fixture("BUSPCI.xml.dfoo");
+  assert_gftp(xml_source, "disa-xml-dfoo", kicad_interop::parse_disa_footprint_package_xml(xml_source));
+}
+
+void parses_rohs_gftp_reference_layers() {
+  const auto rohs = read_fixture("ROHS.gftp");
+  const auto document = kicad_interop::parse_s_expr_document(rohs);
+  require(document.expressions.size() == 1U, "Expected ROHS GFTP single root.");
+  const auto ast = kicad_interop::parse_kicad_footprint(document);
+  require(!ast.ir.footprints.empty(), "Expected ROHS GFTP footprint IR.");
+  require(!ast.ir.footprints.front().lines.empty(), "Expected ROHS GFTP line geometry.");
+  require(ast.ir.footprints.front().lines.front().layer == "F.SilkS",
+          "Expected GFTP SILKTOP line layer to canonicalize to F.SilkS.");
 }
 
 void round_trips_kicad_mod_through_dfoo_json_and_xml() {
@@ -333,6 +380,9 @@ TEST(Footprint, ExportsDfooToKicadModAndReparses) {
 TEST(Footprint, ExportsDfooToGftpSExpression) {
   exports_dfoo_to_gftp_s_expression();
 }
+TEST(Footprint, ParsesRohsGftpReferenceLayers) {
+  parses_rohs_gftp_reference_layers();
+}
 TEST(Footprint, RoundTripsKicadModThroughDfooJsonAndXml) {
   round_trips_kicad_mod_through_dfoo_json_and_xml();
 }
@@ -350,7 +400,7 @@ int main() {
   return kicad_interop::test::run_fallback(
       parses_dfoo_json_and_xml_into_footprint_ir, parses_extended_dfoo_geometry_subset,
       exports_dfoo_to_kicad_mod_and_reparses,
-      exports_dfoo_to_gftp_s_expression,
+      exports_dfoo_to_gftp_s_expression, parses_rohs_gftp_reference_layers,
       round_trips_kicad_mod_through_dfoo_json_and_xml, documents_dfoo_to_kicad_attribute_projection_boundary,
       reports_blocking_dfoo_diagnostics, routes_cli_footprint_convert_and_blocks_cross_kind);
 }

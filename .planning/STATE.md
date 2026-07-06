@@ -4,8 +4,8 @@ milestone: v3.0
 milestone_name: milestone
 status: executing
 stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-07-03T09:06:29Z"
-last_activity: 2026-07-03 -- Debug session dfoo-gftp-export promoted DFOO/GFTP PC contract and added XML DFOO -> GFTP smoke coverage
+last_updated: "2026-07-06T06:28:50Z"
+last_activity: 2026-07-06 -- Quick task 260706-k0k implemented DFOO to GFTP lossless export alignment
 progress:
   total_phases: 9
   completed_phases: 8
@@ -29,7 +29,7 @@ Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
 Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
 Plan: 1 of 1 complete
 Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-07-03 -- Debug session dfoo-gftp-export promoted DFOO/GFTP PC contract and added XML DFOO -> GFTP smoke coverage
+Last activity: 2026-07-06 -- Quick task 260706-k0k implemented DFOO to GFTP lossless export alignment
 UAT: 3 passed, 1 blocked
 
 Progress: [██████████] 95%
@@ -69,6 +69,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-07-06 | `260706-k0k-implement-dfoo-to-gftp-lossless-export-a` | 对齐 DFOO -> GFTP 无损导出：GFTP 根节点改写 `descr`，丝印线输出 `SILKTOP` 和 subclass 元数据，解析 `SILKTOP` 回归一到 `F.SilkS`，并通过 `KicadInteropLossless.*` property 嵌入 JSON/XML DFOO 原文；本地 CMake 构建、footprint/dfoo/gftp 定向 CTest 和完整 CTest 64/64 通过。 |
 | 2026-07-01 | `260701-ojn-gftp-footprint-attributes-properties-gsy` | 补齐 GFTP footprint 输出覆盖：`.gftp` 继续保持只写 S-expression，同时写出已建模 `property` 节点和额外 `fp_text user`，覆盖 `Name` / `Device` 等字段；刷新 release matrix 报告里的 `.gsym` 文件名证据；本地 CMake 构建、footprint 定向测试、CTest 59/59 和 diff 空白检查通过。 |
 | 2026-07-01 | `260701-n3m-gsym-gftp` | 修正 GSym/GFTP 导出合同：GSch artifact 默认后缀切换为 `.gsym`，新增只写 `gftp-footprint` 和 `.gftp` S-expression 导出，补格式注册、symbol/footprint 回归、CTest CLI contract 和 PC 指南；本地 CMake 构建与 CTest 59/59 通过。 |
 | 2026-06-25 | `260625-x7h-disa-symbols-corpus-semantic-parity-audi` | 新增只读 DISA symbols corpus audit 脚本并纳入 release gate 文档；112 对外部 JSON/XML DSYM 完整 IR parity 通过，DSYM -> KiCad/GSch -> IR 可表达语义 mismatch 为 0，完整 IR 差异仅为目标格式不承载的 `pin.nameAt` / `pin.numberAt`，`BUSPCI-5V` / `video_schlib_BUSPCI-5V` 记录为已知源数据差异；本地脚本、构建、CTest 55/55 和 diff 空白检查通过。 |

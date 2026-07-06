@@ -65,7 +65,8 @@ FootprintExportResult export_footprint_artifacts(const KicadFootprintAst& ast, c
       (void)parse_kicad_footprint(parse_s_expr_document(content));
       result.artifacts.push_back({base + ".kicad_mod", format, "footprint", content});
     } else if (format == "gftp-footprint") {
-      const auto content = serialize_gftp_footprint_from_ir(package, options.trailing_newline);
+      const auto content =
+          serialize_gftp_footprint_from_ir(package, options.trailing_newline, options.lossless_source);
       (void)parse_s_expr_document(content);
       result.artifacts.push_back({base + ".gftp", format, "footprint", content});
     } else if (format == "disa-json-dfoo") {
