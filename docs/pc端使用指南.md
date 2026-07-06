@@ -45,6 +45,7 @@ PC 合同输入格式：
 
 PC 合同输出格式：
 
+- `auto`
 - `kicad-symbol-lib`
 - `gsch-symbol-lib`
 - `kicad-schematic`
@@ -54,7 +55,19 @@ PC 合同输出格式：
 - `disa-xml-dsym`
 - `gftp-footprint`
 
-DFOO footprint 输入只导出为 GFTP footprint：`.json.dfoo` / `.xml.dfoo` 必须搭配 `--format gftp-footprint` 写出 `.gftp`。`gsch-symbol-lib` 只用于 symbol/DSYM，不是 DFOO 的别名；如果把 DFOO 输入错误地配成 `gsch-symbol-lib`，CLI 会按 unsupported footprint export 返回失败。`.kicad_mod`、`.pretty` footprint library 和 `footprint-ir-json` 仍是 C++ 内部能力，不属于 PC 公共支持格式。
+`--format auto` 只基于 CLI 已经识别出的输入格式做输出选择，不会引入额外的文件扩展名判断，也不改变 `--input-format auto` 的输入识别语义。混合输出如 `--format auto,symbol-ir-json` 会保留顺序，只把其中的 `auto` 替换成实际输出格式。
+
+| 已识别输入格式 | `--format auto` 实际输出 |
+| --- | --- |
+| `kicad-symbol-lib` | `kicad-symbol-lib` |
+| `gsch-symbol-lib` | `gsch-symbol-lib` |
+| `kicad-schematic` | `kicad-schematic` |
+| `disa-json-dsym` | `disa-json-dsym` |
+| `disa-xml-dsym` | `disa-xml-dsym` |
+| `disa-json-dfoo` | `gftp-footprint` |
+| `disa-xml-dfoo` | `gftp-footprint` |
+
+DFOO footprint 输入按 PC 合同只自动导出为 GFTP footprint：`.json.dfoo` / `.xml.dfoo` 可搭配 `--format auto` 或显式 `--format gftp-footprint` 写出 `.gftp`，不会自动回写 `.json.dfoo` / `.xml.dfoo`。`gsch-symbol-lib` 只用于 symbol/DSYM，不是 DFOO 的别名；如果把 DFOO 输入错误地配成 `gsch-symbol-lib`，CLI 会按 unsupported footprint export 返回失败。`.kicad_mod`、`.pretty` footprint library 和 `footprint-ir-json` 仍是 C++ 内部能力，不属于 PC 公共支持格式。
 
 DISA 文件应优先使用 `auto` 或传入与文件类型一致的显式 `--input-format`：
 
@@ -83,7 +96,7 @@ DFOO 常用示例：
 
 ```powershell
 kicad-symbol-toolkit-win-x64.exe inspect --input BUSPCI.json.dfoo --input-format disa-json-dfoo
-kicad-symbol-toolkit-win-x64.exe convert --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo --format gftp-footprint --output BUSPCI.gftp
+kicad-symbol-toolkit-win-x64.exe convert --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo --format auto --output BUSPCI.gftp
 ```
 
 ## 3. stdout JSON

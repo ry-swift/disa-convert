@@ -51,6 +51,7 @@ std::string_view format_id_to_string(FormatId id);
 const FormatInfo* find_format(std::string_view format_id);
 const FormatInfo* find_format(FormatId id);
 const FormatInfo* find_format_by_root_token(std::string_view root_token);
+std::optional<std::string_view> auto_output_format_for_input(std::string_view input_format_id);
 bool is_supported_input_format(std::string_view format_id);
 std::string_view default_extension_for_format(std::string_view format_id);
 bool supports_scaffold_artifact(DocumentKind kind, std::string_view format_id);

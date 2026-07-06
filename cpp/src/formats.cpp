@@ -85,6 +85,15 @@ const FormatInfo* find_format_by_root_token(std::string_view root_token) {
   return nullptr;
 }
 
+std::optional<std::string_view> auto_output_format_for_input(std::string_view input_format_id) {
+  const auto* info = find_format(input_format_id);
+  if (info == nullptr || !info->can_read) return std::nullopt;
+  if (info->id == FormatId::DisaJsonDfoo || info->id == FormatId::DisaXmlDfoo) {
+    return format_id_to_string(FormatId::GftpFootprint);
+  }
+  return info->format_id;
+}
+
 bool is_supported_input_format(std::string_view format_id) {
   if (format_id == "auto") return true;
   const auto* info = find_format(format_id);

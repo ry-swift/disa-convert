@@ -79,6 +79,27 @@ void marks_only_ir_formats_as_scaffold_outputs() {
           "Expected cross-kind scaffold output to be blocked.");
 }
 
+void maps_auto_output_formats_from_input_formats() {
+  require(kicad_interop::auto_output_format_for_input("kicad-symbol-lib") == "kicad-symbol-lib",
+          "Expected KiCad symbol auto output to preserve format.");
+  require(kicad_interop::auto_output_format_for_input("gsch-symbol-lib") == "gsch-symbol-lib",
+          "Expected GSch symbol auto output to preserve format.");
+  require(kicad_interop::auto_output_format_for_input("kicad-schematic") == "kicad-schematic",
+          "Expected KiCad schematic auto output to preserve format.");
+  require(kicad_interop::auto_output_format_for_input("disa-json-dsym") == "disa-json-dsym",
+          "Expected JSON DSYM auto output to preserve format.");
+  require(kicad_interop::auto_output_format_for_input("disa-xml-dsym") == "disa-xml-dsym",
+          "Expected XML DSYM auto output to preserve format.");
+  require(kicad_interop::auto_output_format_for_input("disa-json-dfoo") == "gftp-footprint",
+          "Expected JSON DFOO auto output to use GFTP.");
+  require(kicad_interop::auto_output_format_for_input("disa-xml-dfoo") == "gftp-footprint",
+          "Expected XML DFOO auto output to use GFTP.");
+  require(kicad_interop::auto_output_format_for_input("kicad-footprint") == "kicad-footprint",
+          "Expected internal KiCad footprint auto output to preserve format.");
+  require(!kicad_interop::auto_output_format_for_input("symbol-ir-json"),
+          "Expected write-only IR format to have no auto output mapping.");
+}
+
 }  // namespace
 
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
@@ -86,12 +107,14 @@ TEST(FormatRegistry, DeclaresPublicSymbolAndSchematicFormats) { declares_public_
 TEST(FormatRegistry, DeclaresFootprintRegistryContracts) { declares_footprint_registry_contracts(); }
 TEST(FormatRegistry, MapsRootTokensAndDirectoryCapabilities) { maps_root_tokens_and_directory_capabilities(); }
 TEST(FormatRegistry, MarksOnlyIrFormatsAsScaffoldOutputs) { marks_only_ir_formats_as_scaffold_outputs(); }
+TEST(FormatRegistry, MapsAutoOutputFormatsFromInputFormats) { maps_auto_output_formats_from_input_formats(); }
 #else
 int main() {
   return kicad_interop::test::run_fallback(
       declares_public_symbol_and_schematic_formats,
       declares_footprint_registry_contracts,
       maps_root_tokens_and_directory_capabilities,
-      marks_only_ir_formats_as_scaffold_outputs);
+      marks_only_ir_formats_as_scaffold_outputs,
+      maps_auto_output_formats_from_input_formats);
 }
 #endif

@@ -95,6 +95,19 @@ std::optional<DomainAdapter> adapter_for_kind(DocumentKind kind) {
   return std::nullopt;
 }
 
+std::optional<std::string> resolve_auto_output_formats(CommandPipelineRequest& request,
+                                                       std::string_view input_format) {
+  for (auto& format : request.formats) {
+    if (format != "auto") continue;
+    const auto resolved = auto_output_format_for_input(input_format);
+    if (!resolved) {
+      return "Cannot resolve --format auto for input format " + std::string(input_format);
+    }
+    format = std::string(*resolved);
+  }
+  return std::nullopt;
+}
+
 CliResult run_scaffold_route(const CommandPipelineRequest& request, CliResult inspected) {
   if (request.command == "import") {
     inspected.document_json = metadata_document_json(request, inspected);
@@ -115,13 +128,17 @@ CliResult run_scaffold_route(const CommandPipelineRequest& request, CliResult in
 }
 
 CliResult run_batch_route(const CommandPipelineRequest& request) {
-  const auto* format = find_format(request.input_format);
+  auto resolved_request = request;
+  if (const auto error = resolve_auto_output_formats(resolved_request, resolved_request.input_format)) {
+    return argument_error_result(request.command, *error);
+  }
+  const auto* format = find_format(resolved_request.input_format);
   if (format == nullptr || !format->supports_directory_input) {
     return argument_error_result(request.command, "Directory input only supports registered directory-capable formats.");
   }
   const auto adapter = adapter_for_kind(format->kind);
   if (!adapter) return unavailable_command_result(request.command);
-  return adapter->run(request, {});
+  return adapter->run(resolved_request, {});
 }
 
 }  // namespace
@@ -142,11 +159,16 @@ CliResult run_command_pipeline(const CommandPipelineRequest& request, std::strin
   }
   if (request.command == "inspect" || request.command == "validate") return inspected;
 
+  auto resolved_request = request;
+  if (const auto error = resolve_auto_output_formats(resolved_request, inspected.format_id)) {
+    return argument_error_result(request.command, *error);
+  }
+
   const auto kind = document_kind_from_string(inspected.kind);
   if (kind) {
-    if (const auto adapter = adapter_for_kind(*kind)) return adapter->run(request, source);
+    if (const auto adapter = adapter_for_kind(*kind)) return adapter->run(resolved_request, source);
   }
-  return run_scaffold_route(request, std::move(inspected));
+  return run_scaffold_route(resolved_request, std::move(inspected));
 }
 
 }  // namespace kicad_interop

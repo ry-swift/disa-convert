@@ -54,6 +54,23 @@ void converts_symbol_through_domain_adapter() {
   require(result.artifacts.front().format_id == "symbol-ir-json", "Expected symbol IR artifact.");
 }
 
+void converts_auto_symbol_output_to_detected_format() {
+  const auto source = read_fixture("tlp250.kicad_sym");
+  const auto result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "tlp250.kicad_sym",
+      .formats = {"auto", "symbol-ir-json"},
+      .filename = "tlp250",
+      .source_bytes = source.size(),
+  }, source);
+  require(result.ok, "Expected symbol auto output convert success.");
+  require(result.format_id == "kicad-symbol-lib", "Expected top-level formatId to remain input format.");
+  require(result.artifacts.size() == 2U, "Expected auto output plus explicit IR artifact.");
+  require(result.artifacts[0].format_id == "kicad-symbol-lib", "Expected auto token to resolve first.");
+  require(result.artifacts[0].filename == "tlp250.kicad_sym", "Expected KiCad symbol filename.");
+  require(result.artifacts[1].format_id == "symbol-ir-json", "Expected explicit output order to be preserved.");
+}
+
 void blocks_schematic_compare_source_without_artifact() {
   const auto source = read_fixture("MY-STM32/MY-STM32.kicad_sch");
   const auto result = kicad_interop::run_command_pipeline({
@@ -123,6 +140,64 @@ void accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch() {
   require(has_diagnostic_code(blocked, "CLI_ARGUMENT_ERROR"), "Expected argument error diagnostic.");
 }
 
+void converts_dsym_auto_output_to_same_dsym_format() {
+  const auto json = read_fixture("video_schlib_VCC.json.dsym");
+  const auto json_result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "video_schlib_VCC.json.dsym",
+      .formats = {"auto"},
+      .filename = "video_schlib_VCC",
+      .source_bytes = json.size(),
+  }, json);
+  require(json_result.ok, "Expected JSON DSYM auto output success.");
+  require(json_result.format_id == "disa-json-dsym", "Expected JSON DSYM top-level format.");
+  require(json_result.artifacts.size() == 1U, "Expected one JSON DSYM artifact.");
+  require(json_result.artifacts.front().format_id == "disa-json-dsym", "Expected JSON DSYM artifact format.");
+
+  const auto xml = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto xml_result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "video_schlib_VCC.xml.dsym",
+      .formats = {"auto"},
+      .filename = "video_schlib_VCC",
+      .source_bytes = xml.size(),
+  }, xml);
+  require(xml_result.ok, "Expected XML DSYM auto output success.");
+  require(xml_result.format_id == "disa-xml-dsym", "Expected XML DSYM top-level format.");
+  require(xml_result.artifacts.size() == 1U, "Expected one XML DSYM artifact.");
+  require(xml_result.artifacts.front().format_id == "disa-xml-dsym", "Expected XML DSYM artifact format.");
+}
+
+void converts_dfoo_auto_output_to_gftp() {
+  const auto json = read_fixture("BUSPCI.json.dfoo");
+  const auto json_result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "BUSPCI.json.dfoo",
+      .formats = {"auto"},
+      .filename = "BUSPCI",
+      .source_bytes = json.size(),
+  }, json);
+  require(json_result.ok, "Expected JSON DFOO auto output success.");
+  require(json_result.format_id == "disa-json-dfoo", "Expected JSON DFOO top-level format.");
+  require(json_result.artifacts.size() == 1U, "Expected one GFTP artifact.");
+  require(json_result.artifacts.front().format_id == "gftp-footprint", "Expected JSON DFOO auto output to GFTP.");
+  require(json_result.artifacts.front().filename == "BUSPCI.gftp", "Expected JSON DFOO GFTP filename.");
+
+  const auto xml = read_fixture("BUSPCI.xml.dfoo");
+  const auto xml_result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "BUSPCI.xml.dfoo",
+      .formats = {"auto"},
+      .filename = "BUSPCI",
+      .source_bytes = xml.size(),
+  }, xml);
+  require(xml_result.ok, "Expected XML DFOO auto output success.");
+  require(xml_result.format_id == "disa-xml-dfoo", "Expected XML DFOO top-level format.");
+  require(xml_result.artifacts.size() == 1U, "Expected one XML DFOO GFTP artifact.");
+  require(xml_result.artifacts.front().format_id == "gftp-footprint", "Expected XML DFOO auto output to GFTP.");
+  require(xml_result.artifacts.front().filename == "BUSPCI.gftp", "Expected XML DFOO GFTP filename.");
+}
+
 void converts_dfoo_batch_through_footprint_adapter() {
   const auto source = read_fixture("BUSPCI.json.dfoo");
   const auto result = kicad_interop::run_command_pipeline({
@@ -140,6 +215,27 @@ void converts_dfoo_batch_through_footprint_adapter() {
   require(result.artifacts.size() == 2U, "Expected one KiCad footprint per DFOO file.");
   require(result.artifacts.front().filename == "BUSPCI.kicad_mod", "Expected first batch artifact filename.");
   require(result.artifacts.back().filename == "BUSPCI-copy.kicad_mod", "Expected second batch artifact filename.");
+}
+
+void converts_dfoo_batch_auto_output_to_gftp_artifacts() {
+  const auto source = read_fixture("BUSPCI.json.dfoo");
+  const auto result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "footprints",
+      .input_format = "disa-json-dfoo",
+      .formats = {"auto"},
+      .batch_files = {{"BUSPCI.json.dfoo", source}, {"BUSPCI-copy.json.dfoo", source}},
+      .input_directory_name = "footprints",
+      .source_bytes = source.size() * 2U,
+  }, {});
+  require(result.ok, "Expected DFOO batch auto output success.");
+  require(result.kind == "footprint", "Expected footprint batch kind.");
+  require(result.format_id == "disa-json-dfoo", "Expected DFOO batch input format id.");
+  require(result.artifacts.size() == 2U, "Expected one GFTP artifact per DFOO file.");
+  require(result.artifacts.front().format_id == "gftp-footprint", "Expected first batch artifact to be GFTP.");
+  require(result.artifacts.back().format_id == "gftp-footprint", "Expected second batch artifact to be GFTP.");
+  require(result.artifacts.front().filename == "BUSPCI.gftp", "Expected first GFTP batch filename.");
+  require(result.artifacts.back().filename == "BUSPCI-copy.gftp", "Expected second GFTP batch filename.");
 }
 
 void accepts_explicit_json_dsym_with_dfoo_words() {
@@ -168,6 +264,7 @@ void accepts_explicit_json_dsym_with_dfoo_words() {
 #ifdef KICAD_INTEROP_CPP_HAS_GTEST
 TEST(CommandPipeline, InspectKeepsExistingSymbolContract) { inspect_keeps_existing_symbol_contract(); }
 TEST(CommandPipeline, ConvertsSymbolThroughDomainAdapter) { converts_symbol_through_domain_adapter(); }
+TEST(CommandPipeline, ConvertsAutoSymbolOutputToDetectedFormat) { converts_auto_symbol_output_to_detected_format(); }
 TEST(CommandPipeline, BlocksSchematicCompareSourceWithoutArtifact) { blocks_schematic_compare_source_without_artifact(); }
 TEST(CommandPipeline, RoutesFootprintAdapterAndBlocksCrossKind) {
   routes_footprint_adapter_and_blocks_cross_kind();
@@ -175,8 +272,15 @@ TEST(CommandPipeline, RoutesFootprintAdapterAndBlocksCrossKind) {
 TEST(CommandPipeline, AcceptsExplicitXmlDfooAndBlocksDsymMismatch) {
   accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch();
 }
+TEST(CommandPipeline, ConvertsDsymAutoOutputToSameDsymFormat) {
+  converts_dsym_auto_output_to_same_dsym_format();
+}
+TEST(CommandPipeline, ConvertsDfooAutoOutputToGftp) { converts_dfoo_auto_output_to_gftp(); }
 TEST(CommandPipeline, ConvertsDfooBatchThroughFootprintAdapter) {
   converts_dfoo_batch_through_footprint_adapter();
+}
+TEST(CommandPipeline, ConvertsDfooBatchAutoOutputToGftpArtifacts) {
+  converts_dfoo_batch_auto_output_to_gftp_artifacts();
 }
 TEST(CommandPipeline, AcceptsExplicitJsonDsymWithDfooWords) {
   accepts_explicit_json_dsym_with_dfoo_words();
@@ -186,10 +290,14 @@ int main() {
   return kicad_interop::test::run_fallback(
       inspect_keeps_existing_symbol_contract,
       converts_symbol_through_domain_adapter,
+      converts_auto_symbol_output_to_detected_format,
       blocks_schematic_compare_source_without_artifact,
       routes_footprint_adapter_and_blocks_cross_kind,
       accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch,
+      converts_dsym_auto_output_to_same_dsym_format,
+      converts_dfoo_auto_output_to_gftp,
       converts_dfoo_batch_through_footprint_adapter,
+      converts_dfoo_batch_auto_output_to_gftp_artifacts,
       accepts_explicit_json_dsym_with_dfoo_words);
 }
 #endif
