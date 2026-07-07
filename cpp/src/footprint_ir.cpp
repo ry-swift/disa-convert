@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <iomanip>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -126,14 +128,71 @@ std::optional<double> drill_diameter_from_stack(
   return circle->second->radius * 2.0;
 }
 
-std::optional<std::string> stamp_or_id(const std::optional<std::string>& uuid, const std::string& id) {
-  if (uuid && !uuid->empty()) return uuid;
-  return id.empty() ? std::nullopt : std::optional<std::string>(id);
+std::uint64_t fnv1a64(std::string_view value, std::uint64_t seed) {
+  std::uint64_t hash = seed;
+  for (const unsigned char ch : value) {
+    hash ^= ch;
+    hash *= 1099511628211ULL;
+  }
+  return hash;
+}
+
+std::string stable_uuid(std::string_view seed) {
+  const auto first = fnv1a64(seed, 14695981039346656037ULL);
+  const auto second = fnv1a64(seed, 1099511628211ULL);
+  unsigned char bytes[16]{};
+  for (int index = 0; index < 8; ++index) {
+    bytes[index] = static_cast<unsigned char>((first >> ((7 - index) * 8)) & 0xffU);
+    bytes[index + 8] = static_cast<unsigned char>((second >> ((7 - index) * 8)) & 0xffU);
+  }
+  bytes[6] = static_cast<unsigned char>((bytes[6] & 0x0fU) | 0x50U);
+  bytes[8] = static_cast<unsigned char>((bytes[8] & 0x3fU) | 0x80U);
+
+  std::ostringstream out;
+  out << std::hex << std::setfill('0');
+  for (int index = 0; index < 16; ++index) {
+    if (index == 4 || index == 6 || index == 8 || index == 10) out << '-';
+    out << std::setw(2) << static_cast<int>(bytes[index]);
+  }
+  return out.str();
+}
+
+std::string stamp_or_stable_uuid(const std::optional<std::string>& uuid, std::string_view footprint_name,
+                                 std::string_view element_type, std::string_view id) {
+  if (uuid && !uuid->empty()) return *uuid;
+  return stable_uuid(std::string(element_type) + "|" + std::string(footprint_name) + "|" + std::string(id));
 }
 
 std::optional<std::string> derived_stamp(const std::optional<std::string>& source_stamp, std::string_view suffix) {
   if (!source_stamp || source_stamp->empty()) return std::nullopt;
-  return *source_stamp + "-" + std::string(suffix);
+  return stable_uuid(*source_stamp + "|" + std::string(suffix));
+}
+
+std::string pad_stack_display_name(const DisaPadStackRecord& stack) {
+  if (!stack.name.empty()) return stack.name;
+  if (!stack.id.empty()) return stack.id;
+  return "padstack";
+}
+
+bool has_pad_stack(const FootprintIR& footprint, std::string_view name) {
+  return std::any_of(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& stack) {
+    return stack.name == name;
+  });
+}
+
+void append_pad_stack_if_missing(FootprintIR& footprint, const DisaPadStackRecord& stack,
+                                 const PadShapeProjection& projected_shape,
+                                 const std::optional<double>& drill_diameter,
+                                 const std::vector<std::string>& layers) {
+  const auto name = pad_stack_display_name(stack);
+  if (has_pad_stack(footprint, name)) return;
+  footprint.pad_stacks.push_back({.id = stack.id,
+                                  .name = name,
+                                  .type = stack.pad_stack_type,
+                                  .size = projected_shape.size,
+                                  .shape = projected_shape.shape,
+                                  .drill_diameter = drill_diameter,
+                                  .layers = layers});
 }
 
 KicadPoint arc_point(const DisaArcRecord& arc, double angle) {
@@ -286,12 +345,14 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       auto layers = kicad_layers_from_disa(*stack->second, diagnostics,
                                            "$.PadStack." + stack->second->id, through_hole);
       if (!layers) continue;
+      append_pad_stack_if_missing(footprint, *stack->second, *projected_shape, drill_diameter, *layers);
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
           .id = pad->second->id,
-          .source_stamp = stamp_or_id(pad->second->uuid, pad->second->id),
+          .source_stamp = stamp_or_stable_uuid(pad->second->uuid, footprint.name, "pad", pad->second->id),
           .number = pad->second->number,
+          .pad_stack = pad_stack_display_name(*stack->second),
           .type = pad_type,
           .at = {.x = pad->second->location.x + projected_shape->offset.x,
                  .y = pad->second->location.y + projected_shape->offset.y,
@@ -308,7 +369,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto polycurve = polycurves.find(line->second->shape);
         const auto layer = map_graphic_layer(line->second->layer, diagnostics, "$.FootprintLine." + line->second->id);
         if (layer.empty()) continue;
-        const auto line_stamp = stamp_or_id(line->second->uuid, line->second->id);
+        const auto line_stamp = stamp_or_stable_uuid(line->second->uuid, footprint.name, "line", line->second->id);
         if (polycurve != polycurves.end()) {
           append_polycurve_lines(footprint, *polycurve->second, segments, arcs, line->second->id, line_stamp, layer,
                                  line->second->width, diagnostics);
@@ -341,7 +402,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto layer = map_graphic_layer(region->second->layer, diagnostics,
                                              "$.FootprintRegion." + region->second->id);
         if (layer.empty()) continue;
-        const auto region_stamp = stamp_or_id(region->second->uuid, region->second->id);
+        const auto region_stamp = stamp_or_stable_uuid(region->second->uuid, footprint.name, "region", region->second->id);
         const auto outline = polycurves.find(polygon->second->outline);
         if (outline == polycurves.end()) {
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
@@ -366,11 +427,12 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         }
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
         FootprintTextIR text{.id = attr->second->text,
-                             .source_stamp = stamp_or_id(attr->second->uuid, attr->second->id),
+                             .source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text",
+                                                                   attr->second->id),
                              .kind = attr->second->key,
                              .value = attr->second->value};
         if (const auto text_record = texts.find(attr->second->text); text_record != texts.end()) {
-          if (!attr->second->uuid && text_record->second->uuid) text.source_stamp = text_record->second->uuid;
+          if (text_record->second->uuid) text.source_stamp = text_record->second->uuid;
           text.value = text_record->second->text.empty() ? attr->second->value : text_record->second->text;
           text.at = text_record->second->at;
           text.font_size = text_record->second->font_size;

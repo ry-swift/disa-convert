@@ -4,6 +4,7 @@
 #include "kicad_interop/footprint.hpp"
 #include "kicad_interop/sexpr.hpp"
 
+#include <cctype>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -102,6 +103,25 @@ bool has_direct_atom(const kicad_interop::SExprNode& node, const std::string& va
   return false;
 }
 
+bool is_uuid_format(const std::string& value) {
+  if (value.size() != 36U) return false;
+  for (std::size_t index = 0; index < value.size(); ++index) {
+    const bool dash = index == 8U || index == 13U || index == 18U || index == 23U;
+    if (dash) {
+      if (value[index] != '-') return false;
+    } else if (!std::isxdigit(static_cast<unsigned char>(value[index]))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+std::string tstamp_value(const kicad_interop::SExprNode& node) {
+  const auto* tstamp = child_list(node, "tstamp");
+  if (!tstamp || tstamp->items.size() <= 1U || !tstamp->items[1].is_atom()) return "";
+  return tstamp->items[1].value;
+}
+
 double number_at(const kicad_interop::SExprNode& node, std::size_t index) {
   if (!node.is_list() || node.items.size() <= index || !node.items[index].is_atom()) {
     throw std::runtime_error("Expected numeric atom.");
@@ -119,6 +139,10 @@ void parses_dfoo_json_and_xml_into_footprint_ir() {
   require(json.ir.footprints.size() == 1U, "Expected one JSON footprint.");
   require(json.ir.footprints.front().name == "BUSPCI", "Expected BUSPCI footprint name.");
   require(json.ir.footprints.front().pads.size() == 120U, "Expected 120 JSON pads.");
+  require(json.ir.footprints.front().pad_stacks.size() == 2U, "Expected 2 JSON pad stacks.");
+  require(json.ir.footprints.front().pad_stacks.front().name == "g24", "Expected JSON pad stack name fallback.");
+  require(json.ir.footprints.front().pad_stacks.front().type == "BlindBuriedVia", "Expected JSON pad stack type.");
+  require(json.ir.footprints.front().pads.front().pad_stack == "g24", "Expected first JSON pad stack reference.");
   require(json.ir.footprints.front().lines.size() == 7U, "Expected 7 JSON footprint lines.");
   require(json.ir.footprints.front().attributes.size() == 3U, "Expected 3 JSON footprint attributes.");
 
@@ -126,6 +150,10 @@ void parses_dfoo_json_and_xml_into_footprint_ir() {
   require(!kicad_interop::has_blocking_footprint_diagnostic(xml), "Expected valid BUSPCI XML DFOO.");
   require(xml.ir.footprints.size() == 1U, "Expected one XML footprint.");
   require(xml.ir.footprints.front().pads.size() == 120U, "Expected 120 XML pads.");
+  require(xml.ir.footprints.front().pad_stacks.size() == 2U, "Expected 2 XML pad stacks.");
+  require(xml.ir.footprints.front().pad_stacks.front().name == "g24", "Expected XML pad stack name fallback.");
+  require(xml.ir.footprints.front().pad_stacks.front().type == "BlindBuriedVia", "Expected XML pad stack type.");
+  require(xml.ir.footprints.front().pads.front().pad_stack == "g24", "Expected first XML pad stack reference.");
   require(xml.ir.footprints.front().lines.size() == 7U, "Expected 7 XML footprint lines.");
   require(xml.ir.footprints.front().attributes.size() == 3U, "Expected 3 XML footprint attributes.");
 }
@@ -191,7 +219,9 @@ void parses_extended_dfoo_geometry_subset() {
   require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected extended DFOO subset to parse.");
   const auto& footprint = package.ir.footprints.front();
   require(footprint.pads.size() == 1U, "Expected one extended pad.");
+  require(footprint.pad_stacks.size() == 1U, "Expected one extended pad stack.");
   const auto& pad = footprint.pads.front();
+  require(pad.pad_stack == "stack1", "Expected extended pad to reference PadStack name.");
   require(pad.type == "thru_hole", "Expected plated drill to become KiCad thru_hole.");
   require(pad.shape == "circle", "Expected Circle2D pad shape.");
   require(pad.drill_diameter && *pad.drill_diameter > 0.59 && *pad.drill_diameter < 0.61,
@@ -273,6 +303,8 @@ void exports_dfoo_to_gftp_s_expression() {
     require(artifact.content.find("(subclass_des \"Board Geometry\" \"Silkscreen_Top\")") != std::string::npos,
             "Expected GFTP line subclass description.");
     require(artifact.content.find("(pad") != std::string::npos, "Expected GFTP pad nodes.");
+    require(artifact.content.find("(gpadstack") != std::string::npos, "Expected GFTP pad stack nodes.");
+    require(artifact.content.find("(padstack_name") != std::string::npos, "Expected GFTP pad stack references.");
     require(property_value(artifact.content, "KicadInteropLossless.SchemaVersion") == std::optional<std::string>("1.0"),
             "Expected GFTP lossless schema version property.");
     require(property_value(artifact.content, "KicadInteropLossless.FormatId") == std::optional<std::string>(format_id),
@@ -283,6 +315,12 @@ void exports_dfoo_to_gftp_s_expression() {
     require(document.expressions.size() == 1U, "Expected GFTP to remain valid S-expression.");
     const auto& root = document.expressions.front();
     require(node_head(root) == "footprint", "Expected GFTP footprint root after parsing.");
+    const auto* bottom_stack = top_level_list_with_atom(root, "gpadstack", 1, "g24");
+    require(bottom_stack != nullptr, "Expected GFTP gpadstack from DFOO PadStack ID.");
+    const auto* stack_size = child_list(*bottom_stack, "size");
+    const auto* stack_layers = child_list(*bottom_stack, "layers");
+    require(stack_size != nullptr, "Expected GFTP gpadstack to carry pad geometry size.");
+    require(stack_layers != nullptr, "Expected GFTP gpadstack to carry pad layers.");
 
     const auto* reference = top_level_list_with_atom(root, "fp_text", 1, "reference");
     require(reference != nullptr, "Expected GFTP reference text node.");
@@ -290,9 +328,9 @@ void exports_dfoo_to_gftp_s_expression() {
     require(reference_at != nullptr, "Expected GFTP reference text at node.");
     require_near(number_at(*reference_at, 1), -35.941, "Expected GFTP reference text X to stay unchanged.");
     require_near(number_at(*reference_at, 2), -4.699, "Expected GFTP reference text Y to be flipped.");
-    const auto* reference_tstamp = child_list(*reference, "tstamp");
-    require(reference_tstamp && reference_tstamp->items.size() > 1U && reference_tstamp->items[1].value == "g152",
-            "Expected GFTP reference text tstamp from source ID.");
+    const auto reference_stamp = tstamp_value(*reference);
+    require(is_uuid_format(reference_stamp), "Expected GFTP reference text tstamp to be UUID format.");
+    require(reference_stamp != "g152", "Expected GFTP reference text tstamp to avoid source ID fallback.");
 
     const auto* effects = child_list(*reference, "effects");
     const auto* font = effects ? child_list(*effects, "font") : nullptr;
@@ -308,28 +346,142 @@ void exports_dfoo_to_gftp_s_expression() {
     require(start != nullptr && end != nullptr, "Expected GFTP line start/end nodes.");
     require_near(number_at(*start, 2), -3.81, "Expected GFTP line start Y to be flipped.");
     require_near(number_at(*end, 2), 4.445, "Expected GFTP line end Y to be flipped.");
-    const auto* line_tstamp = child_list(*line, "tstamp");
-    require(line_tstamp && line_tstamp->items.size() > 1U && line_tstamp->items[1].value == "g3",
-            "Expected GFTP line tstamp from source ID.");
+    const auto line_stamp = tstamp_value(*line);
+    require(is_uuid_format(line_stamp), "Expected GFTP line tstamp to be UUID format.");
+    require(line_stamp != "g3", "Expected GFTP line tstamp to avoid source ID fallback.");
 
     const auto* pad = first_top_level_list(root, "pad");
     require(pad != nullptr, "Expected GFTP pad node.");
-    require(pad->items.size() > 2U && pad->items[2].is_atom() && pad->items[2].value == "rect",
-            "Expected GFTP pad to use shape as the second token.");
+    require(!has_direct_atom(*pad, "rect"), "Expected GFTP pad node to omit shape token.");
     require(!has_direct_atom(*pad, "smd"), "Expected GFTP pad node to omit KiCad pad type token.");
     const auto* pad_at = child_list(*pad, "at");
     require(pad_at != nullptr, "Expected GFTP pad at node.");
     require_near(number_at(*pad_at, 1), -62.357, "Expected GFTP first pad X to stay unchanged.");
     require_near(number_at(*pad_at, 2), 2.746, "Expected GFTP first pad Y to be flipped.");
-    const auto* pad_tstamp = child_list(*pad, "tstamp");
-    require(pad_tstamp && pad_tstamp->items.size() > 1U && pad_tstamp->items[1].value == "g25",
-            "Expected GFTP pad tstamp from source ID.");
+    const auto* pad_stack_name = child_list(*pad, "padstack_name");
+    require(pad_stack_name && pad_stack_name->items.size() > 1U && pad_stack_name->items[1].value == "g24",
+            "Expected GFTP pad to reference matching gpadstack name.");
+    require(child_list(*pad, "size") == nullptr, "Expected GFTP pad node to omit inline size.");
+    require(child_list(*pad, "layers") == nullptr, "Expected GFTP pad node to omit inline layers.");
+    const auto pad_stamp = tstamp_value(*pad);
+    require(is_uuid_format(pad_stamp), "Expected GFTP pad tstamp to be UUID format.");
+    require(pad_stamp != "g25", "Expected GFTP pad tstamp to avoid source ID fallback.");
   };
 
   const auto json_source = read_fixture("BUSPCI.json.dfoo");
   assert_gftp(json_source, "disa-json-dfoo", kicad_interop::parse_disa_footprint_package_json(json_source));
   const auto xml_source = read_fixture("BUSPCI.xml.dfoo");
   assert_gftp(xml_source, "disa-xml-dfoo", kicad_interop::parse_disa_footprint_package_xml(xml_source));
+}
+
+std::string export_gftp_from_json_source(const std::string& source) {
+  const auto package = kicad_interop::parse_disa_footprint_package_json(source);
+  require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected minimal DFOO input.");
+  const kicad_interop::KicadFootprintAst ast{.root_token = package.format_id, .format_id = package.format_id};
+  const auto exported = kicad_interop::export_footprint_artifacts(
+      ast, package.ir, {.formats = {"gftp-footprint"}, .filename = "minimal"});
+  require(exported.ok, "Expected minimal DFOO GFTP export.");
+  require(exported.artifacts.size() == 1U, "Expected one minimal GFTP artifact.");
+  return exported.artifacts.front().content;
+}
+
+void exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids() {
+  const std::string with_uuid = R"json({
+    "LineSegment2D": [{"ID": "seg1", "StartPoint": {"X": 0, "Y": 0}, "EndPoint": {"X": 1, "Y": 0}}],
+    "Polycurve2D": [{"ID": "curve1", "Curve": ["seg1"]}],
+    "Rectangle": [{"ID": "rect1", "Position": {"X": 0, "Y": 0}, "Rotation": 0, "Width": 1, "Height": 2}],
+    "Text2D": [{
+      "ID": "text1",
+      "uuid": "11111111-1111-4111-8111-111111111111",
+      "Text": "REF**",
+      "OriginPoint": {"X": 0, "Y": 0},
+      "Rotation": 0,
+      "FontSize": 1
+    }],
+    "FootprintAttribute": [{
+      "ID": "attr1",
+      "Layer": "TopSilkscreenLayer",
+      "Key": "Designator",
+      "Text": "text1",
+      "Value": "REF**",
+      "ValueVisible": true
+    }],
+    "FootprintLine": [{
+      "ID": "line1",
+      "uuid": "22222222-2222-4222-8222-222222222222",
+      "Layer": "TopSilkscreenLayer",
+      "LineWidth": 0.1,
+      "Shape": "curve1"
+    }],
+    "PadShape": [{"ID": "shape1", "Shape": ["rect1"]}],
+    "PadStack": [{
+      "ID": "stack-id",
+      "Name": "StackName",
+      "PadStackType": "Surface",
+      "LayerPadShape": [{"Layer": "TopLayer", "RegularPad": "shape1"}]
+    }],
+    "Pad": [{
+      "ID": "pad1",
+      "uuid": "33333333-3333-4333-8333-333333333333",
+      "Location": {"X": 2, "Y": 3},
+      "PadNumber": "1",
+      "PadStack": "stack-id",
+      "Rotation": 0
+    }],
+    "Footprint": [{"ID": "fp1", "Name": "minimal", "Pad": ["pad1"], "Shapes": ["line1", "attr1"]}]
+  })json";
+
+  const auto gftp = export_gftp_from_json_source(with_uuid);
+  const auto document = kicad_interop::parse_s_expr_document(gftp);
+  const auto& root = document.expressions.front();
+  const auto* reference = top_level_list_with_atom(root, "fp_text", 1, "reference");
+  const auto* line = first_top_level_list(root, "fp_line");
+  const auto* pad = first_top_level_list(root, "pad");
+  require(reference != nullptr && line != nullptr && pad != nullptr, "Expected minimal GFTP text, line and pad.");
+  require(tstamp_value(*reference) == "11111111-1111-4111-8111-111111111111",
+          "Expected GFTP text tstamp to preserve Text2D UUID.");
+  require(tstamp_value(*line) == "22222222-2222-4222-8222-222222222222",
+          "Expected GFTP line tstamp to preserve source UUID.");
+  require(tstamp_value(*pad) == "33333333-3333-4333-8333-333333333333",
+          "Expected GFTP pad tstamp to preserve source UUID.");
+  const auto* stack = top_level_list_with_atom(root, "gpadstack", 1, "StackName");
+  require(stack != nullptr, "Expected GFTP gpadstack to prefer DFOO PadStack.Name.");
+  const auto* pad_stack_name = child_list(*pad, "padstack_name");
+  require(pad_stack_name && pad_stack_name->items.size() > 1U && pad_stack_name->items[1].value == "StackName",
+          "Expected GFTP padstack_name to match PadStack.Name.");
+
+  const std::string without_uuid = R"json({
+    "LineSegment2D": [{"ID": "seg1", "StartPoint": {"X": 0, "Y": 0}, "EndPoint": {"X": 1, "Y": 0}}],
+    "Polycurve2D": [{"ID": "curve1", "Curve": ["seg1"]}],
+    "Rectangle": [{"ID": "rect1", "Position": {"X": 0, "Y": 0}, "Rotation": 0, "Width": 1, "Height": 2}],
+    "Text2D": [{"ID": "text1", "Text": "REF**", "OriginPoint": {"X": 0, "Y": 0}, "Rotation": 0, "FontSize": 1}],
+    "FootprintAttribute": [{
+      "ID": "attr1",
+      "Layer": "TopSilkscreenLayer",
+      "Key": "Designator",
+      "Text": "text1",
+      "Value": "REF**",
+      "ValueVisible": true
+    }],
+    "FootprintLine": [{"ID": "line1", "Layer": "TopSilkscreenLayer", "LineWidth": 0.1, "Shape": "curve1"}],
+    "PadShape": [{"ID": "shape1", "Shape": ["rect1"]}],
+    "PadStack": [{"ID": "stack-id", "LayerPadShape": [{"Layer": "TopLayer", "RegularPad": "shape1"}]}],
+    "Pad": [{"ID": "pad1", "Location": {"X": 2, "Y": 3}, "PadNumber": "1", "PadStack": "stack-id", "Rotation": 0}],
+    "Footprint": [{"ID": "fp1", "Name": "minimal", "Pad": ["pad1"], "Shapes": ["line1", "attr1"]}]
+  })json";
+  const auto first = export_gftp_from_json_source(without_uuid);
+  const auto second = export_gftp_from_json_source(without_uuid);
+  require(first == second, "Expected missing UUID fallback to be stable across serializations.");
+  const auto stable_document = kicad_interop::parse_s_expr_document(first);
+  const auto& stable_root = stable_document.expressions.front();
+  const auto* stable_reference = top_level_list_with_atom(stable_root, "fp_text", 1, "reference");
+  const auto* stable_line = first_top_level_list(stable_root, "fp_line");
+  const auto* stable_pad = first_top_level_list(stable_root, "pad");
+  require(is_uuid_format(tstamp_value(*stable_reference)), "Expected stable reference tstamp UUID.");
+  require(is_uuid_format(tstamp_value(*stable_line)), "Expected stable line tstamp UUID.");
+  require(is_uuid_format(tstamp_value(*stable_pad)), "Expected stable pad tstamp UUID.");
+  require(tstamp_value(*stable_line) != "line1" && tstamp_value(*stable_pad) != "pad1",
+          "Expected stable UUID fallback to avoid raw record IDs.");
 }
 
 void parses_rohs_gftp_reference_layers() {
@@ -462,6 +614,9 @@ TEST(Footprint, ExportsDfooToKicadModAndReparses) {
 TEST(Footprint, ExportsDfooToGftpSExpression) {
   exports_dfoo_to_gftp_s_expression();
 }
+TEST(Footprint, ExportsGftpPreservesSourceUuidsAndStabilizesMissingUuids) {
+  exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids();
+}
 TEST(Footprint, ParsesRohsGftpReferenceLayers) {
   parses_rohs_gftp_reference_layers();
 }
@@ -482,7 +637,8 @@ int main() {
   return kicad_interop::test::run_fallback(
       parses_dfoo_json_and_xml_into_footprint_ir, parses_extended_dfoo_geometry_subset,
       exports_dfoo_to_kicad_mod_and_reparses,
-      exports_dfoo_to_gftp_s_expression, parses_rohs_gftp_reference_layers,
+      exports_dfoo_to_gftp_s_expression, exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids,
+      parses_rohs_gftp_reference_layers,
       round_trips_kicad_mod_through_dfoo_json_and_xml, documents_dfoo_to_kicad_attribute_projection_boundary,
       reports_blocking_dfoo_diagnostics, routes_cli_footprint_convert_and_blocks_cross_kind);
 }

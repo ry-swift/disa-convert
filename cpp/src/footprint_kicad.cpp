@@ -4,8 +4,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <iomanip>
 #include <optional>
 #include <string_view>
+#include <sstream>
 
 namespace kicad_interop {
 namespace {
@@ -96,6 +99,19 @@ FootprintPropertyIR parse_property(const SExprNode& list) {
   return {.key = atom_value(list, 1).value_or(""), .value = atom_value(list, 2).value_or("")};
 }
 
+FootprintPadStackIR parse_gpadstack(const SExprNode& list) {
+  FootprintPadStackIR stack;
+  stack.name = atom_value(list, 1).value_or("");
+  stack.id = stack.name;
+  if (const auto* name = first_child_list(list, "name")) stack.name = atom_value(*name, 1).value_or(stack.name);
+  if (const auto* type = first_child_list(list, "type")) stack.type = atom_value(*type, 1).value_or("");
+  if (const auto* shape = first_child_list(list, "shape")) stack.shape = atom_value(*shape, 1).value_or("rect");
+  if (const auto* size = first_child_list(list, "size")) stack.size = parse_point(*size).value_or(KicadPoint{});
+  if (const auto* drill = first_child_list(list, "drill")) stack.drill_diameter = number_value(*drill, 1);
+  if (const auto* layers = first_child_list(list, "layers")) stack.layers = parse_layers(*layers);
+  return stack;
+}
+
 FootprintPadIR parse_pad(const SExprNode& list, std::size_t index) {
   FootprintPadIR pad;
   pad.id = "pad-" + std::to_string(index);
@@ -103,6 +119,9 @@ FootprintPadIR parse_pad(const SExprNode& list, std::size_t index) {
   pad.number = atom_value(list, 1).value_or("");
   pad.type = atom_value(list, 2).value_or("smd");
   pad.shape = atom_value(list, 3).value_or("rect");
+  if (const auto* pad_stack = first_child_list(list, "padstack_name")) {
+    pad.pad_stack = atom_value(*pad_stack, 1).value_or("");
+  }
   if (const auto* at = first_child_list(list, "at")) pad.at = parse_at(*at);
   if (const auto* size = first_child_list(list, "size")) pad.size = parse_point(*size).value_or(KicadPoint{});
   if (const auto* drill = first_child_list(list, "drill")) pad.drill_diameter = number_value(*drill, 1);
@@ -242,6 +261,35 @@ bool is_safe_stamp_symbol(std::string_view value) {
   });
 }
 
+std::uint64_t fnv1a64(std::string_view value, std::uint64_t seed) {
+  std::uint64_t hash = seed;
+  for (const unsigned char ch : value) {
+    hash ^= ch;
+    hash *= 1099511628211ULL;
+  }
+  return hash;
+}
+
+std::string stable_uuid(std::string_view seed) {
+  const auto first = fnv1a64(seed, 14695981039346656037ULL);
+  const auto second = fnv1a64(seed, 1099511628211ULL);
+  unsigned char bytes[16]{};
+  for (int index = 0; index < 8; ++index) {
+    bytes[index] = static_cast<unsigned char>((first >> ((7 - index) * 8)) & 0xffU);
+    bytes[index + 8] = static_cast<unsigned char>((second >> ((7 - index) * 8)) & 0xffU);
+  }
+  bytes[6] = static_cast<unsigned char>((bytes[6] & 0x0fU) | 0x50U);
+  bytes[8] = static_cast<unsigned char>((bytes[8] & 0x3fU) | 0x80U);
+
+  std::ostringstream out;
+  out << std::hex << std::setfill('0');
+  for (int index = 0; index < 16; ++index) {
+    if (index == 4 || index == 6 || index == 8 || index == 10) out << '-';
+    out << std::setw(2) << static_cast<int>(bytes[index]);
+  }
+  return out.str();
+}
+
 SExprNode source_stamp_atom(const std::string& value) {
   return is_safe_stamp_symbol(value) ? symbol_atom(value) : string_atom(value);
 }
@@ -298,18 +346,70 @@ SExprNode gftp_line_to_list(const FootprintLineIR& line_ir) {
   return list(std::move(items));
 }
 
-SExprNode gftp_pad_to_list(const FootprintPadIR& pad) {
+std::string stack_export_name(const FootprintPadStackIR& stack) {
+  if (!stack.name.empty()) return stack.name;
+  if (!stack.id.empty()) return stack.id;
+  return "padstack";
+}
+
+std::string gftp_pad_stack_name(const FootprintPadIR& pad, std::size_t index) {
+  if (!pad.pad_stack.empty()) return pad.pad_stack;
+  if (!pad.id.empty()) return "padstack-" + pad.id;
+  if (!pad.number.empty()) return "padstack-" + pad.number;
+  return "padstack-" + std::to_string(index);
+}
+
+bool has_named_stack(const std::vector<FootprintPadStackIR>& stacks, std::string_view name) {
+  return std::any_of(stacks.begin(), stacks.end(), [&](const auto& stack) { return stack_export_name(stack) == name; });
+}
+
+FootprintPadStackIR stack_from_pad(const FootprintPadIR& pad, std::string name) {
+  return {.id = std::move(name),
+          .name = pad.pad_stack.empty() ? "" : pad.pad_stack,
+          .type = pad.type,
+          .size = pad.size,
+          .shape = pad.shape,
+          .drill_diameter = pad.drill_diameter,
+          .layers = pad.layers};
+}
+
+std::vector<FootprintPadStackIR> referenced_gftp_pad_stacks(const FootprintIR& footprint) {
+  std::vector<FootprintPadStackIR> stacks;
+  for (const auto& stack : footprint.pad_stacks) {
+    const auto name = stack_export_name(stack);
+    if (!name.empty() && !has_named_stack(stacks, name)) stacks.push_back(stack);
+  }
+  for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
+    const auto& pad = footprint.pads[index];
+    const auto name = gftp_pad_stack_name(pad, index);
+    if (!has_named_stack(stacks, name)) stacks.push_back(stack_from_pad(pad, name));
+  }
+  return stacks;
+}
+
+SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
   std::vector<SExprNode> layers{symbol_atom("layers")};
-  for (const auto& layer_name : pad.layers) layers.push_back(string_atom(gftp_layer_name(layer_name)));
+  for (const auto& layer_name : stack.layers) layers.push_back(string_atom(gftp_layer_name(layer_name)));
+  std::vector<SExprNode> items{
+      symbol_atom("gpadstack"),
+      string_atom(stack_export_name(stack)),
+      list({symbol_atom("shape"), symbol_atom(stack.shape.empty() ? "rect" : stack.shape)}),
+      list({symbol_atom("size"), number_atom(stack.size.x), number_atom(stack.size.y)}),
+  };
+  if (!stack.id.empty()) items.push_back(list({symbol_atom("id"), string_atom(stack.id)}));
+  if (!stack.type.empty()) items.push_back(list({symbol_atom("type"), string_atom(stack.type)}));
+  if (stack.drill_diameter) items.push_back(list({symbol_atom("drill"), number_atom(*stack.drill_diameter)}));
+  items.push_back(list(std::move(layers)));
+  return list(std::move(items));
+}
+
+SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name) {
   std::vector<SExprNode> items{
       symbol_atom("pad"),
       string_atom(pad.number),
-      symbol_atom(pad.shape.empty() ? "rect" : pad.shape),
       list({symbol_atom("at"), number_atom(pad.at.x), number_atom(gftp_y(pad.at.y)), number_atom(pad.at.rotation)}),
-      list({symbol_atom("size"), number_atom(pad.size.x), number_atom(pad.size.y)}),
+      list({symbol_atom("padstack_name"), string_atom(std::move(pad_stack_name))}),
   };
-  if (pad.drill_diameter) items.push_back(list({symbol_atom("drill"), number_atom(*pad.drill_diameter)}));
-  items.push_back(list(std::move(layers)));
   append_tstamp(items, pad.source_stamp);
   return list(std::move(items));
 }
@@ -377,6 +477,8 @@ KicadFootprintAst parse_kicad_footprint(const SExprDocument& document) {
       footprint.lines.push_back(parse_line(child, line_index++));
     } else if (head == "pad") {
       footprint.pads.push_back(parse_pad(child, pad_index++));
+    } else if (head == "gpadstack") {
+      footprint.pad_stacks.push_back(parse_gpadstack(child));
     }
   }
   ast.ir.footprints.push_back(std::move(footprint));
@@ -433,8 +535,8 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
     if (is_reference_attribute(attribute.key)) reference_text = attribute.text;
     else if (is_value_attribute(attribute.key)) value_text = attribute.text;
   }
-  if (!reference_text.source_stamp && !footprint.id.empty()) reference_text.source_stamp = footprint.id + "-reference";
-  if (!value_text.source_stamp && !footprint.id.empty()) value_text.source_stamp = footprint.id + "-value";
+  if (!reference_text.source_stamp) reference_text.source_stamp = stable_uuid("reference|" + name + "|" + footprint.id);
+  if (!value_text.source_stamp) value_text.source_stamp = stable_uuid("value|" + name + "|" + footprint.id);
 
   std::vector<SExprNode> root{symbol_atom("footprint"), string_atom(name)};
   root.push_back(list({symbol_atom("version"), number_atom(20260410.0)}));
@@ -442,6 +544,7 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
   root.push_back(list({symbol_atom("layer"), string_atom("TOP")}));
   root.push_back(list({symbol_atom("descr"), string_atom(name)}));
   root.push_back(list({symbol_atom("tags"), string_atom(name)}));
+  for (const auto& stack : referenced_gftp_pad_stacks(footprint)) root.push_back(gftp_pad_stack_to_list(stack));
   root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
   root.push_back(gftp_text_to_list("value", value_text.value.empty() ? name : value_text.value, value_text, 1,
                                    "Component Value"));
@@ -449,7 +552,7 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
     if (is_reference_attribute(attribute.key) || is_value_attribute(attribute.key)) continue;
     auto text = attribute.text;
     if (text.layer.empty()) text.layer = attribute.layer;
-    if (!text.source_stamp && !attribute.id.empty()) text.source_stamp = attribute.id;
+    if (!text.source_stamp) text.source_stamp = stable_uuid("user-text|" + name + "|" + attribute.id);
     const auto value = text.value.empty() ? attribute.value : text.value;
     root.push_back(gftp_text_to_list("user", value, text, 1, "User Text"));
   }
@@ -465,7 +568,9 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
   }
   append_gftp_lossless_properties(root, lossless_source);
   for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
-  for (const auto& pad : footprint.pads) root.push_back(gftp_pad_to_list(pad));
+  for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
+    root.push_back(gftp_pad_to_list(footprint.pads[index], gftp_pad_stack_name(footprint.pads[index], index)));
+  }
 
   return print_s_expr_document({.expressions = {list(std::move(root))}},
                                {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Kicad});

@@ -295,7 +295,9 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   }
   if (const auto* stacks = array_field(root, "PadStack")) {
     for (const auto& item : *stacks) {
-      DisaPadStackRecord stack{.id = string_field(item, "ID").value_or("")};
+      DisaPadStackRecord stack{.id = string_field(item, "ID").value_or(""),
+                               .name = string_field(item, "Name").value_or(""),
+                               .pad_stack_type = string_field(item, "PadStackType").value_or("")};
       if (const auto* layer_shapes = array_field(item, "LayerPadShape")) {
         for (const auto& shape : *layer_shapes) {
           stack.layer_pad_shapes.push_back({.layer = string_field(shape, "Layer").value_or(""),

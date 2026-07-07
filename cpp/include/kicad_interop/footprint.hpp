@@ -43,10 +43,21 @@ struct FootprintPropertyIR {
   std::string value;
 };
 
+struct FootprintPadStackIR {
+  std::string id;
+  std::string name;
+  std::string type;
+  KicadPoint size;
+  std::string shape = "rect";
+  std::optional<double> drill_diameter;
+  std::vector<std::string> layers;
+};
+
 struct FootprintPadIR {
   std::string id;
   std::optional<std::string> source_stamp;
   std::string number;
+  std::string pad_stack;
   std::string type = "smd";
   KicadAt at;
   KicadPoint size;
@@ -69,6 +80,7 @@ struct FootprintIR {
   std::string name;
   std::string value;
   std::string reference;
+  std::vector<FootprintPadStackIR> pad_stacks;
   std::vector<FootprintPadIR> pads;
   std::vector<FootprintLineIR> lines;
   std::vector<FootprintAttributeIR> attributes;
@@ -102,6 +114,8 @@ struct DisaDrillRecord {
 
 struct DisaPadStackRecord {
   std::string id;
+  std::string name;
+  std::string pad_stack_type;
   std::vector<DisaLayerPadShapeRecord> layer_pad_shapes;
   std::optional<DisaDrillRecord> drill;
 };

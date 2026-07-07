@@ -290,7 +290,9 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
                             .rotation = number_child(node, "Rotation").value_or(0.0)});
   }
   for (auto node : root.children("PadStack")) {
-    DisaPadStackRecord stack{.id = text_child(node, "ID").value_or("")};
+    DisaPadStackRecord stack{.id = text_child(node, "ID").value_or(""),
+                             .name = text_child(node, "Name").value_or(""),
+                             .pad_stack_type = text_child(node, "PadStackType").value_or("")};
     for (auto layer_shape : node.children("LayerPadShape")) {
       stack.layer_pad_shapes.push_back({.layer = text_child(layer_shape, "Layer").value_or(""),
                                         .regular_pad = text_child(layer_shape, "RegularPad").value_or("")});

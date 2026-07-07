@@ -16,6 +16,7 @@ void write_pad(JsonWriter& json, const FootprintPadIR& pad) {
   json.string_field("id", pad.id);
   if (pad.source_stamp) json.string_field("sourceStamp", *pad.source_stamp);
   json.string_field("number", pad.number);
+  if (!pad.pad_stack.empty()) json.string_field("padStack", pad.pad_stack);
   json.string_field("type", pad.type);
   json.string_field("shape", pad.shape);
   if (pad.drill_diameter) json.number_field("drillDiameter", *pad.drill_diameter);
@@ -27,6 +28,22 @@ void write_pad(JsonWriter& json, const FootprintPadIR& pad) {
   json.end_object();
   json.begin_array_field("layers");
   for (const auto& layer : pad.layers) json.string_element(layer);
+  json.end_array();
+  json.end_object();
+}
+
+void write_pad_stack(JsonWriter& json, const FootprintPadStackIR& stack) {
+  json.begin_object_element();
+  json.string_field("id", stack.id);
+  json.string_field("name", stack.name);
+  json.string_field("type", stack.type);
+  json.string_field("shape", stack.shape);
+  if (stack.drill_diameter) json.number_field("drillDiameter", *stack.drill_diameter);
+  json.begin_object_field("size");
+  write_point_object(json, stack.size);
+  json.end_object();
+  json.begin_array_field("layers");
+  for (const auto& layer : stack.layers) json.string_element(layer);
   json.end_array();
   json.end_object();
 }
@@ -75,6 +92,9 @@ std::string serialize_footprint_ir_json(const FootprintPackageIR& package, int s
     json.string_field("name", footprint.name);
     json.string_field("reference", footprint.reference);
     json.string_field("value", footprint.value);
+    json.begin_array_field("padStacks");
+    for (const auto& stack : footprint.pad_stacks) write_pad_stack(json, stack);
+    json.end_array();
     json.begin_array_field("pads");
     for (const auto& pad : footprint.pads) write_pad(json, pad);
     json.end_array();
