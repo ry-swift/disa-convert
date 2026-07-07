@@ -126,13 +126,23 @@ std::optional<double> drill_diameter_from_stack(
   return circle->second->radius * 2.0;
 }
 
+std::optional<std::string> stamp_or_id(const std::optional<std::string>& uuid, const std::string& id) {
+  if (uuid && !uuid->empty()) return uuid;
+  return id.empty() ? std::nullopt : std::optional<std::string>(id);
+}
+
+std::optional<std::string> derived_stamp(const std::optional<std::string>& source_stamp, std::string_view suffix) {
+  if (!source_stamp || source_stamp->empty()) return std::nullopt;
+  return *source_stamp + "-" + std::string(suffix);
+}
+
 KicadPoint arc_point(const DisaArcRecord& arc, double angle) {
   return {.x = arc.center.x + std::cos(angle) * arc.radius,
           .y = arc.center.y + std::sin(angle) * arc.radius};
 }
 
 void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::string owner_id,
-                         std::string layer, double width) {
+                         std::optional<std::string> owner_stamp, std::string layer, double width) {
   double delta = arc.end_angle - arc.start_angle;
   if (std::abs(delta) <= kTolerance) delta = 2.0 * kPi;
   const auto steps = std::clamp(static_cast<int>(std::ceil(std::abs(delta) / (kPi / 18.0))), 4, 64);
@@ -140,7 +150,9 @@ void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::
   for (int index = 1; index <= steps; ++index) {
     const double t = static_cast<double>(index) / static_cast<double>(steps);
     const KicadPoint next = arc_point(arc, arc.start_angle + delta * t);
+    const std::string suffix = "arc" + std::to_string(index);
     footprint.lines.push_back({.id = owner_id + "-arc" + std::to_string(index),
+                               .source_stamp = derived_stamp(owner_stamp, suffix),
                                .start = previous,
                                .end = next,
                                .layer = layer,
@@ -150,25 +162,28 @@ void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::
 }
 
 void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circle, std::string owner_id,
-                            std::string layer, double width) {
+                            std::optional<std::string> owner_stamp, std::string layer, double width) {
   append_arc_segments(footprint,
                       {.id = circle.id,
                        .center = circle.center,
                        .radius = circle.radius,
                        .start_angle = 0.0,
                        .end_angle = 2.0 * kPi},
-                      std::move(owner_id), std::move(layer), width);
+                      std::move(owner_id), std::move(owner_stamp), std::move(layer), width);
 }
 
 void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& polycurve,
                             const std::unordered_map<std::string, const DisaLineSegmentRecord*>& segments,
                             const std::unordered_map<std::string, const DisaArcRecord*>& arcs,
-                            std::string owner_id, std::string layer, double width,
+                            std::string owner_id, std::optional<std::string> owner_stamp, std::string layer, double width,
                             std::vector<FootprintDiagnostic>& diagnostics) {
   for (std::size_t index = 0; index < polycurve.curves.size(); ++index) {
     const auto& curve_ref = polycurve.curves[index];
+    const auto segment_stamp =
+        polycurve.curves.size() == 1U ? owner_stamp : derived_stamp(owner_stamp, std::to_string(index));
     if (const auto segment = segments.find(curve_ref); segment != segments.end()) {
       footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index),
+                                 .source_stamp = segment_stamp,
                                  .start = segment->second->start,
                                  .end = segment->second->end,
                                  .layer = layer,
@@ -176,7 +191,7 @@ void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& p
       continue;
     }
     if (const auto arc = arcs.find(curve_ref); arc != arcs.end()) {
-      append_arc_segments(footprint, *arc->second, owner_id + "-" + std::to_string(index), layer, width);
+      append_arc_segments(footprint, *arc->second, owner_id + "-" + std::to_string(index), segment_stamp, layer, width);
       continue;
     }
     diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
@@ -275,6 +290,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
           .id = pad->second->id,
+          .source_stamp = stamp_or_id(pad->second->uuid, pad->second->id),
           .number = pad->second->number,
           .type = pad_type,
           .at = {.x = pad->second->location.x + projected_shape->offset.x,
@@ -292,17 +308,18 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto polycurve = polycurves.find(line->second->shape);
         const auto layer = map_graphic_layer(line->second->layer, diagnostics, "$.FootprintLine." + line->second->id);
         if (layer.empty()) continue;
+        const auto line_stamp = stamp_or_id(line->second->uuid, line->second->id);
         if (polycurve != polycurves.end()) {
-          append_polycurve_lines(footprint, *polycurve->second, segments, arcs, line->second->id, layer,
+          append_polycurve_lines(footprint, *polycurve->second, segments, arcs, line->second->id, line_stamp, layer,
                                  line->second->width, diagnostics);
           continue;
         }
         if (const auto circle = circles.find(line->second->shape); circle != circles.end()) {
-          append_circle_segments(footprint, *circle->second, line->second->id, layer, line->second->width);
+          append_circle_segments(footprint, *circle->second, line->second->id, line_stamp, layer, line->second->width);
           continue;
         }
         if (const auto arc = arcs.find(line->second->shape); arc != arcs.end()) {
-          append_arc_segments(footprint, *arc->second, line->second->id, layer, line->second->width);
+          append_arc_segments(footprint, *arc->second, line->second->id, line_stamp, layer, line->second->width);
           continue;
         }
         {
@@ -324,6 +341,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto layer = map_graphic_layer(region->second->layer, diagnostics,
                                              "$.FootprintRegion." + region->second->id);
         if (layer.empty()) continue;
+        const auto region_stamp = stamp_or_id(region->second->uuid, region->second->id);
         const auto outline = polycurves.find(polygon->second->outline);
         if (outline == polycurves.end()) {
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
@@ -333,7 +351,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           continue;
         }
         constexpr double kRegionOutlineWidth = 0.01;
-        append_polycurve_lines(footprint, *outline->second, segments, arcs, region->second->id, layer,
+        append_polycurve_lines(footprint, *outline->second, segments, arcs, region->second->id, region_stamp, layer,
                                kRegionOutlineWidth, diagnostics);
         for (const auto& hole_ref : polygon->second->holes) {
           const auto hole = polycurves.find(hole_ref);
@@ -344,11 +362,15 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
             continue;
           }
           append_polycurve_lines(footprint, *hole->second, segments, arcs, region->second->id + "-hole",
-                                 layer, kRegionOutlineWidth, diagnostics);
+                                 derived_stamp(region_stamp, "hole"), layer, kRegionOutlineWidth, diagnostics);
         }
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
-        FootprintTextIR text{.id = attr->second->text, .kind = attr->second->key, .value = attr->second->value};
+        FootprintTextIR text{.id = attr->second->text,
+                             .source_stamp = stamp_or_id(attr->second->uuid, attr->second->id),
+                             .kind = attr->second->key,
+                             .value = attr->second->value};
         if (const auto text_record = texts.find(attr->second->text); text_record != texts.end()) {
+          if (!attr->second->uuid && text_record->second->uuid) text.source_stamp = text_record->second->uuid;
           text.value = text_record->second->text.empty() ? attr->second->value : text_record->second->text;
           text.at = text_record->second->at;
           text.font_size = text_record->second->font_size;

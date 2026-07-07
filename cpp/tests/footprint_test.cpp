@@ -64,6 +64,55 @@ std::optional<std::string> property_value(const std::string& sexpr, const std::s
   return std::nullopt;
 }
 
+const kicad_interop::SExprNode* child_list(const kicad_interop::SExprNode& node, const std::string& head) {
+  if (!node.is_list()) return nullptr;
+  for (const auto& item : node.items) {
+    if (node_head(item) == head) return &item;
+  }
+  return nullptr;
+}
+
+const kicad_interop::SExprNode* first_top_level_list(const kicad_interop::SExprNode& root,
+                                                     const std::string& head) {
+  if (!root.is_list()) return nullptr;
+  for (const auto& item : root.items) {
+    if (node_head(item) == head) return &item;
+  }
+  return nullptr;
+}
+
+const kicad_interop::SExprNode* top_level_list_with_atom(const kicad_interop::SExprNode& root,
+                                                         const std::string& head, std::size_t atom_index,
+                                                         const std::string& value) {
+  if (!root.is_list()) return nullptr;
+  for (const auto& item : root.items) {
+    if (node_head(item) == head && item.items.size() > atom_index && item.items[atom_index].is_atom() &&
+        item.items[atom_index].value == value) {
+      return &item;
+    }
+  }
+  return nullptr;
+}
+
+bool has_direct_atom(const kicad_interop::SExprNode& node, const std::string& value) {
+  if (!node.is_list()) return false;
+  for (const auto& item : node.items) {
+    if (item.is_atom() && item.value == value) return true;
+  }
+  return false;
+}
+
+double number_at(const kicad_interop::SExprNode& node, std::size_t index) {
+  if (!node.is_list() || node.items.size() <= index || !node.items[index].is_atom()) {
+    throw std::runtime_error("Expected numeric atom.");
+  }
+  return std::stod(node.items[index].value);
+}
+
+void require_near(double actual, double expected, const std::string& message) {
+  require(actual > expected - 0.0001 && actual < expected + 0.0001, message);
+}
+
 void parses_dfoo_json_and_xml_into_footprint_ir() {
   const auto json = kicad_interop::parse_disa_footprint_package_json(read_fixture("BUSPCI.json.dfoo"));
   require(!kicad_interop::has_blocking_footprint_diagnostic(json), "Expected valid BUSPCI JSON DFOO.");
@@ -230,18 +279,51 @@ void exports_dfoo_to_gftp_s_expression() {
             "Expected GFTP lossless format id property.");
     require(property_value(artifact.content, "KicadInteropLossless.Content") == std::optional<std::string>(source),
             "Expected GFTP lossless content property to restore DFOO source exactly.");
-    const auto reparsed = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(artifact.content));
-    require(kicad_interop::diff_footprint_semantics(package.ir, reparsed.ir).empty(),
-            "Expected GFTP reparse to preserve footprint semantics.");
-    const auto& expected = package.ir.footprints.front();
-    const auto& actual = reparsed.ir.footprints.front();
-    require(actual.pads.front().layers == expected.pads.front().layers,
-            "Expected GFTP reparse to restore canonical pad layers.");
-    require(actual.lines.front().layer == expected.lines.front().layer,
-            "Expected GFTP reparse to restore canonical line layer.");
-    require(actual.lines.front().width > expected.lines.front().width - 0.0001 &&
-                actual.lines.front().width < expected.lines.front().width + 0.0001,
-            "Expected GFTP reparse to keep line width.");
+    const auto document = kicad_interop::parse_s_expr_document(artifact.content);
+    require(document.expressions.size() == 1U, "Expected GFTP to remain valid S-expression.");
+    const auto& root = document.expressions.front();
+    require(node_head(root) == "footprint", "Expected GFTP footprint root after parsing.");
+
+    const auto* reference = top_level_list_with_atom(root, "fp_text", 1, "reference");
+    require(reference != nullptr, "Expected GFTP reference text node.");
+    const auto* reference_at = child_list(*reference, "at");
+    require(reference_at != nullptr, "Expected GFTP reference text at node.");
+    require_near(number_at(*reference_at, 1), -35.941, "Expected GFTP reference text X to stay unchanged.");
+    require_near(number_at(*reference_at, 2), -4.699, "Expected GFTP reference text Y to be flipped.");
+    const auto* reference_tstamp = child_list(*reference, "tstamp");
+    require(reference_tstamp && reference_tstamp->items.size() > 1U && reference_tstamp->items[1].value == "g152",
+            "Expected GFTP reference text tstamp from source ID.");
+
+    const auto* effects = child_list(*reference, "effects");
+    const auto* font = effects ? child_list(*effects, "font") : nullptr;
+    require(font != nullptr, "Expected GFTP reference text font node.");
+    require(child_list(*font, "size") != nullptr, "Expected GFTP font size node.");
+    require(child_list(*font, "thickness") != nullptr, "Expected GFTP font thickness node.");
+    require(!has_direct_atom(*font, "A"), "Expected GFTP font node to omit legacy A atom.");
+
+    const auto* line = first_top_level_list(root, "fp_line");
+    require(line != nullptr, "Expected GFTP line node.");
+    const auto* start = child_list(*line, "start");
+    const auto* end = child_list(*line, "end");
+    require(start != nullptr && end != nullptr, "Expected GFTP line start/end nodes.");
+    require_near(number_at(*start, 2), -3.81, "Expected GFTP line start Y to be flipped.");
+    require_near(number_at(*end, 2), 4.445, "Expected GFTP line end Y to be flipped.");
+    const auto* line_tstamp = child_list(*line, "tstamp");
+    require(line_tstamp && line_tstamp->items.size() > 1U && line_tstamp->items[1].value == "g3",
+            "Expected GFTP line tstamp from source ID.");
+
+    const auto* pad = first_top_level_list(root, "pad");
+    require(pad != nullptr, "Expected GFTP pad node.");
+    require(pad->items.size() > 2U && pad->items[2].is_atom() && pad->items[2].value == "rect",
+            "Expected GFTP pad to use shape as the second token.");
+    require(!has_direct_atom(*pad, "smd"), "Expected GFTP pad node to omit KiCad pad type token.");
+    const auto* pad_at = child_list(*pad, "at");
+    require(pad_at != nullptr, "Expected GFTP pad at node.");
+    require_near(number_at(*pad_at, 1), -62.357, "Expected GFTP first pad X to stay unchanged.");
+    require_near(number_at(*pad_at, 2), 2.746, "Expected GFTP first pad Y to be flipped.");
+    const auto* pad_tstamp = child_list(*pad, "tstamp");
+    require(pad_tstamp && pad_tstamp->items.size() > 1U && pad_tstamp->items[1].value == "g25",
+            "Expected GFTP pad tstamp from source ID.");
   };
 
   const auto json_source = read_fixture("BUSPCI.json.dfoo");

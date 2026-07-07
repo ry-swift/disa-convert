@@ -67,9 +67,20 @@ bool parse_hidden(const SExprNode& text) {
   return false;
 }
 
+std::optional<std::string> parse_source_stamp(const SExprNode& list) {
+  for (const auto key : {"uuid", "tstamp"}) {
+    if (const auto* stamp = first_child_list(list, key)) {
+      const auto value = atom_value(*stamp, 1);
+      if (value && !value->empty()) return value;
+    }
+  }
+  return std::nullopt;
+}
+
 FootprintTextIR parse_fp_text(const SExprNode& list, std::size_t index) {
   FootprintTextIR text;
   text.id = "text-" + std::to_string(index);
+  text.source_stamp = parse_source_stamp(list);
   text.kind = atom_value(list, 1).value_or("user");
   text.value = atom_value(list, 2).value_or("");
   if (const auto* at = first_child_list(list, "at")) text.at = parse_at(*at);
@@ -88,6 +99,7 @@ FootprintPropertyIR parse_property(const SExprNode& list) {
 FootprintPadIR parse_pad(const SExprNode& list, std::size_t index) {
   FootprintPadIR pad;
   pad.id = "pad-" + std::to_string(index);
+  pad.source_stamp = parse_source_stamp(list);
   pad.number = atom_value(list, 1).value_or("");
   pad.type = atom_value(list, 2).value_or("smd");
   pad.shape = atom_value(list, 3).value_or("rect");
@@ -101,6 +113,7 @@ FootprintPadIR parse_pad(const SExprNode& list, std::size_t index) {
 FootprintLineIR parse_line(const SExprNode& list, std::size_t index) {
   FootprintLineIR line;
   line.id = "line-" + std::to_string(index);
+  line.source_stamp = parse_source_stamp(list);
   if (const auto* start = first_child_list(list, "start")) line.start = parse_point(*start).value_or(KicadPoint{});
   if (const auto* end = first_child_list(list, "end")) line.end = parse_point(*end).value_or(KicadPoint{});
   if (const auto* layer = first_child_list(list, "layer")) {
@@ -214,26 +227,45 @@ SExprNode gftp_effects_to_list(double font_size) {
       symbol_atom("effects"),
       list({
           symbol_atom("font"),
-          symbol_atom("A"),
           list({symbol_atom("size"), number_atom(size), number_atom(size)}),
           list({symbol_atom("thickness"), number_atom(0.15)}),
       }),
   });
 }
 
+double gftp_y(double value) { return -value; }
+
+bool is_safe_stamp_symbol(std::string_view value) {
+  if (value.empty()) return false;
+  return std::all_of(value.begin(), value.end(), [](unsigned char ch) {
+    return std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == ':';
+  });
+}
+
+SExprNode source_stamp_atom(const std::string& value) {
+  return is_safe_stamp_symbol(value) ? symbol_atom(value) : string_atom(value);
+}
+
+void append_tstamp(std::vector<SExprNode>& items, const std::optional<std::string>& source_stamp) {
+  if (!source_stamp || source_stamp->empty()) return;
+  items.push_back(list({symbol_atom("tstamp"), source_stamp_atom(*source_stamp)}));
+}
+
 SExprNode gftp_text_to_list(std::string kind, std::string value, const FootprintTextIR& text,
                             int subclass, std::string subclass_name) {
   const std::string layer = text.layer.empty() ? "Silkscreen_Top" : gftp_layer_name(text.layer);
-  return list({
+  std::vector<SExprNode> items{
       symbol_atom("fp_text"),
       symbol_atom(std::move(kind)),
       string_atom(std::move(value)),
-      list({symbol_atom("at"), number_atom(text.at.x), number_atom(text.at.y), number_atom(text.at.rotation)}),
+      list({symbol_atom("at"), number_atom(text.at.x), number_atom(gftp_y(text.at.y)), number_atom(text.at.rotation)}),
       list({symbol_atom("layer"), string_atom(layer)}),
       list({symbol_atom("subclass"), number_atom(static_cast<double>(subclass)), number_atom(197.0)}),
       list({symbol_atom("subclass_des"), string_atom(std::move(subclass_name)), string_atom(layer)}),
       gftp_effects_to_list(text.font_size),
-  });
+  };
+  append_tstamp(items, text.source_stamp);
+  return list(std::move(items));
 }
 
 SExprNode gftp_property_to_list(const FootprintPropertyIR& property) {
@@ -253,15 +285,17 @@ bool has_property(const FootprintIR& footprint, std::string_view key, std::strin
 SExprNode gftp_line_to_list(const FootprintLineIR& line_ir) {
   const auto layer = gftp_line_layer_name(line_ir.layer);
   const auto subclass_layer = gftp_line_subclass_layer_name(line_ir.layer);
-  return list({
+  std::vector<SExprNode> items{
       symbol_atom("fp_line"),
-      list({symbol_atom("start"), number_atom(line_ir.start.x), number_atom(line_ir.start.y)}),
-      list({symbol_atom("end"), number_atom(line_ir.end.x), number_atom(line_ir.end.y)}),
+      list({symbol_atom("start"), number_atom(line_ir.start.x), number_atom(gftp_y(line_ir.start.y))}),
+      list({symbol_atom("end"), number_atom(line_ir.end.x), number_atom(gftp_y(line_ir.end.y))}),
       list({symbol_atom("layer"), string_atom(layer)}),
       list({symbol_atom("subclass"), number_atom(0.0), number_atom(197.0)}),
       list({symbol_atom("subclass_des"), string_atom("Board Geometry"), string_atom(subclass_layer)}),
       list({symbol_atom("width"), number_atom(line_ir.width)}),
-  });
+  };
+  append_tstamp(items, line_ir.source_stamp);
+  return list(std::move(items));
 }
 
 SExprNode gftp_pad_to_list(const FootprintPadIR& pad) {
@@ -270,13 +304,13 @@ SExprNode gftp_pad_to_list(const FootprintPadIR& pad) {
   std::vector<SExprNode> items{
       symbol_atom("pad"),
       string_atom(pad.number),
-      symbol_atom(pad.type.empty() ? "smd" : pad.type),
       symbol_atom(pad.shape.empty() ? "rect" : pad.shape),
-      list({symbol_atom("at"), number_atom(pad.at.x), number_atom(pad.at.y), number_atom(pad.at.rotation)}),
+      list({symbol_atom("at"), number_atom(pad.at.x), number_atom(gftp_y(pad.at.y)), number_atom(pad.at.rotation)}),
       list({symbol_atom("size"), number_atom(pad.size.x), number_atom(pad.size.y)}),
   };
   if (pad.drill_diameter) items.push_back(list({symbol_atom("drill"), number_atom(*pad.drill_diameter)}));
   items.push_back(list(std::move(layers)));
+  append_tstamp(items, pad.source_stamp);
   return list(std::move(items));
 }
 
@@ -399,6 +433,8 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
     if (is_reference_attribute(attribute.key)) reference_text = attribute.text;
     else if (is_value_attribute(attribute.key)) value_text = attribute.text;
   }
+  if (!reference_text.source_stamp && !footprint.id.empty()) reference_text.source_stamp = footprint.id + "-reference";
+  if (!value_text.source_stamp && !footprint.id.empty()) value_text.source_stamp = footprint.id + "-value";
 
   std::vector<SExprNode> root{symbol_atom("footprint"), string_atom(name)};
   root.push_back(list({symbol_atom("version"), number_atom(20260410.0)}));
@@ -413,6 +449,7 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
     if (is_reference_attribute(attribute.key) || is_value_attribute(attribute.key)) continue;
     auto text = attribute.text;
     if (text.layer.empty()) text.layer = attribute.layer;
+    if (!text.source_stamp && !attribute.id.empty()) text.source_stamp = attribute.id;
     const auto value = text.value.empty() ? attribute.value : text.value;
     root.push_back(gftp_text_to_list("user", value, text, 1, "User Text"));
   }

@@ -70,6 +70,14 @@ std::optional<std::string> string_field(const Json& object, std::string_view key
                                                      : std::nullopt;
 }
 
+std::optional<std::string> uuid_field(const Json& object) {
+  for (const auto key : {"uuid", "UUID", "Uuid"}) {
+    const auto value = string_field(object, key);
+    if (value && !value->empty()) return value;
+  }
+  return std::nullopt;
+}
+
 std::optional<double> number_field(const Json& object, std::string_view key) {
   if (!object.is_object()) return std::nullopt;
   const auto found = object.find(std::string(key));
@@ -238,6 +246,7 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   if (const auto* texts = array_field(root, "Text2D")) {
     for (const auto& item : *texts) {
       records.texts.push_back({.id = string_field(item, "ID").value_or(""),
+                               .uuid = uuid_field(item),
                                .text = string_field(item, "Text").value_or(""),
                                .at = {.x = point_field(item, "OriginPoint").x,
                                       .y = point_field(item, "OriginPoint").y,
@@ -248,6 +257,7 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   if (const auto* attributes = array_field(root, "FootprintAttribute")) {
     for (const auto& item : *attributes) {
       records.attributes.push_back({.id = string_field(item, "ID").value_or(""),
+                                    .uuid = uuid_field(item),
                                     .key = string_field(item, "Key").value_or(""),
                                     .value = string_field(item, "Value").value_or(""),
                                     .layer = string_field(item, "Layer").value_or(""),
@@ -258,6 +268,7 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   if (const auto* lines = array_field(root, "FootprintLine")) {
     for (const auto& item : *lines) {
       records.lines.push_back({.id = string_field(item, "ID").value_or(""),
+                               .uuid = uuid_field(item),
                                .layer = string_field(item, "Layer").value_or(""),
                                .shape = string_field(item, "Shape").value_or(""),
                                .width = number_field(item, "LineWidth").value_or(0.0)});
@@ -266,6 +277,7 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   if (const auto* regions = array_field(root, "FootprintRegion")) {
     for (const auto& item : *regions) {
       records.regions.push_back({.id = string_field(item, "ID").value_or(""),
+                                 .uuid = uuid_field(item),
                                  .layer = string_field(item, "Layer").value_or(""),
                                  .region_type = string_field(item, "RegionType").value_or(""),
                                  .shape = string_field(item, "Shape").value_or("")});
@@ -274,6 +286,7 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   if (const auto* pads = array_field(root, "Pad")) {
     for (const auto& item : *pads) {
       records.pads.push_back({.id = string_field(item, "ID").value_or(""),
+                              .uuid = uuid_field(item),
                               .location = point_field(item, "Location"),
                               .number = string_field(item, "PadNumber").value_or(""),
                               .pad_stack = string_field(item, "PadStack").value_or(""),

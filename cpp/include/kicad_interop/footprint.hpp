@@ -20,6 +20,7 @@ struct FootprintDiagnostic {
 
 struct FootprintTextIR {
   std::string id;
+  std::optional<std::string> source_stamp;
   std::string kind;
   std::string value;
   std::string layer;
@@ -44,6 +45,7 @@ struct FootprintPropertyIR {
 
 struct FootprintPadIR {
   std::string id;
+  std::optional<std::string> source_stamp;
   std::string number;
   std::string type = "smd";
   KicadAt at;
@@ -55,6 +57,7 @@ struct FootprintPadIR {
 
 struct FootprintLineIR {
   std::string id;
+  std::optional<std::string> source_stamp;
   KicadPoint start;
   KicadPoint end;
   std::string layer;
@@ -149,6 +152,7 @@ struct DisaPolygonRecord {
 
 struct DisaFootprintRegionRecord {
   std::string id;
+  std::optional<std::string> uuid;
   std::string layer;
   std::string region_type;
   std::string shape;
@@ -156,6 +160,7 @@ struct DisaFootprintRegionRecord {
 
 struct DisaTextRecord {
   std::string id;
+  std::optional<std::string> uuid;
   std::string text;
   KicadAt at;
   double font_size = 1.0;
@@ -163,6 +168,7 @@ struct DisaTextRecord {
 
 struct DisaFootprintAttributeRecord {
   std::string id;
+  std::optional<std::string> uuid;
   std::string key;
   std::string value;
   std::string layer;
@@ -172,6 +178,7 @@ struct DisaFootprintAttributeRecord {
 
 struct DisaFootprintLineRecord {
   std::string id;
+  std::optional<std::string> uuid;
   std::string layer;
   std::string shape;
   double width = 0.0;
@@ -179,6 +186,7 @@ struct DisaFootprintLineRecord {
 
 struct DisaPadRecord {
   std::string id;
+  std::optional<std::string> uuid;
   KicadPoint location;
   std::string number;
   std::string pad_stack;

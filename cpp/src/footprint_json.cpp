@@ -14,6 +14,7 @@ using detail::write_point_object;
 void write_pad(JsonWriter& json, const FootprintPadIR& pad) {
   json.begin_object_element();
   json.string_field("id", pad.id);
+  if (pad.source_stamp) json.string_field("sourceStamp", *pad.source_stamp);
   json.string_field("number", pad.number);
   json.string_field("type", pad.type);
   json.string_field("shape", pad.shape);
@@ -33,6 +34,7 @@ void write_pad(JsonWriter& json, const FootprintPadIR& pad) {
 void write_line(JsonWriter& json, const FootprintLineIR& line) {
   json.begin_object_element();
   json.string_field("id", line.id);
+  if (line.source_stamp) json.string_field("sourceStamp", *line.source_stamp);
   json.string_field("layer", line.layer);
   json.number_field("width", line.width);
   json.begin_object_field("start");

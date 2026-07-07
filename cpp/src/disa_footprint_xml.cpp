@@ -66,6 +66,14 @@ std::optional<std::string> text_child(pugi::xml_node node, const char* tag) {
   return child ? std::optional<std::string>(child.child_value()) : std::nullopt;
 }
 
+std::optional<std::string> uuid_child(pugi::xml_node node) {
+  for (const auto tag : {"uuid", "UUID", "Uuid"}) {
+    const auto value = text_child(node, tag);
+    if (value && !value->empty()) return value;
+  }
+  return std::nullopt;
+}
+
 std::optional<double> number_child(pugi::xml_node node, const char* tag) {
   const auto value = text_child(node, tag);
   if (!value) return std::nullopt;
@@ -244,6 +252,7 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   for (auto node : root.children("Text2D")) {
     const auto origin = point_child(node, "OriginPoint");
     records.texts.push_back({.id = text_child(node, "ID").value_or(""),
+                             .uuid = uuid_child(node),
                              .text = text_child(node, "Text").value_or(""),
                              .at = {.x = origin.x, .y = origin.y,
                                     .rotation = number_child(node, "Rotation").value_or(0.0) * 180.0 / kPi},
@@ -251,6 +260,7 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   }
   for (auto node : root.children("FootprintAttribute")) {
     records.attributes.push_back({.id = text_child(node, "ID").value_or(""),
+                                  .uuid = uuid_child(node),
                                   .key = text_child(node, "Key").value_or(""),
                                   .value = text_child(node, "Value").value_or(""),
                                   .layer = text_child(node, "Layer").value_or(""),
@@ -259,18 +269,21 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   }
   for (auto node : root.children("FootprintLine")) {
     records.lines.push_back({.id = text_child(node, "ID").value_or(""),
+                             .uuid = uuid_child(node),
                              .layer = text_child(node, "Layer").value_or(""),
                              .shape = text_child(node, "Shape").value_or(""),
                              .width = number_child(node, "LineWidth").value_or(0.0)});
   }
   for (auto node : root.children("FootprintRegion")) {
     records.regions.push_back({.id = text_child(node, "ID").value_or(""),
+                               .uuid = uuid_child(node),
                                .layer = text_child(node, "Layer").value_or(""),
                                .region_type = text_child(node, "RegionType").value_or(""),
                                .shape = text_child(node, "Shape").value_or("")});
   }
   for (auto node : root.children("Pad")) {
     records.pads.push_back({.id = text_child(node, "ID").value_or(""),
+                            .uuid = uuid_child(node),
                             .location = point_child(node, "Location"),
                             .number = text_child(node, "PadNumber").value_or(""),
                             .pad_stack = text_child(node, "PadStack").value_or(""),
