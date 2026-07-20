@@ -88,6 +88,9 @@ const FormatInfo* find_format_by_root_token(std::string_view root_token) {
 std::optional<std::string_view> auto_output_format_for_input(std::string_view input_format_id) {
   const auto* info = find_format(input_format_id);
   if (info == nullptr || !info->can_read) return std::nullopt;
+  if (info->id == FormatId::DisaJsonDsym || info->id == FormatId::DisaXmlDsym) {
+    return format_id_to_string(FormatId::GschSymbolLib);
+  }
   if (info->id == FormatId::DisaJsonDfoo || info->id == FormatId::DisaXmlDfoo) {
     return format_id_to_string(FormatId::GftpFootprint);
   }

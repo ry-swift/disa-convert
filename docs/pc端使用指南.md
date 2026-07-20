@@ -62,10 +62,12 @@ PC 合同输出格式：
 | `kicad-symbol-lib` | `kicad-symbol-lib` |
 | `gsch-symbol-lib` | `gsch-symbol-lib` |
 | `kicad-schematic` | `kicad-schematic` |
-| `disa-json-dsym` | `disa-json-dsym` |
-| `disa-xml-dsym` | `disa-xml-dsym` |
+| `disa-json-dsym` | `gsch-symbol-lib` |
+| `disa-xml-dsym` | `gsch-symbol-lib` |
 | `disa-json-dfoo` | `gftp-footprint` |
 | `disa-xml-dfoo` | `gftp-footprint` |
+
+DSYM symbol 输入按 PC 合同自动导出为 GSYM：`.json.dsym` / `.xml.dsym` 搭配 `--format auto` 时写出 `gsch-symbol-lib` / `.gsym`，不会自动回写原 DSYM。显式指定 `--format disa-json-dsym` 或 `--format disa-xml-dsym` 时，原有 DSYM 输出行为不变。
 
 DFOO footprint 输入按 PC 合同只自动导出为 GFTP footprint：`.json.dfoo` / `.xml.dfoo` 可搭配 `--format auto` 或显式 `--format gftp-footprint` 写出 `.gftp`，不会自动回写 `.json.dfoo` / `.xml.dfoo`。`gsch-symbol-lib` 只用于 symbol/DSYM，不是 DFOO 的别名；如果把 DFOO 输入错误地配成 `gsch-symbol-lib`，CLI 会按 unsupported footprint export 返回失败。`.kicad_mod`、`.pretty` footprint library 和 `footprint-ir-json` 仍是 C++ 内部能力，不属于 PC 公共支持格式。
 
@@ -89,6 +91,7 @@ DSYM 常用示例：
 ```powershell
 kicad-symbol-toolkit-win-x64.exe inspect --input video_schlib_VCC.json.dsym --input-format disa-json-dsym
 kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.json.dsym --input-format disa-json-dsym --format kicad-symbol-lib --output video_schlib_VCC.kicad_sym
+kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format auto --format auto --output video_schlib_VCC.gsym
 kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsym
 ```
 

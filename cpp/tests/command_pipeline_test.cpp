@@ -140,7 +140,7 @@ void accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch() {
   require(has_diagnostic_code(blocked, "CLI_ARGUMENT_ERROR"), "Expected argument error diagnostic.");
 }
 
-void converts_dsym_auto_output_to_same_dsym_format() {
+void converts_dsym_auto_output_to_gsch_symbol_library() {
   const auto json = read_fixture("video_schlib_VCC.json.dsym");
   const auto json_result = kicad_interop::run_command_pipeline({
       .command = "convert",
@@ -152,7 +152,10 @@ void converts_dsym_auto_output_to_same_dsym_format() {
   require(json_result.ok, "Expected JSON DSYM auto output success.");
   require(json_result.format_id == "disa-json-dsym", "Expected JSON DSYM top-level format.");
   require(json_result.artifacts.size() == 1U, "Expected one JSON DSYM artifact.");
-  require(json_result.artifacts.front().format_id == "disa-json-dsym", "Expected JSON DSYM artifact format.");
+  require(json_result.artifacts.front().format_id == "gsch-symbol-lib", "Expected JSON DSYM GSYM artifact format.");
+  require(json_result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected JSON DSYM GSYM filename.");
+  require(json_result.artifacts.front().content.find("(gsch_symbol_lib") == 0U,
+          "Expected JSON DSYM GSYM root node.");
 
   const auto xml = read_fixture("video_schlib_VCC.xml.dsym");
   const auto xml_result = kicad_interop::run_command_pipeline({
@@ -165,7 +168,10 @@ void converts_dsym_auto_output_to_same_dsym_format() {
   require(xml_result.ok, "Expected XML DSYM auto output success.");
   require(xml_result.format_id == "disa-xml-dsym", "Expected XML DSYM top-level format.");
   require(xml_result.artifacts.size() == 1U, "Expected one XML DSYM artifact.");
-  require(xml_result.artifacts.front().format_id == "disa-xml-dsym", "Expected XML DSYM artifact format.");
+  require(xml_result.artifacts.front().format_id == "gsch-symbol-lib", "Expected XML DSYM GSYM artifact format.");
+  require(xml_result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected XML DSYM GSYM filename.");
+  require(xml_result.artifacts.front().content.find("(gsch_symbol_lib") == 0U,
+          "Expected XML DSYM GSYM root node.");
 }
 
 void converts_dfoo_auto_output_to_gftp() {
@@ -238,6 +244,25 @@ void converts_dfoo_batch_auto_output_to_gftp_artifacts() {
   require(result.artifacts.back().filename == "BUSPCI-copy.gftp", "Expected second GFTP batch filename.");
 }
 
+void converts_dsym_batch_auto_output_to_gsch_artifacts() {
+  const auto source = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto result = kicad_interop::run_command_pipeline({
+      .command = "convert",
+      .input = "symbols",
+      .input_format = "disa-xml-dsym",
+      .formats = {"auto"},
+      .batch_files = {{"video_schlib_VCC.xml.dsym", source}},
+      .input_directory_name = "symbols",
+      .source_bytes = source.size(),
+  }, {});
+  require(result.ok, "Expected DSYM batch auto output success.");
+  require(result.artifacts.size() == 1U, "Expected one batch GSYM artifact.");
+  require(result.artifacts.front().format_id == "gsch-symbol-lib", "Expected batch GSYM artifact format.");
+  require(result.artifacts.front().filename == "symbols.gsym", "Expected directory basename GSYM filename.");
+  require(result.artifacts.front().content.find("(gsch_symbol_lib") == 0U,
+          "Expected batch GSYM root node.");
+}
+
 void accepts_explicit_json_dsym_with_dfoo_words() {
   const auto accepted = kicad_interop::run_command_pipeline({
       .command = "inspect",
@@ -272,8 +297,8 @@ TEST(CommandPipeline, RoutesFootprintAdapterAndBlocksCrossKind) {
 TEST(CommandPipeline, AcceptsExplicitXmlDfooAndBlocksDsymMismatch) {
   accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch();
 }
-TEST(CommandPipeline, ConvertsDsymAutoOutputToSameDsymFormat) {
-  converts_dsym_auto_output_to_same_dsym_format();
+TEST(CommandPipeline, ConvertsDsymAutoOutputToGschSymbolLibrary) {
+  converts_dsym_auto_output_to_gsch_symbol_library();
 }
 TEST(CommandPipeline, ConvertsDfooAutoOutputToGftp) { converts_dfoo_auto_output_to_gftp(); }
 TEST(CommandPipeline, ConvertsDfooBatchThroughFootprintAdapter) {
@@ -281,6 +306,9 @@ TEST(CommandPipeline, ConvertsDfooBatchThroughFootprintAdapter) {
 }
 TEST(CommandPipeline, ConvertsDfooBatchAutoOutputToGftpArtifacts) {
   converts_dfoo_batch_auto_output_to_gftp_artifacts();
+}
+TEST(CommandPipeline, ConvertsDsymBatchAutoOutputToGschArtifacts) {
+  converts_dsym_batch_auto_output_to_gsch_artifacts();
 }
 TEST(CommandPipeline, AcceptsExplicitJsonDsymWithDfooWords) {
   accepts_explicit_json_dsym_with_dfoo_words();
@@ -294,10 +322,11 @@ int main() {
       blocks_schematic_compare_source_without_artifact,
       routes_footprint_adapter_and_blocks_cross_kind,
       accepts_explicit_xml_dfoo_and_blocks_dsym_mismatch,
-      converts_dsym_auto_output_to_same_dsym_format,
+      converts_dsym_auto_output_to_gsch_symbol_library,
       converts_dfoo_auto_output_to_gftp,
       converts_dfoo_batch_through_footprint_adapter,
       converts_dfoo_batch_auto_output_to_gftp_artifacts,
+      converts_dsym_batch_auto_output_to_gsch_artifacts,
       accepts_explicit_json_dsym_with_dfoo_words);
 }
 #endif

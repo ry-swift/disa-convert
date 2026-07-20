@@ -508,6 +508,12 @@ if(KICAD_INTEROP_CPP_BUILD_TESTS)
     set_tests_properties(kicad_symbol_toolkit_convert_disa_xml_to_symbol_json PROPERTIES
       PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dsym\".*\"formatId\":\"symbol-ir-json\"")
 
+    add_test(NAME kicad_symbol_toolkit_convert_disa_xml_auto_to_gsym
+      COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_DISA_XML}"
+              --input-format auto --format auto --filename video_schlib_VCC)
+    set_tests_properties(kicad_symbol_toolkit_convert_disa_xml_auto_to_gsym PROPERTIES
+      PASS_REGULAR_EXPRESSION "\"formatId\":\"disa-xml-dsym\".*video_schlib_VCC\\.gsym.*\"formatId\":\"gsch-symbol-lib\".*\\(gsch_symbol_lib")
+
     add_test(NAME kicad_symbol_toolkit_convert_symbol_to_disa
       COMMAND kicad-symbol-toolkit convert --input "${KICAD_INTEROP_SAMPLE_SYMBOL}"
               --format disa-json-dsym,disa-xml-dsym

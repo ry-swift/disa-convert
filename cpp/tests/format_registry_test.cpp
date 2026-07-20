@@ -86,10 +86,10 @@ void maps_auto_output_formats_from_input_formats() {
           "Expected GSch symbol auto output to preserve format.");
   require(kicad_interop::auto_output_format_for_input("kicad-schematic") == "kicad-schematic",
           "Expected KiCad schematic auto output to preserve format.");
-  require(kicad_interop::auto_output_format_for_input("disa-json-dsym") == "disa-json-dsym",
-          "Expected JSON DSYM auto output to preserve format.");
-  require(kicad_interop::auto_output_format_for_input("disa-xml-dsym") == "disa-xml-dsym",
-          "Expected XML DSYM auto output to preserve format.");
+  require(kicad_interop::auto_output_format_for_input("disa-json-dsym") == "gsch-symbol-lib",
+          "Expected JSON DSYM auto output to use GSYM.");
+  require(kicad_interop::auto_output_format_for_input("disa-xml-dsym") == "gsch-symbol-lib",
+          "Expected XML DSYM auto output to use GSYM.");
   require(kicad_interop::auto_output_format_for_input("disa-json-dfoo") == "gftp-footprint",
           "Expected JSON DFOO auto output to use GFTP.");
   require(kicad_interop::auto_output_format_for_input("disa-xml-dfoo") == "gftp-footprint",
