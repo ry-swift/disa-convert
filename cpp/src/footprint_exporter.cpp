@@ -31,6 +31,84 @@ bool has_blocking(const std::vector<FootprintDiagnostic>& diagnostics) {
   });
 }
 
+bool has_unplated_drill(const FootprintPackageIR& package) {
+  for (const auto& footprint : package.footprints) {
+    for (const auto& stack : footprint.pad_stacks) {
+      if (!stack.drill_plated || stack.type == "np_thru_hole") return true;
+    }
+    for (const auto& pad : footprint.pads) {
+      if (pad.type == "np_thru_hole") return true;
+    }
+  }
+  return false;
+}
+
+bool has_unsupported_gftp_padstack(const FootprintPackageIR& package) {
+  const auto supported_shape = [](std::string_view shape) {
+    return shape.empty() || shape == "rect" || shape == "circle" || shape == "square" || shape == "oval";
+  };
+  const auto positive_size = [](const KicadPoint& size) { return size.x > 0.0 && size.y > 0.0; };
+  const auto copper_layer = [](std::string_view layer) {
+    return layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu";
+  };
+  const auto supported_layer = [](std::string_view layer) {
+    return layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu" || layer == "F.Mask" ||
+           layer == "B.Mask" || layer == "*.Mask" || layer == "F.Paste" || layer == "B.Paste";
+  };
+  const auto stack_has_copper_geometry = [&](const FootprintPadStackIR& stack) {
+    if (!stack.layer_shapes.empty()) {
+      return std::any_of(stack.layer_shapes.begin(), stack.layer_shapes.end(), [&](const auto& layer) {
+        return copper_layer(layer.layer) && positive_size(layer.size);
+      });
+    }
+    return positive_size(stack.size) &&
+           std::any_of(stack.layers.begin(), stack.layers.end(), copper_layer);
+  };
+  for (const auto& footprint : package.footprints) {
+    for (const auto& stack : footprint.pad_stacks) {
+      if (!supported_shape(stack.shape)) return true;
+      for (const auto& layer : stack.layers) {
+        if (!supported_layer(layer)) return true;
+      }
+      for (const auto& layer : stack.layer_shapes) {
+        if (!supported_layer(layer.layer) || !supported_shape(layer.shape) || !positive_size(layer.size)) return true;
+      }
+      if (stack.layer_shapes.empty() && (stack.layers.empty() || !positive_size(stack.size))) return true;
+      const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole";
+      if ((stack.drill_diameter && *stack.drill_diameter <= 0.0) ||
+          (requires_drill && !stack.drill_diameter) ||
+          (stack.drill_diameter && !stack_has_copper_geometry(stack))) return true;
+    }
+    for (const auto& pad : footprint.pads) {
+      if (!supported_shape(pad.shape) ||
+          (pad.type != "smd" && pad.type != "thru_hole" && pad.type != "np_thru_hole")) return true;
+      for (const auto& layer : pad.layers) {
+        if (!supported_layer(layer)) return true;
+      }
+      auto stack = std::find_if(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& item) {
+        const auto& name = item.name.empty() ? item.id : item.name;
+        return !pad.pad_stack.empty() && name == pad.pad_stack;
+      });
+      if (stack == footprint.pad_stacks.end()) {
+        stack = std::find_if(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& item) {
+          return !pad.pad_stack.empty() && item.id == pad.pad_stack;
+        });
+      }
+      if (stack == footprint.pad_stacks.end() && (pad.layers.empty() || !positive_size(pad.size))) return true;
+      const auto drill = stack == footprint.pad_stacks.end() ? pad.drill_diameter : stack->drill_diameter;
+      if ((drill && *drill <= 0.0) || (pad.type == "thru_hole" && !drill)) return true;
+      if (drill) {
+        const bool has_copper = stack == footprint.pad_stacks.end()
+                                    ? positive_size(pad.size) &&
+                                          std::any_of(pad.layers.begin(), pad.layers.end(), copper_layer)
+                                    : stack_has_copper_geometry(*stack);
+        if (!has_copper) return true;
+      }
+    }
+  }
+  return false;
+}
+
 std::optional<std::string> same_format_lossless_content(std::string_view format,
                                                         const FootprintExportOptions& options) {
   if (!options.lossless_source || options.lossless_source->format_id != format) return std::nullopt;
@@ -65,6 +143,18 @@ FootprintExportResult export_footprint_artifacts(const KicadFootprintAst& ast, c
       (void)parse_kicad_footprint(parse_s_expr_document(content));
       result.artifacts.push_back({base + ".kicad_mod", format, "footprint", content});
     } else if (format == "gftp-footprint") {
+      if (has_unplated_drill(package)) {
+        result.diagnostics.push_back(blocking(
+            "UNSUPPORTED_GFTP_DRILL_PLATING",
+            "GFTP export does not have a verified Genesis mapping for unplated drills."));
+        continue;
+      }
+      if (has_unsupported_gftp_padstack(package)) {
+        result.diagnostics.push_back(blocking(
+            "UNSUPPORTED_GFTP_PADSTACK",
+            "GFTP export encountered an unverified pad shape, pad type, or layer mapping."));
+        continue;
+      }
       const auto content =
           serialize_gftp_footprint_from_ir(package, options.trailing_newline, options.lossless_source);
       (void)parse_s_expr_document(content);

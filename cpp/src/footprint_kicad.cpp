@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <iomanip>
 #include <optional>
@@ -30,6 +31,8 @@ KicadAt parse_at(const SExprNode& list) {
 }
 
 std::string canonical_layer_name(std::string_view layer) {
+  if (layer == "TOP") return "F.Cu";
+  if (layer == "BOTTOM") return "B.Cu";
   if (layer == "TopLayer") return "F.Cu";
   if (layer == "BottomLayer") return "B.Cu";
   if (layer == "TopSolderMaskLayer") return "F.Mask";
@@ -43,6 +46,10 @@ std::string canonical_layer_name(std::string_view layer) {
   if (layer == "Assembly_Bottom") return "B.Fab";
   if (layer == "DocumentLayer") return "Dwgs.User";
   if (layer == "InnerLayer") return "*.Cu";
+  if (layer == "mask_solder_top") return "F.Mask";
+  if (layer == "mask_solder_bottom") return "B.Mask";
+  if (layer == "mask_past_top") return "F.Paste";
+  if (layer == "mask_past_bottom") return "B.Paste";
   return std::string(layer);
 }
 
@@ -99,6 +106,56 @@ FootprintPropertyIR parse_property(const SExprNode& list) {
   return {.key = atom_value(list, 1).value_or(""), .value = atom_value(list, 2).value_or("")};
 }
 
+void append_layer(std::vector<std::string>& layers, const std::string& layer) {
+  if (!layer.empty() && std::find(layers.begin(), layers.end(), layer) == layers.end()) layers.push_back(layer);
+}
+
+std::optional<FootprintPadStackLayerIR> parse_native_pad_shape(const SExprNode& owner,
+                                                               std::string layer) {
+  const auto* rectangle = first_child_list(owner, "rectangle");
+  const auto* circle = first_child_list(owner, "circle");
+  const auto* square = first_child_list(owner, "square");
+  const auto* oval = first_child_list(owner, "oval");
+  const auto* shape_node = rectangle ? rectangle : circle ? circle : square ? square : oval;
+  if (!shape_node) return std::nullopt;
+  const auto& shape = *shape_node;
+  FootprintPadStackLayerIR parsed;
+  parsed.layer = std::move(layer);
+  parsed.shape = rectangle ? "rect" : circle ? "circle" : square ? "square" : "oval";
+  if (!circle) {
+    const auto* width = first_child_list(shape, "width");
+    const auto* height = first_child_list(shape, "height");
+    if (!width || !height) return std::nullopt;
+    parsed.size.x = number_value(*width, 1).value_or(0.0) / 1000000.0;
+    parsed.size.y = number_value(*height, 1).value_or(0.0) / 1000000.0;
+  } else {
+    const auto* diameter_node = first_child_list(shape, "diameter");
+    if (!diameter_node) return std::nullopt;
+    const double diameter = number_value(*diameter_node, 1).value_or(0.0) / 1000000.0;
+    parsed.size = {.x = diameter, .y = diameter};
+  }
+  if (const auto* offset_x = first_child_list(shape, "offsetX")) {
+    parsed.offset.x = number_value(*offset_x, 1).value_or(0.0) / 1000000.0;
+  }
+  if (const auto* offset_y = first_child_list(shape, "offsetY")) {
+    parsed.offset.y = -number_value(*offset_y, 1).value_or(0.0) / 1000000.0;
+  }
+  return parsed;
+}
+
+std::string native_design_layer(const SExprNode& layer) {
+  const auto* mapped = first_child_list(layer, "mappedname");
+  const auto mapped_name = mapped ? atom_value(*mapped, 1).value_or("") : "";
+  if (mapped_name == "TOP") return "F.Cu";
+  if (mapped_name == "BOTTOM") return "B.Cu";
+  if (const auto* number = first_child_list(layer, "layer")) {
+    const auto value = number_value(*number, 1).value_or(1.0);
+    if (value == 0.0) return "F.Cu";
+    if (value == 2.0) return "B.Cu";
+  }
+  return "*.Cu";
+}
+
 FootprintPadStackIR parse_gpadstack(const SExprNode& list) {
   FootprintPadStackIR stack;
   stack.name = atom_value(list, 1).value_or("");
@@ -109,6 +166,37 @@ FootprintPadStackIR parse_gpadstack(const SExprNode& list) {
   if (const auto* size = first_child_list(list, "size")) stack.size = parse_point(*size).value_or(KicadPoint{});
   if (const auto* drill = first_child_list(list, "drill")) stack.drill_diameter = number_value(*drill, 1);
   if (const auto* layers = first_child_list(list, "layers")) stack.layers = parse_layers(*layers);
+  for (const auto& child : list.items) {
+    const auto head = list_head(child);
+    if (head == "design_layer") {
+      const auto* regular_pad = first_child_list(child, "regularpad");
+      if (!regular_pad) continue;
+      if (auto shape = parse_native_pad_shape(*regular_pad, native_design_layer(child))) {
+        append_layer(stack.layers, shape->layer);
+        stack.layer_shapes.push_back(std::move(*shape));
+      }
+    } else if (head == "mask_layer") {
+      const auto* type = first_child_list(child, "type");
+      const auto layer = type ? canonical_layer_name(atom_value(*type, 1).value_or("")) : "";
+      if (auto shape = parse_native_pad_shape(child, layer)) {
+        append_layer(stack.layers, shape->layer);
+        stack.layer_shapes.push_back(std::move(*shape));
+      }
+    }
+  }
+  if (!stack.layer_shapes.empty()) {
+    const auto primary = std::find_if(stack.layer_shapes.begin(), stack.layer_shapes.end(), [](const auto& layer) {
+      return layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu";
+    });
+    const auto& shape = primary == stack.layer_shapes.end() ? stack.layer_shapes.front() : *primary;
+    stack.size = shape.size;
+    stack.shape = shape.shape == "square" ? "rect" : shape.shape;
+  }
+  if (const auto* drill = first_child_list(list, "drill")) {
+    if (const auto* size = first_child_list(*drill, "size")) {
+      stack.drill_diameter = number_value(*size, 1).value_or(0.0) / 1000000.0;
+    }
+  }
   return stack;
 }
 
@@ -116,9 +204,13 @@ FootprintPadIR parse_pad(const SExprNode& list, std::size_t index) {
   FootprintPadIR pad;
   pad.id = "pad-" + std::to_string(index);
   pad.source_stamp = parse_source_stamp(list);
-  pad.number = atom_value(list, 1).value_or("");
-  pad.type = atom_value(list, 2).value_or("smd");
-  pad.shape = atom_value(list, 3).value_or("rect");
+  std::vector<std::string> atoms;
+  for (std::size_t child = 1; child < list.items.size(); ++child) {
+    if (list.items[child].is_atom()) atoms.push_back(list.items[child].value);
+  }
+  if (!atoms.empty()) pad.number = atoms[0];
+  if (atoms.size() > 1U) pad.type = atoms[1];
+  if (atoms.size() > 2U) pad.shape = atoms[2];
   if (const auto* pad_stack = first_child_list(list, "padstack_name")) {
     pad.pad_stack = atom_value(*pad_stack, 1).value_or("");
   }
@@ -359,7 +451,15 @@ std::string gftp_pad_stack_name(const FootprintPadIR& pad, std::size_t index) {
   return "padstack-" + std::to_string(index);
 }
 
-bool has_named_stack(const std::vector<FootprintPadStackIR>& stacks, std::string_view name) {
+auto find_referenced_stack(const std::vector<FootprintPadStackIR>& stacks, std::string_view name) {
+  const auto exported_name = std::find_if(stacks.begin(), stacks.end(), [&](const auto& stack) {
+    return stack_export_name(stack) == name;
+  });
+  if (exported_name != stacks.end()) return exported_name;
+  return std::find_if(stacks.begin(), stacks.end(), [&](const auto& stack) { return stack.id == name; });
+}
+
+bool has_exported_stack_name(const std::vector<FootprintPadStackIR>& stacks, std::string_view name) {
   return std::any_of(stacks.begin(), stacks.end(), [&](const auto& stack) { return stack_export_name(stack) == name; });
 }
 
@@ -370,45 +470,144 @@ FootprintPadStackIR stack_from_pad(const FootprintPadIR& pad, std::string name) 
           .size = pad.size,
           .shape = pad.shape,
           .drill_diameter = pad.drill_diameter,
+          .drill_plated = pad.type != "np_thru_hole",
           .layers = pad.layers};
+}
+
+KicadPoint gftp_pad_stack_offset(const FootprintPadStackIR& stack) {
+  const auto primary = std::find_if(stack.layer_shapes.begin(), stack.layer_shapes.end(), [](const auto& layer) {
+    return layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu";
+  });
+  return primary == stack.layer_shapes.end() ? KicadPoint{} : primary->offset;
 }
 
 std::vector<FootprintPadStackIR> referenced_gftp_pad_stacks(const FootprintIR& footprint) {
   std::vector<FootprintPadStackIR> stacks;
   for (const auto& stack : footprint.pad_stacks) {
     const auto name = stack_export_name(stack);
-    if (!name.empty() && !has_named_stack(stacks, name)) stacks.push_back(stack);
+    if (!name.empty() && !has_exported_stack_name(stacks, name)) stacks.push_back(stack);
   }
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
     const auto& pad = footprint.pads[index];
     const auto name = gftp_pad_stack_name(pad, index);
-    if (!has_named_stack(stacks, name)) stacks.push_back(stack_from_pad(pad, name));
+    if (find_referenced_stack(stacks, name) == stacks.end()) stacks.push_back(stack_from_pad(pad, name));
   }
   return stacks;
 }
 
 SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
-  std::vector<SExprNode> layers{symbol_atom("layers")};
-  for (const auto& layer_name : stack.layers) layers.push_back(string_atom(gftp_layer_name(layer_name)));
+  const auto raw_units = [](double millimetres) {
+    return static_cast<double>(std::llround(millimetres * 1000000.0));
+  };
+  const auto shape_node = [](const FootprintPadStackLayerIR& layer) {
+    const auto raw = [](double millimetres) {
+      return static_cast<double>(std::llround(millimetres * 1000000.0));
+    };
+    if (layer.shape == "circle") {
+      return list({symbol_atom("circle"), list({symbol_atom("diameter"), number_atom(raw(layer.size.x))}),
+                   list({symbol_atom("offsetX"), number_atom(raw(layer.offset.x))}),
+                   list({symbol_atom("offsetY"), number_atom(raw(-layer.offset.y))})});
+    }
+    const auto shape = layer.shape == "square" || layer.shape == "oval" ? layer.shape : "rectangle";
+    return list({symbol_atom(shape), list({symbol_atom("width"), number_atom(raw(layer.size.x))}),
+                 list({symbol_atom("height"), number_atom(raw(layer.size.y))}),
+                 list({symbol_atom("offsetX"), number_atom(raw(layer.offset.x))}),
+                 list({symbol_atom("offsetY"), number_atom(raw(-layer.offset.y))})});
+  };
+  auto layer_shapes = stack.layer_shapes;
+  if (layer_shapes.empty()) {
+    for (const auto& layer : stack.layers) {
+      if (layer == "*.Mask") {
+        layer_shapes.push_back({.layer = "F.Mask", .size = stack.size, .shape = stack.shape});
+        layer_shapes.push_back({.layer = "B.Mask", .size = stack.size, .shape = stack.shape});
+      } else {
+        layer_shapes.push_back({.layer = layer, .size = stack.size, .shape = stack.shape});
+      }
+    }
+  }
+  const auto add_missing_layer = [&](std::string layer) {
+    if (std::any_of(layer_shapes.begin(), layer_shapes.end(),
+                    [&](const auto& item) { return item.layer == layer; })) return;
+    const auto primary = std::find_if(layer_shapes.begin(), layer_shapes.end(), [](const auto& item) {
+      return item.layer == "F.Cu" || item.layer == "B.Cu" || item.layer == "*.Cu";
+    });
+    auto inherited = primary == layer_shapes.end()
+                         ? FootprintPadStackLayerIR{.size = stack.size, .shape = stack.shape}
+                         : *primary;
+    inherited.layer = std::move(layer);
+    layer_shapes.push_back(std::move(inherited));
+  };
+  if (!stack.layer_shapes.empty()) {
+    for (const auto& layer : stack.layers) {
+      if (layer == "*.Mask") {
+        add_missing_layer("F.Mask");
+        add_missing_layer("B.Mask");
+      } else {
+        add_missing_layer(layer);
+      }
+    }
+  }
+  if (stack.drill_diameter) {
+    add_missing_layer("F.Cu");
+    add_missing_layer("*.Cu");
+    add_missing_layer("B.Cu");
+    std::stable_sort(layer_shapes.begin(), layer_shapes.end(), [](const auto& left, const auto& right) {
+      const auto rank = [](std::string_view layer) {
+        if (layer == "F.Cu") return 0;
+        if (layer == "*.Cu") return 1;
+        if (layer == "B.Cu") return 2;
+        return 3;
+      };
+      return rank(left.layer) < rank(right.layer);
+    });
+  }
   std::vector<SExprNode> items{
       symbol_atom("gpadstack"),
-      string_atom(stack_export_name(stack)),
-      list({symbol_atom("shape"), symbol_atom(stack.shape.empty() ? "rect" : stack.shape)}),
-      list({symbol_atom("size"), number_atom(stack.size.x), number_atom(stack.size.y)}),
+      list({symbol_atom("version"), number_atom(20240311.0)}),
+      list({symbol_atom("generator"), symbol_atom("Genesis")}),
+      list({symbol_atom("type"), string_atom(stack.drill_diameter ? "through-pin" : "smd")}),
+      list({symbol_atom("name"), string_atom(stack_export_name(stack))}),
+      list({symbol_atom("units"), number_atom(5.0)}),
   };
-  if (!stack.id.empty()) items.push_back(list({symbol_atom("id"), string_atom(stack.id)}));
-  if (!stack.type.empty()) items.push_back(list({symbol_atom("type"), string_atom(stack.type)}));
-  if (stack.drill_diameter) items.push_back(list({symbol_atom("drill"), number_atom(*stack.drill_diameter)}));
-  items.push_back(list(std::move(layers)));
+  for (const auto& layer : layer_shapes) {
+    if (layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu") {
+      const bool top = layer.layer == "F.Cu";
+      const bool bottom = layer.layer == "B.Cu";
+      items.push_back(list({symbol_atom("design_layer"),
+                            list({symbol_atom("name"), string_atom(top ? "BEGIN LAYER" : bottom ? "END LAYER" : "DEFAULT INTERNAL")}),
+                            list({symbol_atom("layer"), number_atom(top ? 0.0 : bottom ? 2.0 : 1.0)}),
+                            list({symbol_atom("mappedname"), string_atom(top ? "TOP" : bottom ? "BOTTOM" : "")}),
+                            list({symbol_atom("mappedlayer"), number_atom(top ? 0.0 : bottom ? 127.0 : -1.0)}),
+                            list({symbol_atom("regularpad"), shape_node(layer)})}));
+      continue;
+    }
+    std::string type;
+    if (layer.layer == "F.Mask") type = "mask_solder_top";
+    else if (layer.layer == "B.Mask") type = "mask_solder_bottom";
+    else if (layer.layer == "F.Paste") type = "mask_past_top";
+    else if (layer.layer == "B.Paste") type = "mask_past_bottom";
+    if (!type.empty()) items.push_back(list({symbol_atom("mask_layer"),
+                                             list({symbol_atom("type"), string_atom(type)}),
+                                             shape_node(layer)}));
+  }
+  if (stack.drill_diameter) {
+    const auto size = number_atom(raw_units(*stack.drill_diameter));
+    items.push_back(list({symbol_atom("drill"), list({symbol_atom("type"), number_atom(0.0)}),
+                          list({symbol_atom("plating"), number_atom(0.0)}),
+                          list({symbol_atom("size"), size, number_atom(raw_units(*stack.drill_diameter))}),
+                          list({symbol_atom("positive"), number_atom(0.0)}),
+                          list({symbol_atom("negative"), number_atom(0.0)})}));
+  }
   return list(std::move(items));
 }
 
-SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name) {
+SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name, KicadPoint stack_offset) {
   std::vector<SExprNode> items{
       symbol_atom("pad"),
-      string_atom(pad.number),
-      list({symbol_atom("at"), number_atom(pad.at.x), number_atom(gftp_y(pad.at.y)), number_atom(pad.at.rotation)}),
       list({symbol_atom("padstack_name"), string_atom(std::move(pad_stack_name))}),
+      string_atom(pad.number),
+      list({symbol_atom("at"), number_atom(pad.at.x - stack_offset.x),
+            number_atom(gftp_y(pad.at.y - stack_offset.y)), number_atom(pad.at.rotation)}),
   };
   append_tstamp(items, pad.source_stamp);
   return list(std::move(items));
@@ -481,6 +680,23 @@ KicadFootprintAst parse_kicad_footprint(const SExprDocument& document) {
       footprint.pad_stacks.push_back(parse_gpadstack(child));
     }
   }
+  for (auto& pad : footprint.pads) {
+    if (pad.pad_stack.empty()) continue;
+    const auto stack = std::find_if(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& item) {
+      return stack_export_name(item) == pad.pad_stack || item.id == pad.pad_stack;
+    });
+    if (stack == footprint.pad_stacks.end()) continue;
+    pad.size = stack->size;
+    pad.shape = stack->shape;
+    pad.drill_diameter = stack->drill_diameter;
+    pad.layers = stack->layers;
+    const auto offset = gftp_pad_stack_offset(*stack);
+    pad.at.x += offset.x;
+    pad.at.y = gftp_y(pad.at.y) + offset.y;
+    pad.type = stack->drill_diameter || stack->type == "through-pin"
+                   ? (stack->drill_plated ? "thru_hole" : "np_thru_hole")
+                   : "smd";
+  }
   ast.ir.footprints.push_back(std::move(footprint));
   return ast;
 }
@@ -544,7 +760,8 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
   root.push_back(list({symbol_atom("layer"), string_atom("TOP")}));
   root.push_back(list({symbol_atom("descr"), string_atom(name)}));
   root.push_back(list({symbol_atom("tags"), string_atom(name)}));
-  for (const auto& stack : referenced_gftp_pad_stacks(footprint)) root.push_back(gftp_pad_stack_to_list(stack));
+  const auto pad_stacks = referenced_gftp_pad_stacks(footprint);
+  for (const auto& stack : pad_stacks) root.push_back(gftp_pad_stack_to_list(stack));
   root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
   root.push_back(gftp_text_to_list("value", value_text.value.empty() ? name : value_text.value, value_text, 1,
                                    "Component Value"));
@@ -569,7 +786,11 @@ std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, 
   append_gftp_lossless_properties(root, lossless_source);
   for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
-    root.push_back(gftp_pad_to_list(footprint.pads[index], gftp_pad_stack_name(footprint.pads[index], index)));
+    const auto requested_name = gftp_pad_stack_name(footprint.pads[index], index);
+    const auto stack = find_referenced_stack(pad_stacks, requested_name);
+    const auto exported_name = stack == pad_stacks.end() ? requested_name : stack_export_name(*stack);
+    root.push_back(gftp_pad_to_list(footprint.pads[index], exported_name,
+                                    stack == pad_stacks.end() ? KicadPoint{} : gftp_pad_stack_offset(*stack)));
   }
 
   return print_s_expr_document({.expressions = {list(std::move(root))}},

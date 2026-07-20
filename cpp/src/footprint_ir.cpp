@@ -62,6 +62,17 @@ std::optional<std::vector<std::string>> kicad_layers_from_disa(const DisaPadStac
   return layers.empty() ? std::nullopt : std::optional<std::vector<std::string>>(layers);
 }
 
+std::string kicad_pad_layer_from_disa(std::string_view layer) {
+  if (layer == "TopLayer") return "F.Cu";
+  if (layer == "TopSolderMaskLayer") return "F.Mask";
+  if (layer == "TopPasteMaskLayer") return "F.Paste";
+  if (layer == "BottomLayer") return "B.Cu";
+  if (layer == "BottomSolderMaskLayer") return "B.Mask";
+  if (layer == "BottomPasteMaskLayer") return "B.Paste";
+  if (layer == "InnerLayer") return "*.Cu";
+  return {};
+}
+
 std::string map_graphic_layer(std::string_view layer, std::vector<FootprintDiagnostic>& diagnostics,
                               std::string path) {
   if (layer == "TopSilkscreenLayer") return "F.SilkS";
@@ -183,7 +194,8 @@ bool has_pad_stack(const FootprintIR& footprint, std::string_view name) {
 void append_pad_stack_if_missing(FootprintIR& footprint, const DisaPadStackRecord& stack,
                                  const PadShapeProjection& projected_shape,
                                  const std::optional<double>& drill_diameter,
-                                 const std::vector<std::string>& layers) {
+                                 const std::vector<std::string>& layers,
+                                 std::vector<FootprintPadStackLayerIR> layer_shapes) {
   const auto name = pad_stack_display_name(stack);
   if (has_pad_stack(footprint, name)) return;
   footprint.pad_stacks.push_back({.id = stack.id,
@@ -192,7 +204,9 @@ void append_pad_stack_if_missing(FootprintIR& footprint, const DisaPadStackRecor
                                   .size = projected_shape.size,
                                   .shape = projected_shape.shape,
                                   .drill_diameter = drill_diameter,
-                                  .layers = layers});
+                                  .drill_plated = !stack.drill || stack.drill->plated,
+                                  .layers = layers,
+                                  .layer_shapes = std::move(layer_shapes)});
 }
 
 KicadPoint arc_point(const DisaArcRecord& arc, double angle) {
@@ -321,23 +335,31 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                                        "$.Pad." + pad->second->id + ".PadStack"));
         continue;
       }
-      std::string regular_pad;
+      std::vector<FootprintPadStackLayerIR> layer_shapes;
+      std::optional<PadShapeProjection> projected_shape;
+      bool projected_from_copper = false;
       for (const auto& layer_shape : stack->second->layer_pad_shapes) {
-        if (regular_pad.empty()) regular_pad = layer_shape.regular_pad;
-        else if (regular_pad != layer_shape.regular_pad) {
-          diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PADSTACK",
-                                         "DFOO PadStack uses different RegularPad objects per layer.",
+        const auto pad_shape = pad_shapes.find(layer_shape.regular_pad);
+        if (pad_shape == pad_shapes.end()) {
+          diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
+                                         "DFOO PadStack regular pad must reference one PadShape geometry.",
                                          "$.PadStack." + stack->second->id));
+          continue;
+        }
+        const auto layer_projection = project_pad_shape(*pad_shape->second, rectangles, circles, diagnostics);
+        if (!layer_projection) continue;
+        const auto layer = kicad_pad_layer_from_disa(layer_shape.layer);
+        if (layer.empty()) continue;
+        layer_shapes.push_back({.layer = layer,
+                                .size = layer_projection->size,
+                                .offset = layer_projection->offset,
+                                .shape = layer_projection->shape});
+        const bool copper = layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu";
+        if (!projected_shape || (copper && !projected_from_copper)) {
+          projected_shape = *layer_projection;
+          projected_from_copper = copper;
         }
       }
-      const auto pad_shape = pad_shapes.find(regular_pad);
-      if (pad_shape == pad_shapes.end()) {
-        diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                       "DFOO PadStack regular pad must reference one PadShape geometry.",
-                                       "$.PadStack." + stack->second->id));
-        continue;
-      }
-      const auto projected_shape = project_pad_shape(*pad_shape->second, rectangles, circles, diagnostics);
       if (!projected_shape) continue;
       const auto drill_diameter = drill_diameter_from_stack(*stack->second, circles, diagnostics);
       if (stack->second->drill && !drill_diameter) continue;
@@ -345,7 +367,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       auto layers = kicad_layers_from_disa(*stack->second, diagnostics,
                                            "$.PadStack." + stack->second->id, through_hole);
       if (!layers) continue;
-      append_pad_stack_if_missing(footprint, *stack->second, *projected_shape, drill_diameter, *layers);
+      append_pad_stack_if_missing(footprint, *stack->second, *projected_shape, drill_diameter, *layers,
+                                  std::move(layer_shapes));
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({

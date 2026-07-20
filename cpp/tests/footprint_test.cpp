@@ -32,6 +32,13 @@ bool has_result_diagnostic_code(const kicad_interop::CliResult& result, const st
   return false;
 }
 
+bool has_export_diagnostic_code(const kicad_interop::FootprintExportResult& result, const std::string& code) {
+  for (const auto& diagnostic : result.diagnostics) {
+    if (diagnostic.code == code && diagnostic.severity == "blocking") return true;
+  }
+  return false;
+}
+
 const kicad_interop::Artifact& artifact_with_format(const kicad_interop::CliResult& result,
                                                     const std::string& format_id) {
   for (const auto& artifact : result.artifacts) {
@@ -93,6 +100,28 @@ const kicad_interop::SExprNode* top_level_list_with_atom(const kicad_interop::SE
     }
   }
   return nullptr;
+}
+
+const kicad_interop::SExprNode* child_list_with_child_atom(const kicad_interop::SExprNode& node,
+                                                           const std::string& head,
+                                                           const std::string& child_head,
+                                                           const std::string& value) {
+  if (!node.is_list()) return nullptr;
+  for (const auto& item : node.items) {
+    if (node_head(item) != head) continue;
+    const auto* child = child_list(item, child_head);
+    if (child && child->items.size() > 1U && child->items[1].is_atom() && child->items[1].value == value) {
+      return &item;
+    }
+  }
+  return nullptr;
+}
+
+const kicad_interop::SExprNode* top_level_list_with_child_atom(const kicad_interop::SExprNode& root,
+                                                               const std::string& head,
+                                                               const std::string& child_head,
+                                                               const std::string& value) {
+  return child_list_with_child_atom(root, head, child_head, value);
 }
 
 bool has_direct_atom(const kicad_interop::SExprNode& node, const std::string& value) {
@@ -315,12 +344,36 @@ void exports_dfoo_to_gftp_s_expression() {
     require(document.expressions.size() == 1U, "Expected GFTP to remain valid S-expression.");
     const auto& root = document.expressions.front();
     require(node_head(root) == "footprint", "Expected GFTP footprint root after parsing.");
-    const auto* bottom_stack = top_level_list_with_atom(root, "gpadstack", 1, "g24");
+    const auto* bottom_stack = top_level_list_with_child_atom(root, "gpadstack", "name", "g24");
     require(bottom_stack != nullptr, "Expected GFTP gpadstack from DFOO PadStack ID.");
-    const auto* stack_size = child_list(*bottom_stack, "size");
-    const auto* stack_layers = child_list(*bottom_stack, "layers");
-    require(stack_size != nullptr, "Expected GFTP gpadstack to carry pad geometry size.");
-    require(stack_layers != nullptr, "Expected GFTP gpadstack to carry pad layers.");
+    const auto* bottom_design = child_list(*bottom_stack, "design_layer");
+    const auto* bottom_solder = child_list_with_child_atom(*bottom_stack, "mask_layer", "type", "mask_solder_bottom");
+    const auto* bottom_paste = child_list_with_child_atom(*bottom_stack, "mask_layer", "type", "mask_past_bottom");
+    require(bottom_design && bottom_solder && bottom_paste,
+            "Expected bottom GFTP stack to carry native design, solder and paste layers.");
+    require(child_list(*bottom_design, "mappedname")->items[1].value == "BOTTOM",
+            "Expected g24 design layer to map to BOTTOM.");
+    const auto* top_stack = top_level_list_with_child_atom(root, "gpadstack", "name", "g85");
+    require(top_stack != nullptr, "Expected top GFTP gpadstack from DFOO PadStack ID.");
+    const auto* top_design = child_list(*top_stack, "design_layer");
+    require(top_design && child_list(*top_design, "mappedname")->items[1].value == "TOP",
+            "Expected g85 design layer to map to TOP.");
+    require(child_list_with_child_atom(*top_stack, "mask_layer", "type", "mask_solder_top") != nullptr &&
+                child_list_with_child_atom(*top_stack, "mask_layer", "type", "mask_past_top") != nullptr,
+            "Expected top GFTP stack to carry native solder and paste layers.");
+    require(child_list(*bottom_stack, "size") == nullptr && child_list(*bottom_stack, "layers") == nullptr,
+            "Expected native GFTP stack to avoid legacy direct size/layers.");
+    const auto* bottom_regular = child_list(*bottom_design, "regularpad");
+    const auto* bottom_rectangle = bottom_regular ? child_list(*bottom_regular, "rectangle") : nullptr;
+    require(bottom_rectangle != nullptr, "Expected BUSPCI native rectangle geometry.");
+    require(number_at(*child_list(*bottom_rectangle, "width"), 1) == 1016000,
+            "Expected GFTP width to use rounded integer units.");
+    require(number_at(*child_list(*bottom_rectangle, "height"), 1) == 6000000,
+            "Expected GFTP height to use rounded integer units.");
+    require(number_at(*child_list(*bottom_rectangle, "offsetX"), 1) == 508000,
+            "Expected GFTP offset X to use rounded integer units.");
+    require(number_at(*child_list(*bottom_rectangle, "offsetY"), 1) == 3000000,
+            "Expected GFTP offset Y to use rounded, flipped integer units.");
 
     const auto* reference = top_level_list_with_atom(root, "fp_text", 1, "reference");
     require(reference != nullptr, "Expected GFTP reference text node.");
@@ -356,8 +409,8 @@ void exports_dfoo_to_gftp_s_expression() {
     require(!has_direct_atom(*pad, "smd"), "Expected GFTP pad node to omit KiCad pad type token.");
     const auto* pad_at = child_list(*pad, "at");
     require(pad_at != nullptr, "Expected GFTP pad at node.");
-    require_near(number_at(*pad_at, 1), -62.357, "Expected GFTP first pad X to stay unchanged.");
-    require_near(number_at(*pad_at, 2), 2.746, "Expected GFTP first pad Y to be flipped.");
+    require_near(number_at(*pad_at, 1), -62.865, "Expected GFTP pad X to exclude the stack offset once.");
+    require_near(number_at(*pad_at, 2), -0.254, "Expected GFTP pad Y to exclude the stack offset once, then flip.");
     const auto* pad_stack_name = child_list(*pad, "padstack_name");
     require(pad_stack_name && pad_stack_name->items.size() > 1U && pad_stack_name->items[1].value == "g24",
             "Expected GFTP pad to reference matching gpadstack name.");
@@ -383,6 +436,82 @@ std::string export_gftp_from_json_source(const std::string& source) {
   require(exported.ok, "Expected minimal DFOO GFTP export.");
   require(exported.artifacts.size() == 1U, "Expected one minimal GFTP artifact.");
   return exported.artifacts.front().content;
+}
+
+void exports_multilayer_through_pin_with_consistent_offsets() {
+  const std::string source = R"json({
+    "Rectangle": [
+      {"ID": "top-rect", "Position": {"X": 0.1, "Y": -0.2}, "Rotation": 0, "Width": 1, "Height": 2},
+      {"ID": "bottom-rect", "Position": {"X": 0.3, "Y": -0.4}, "Rotation": 0, "Width": 1.2, "Height": 2.2}
+    ],
+    "Circle2D": [{"ID": "hole", "CenterPoint": {"X": 0, "Y": 0}, "Radius": 0.5}],
+    "PadShape": [
+      {"ID": "top-shape", "Shape": ["top-rect"]},
+      {"ID": "bottom-shape", "Shape": ["bottom-rect"]}
+    ],
+    "PadStack": [{
+      "ID": "through-stack",
+      "LayerPadShape": [
+        {"Layer": "TopLayer", "RegularPad": "top-shape"},
+        {"Layer": "BottomLayer", "RegularPad": "bottom-shape"}
+      ],
+      "Drill": {"HoleShape": "hole", "Plated": true}
+    }],
+    "Pad": [{
+      "ID": "pad1", "Location": {"X": 2, "Y": 3}, "PadNumber": "1",
+      "PadStack": "through-stack", "Rotation": 0
+    }],
+    "Footprint": [{"ID": "fp1", "Name": "through", "Pad": ["pad1"], "Shapes": []}]
+  })json";
+
+  const auto package = kicad_interop::parse_disa_footprint_package_json(source);
+  require(!kicad_interop::has_blocking_footprint_diagnostic(package), "Expected supported plated DFOO drill.");
+  const auto& source_pad = package.ir.footprints.front().pads.front();
+  require_near(source_pad.at.x, 2.1, "Expected first copper layer to remain the summary X offset.");
+  require_near(source_pad.at.y, 2.8, "Expected first copper layer to remain the summary Y offset.");
+
+  const auto document = kicad_interop::parse_s_expr_document(export_gftp_from_json_source(source));
+  const auto& root = document.expressions.front();
+  const auto* stack = top_level_list_with_child_atom(root, "gpadstack", "name", "through-stack");
+  require(stack != nullptr, "Expected exported through-pin stack.");
+  require(child_list_with_child_atom(*stack, "design_layer", "name", "BEGIN LAYER") != nullptr &&
+              child_list_with_child_atom(*stack, "design_layer", "name", "DEFAULT INTERNAL") != nullptr &&
+              child_list_with_child_atom(*stack, "design_layer", "name", "END LAYER") != nullptr,
+          "Expected through-pin TOP, INTERNAL and BOTTOM design layers.");
+  const auto* top = child_list_with_child_atom(*stack, "design_layer", "name", "BEGIN LAYER");
+  const auto* regular = top ? child_list(*top, "regularpad") : nullptr;
+  const auto* rectangle = regular ? child_list(*regular, "rectangle") : nullptr;
+  require(rectangle && number_at(*child_list(*rectangle, "offsetY"), 1) == 200000,
+          "Expected GFTP padstack offset Y to use the flipped coordinate system.");
+  const auto* pad = first_top_level_list(root, "pad");
+  const auto* at = pad ? child_list(*pad, "at") : nullptr;
+  require(at != nullptr, "Expected exported through-pin pad anchor.");
+  require_near(number_at(*at, 1), 2.0, "Expected pad anchor to exclude the first copper X offset.");
+  require_near(number_at(*at, 2), -3.0, "Expected pad anchor Y to be flipped exactly once.");
+
+  const auto reparsed = kicad_interop::parse_kicad_footprint(document);
+  const auto& reparsed_pad = reparsed.ir.footprints.front().pads.front();
+  require_near(reparsed_pad.at.x, source_pad.at.x, "Expected GFTP reparse to restore pad X.");
+  require_near(reparsed_pad.at.y, source_pad.at.y, "Expected GFTP reparse to restore pad Y.");
+
+  auto wildcard_package = package.ir;
+  auto& wildcard_footprint = wildcard_package.footprints.front();
+  auto& wildcard_stack = wildcard_footprint.pad_stacks.front();
+  wildcard_stack.layer_shapes.clear();
+  wildcard_stack.layers = {"*.Cu", "*.Mask"};
+  wildcard_footprint.pads.front().layers = wildcard_stack.layers;
+  const kicad_interop::KicadFootprintAst ast{.root_token = "footprint"};
+  const auto wildcard_export = kicad_interop::export_footprint_artifacts(
+      ast, wildcard_package, {.formats = {"gftp-footprint"}, .filename = "wildcard-through"});
+  require(wildcard_export.ok, "Expected supported plated wildcard-layer GFTP export.");
+  const auto wildcard_root = kicad_interop::parse_s_expr_document(
+      wildcard_export.artifacts.front().content).expressions.front();
+  const auto* wildcard_stack_node = top_level_list_with_child_atom(
+      wildcard_root, "gpadstack", "name", "through-stack");
+  require(wildcard_stack_node &&
+              child_list_with_child_atom(*wildcard_stack_node, "mask_layer", "type", "mask_solder_top") &&
+              child_list_with_child_atom(*wildcard_stack_node, "mask_layer", "type", "mask_solder_bottom"),
+          "Expected wildcard mask to expand to top and bottom solder masks.");
 }
 
 void exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids() {
@@ -444,7 +573,7 @@ void exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids() {
           "Expected GFTP line tstamp to preserve source UUID.");
   require(tstamp_value(*pad) == "33333333-3333-4333-8333-333333333333",
           "Expected GFTP pad tstamp to preserve source UUID.");
-  const auto* stack = top_level_list_with_atom(root, "gpadstack", 1, "StackName");
+  const auto* stack = top_level_list_with_child_atom(root, "gpadstack", "name", "StackName");
   require(stack != nullptr, "Expected GFTP gpadstack to prefer DFOO PadStack.Name.");
   const auto* pad_stack_name = child_list(*pad, "padstack_name");
   require(pad_stack_name && pad_stack_name->items.size() > 1U && pad_stack_name->items[1].value == "StackName",
@@ -493,6 +622,306 @@ void parses_rohs_gftp_reference_layers() {
   require(!ast.ir.footprints.front().lines.empty(), "Expected ROHS GFTP line geometry.");
   require(ast.ir.footprints.front().lines.front().layer == "F.SilkS",
           "Expected GFTP SILKTOP line layer to canonicalize to F.SilkS.");
+}
+
+void parses_native_gftp_padstack_geometry_and_pad_reference() {
+  const auto ast = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(R"gftp(
+(footprint "0603L"
+  (gpadstack (version 20240311) (generator Genesis)
+    (type "smd")
+    (name "SMD_R335X315P0S10")
+    (units 5)
+    (design_layer (name "BEGIN LAYER") (layer 0) (mappedname "TOP") (mappedlayer 0)
+      (regularpad (rectangle (width 849884) (height 800100) (offsetX 0) (offsetY 0))))
+    (mask_layer (type "mask_solder_top")
+      (rectangle (width 900684) (height 850900) (offsetX 0) (offsetY 0)))
+    (mask_layer (type "mask_past_top")
+      (rectangle (width 849884) (height 800100) (offsetX 0) (offsetY 0))))
+  (pad (padstack_name "SMD_R335X315P0S10") "1" (at -0.700024 0 90)))
+)gftp"));
+
+  const auto& footprint = ast.ir.footprints.front();
+  require(footprint.pad_stacks.size() == 1U, "Expected one native GFTP pad stack.");
+  require(footprint.pads.size() == 1U, "Expected one native GFTP pad.");
+  const auto& stack = footprint.pad_stacks.front();
+  const auto& pad = footprint.pads.front();
+  require(stack.name == "SMD_R335X315P0S10", "Expected native GFTP pad stack name.");
+  require_near(stack.size.x, 0.849884, "Expected native copper width in millimetres.");
+  require_near(stack.size.y, 0.800100, "Expected native copper height in millimetres.");
+  require(contains(stack.layers, "F.Cu") && contains(stack.layers, "F.Mask") && contains(stack.layers, "F.Paste"),
+          "Expected native design and mask layers.");
+  require(pad.number == "1", "Expected native pad number after padstack_name.");
+  require(pad.pad_stack == "SMD_R335X315P0S10", "Expected native pad stack reference.");
+  require(pad.type == "smd", "Expected native pad type from referenced stack.");
+  require_near(pad.size.x, stack.size.x, "Expected referenced native pad width.");
+  require_near(pad.size.y, stack.size.y, "Expected referenced native pad height.");
+
+  const auto round_trip = kicad_interop::serialize_gftp_footprint_from_ir(ast.ir);
+  require(round_trip.find("(design_layer") != std::string::npos, "Expected native design_layer on re-export.");
+  require(round_trip.find("(type \"mask_solder_top\")") != std::string::npos,
+          "Expected native solder mask layer on re-export.");
+  require(round_trip.find("(width 900684)") != std::string::npos,
+          "Expected native solder mask width on re-export.");
+  require(round_trip.find("(type \"mask_past_top\")") != std::string::npos,
+          "Expected native paste mask layer on re-export.");
+  require(round_trip.find("(width 849884)") != std::string::npos,
+          "Expected native paste width to follow the oracle.");
+}
+
+void parses_native_through_pin_drill() {
+  const auto ast = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(R"gftp(
+(footprint "PTH"
+  (gpadstack (version 20240311) (generator Genesis)
+    (type "through-pin") (name "PTH_C1063D807S10") (units 5)
+    (design_layer (name "BEGIN LAYER") (layer 0) (mappedname "TOP") (mappedlayer 0)
+      (regularpad (circle (diameter 2700020) (offsetX 0) (offsetY 0))))
+    (design_layer (name "END LAYER") (layer 2) (mappedname "BOTTOM") (mappedlayer 127)
+      (regularpad (circle (diameter 2700020) (offsetX 0) (offsetY 0))))
+    (mask_layer (type "mask_solder_top") (circle (diameter 2750820) (offsetX 0) (offsetY 0)))
+    (mask_layer (type "mask_solder_bottom") (circle (diameter 2750820) (offsetX 0) (offsetY 0)))
+    (drill (type 0) (plating 0) (size 2050034 2050034) (positive 0) (negative 0)))
+  (pad (padstack_name "PTH_C1063D807S10") "1" (at 0 0 0)))
+)gftp"));
+
+  const auto& stack = ast.ir.footprints.front().pad_stacks.front();
+  const auto& pad = ast.ir.footprints.front().pads.front();
+  require(stack.shape == "circle", "Expected native circle regular pad.");
+  require_near(stack.size.x, 2.700020, "Expected native through-pin diameter.");
+  require(stack.drill_diameter.has_value(), "Expected native drill size.");
+  require_near(*stack.drill_diameter, 2.050034, "Expected native drill diameter in millimetres.");
+  require(pad.type == "thru_hole" && pad.drill_diameter.has_value(),
+          "Expected referenced pad to inherit through-hole data.");
+  const auto round_trip = kicad_interop::serialize_gftp_footprint_from_ir(ast.ir);
+  const auto round_trip_root = kicad_interop::parse_s_expr_document(round_trip).expressions.front();
+  const auto* round_trip_stack = top_level_list_with_child_atom(
+      round_trip_root, "gpadstack", "name", "PTH_C1063D807S10");
+  const auto* round_trip_drill = round_trip_stack ? child_list(*round_trip_stack, "drill") : nullptr;
+  const auto* round_trip_size = round_trip_drill ? child_list(*round_trip_drill, "size") : nullptr;
+  require(round_trip_size != nullptr, "Expected native drill fields on re-export.");
+  require_near(number_at(*round_trip_size, 1), 2050034, "Expected native drill width on re-export.");
+  require_near(number_at(*round_trip_size, 2), 2050034, "Expected native drill height on re-export.");
+}
+
+void keeps_legacy_simplified_gpadstack_compatibility() {
+  const auto ast = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(R"gftp(
+(footprint "legacy"
+  (gpadstack "legacy-stack" (shape rect) (size 1.2 0.8) (type "smd")
+    (layers "TopLayer" "TopSolderMaskLayer" "TopPasteMaskLayer"))
+  (pad "1" (at 0 0 0) (padstack_name "legacy-stack")))
+)gftp"));
+  const auto& stack = ast.ir.footprints.front().pad_stacks.front();
+  const auto& pad = ast.ir.footprints.front().pads.front();
+  require_near(stack.size.x, 1.2, "Expected legacy stack width.");
+  require(stack.layers.size() == 3U, "Expected legacy stack layers.");
+  require(pad.number == "1" && pad.pad_stack == "legacy-stack", "Expected legacy pad reference.");
+}
+
+void parses_native_square_oval_and_empty_mapped_names() {
+  const auto ast = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(R"gftp(
+(footprint "shape-variants"
+  (gpadstack (type "smd") (name "square-stack") (units 5)
+    (design_layer (name "BEGIN LAYER") (layer 0) (mappedname "") (mappedlayer -1)
+      (regularpad (square (width 599948) (height 599948) (offsetX 0) (offsetY 0)))))
+  (gpadstack (type "smd") (name "oval-stack") (units 5)
+    (design_layer (name "END LAYER") (layer 2) (mappedname "") (mappedlayer -1)
+      (regularpad (oval (width 254000) (height 812800) (offsetX 0) (offsetY 0)))))
+)
+)gftp"));
+
+  const auto& square = ast.ir.footprints.front().pad_stacks[0];
+  const auto& oval = ast.ir.footprints.front().pad_stacks[1];
+  require(square.layers.front() == "F.Cu" && oval.layers.front() == "B.Cu",
+          "Expected layer 0/2 fallback when mappedname is empty.");
+  require(square.layer_shapes.front().shape == "square", "Expected native square geometry.");
+  require(oval.layer_shapes.front().shape == "oval", "Expected native oval geometry.");
+  require_near(square.size.x, 0.599948, "Expected native square width.");
+  require_near(oval.size.y, 0.812800, "Expected native oval height.");
+}
+
+void ignores_incomplete_native_pad_geometry_without_crashing() {
+  const auto ast = kicad_interop::parse_kicad_footprint(kicad_interop::parse_s_expr_document(R"gftp(
+(footprint "incomplete"
+  (gpadstack (type "smd") (name "bad-stack") (units 5)
+    (design_layer (name "BEGIN LAYER") (layer 0) (mappedname "TOP") (mappedlayer 0)
+      (regularpad (rectangle (height 1000000)))))
+)
+)gftp"));
+  require(ast.ir.footprints.front().pad_stacks.front().layer_shapes.empty(),
+          "Expected incomplete native geometry to be ignored safely.");
+}
+
+void blocks_unplated_drill_only_for_gftp_export() {
+  kicad_interop::FootprintIR footprint;
+  footprint.name = "NPTH";
+  footprint.pads.push_back({.number = "1",
+                            .type = "np_thru_hole",
+                            .size = {.x = 2.0, .y = 2.0},
+                            .shape = "circle",
+                            .drill_diameter = 1.0,
+                            .layers = {"*.Cu", "F.Mask", "B.Mask"}});
+  const kicad_interop::FootprintPackageIR package{.footprints = {footprint}};
+  const kicad_interop::KicadFootprintAst ast{.root_token = "footprint"};
+
+  const auto gftp = kicad_interop::export_footprint_artifacts(
+      ast, package, {.formats = {"gftp-footprint"}, .filename = "NPTH"});
+  require(!gftp.ok && gftp.artifacts.empty(), "Expected unplated GFTP export to be blocked.");
+  require(has_export_diagnostic_code(gftp, "UNSUPPORTED_GFTP_DRILL_PLATING"),
+          "Expected explicit unplated GFTP diagnostic.");
+
+  footprint.pads.front().drill_diameter.reset();
+  const kicad_interop::FootprintPackageIR incomplete_npth{.footprints = {footprint}};
+  const auto incomplete = kicad_interop::export_footprint_artifacts(
+      ast, incomplete_npth, {.formats = {"gftp-footprint"}, .filename = "NPTH"});
+  require(!incomplete.ok && has_export_diagnostic_code(incomplete, "UNSUPPORTED_GFTP_DRILL_PLATING"),
+          "Expected explicit NPTH state to block even when drill size is incomplete.");
+
+  footprint.pads.front().type = "smd";
+  footprint.pads.front().shape = "roundrect";
+  footprint.pads.front().layers = {"Edge.Cuts"};
+  const kicad_interop::FootprintPackageIR unsupported{.footprints = {footprint}};
+  const auto unsupported_gftp = kicad_interop::export_footprint_artifacts(
+      ast, unsupported, {.formats = {"gftp-footprint"}, .filename = "unsupported"});
+  require(!unsupported_gftp.ok && has_export_diagnostic_code(unsupported_gftp, "UNSUPPORTED_GFTP_PADSTACK"),
+          "Expected unsupported GFTP shape/layer to return a blocking diagnostic.");
+
+  kicad_interop::FootprintIR unplated_stack_footprint;
+  unplated_stack_footprint.name = "unplated-stack";
+  unplated_stack_footprint.pad_stacks.push_back({.name = "unplated-stack",
+                                                 .type = "thru_hole",
+                                                 .size = {.x = 2.0, .y = 2.0},
+                                                 .shape = "circle",
+                                                 .drill_plated = false,
+                                                 .layers = {"*.Cu"}});
+  const kicad_interop::FootprintPackageIR incomplete_unplated_stack{
+      .footprints = {unplated_stack_footprint}};
+  const auto unplated_stack = kicad_interop::export_footprint_artifacts(
+      ast, incomplete_unplated_stack, {.formats = {"gftp-footprint"}, .filename = "unplated-stack"});
+  require(!unplated_stack.ok &&
+              has_export_diagnostic_code(unplated_stack, "UNSUPPORTED_GFTP_DRILL_PLATING"),
+          "Expected unplated stack state to block even when drill size is incomplete.");
+
+  kicad_interop::FootprintIR missing_drill_footprint;
+  missing_drill_footprint.name = "missing-drill";
+  missing_drill_footprint.pads.push_back({.number = "1",
+                                         .type = "thru_hole",
+                                         .size = {.x = 2.0, .y = 2.0},
+                                         .shape = "circle",
+                                         .layers = {"*.Cu"}});
+  const kicad_interop::FootprintPackageIR missing_drill{.footprints = {missing_drill_footprint}};
+  const auto missing_drill_gftp = kicad_interop::export_footprint_artifacts(
+      ast, missing_drill, {.formats = {"gftp-footprint"}, .filename = "missing-drill"});
+  require(!missing_drill_gftp.ok &&
+              has_export_diagnostic_code(missing_drill_gftp, "UNSUPPORTED_GFTP_PADSTACK"),
+          "Expected through-hole pad without drill geometry to be blocked.");
+
+  auto mismatched_drill_footprint = missing_drill_footprint;
+  mismatched_drill_footprint.name = "mismatched-drill";
+  mismatched_drill_footprint.pad_stacks.push_back({.name = "smd-stack",
+                                                   .type = "smd",
+                                                   .size = {.x = 2.0, .y = 2.0},
+                                                   .shape = "circle",
+                                                   .layers = {"F.Cu"}});
+  mismatched_drill_footprint.pads.front().pad_stack = "smd-stack";
+  mismatched_drill_footprint.pads.front().drill_diameter = 1.0;
+  const kicad_interop::FootprintPackageIR mismatched_drill{.footprints = {mismatched_drill_footprint}};
+  const auto mismatched_drill_gftp = kicad_interop::export_footprint_artifacts(
+      ast, mismatched_drill, {.formats = {"gftp-footprint"}, .filename = "mismatched-drill"});
+  require(!mismatched_drill_gftp.ok &&
+              has_export_diagnostic_code(mismatched_drill_gftp, "UNSUPPORTED_GFTP_PADSTACK"),
+          "Expected referenced stack drill state to take precedence during GFTP preflight.");
+
+  kicad_interop::FootprintIR id_reference_footprint;
+  id_reference_footprint.name = "id-reference";
+  id_reference_footprint.pad_stacks.push_back({.id = "stack-id",
+                                               .name = "STACK_NAME",
+                                               .type = "through-pin",
+                                               .size = {.x = 2.0, .y = 2.0},
+                                               .shape = "circle",
+                                               .drill_diameter = 1.0,
+                                               .layers = {"F.Cu", "*.Cu", "B.Cu"}});
+  id_reference_footprint.pads.push_back({.number = "1",
+                                         .pad_stack = "stack-id",
+                                         .type = "thru_hole",
+                                         .size = {.x = 2.0, .y = 2.0},
+                                         .shape = "circle",
+                                         .layers = {"F.Cu", "*.Cu", "B.Cu"}});
+  const kicad_interop::FootprintPackageIR id_reference{.footprints = {id_reference_footprint}};
+  const auto id_reference_gftp = kicad_interop::export_footprint_artifacts(
+      ast, id_reference, {.formats = {"gftp-footprint"}, .filename = "id-reference"});
+  require(id_reference_gftp.ok && id_reference_gftp.artifacts.size() == 1U,
+          "Expected stack ID references to resolve to their exported stack name.");
+  const auto& id_reference_content = id_reference_gftp.artifacts.front().content;
+  require(id_reference_content.find("(padstack_name \"STACK_NAME\")") != std::string::npos &&
+              id_reference_content.find("(name \"stack-id\")") == std::string::npos,
+          "Expected pad references to use the actual exported stack name without a duplicate stack.");
+
+  auto name_collision_footprint = id_reference_footprint;
+  name_collision_footprint.name = "name-collision";
+  name_collision_footprint.pad_stacks.insert(
+      name_collision_footprint.pad_stacks.begin(),
+      {.id = "STACK_NAME",
+       .name = "OTHER_STACK",
+       .type = "smd",
+       .size = {.x = 1.0, .y = 1.0},
+       .shape = "circle",
+       .layers = {"F.Cu"}});
+  name_collision_footprint.pads.front().pad_stack = "STACK_NAME";
+  const kicad_interop::FootprintPackageIR name_collision{.footprints = {name_collision_footprint}};
+  const auto name_collision_gftp = kicad_interop::export_footprint_artifacts(
+      ast, name_collision, {.formats = {"gftp-footprint"}, .filename = "name-collision"});
+  require(name_collision_gftp.ok && name_collision_gftp.artifacts.size() == 1U,
+          "Expected exported stack names to take precedence over colliding stack IDs.");
+  const auto& name_collision_content = name_collision_gftp.artifacts.front().content;
+  require(name_collision_content.find("(name \"OTHER_STACK\")") != std::string::npos &&
+              name_collision_content.find("(name \"STACK_NAME\")") != std::string::npos &&
+              name_collision_content.find("(padstack_name \"STACK_NAME\")") != std::string::npos,
+          "Expected both colliding stacks to remain and the pad to bind the exported-name match.");
+
+  kicad_interop::FootprintIR mask_only_footprint;
+  mask_only_footprint.name = "mask-only-drill";
+  mask_only_footprint.pad_stacks.push_back({
+      .name = "mask-only-drill",
+      .type = "thru_hole",
+      .size = {.x = 2.0, .y = 2.0},
+      .shape = "circle",
+      .drill_diameter = 1.0,
+      .layers = {"F.Mask"},
+      .layer_shapes = {{.layer = "F.Mask", .size = {.x = 2.0, .y = 2.0}, .shape = "circle"}},
+  });
+  mask_only_footprint.pads.push_back({.number = "1",
+                                      .pad_stack = "mask-only-drill",
+                                      .type = "thru_hole",
+                                      .size = {.x = 2.0, .y = 2.0},
+                                      .shape = "circle",
+                                      .drill_diameter = 1.0,
+                                      .layers = {"F.Mask"}});
+  const kicad_interop::FootprintPackageIR mask_only{.footprints = {mask_only_footprint}};
+  const auto mask_only_gftp = kicad_interop::export_footprint_artifacts(
+      ast, mask_only, {.formats = {"gftp-footprint"}, .filename = "mask-only-drill"});
+  require(!mask_only_gftp.ok &&
+              has_export_diagnostic_code(mask_only_gftp, "UNSUPPORTED_GFTP_PADSTACK"),
+          "Expected drilled stack without copper geometry to be blocked.");
+
+  auto zero_copper_footprint = mask_only_footprint;
+  zero_copper_footprint.name = "zero-copper";
+  zero_copper_footprint.pad_stacks.front().name = "zero-copper";
+  zero_copper_footprint.pad_stacks.front().layers = {"F.Cu", "B.Cu"};
+  zero_copper_footprint.pad_stacks.front().layer_shapes = {
+      {.layer = "F.Cu", .size = {.x = 0.0, .y = 2.0}, .shape = "circle"},
+      {.layer = "B.Cu", .size = {.x = 2.0, .y = 2.0}, .shape = "circle"},
+  };
+  zero_copper_footprint.pads.front().pad_stack = "zero-copper";
+  zero_copper_footprint.pads.front().layers = {"F.Cu", "B.Cu"};
+  const kicad_interop::FootprintPackageIR zero_copper{.footprints = {zero_copper_footprint}};
+  const auto zero_copper_gftp = kicad_interop::export_footprint_artifacts(
+      ast, zero_copper, {.formats = {"gftp-footprint"}, .filename = "zero-copper"});
+  require(!zero_copper_gftp.ok &&
+              has_export_diagnostic_code(zero_copper_gftp, "UNSUPPORTED_GFTP_PADSTACK"),
+          "Expected zero-sized layer geometry to be blocked before GFTP serialization.");
+
+  const auto kicad = kicad_interop::export_footprint_artifacts(
+      ast, package, {.formats = {"kicad-footprint"}, .filename = "NPTH"});
+  require(kicad.ok, "Expected unplated drill to remain supported by KiCad export.");
 }
 
 void round_trips_kicad_mod_through_dfoo_json_and_xml() {
@@ -617,8 +1046,27 @@ TEST(Footprint, ExportsDfooToGftpSExpression) {
 TEST(Footprint, ExportsGftpPreservesSourceUuidsAndStabilizesMissingUuids) {
   exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids();
 }
+TEST(Footprint, ExportsMultilayerThroughPinWithConsistentOffsets) {
+  exports_multilayer_through_pin_with_consistent_offsets();
+}
 TEST(Footprint, ParsesRohsGftpReferenceLayers) {
   parses_rohs_gftp_reference_layers();
+}
+TEST(Footprint, ParsesNativeGftpPadstackGeometryAndPadReference) {
+  parses_native_gftp_padstack_geometry_and_pad_reference();
+}
+TEST(Footprint, ParsesNativeThroughPinDrill) { parses_native_through_pin_drill(); }
+TEST(Footprint, KeepsLegacySimplifiedGpadstackCompatibility) {
+  keeps_legacy_simplified_gpadstack_compatibility();
+}
+TEST(Footprint, ParsesNativeSquareOvalAndEmptyMappedNames) {
+  parses_native_square_oval_and_empty_mapped_names();
+}
+TEST(Footprint, IgnoresIncompleteNativePadGeometryWithoutCrashing) {
+  ignores_incomplete_native_pad_geometry_without_crashing();
+}
+TEST(Footprint, BlocksUnplatedDrillOnlyForGftpExport) {
+  blocks_unplated_drill_only_for_gftp_export();
 }
 TEST(Footprint, RoundTripsKicadModThroughDfooJsonAndXml) {
   round_trips_kicad_mod_through_dfoo_json_and_xml();
@@ -635,10 +1083,14 @@ TEST(Footprint, RoutesCliFootprintConvertAndBlocksCrossKind) {
 #else
 int main() {
   return kicad_interop::test::run_fallback(
+      parses_native_square_oval_and_empty_mapped_names, ignores_incomplete_native_pad_geometry_without_crashing,
       parses_dfoo_json_and_xml_into_footprint_ir, parses_extended_dfoo_geometry_subset,
       exports_dfoo_to_kicad_mod_and_reparses,
-      exports_dfoo_to_gftp_s_expression, exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids,
-      parses_rohs_gftp_reference_layers,
+      exports_dfoo_to_gftp_s_expression, exports_multilayer_through_pin_with_consistent_offsets,
+      exports_gftp_preserves_source_uuids_and_stabilizes_missing_uuids,
+      parses_rohs_gftp_reference_layers, parses_native_gftp_padstack_geometry_and_pad_reference,
+      parses_native_through_pin_drill, keeps_legacy_simplified_gpadstack_compatibility,
+      blocks_unplated_drill_only_for_gftp_export,
       round_trips_kicad_mod_through_dfoo_json_and_xml, documents_dfoo_to_kicad_attribute_projection_boundary,
       reports_blocking_dfoo_diagnostics, routes_cli_footprint_convert_and_blocks_cross_kind);
 }

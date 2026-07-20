@@ -43,6 +43,13 @@ struct FootprintPropertyIR {
   std::string value;
 };
 
+struct FootprintPadStackLayerIR {
+  std::string layer;
+  KicadPoint size;
+  KicadPoint offset;
+  std::string shape = "rect";
+};
+
 struct FootprintPadStackIR {
   std::string id;
   std::string name;
@@ -50,7 +57,9 @@ struct FootprintPadStackIR {
   KicadPoint size;
   std::string shape = "rect";
   std::optional<double> drill_diameter;
+  bool drill_plated = true;
   std::vector<std::string> layers;
+  std::vector<FootprintPadStackLayerIR> layer_shapes;
 };
 
 struct FootprintPadIR {
