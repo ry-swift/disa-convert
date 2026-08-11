@@ -1,0 +1,33 @@
+KiCad Toolkit Java Client 1.0.0 - Third-Party Notices
+=====================================================
+
+Runtime components included in the shaded JAR:
+
+1. Jackson Databind 3.0.0
+   Copyright FasterXML, LLC and contributors.
+   License: Apache License 2.0
+   https://github.com/FasterXML/jackson-databind
+
+2. Jackson Core 3.0.0
+   Copyright FasterXML, LLC and contributors.
+   License: Apache License 2.0
+   https://github.com/FasterXML/jackson-core
+
+3. Jackson Annotations 2.20
+   Copyright FasterXML, LLC and contributors.
+   License: Apache License 2.0
+   https://github.com/FasterXML/jackson-annotations
+
+The Apache License 2.0 text is available at:
+https://www.apache.org/licenses/LICENSE-2.0
+
+Build/test components not included in the customer runtime JAR:
+
+- JUnit 6.0.1, Eclipse Public License 2.0
+- Maven Compiler Plugin 3.14.1, Apache License 2.0
+- Maven Surefire Plugin 3.5.5, Apache License 2.0
+- Maven JAR Plugin 3.4.2, Apache License 2.0
+- Maven Shade Plugin 3.6.2, Apache License 2.0
+
+No Windows executable, JNI/JNA library, JUnit class, or Maven plugin is embedded
+in kicad-toolkit-client-1.0.0.jar.

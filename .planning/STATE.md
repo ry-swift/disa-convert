@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
 status: executing
-stopped_at: Phase 32 architecture hardening complete; Windows x64 smoke evidence still pending
-last_updated: "2026-07-06T06:28:50Z"
-last_activity: 2026-07-06 -- Quick task 260706-k0k implemented DFOO to GFTP lossless export alignment
+stopped_at: Phase 33 local implementation complete; JAR-08 and REL-02 Windows x64 smoke evidence pending
+last_updated: "2026-08-11T05:15:00Z"
+last_activity: 2026-08-11 -- Phase 33 Java 17 shaded JAR implementation and local verification completed
 progress:
-  total_phases: 9
+  total_phases: 10
   completed_phases: 8
-  total_plans: 21
-  completed_plans: 21
-  percent: 95
+  total_plans: 22
+  completed_plans: 22
+  percent: 96
 ---
 
 # Project State
@@ -20,19 +20,19 @@ progress:
 
 See: .planning/PROJECT.md (updated 2026-06-02)
 
-**Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件。
-**Current focus:** Phase 32 complete — Architecture Hardening And Format Strategy Refactor; REL-02 Windows x64 smoke remains pending
+**Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，Java 客户可通过单一 JAR 调用该 CLI。
+**Current focus:** Phase 33 local implementation complete; JAR-08 and REL-02 Windows x64 smoke remain pending
 
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: 32 (Architecture Hardening And Format Strategy Refactor) — COMPLETE
+Phase: 33 (Java Client JAR Integration) — IN PROGRESS
 Plan: 1 of 1 complete
-Status: Phase 32 complete; Windows x64 smoke evidence still pending for release readiness
-Last activity: 2026-07-06 -- Quick task 260706-k0k implemented DFOO to GFTP lossless export alignment
-UAT: 3 passed, 1 blocked
+Status: Local Java implementation and verification complete; Windows x64 SDK smoke evidence still pending
+Last activity: 2026-08-11 -- Java 17 shaded JAR, safe process adapter and Windows SDK smoke script completed
+UAT: Phase 33 local 7 passed, 1 blocked by Windows x64 host
 
-Progress: [██████████] 95%
+Progress: [██████████] 96%
 
 ## Milestone v3.0 Scope
 
@@ -47,6 +47,7 @@ Target outcomes:
 - C++ S-expression/JSON/XML parsers, Domain IR, exporters, artifact writer and semantic diff.
 - Fixture matrix: `tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym`, `MY-STM32/MY-STM32.kicad_sch`.
 - PC release docs, Windows x64 smoke, dependency pin/audit and rollback plan.
+- Java 17 shaded JAR、独立 EXE SDK 布局和只依赖 JDK 类型的公共 API。
 - Phase 31 non-CLI production path removal was applied early on 2026-06-02 by direct user request; release readiness still depends on REL-02 Windows x64 smoke evidence.
 
 ## Milestone v2.2 Scope
@@ -139,9 +140,12 @@ Recent decisions affecting current work:
 - Use a dialect adapter for `gsch_symbol_lib` instead of forking the KiCad symbol parser.
 - v3.0 production deliverable is the Windows x64 native C++ CLI `kicad-symbol-toolkit-win-x64.exe`.
 - Keep the internal C++ core library for reuse, but do not expose public SDK, C ABI, WASM, Node provider or API server in active v3.0 scope.
+- Deliver the Java JAR as a blocking process adapter over the frozen CLI schema, not as an in-process format SDK.
 - TypeScript/Web/API/Node/WASM production paths were removed early by direct user request on 2026-06-02; GSD history remains for traceability.
 
 ### Roadmap Evolution
+
+- 2026-08-11: Phase 33 added for the customer-required Java 17 shaded JAR process adapter and Windows SDK delivery.
 
 - 2026-05-06: Milestone v2.0 added for KiCad schematic Web interoperability.
 - 2026-05-06: Phase numbering continues from the prior roadmap; v2.0 starts at Phase 8.

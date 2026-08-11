@@ -82,6 +82,7 @@ compile_commands.json
 *.gcno
 *.profraw
 *.profdata
+**/target/
 
 # 旧 Node/前端本地缓存；当前 v3.0 生产仓库不再依赖这些路径。
 node_modules/
@@ -126,6 +127,8 @@ docs/*
 !.planning/phases/29-schematic-export-matrix/*.md
 !.planning/phases/30-pc-release-gate-and-docs/
 !.planning/phases/30-pc-release-gate-and-docs/*.md
+!.planning/phases/33-java-client-jar-integration/
+!.planning/phases/33-java-client-jar-integration/*.md
 !.planning/validation/disa-symbol-roundtrip-report.json
 !.planning/validation/cpp-release-matrix-report.json
 !.planning/validation/performance-baseline.json
@@ -163,6 +166,8 @@ vitest-*.json
 !cpp/tests/**/*.h
 !cpp/tests/fixtures/
 !cpp/tests/fixtures/**
+!java/src/test/
+!java/src/test/**
 
 # 文档和演示稿编辑临时文件
 ~$*

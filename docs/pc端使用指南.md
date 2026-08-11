@@ -1,12 +1,12 @@
 # PC 端使用指南
 
-本文档面向 PC 客户端集成 v3.0 KiCad Symbol Toolkit。当前出货入口只有 Windows x64 原生 C++ CLI：
+本文档面向 PC 客户端集成 v3.0 KiCad Symbol Toolkit。格式转换引擎仍只有 Windows x64 原生 C++ CLI：
 
 ```text
 kicad-symbol-toolkit-win-x64.exe
 ```
 
-PC 产品不再集成 Node sidecar、Web、API、TypeScript SDK、WASM 或动态库路径。
+Java 17 客户另提供 `kicad-toolkit-client-1.0.0.jar` 作为该 CLI 合同的进程适配层。JAR 与 EXE 独立部署，不使用 JNI/JNA，也不把 EXE 嵌入 JAR。PC 产品不再集成 Node sidecar、Web、API、TypeScript SDK、WASM 或动态库路径。
 
 ## 1. 集成方式
 
@@ -22,6 +22,26 @@ arguments  = [
   "--max-bytes", "10485760"
 ]
 ```
+
+Java 客户使用以下 Maven 坐标或直接加入交付 JAR：
+
+```text
+com.xpeedic.kicad.toolkit:kicad-toolkit-client:1.0.0
+```
+
+```java
+var client = new KiCadToolkitClient(ToolkitConfig.defaults(
+    Path.of("C:/PcApp/bin/kicad-symbol-toolkit-win-x64.exe")));
+var result = client.convertToFile(
+    Path.of("C:/work/tlp250.kicad_sym"),
+    InputFormat.KICAD_SYMBOL_LIB,
+    OutputFormat.GSCH_SYMBOL_LIB,
+    Path.of("C:/work/out/tlp250.gsym"));
+```
+
+Java API 是阻塞调用，桌面端应放到自己的后台线程。CLI exit code `1/2/3` 正常映射为
+`ToolkitResult`；启动、超时、中断、协议和输出发布错误抛 `ToolkitException`。完整 API 和部署说明见
+`java/README.md`。
 
 ## 2. 常用命令
 
@@ -154,6 +174,15 @@ PC 宿主应优先把导出结果写到工作区临时目录，确认 stdout JSO
 ## 7. 发布验收
 
 PC 集成前必须完成：
+
+- Java JAR 本地 gate：
+  - `mvn -f java/pom.xml clean verify -Dtoolkit.exe=<absolute-cli-path>`。
+  - `jar tf` 确认无 EXE 且 Jackson 仅存在于内部重定位 package。
+  - `jdeps --multi-release base --missing-deps` 无输出，确认 shaded JAR 没有未解析依赖。
+- Java SDK Windows x64 smoke：
+  - `./scripts/windows-java-sdk-smoke.ps1 -ExePath <release-exe>`。
+  - 输出 `kicad-toolkit-java-sdk-1.0.0.zip`，包含 `lib/`、`bin/`、`contract/`、README 和第三方 NOTICE。
+  - 非 Windows 主机只能使用 `-AllowSkip` 写 skipped 报告，不得作为发布 pass 证据。
 
 - 本地 CMake/CTest release gate：
   - `cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`

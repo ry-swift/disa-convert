@@ -2,13 +2,13 @@
 
 ## What This Is
 
-这是一个面向 PC 团队交付的 KiCad/GSch/DISA 文件导出与转换工具项目。v3.0 的 active scope 已从 Web/API/WASM/provider 扩展路线收敛为 Windows x64 C++ 原生 CLI：PC 团队应能随产品携带一个自包含可执行文件，稳定导入、校验、转换并导出受支持的 KiCad、GSch、DISA 和内部 IR 文件。
+这是一个面向 PC 团队交付的 KiCad/GSch/DISA 文件导出与转换工具项目。v3.0 的格式引擎收敛为 Windows x64 C++ 原生 CLI，并为 Java 17 客户提供只封装进程合同的 shaded JAR。PC 团队可随产品携带独立 EXE 与 JAR，稳定导入、校验、转换并导出受支持的 KiCad、GSch、DISA 和内部 IR 文件。
 
 系统继续以 KiCad S-expression CST、Typed AST 和 Domain IR 作为语义真相；SVG、PixiJS、DOM、X6、Web UI、Node API、WASM 和 TypeScript 实现都已经退出 v3.0 生产树。历史实现只保留在 GSD 记录、里程碑归档和 Git 历史中，不作为 build/release 路径。
 
 ## Core Value
 
-PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，且受支持语义不会在目标格式之间静默丢失。
+PC 团队可直接调用自包含 C++ CLI，Java 客户也可通过单一 shaded JAR 调用该 CLI；受支持语义不会在目标格式之间静默丢失。
 
 ## Current State
 
@@ -70,7 +70,7 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 
 ## Current Milestone: v3.0 C++ PC CLI Export Toolkit
 
-**Goal:** 以 Windows x64 C++ 原生 CLI 交付受支持 KiCad/GSch/DISA/IR 互操作能力；生产树只保留 C++ CLI、CMake、fixtures、PC docs 和 GSD history。
+**Goal:** 以 Windows x64 C++ 原生 CLI 交付受支持 KiCad/GSch/DISA/IR 互操作能力，并以 Java 17 shaded JAR 提供正式 CLI 合同的进程适配。
 
 **Data flow:** CLI args -> 受限 UTF-8 输入读取 -> 格式识别 -> C++ S-expression/JSON/XML parser -> Domain IR -> exporters -> artifact writer -> stdout JSON。
 
@@ -83,17 +83,18 @@ PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出�
 - stdout JSON、stderr 摘要和 0/1/2/3 exit code 与 PC 合同一致。
 - 生产 release gate 以 C++ CLI、CMake/CTest 和 Windows x64 smoke 为准。
 - Windows x64 smoke 是发布必跑；macOS/Linux native build 只作为开发检查。
+- Java 17 JAR 和 Windows SDK smoke 只适配 CLI，不新增第二套格式实现。
 
 ## Out Of Scope For v3.0
 
-- 不交付 Web UI、API server、WASM provider、Node provider、public SDK、C ABI dynamic library 或 PC in-process library。
+- 不交付 Web UI、API server、WASM provider、Node provider、进程内格式 SDK、C ABI dynamic library 或 PC in-process library；Java JAR 只是 CLI 进程适配层。
 - 不把 TypeScript SDK、Vue/Vite/Pixi、Fastify API、Node single-exe packaging 作为最终生产路径。
 - 不新增 `.kicad_pcb`、公开 `.kicad_mod`、SPICE/ERC、多人协同或完整原理图编辑器。
 - 不承诺 DISA canonical 对象池字节级无损；只承诺受支持 Domain IR 语义和明确 diagnostics。
 
 ## Active Work
 
-Phase 24 C++ Architecture And Migration Baseline, Phase 25 GSD Re-scope And CLI Contract Freeze, Phase 26 Native CLI Shell And Windows Packaging and Phase 27 S-expression CST And Source Preservation are complete. Next active planning target is Phase 28 Symbol Export Matrix.
+Phase 33 Java Client JAR Integration 已完成本地实现：Java 17 shaded JAR、真实 C++ CLI 集成测试、依赖审计和 Windows SDK smoke 脚本均已交付。当前只等待真实 Windows x64 主机补齐 JAR-08 与 REL-02 smoke 证据。
 
 ## Requirements
 
@@ -120,7 +121,7 @@ v3.0 requirements are tracked in `.planning/REQUIREMENTS.md`. v2.2 requirements 
 
 ## Constraints
 
-- **CLI first:** active scope 只面向进程级 C++ CLI；Web/API/WASM/Node provider 只能作为历史实现或迁移期 oracle。
+- **CLI first:** 格式处理只面向进程级 C++ CLI；Java JAR 是该合同的进程适配层，Web/API/WASM/Node provider 只能作为历史实现或迁移期 oracle。
 - **格式兼容:** `.kicad_sym` 和 `.kicad_sch` 必须按 KiCad S-expression 语义解析和生成，不能用正则或画布状态拼接文件。
 - **IR first:** KiCad Domain IR 是业务真相；CLI 的 JSON、文本 artifact 和 diagnostics 都从 IR 或 source-preserving AST 派生。
 - **无损保留:** 已知字段进入 typed AST/IR；未知字段和未来 KiCad 节点必须保留 CST 并随回写保留，不能静默丢弃。
@@ -139,7 +140,7 @@ v3.0 requirements are tracked in `.planning/REQUIREMENTS.md`. v2.2 requirements 
 | CMake target 使用 `kicad-symbol-toolkit`，发布文件名为 `kicad-symbol-toolkit-win-x64.exe` | 区分开发 target 和 PC 可交付二进制，便于 CI、打包和文档描述 | Active |
 | stdout JSON 保持 PC 合同字段，stderr 只做人类摘要 | PC 调用方可用稳定机器合同判断成功、失败、diagnostics 和输出文件 | Active |
 | TypeScript 只作为迁移期 oracle | 降低 C++ parity 风险，但不再扩大 TS/Web/API 生产范围 | Active |
-| 内部 C++ core library 可以保留，v3.0 不暴露 public SDK/C ABI/WASM/Node provider | 保持代码复用，同时避免 ABI、浏览器和服务端边界扩大交付风险 | Active |
+| 内部 C++ core library 可以保留，v3.0 不暴露进程内格式 SDK/C ABI/WASM/Node provider；Java JAR 只适配进程合同 | 保持代码复用，同时避免 ABI、浏览器和服务端边界扩大交付风险 | Active |
 | KiCad native、GSch、DISA 和 IR 通过显式 adapter 互转 | 防止把外部格式专属字段混入核心 IR，避免静默语义污染 | Good |
 | Phase 31 统一执行 TypeScript/Web/API decommission | 确保 C++ parity、Windows smoke 和 PC release docs 通过后再删除旧实现 | Active |
 | 依赖启用前必须 pin/audit | C++ CLI 会进入 PC 生产链路，供应链和许可证风险需要在发布前收敛 | Active |

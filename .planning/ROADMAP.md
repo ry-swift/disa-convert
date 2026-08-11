@@ -2,7 +2,7 @@
 
 ## Overview
 
-v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 CLI 导出/转换工具。项目后续不再规划 Web/API/WASM/Node provider 生产路径；TypeScript/Web/API/Node/WASM 生产树已按 2026-06-02 用户要求提前退役，GSD 历史和 Git 历史只作为追溯材料保留。
+v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 CLI 导出/转换工具，并为客户提供 Java 17 进程适配 JAR。项目后续不再规划 Web/API/WASM/Node provider 生产路径；TypeScript/Web/API/Node/WASM 生产树已按 2026-06-02 用户要求提前退役，GSD 历史和 Git 历史只作为追溯材料保留。
 
 ## Milestone Goals
 
@@ -11,7 +11,7 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 - 输入格式覆盖 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`、`disa-json-dfoo`、`disa-xml-dfoo`。
 - 输出格式覆盖 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`、`gftp-footprint`。
 - stdout 固定输出 `schemaVersion: "1.0"` PC 合同 JSON，stderr 只输出人类可读摘要，exit code 固定为 0/1/2/3。
-- C++20 internal core library 复用 parser、IR、diagnostics、exporter 和 artifact writer，但本里程碑不暴露 public SDK、C ABI、WASM、Node provider 或 API server。
+- C++20 internal core library 复用 parser、IR、diagnostics、exporter 和 artifact writer，但本里程碑不暴露进程内格式 SDK、C ABI、WASM、Node provider 或 API server；Java JAR 只适配 CLI 进程合同。
 - 当前生产树只保留 C++ CLI、fixtures、PC docs、GSD history 和 CMake tooling；DFOO/GFTP 已进入 v3.0 PC footprint 合同，KiCad `.kicad_mod` 和 footprint IR JSON 仍是内部能力和未来公共合同候选。
 
 ## Public Contract
@@ -19,6 +19,7 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 | Area | Contract |
 |------|----------|
 | Binary | `kicad-symbol-toolkit-win-x64.exe` |
+| Java JAR | `com.xpeedic.kicad.toolkit:kicad-toolkit-client:1.0.0`，只适配 CLI 进程合同 |
 | CMake target | `kicad-symbol-toolkit` |
 | Commands | `inspect`, `validate`, `import`, `export`, `convert` |
 | Options | `--input/-i`, `--output/-o`, `--input-format`, `--format/-f`, `--filename`, `--max-bytes`, `--space`, `--compare-source`, `--version`, `--help` |
@@ -39,6 +40,7 @@ v3.0 的 active scope 已重规划为 PC 团队使用的 Windows x64 C++ 原生 
 | 30 | In Progress | PC Release Gate And Docs | 替换 PC 使用指南，跑 Windows 发布矩阵并写明 rollback。4/4 plans executed；REL-02 pending Windows x64 smoke evidence。 | REL-01, REL-02, REL-03, REL-04 |
 | 31 | Complete | TypeScript/Web/API Decommission | 按 2026-06-02 用户要求提前删除非 CLI 生产树，保留 C++ CLI、fixtures、PC docs 和 GSD history。 | DEC-01, DEC-02, DEC-03, DEC-04 |
 | 32 | Complete | Architecture Hardening And Format Strategy Refactor | 用格式注册表、统一命令 pipeline 和领域 adapter 边界硬化 C++ CLI 内部架构，同时保持 PC public CLI 合同不变。 | ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05 |
+| 33 | In Progress | Java Client JAR Integration | 交付 Java 17 shaded JAR 和 Windows SDK 打包链路；本地实现与验证完成，等待真实 Windows x64 smoke。 | JAR-01, JAR-02, JAR-03, JAR-04, JAR-05, JAR-06, JAR-07, JAR-08 |
 
 ## Phase Details
 
@@ -156,7 +158,7 @@ Plans:
 
 ## Current Phase
 
-**Phase 32: Architecture Hardening And Format Strategy Refactor** is complete. It hardened the internal C++ CLI architecture without changing the frozen PC stdout JSON contract, exit codes or artifact write semantics. The remaining v3.0 release blocker is still REL-02 Windows x64 native executable smoke evidence.
+**Phase 33: Java Client JAR Integration** 已完成本地实现、Java/C++ 集成验证和 SDK 自动化脚本。JAR-08 与 REL-02 仍等待真实 Windows x64 主机 smoke 证据。
 
 ## Historical Milestones
 
@@ -176,3 +178,13 @@ These items remain outside v3.0 unless a later milestone explicitly scopes them:
 - Multi-user schematic editing with CRDT/OT or another real-time collaboration model.
 - Full SPICE simulation and ERC replacement.
 - Full Web Vue/Pixi rewrite.
+
+### Phase 33: Java Client JAR Integration
+
+**Goal:** 交付 Java 17 shaded 客户端 JAR，以稳定进程 API 调用现有 Windows x64 C++ CLI，并提供结构化结果、超时、临时输出发布和 Windows SDK smoke。
+**Requirements**: JAR-01, JAR-02, JAR-03, JAR-04, JAR-05, JAR-06, JAR-07, JAR-08
+**Depends on:** Phase 32
+**Plans:** 1/1 plan executed；JAR-08 pending Windows x64 smoke evidence
+
+Plans:
+- [x] 33-01-PLAN.md — Java 17 客户端、shaded JAR、SDK 打包与跨语言回归（本地完成，Windows smoke pending）

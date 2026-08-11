@@ -1,8 +1,8 @@
-# C++ Native CLI Architecture
+# C++ CLI 与 Java 客户端架构
 
 ## 目标
 
-本仓库现在只保留 v3.0 PC 交付范围：Windows x64 原生 C++ CLI `kicad-symbol-toolkit-win-x64.exe`。KiCad S-expression CST、typed AST 和 Domain IR 仍是语义真相；Web、API、Node、TypeScript package、WASM 和跨语言 C ABI 都已经退出生产路径。
+本仓库的 v3.0 PC 交付核心是 Windows x64 原生 C++ CLI `kicad-symbol-toolkit-win-x64.exe`，并提供 Java 17 shaded JAR 作为正式 stdout JSON 合同的进程适配层。KiCad S-expression CST、typed AST 和 Domain IR 仍是语义真相；Web、API、Node、TypeScript package、WASM 和跨语言 C ABI 都已经退出生产路径。
 
 ## 目录职责
 
@@ -15,9 +15,10 @@
 | `cpp/tests/` | host-side C++ 回归测试和 CLI contract 测试。 |
 | `cpp/cmake/` | CMake 依赖边界、CTest helper 和 CLI 结果断言脚本。 |
 | `cpp/contracts/` | PC stdout JSON schema 等机器可校验合同资产。 |
+| `java/` | Java 17 阻塞客户端、fake/真实 CLI 回归、shaded JAR 和第三方依赖审计。 |
 | 根目录 fixtures | `tlp250.kicad_sym`、`4xxx`、`74xGxx`、`video_schlib_VCC.*.dsym`、`MY-STM32/` 等冻结输入样例。 |
 | `docs/` | PC 端使用指南，包含集成合同、release gate 和 Windows smoke 入口。 |
-| `scripts/` | 本地发布 smoke / package 辅助脚本。 |
+| `scripts/` | C++ Windows smoke 与 Java SDK smoke/package 辅助脚本。 |
 | `.planning/` | GSD 历史、决策和验证记录；只作为项目记忆，不是生产代码。 |
 
 ## 数据流
@@ -45,10 +46,14 @@ input file
 
 ## 入口策略
 
-- 生产入口只允许进程级 CLI：`kicad-symbol-toolkit` CMake target 和 Windows 发布名 `kicad-symbol-toolkit-win-x64.exe`。
+- 格式处理的唯一生产入口是进程级 CLI：`kicad-symbol-toolkit` CMake target 和 Windows 发布名 `kicad-symbol-toolkit-win-x64.exe`。
 - PC 宿主通过 executable + argument array 调用 CLI，不拼接 shell 字符串。
-- 不暴露 public SDK、Node provider、API server、WASM component、C ABI dynamic library 或 in-process PC library。
+- Java 客户可使用 `com.xpeedic.kicad.toolkit:kicad-toolkit-client:1.0.0`；该 JAR 只封装进程合同，不是进程内格式 SDK。
+- 不暴露进程内格式 SDK、Node provider、API server、WASM component、C ABI dynamic library 或 in-process PC library。
 - C++ core library 是 CLI 内部复用单元，不作为稳定二进制 ABI 承诺。
+
+Java 客户端构建和使用说明见 `java/README.md`；Windows SDK 使用
+`scripts/windows-java-sdk-smoke.ps1` 在真实 Windows x64 + JDK 17 主机生成。
 
 ## 验证边界
 

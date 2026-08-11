@@ -26,7 +26,7 @@
 
 ### 构建与依赖
 - JDK 17 + Maven；Jackson `3.0.0` 内部 shade/relocate，客户无需额外 Java 依赖。
-- JUnit `6.0.1`、Compiler Plugin `3.14.1`、Surefire `3.6.0`、Shade Plugin `3.6.2`。
+- JUnit `6.0.1`、Compiler Plugin `3.14.1`、Surefire `3.5.5`、Shade Plugin `3.6.2`；原计划的 Surefire `3.6.0` 未发布到 Maven Central。
 - JAR 与 EXE 独立交付，不使用 JNI/JNA，不把 EXE 嵌入 JAR。
 
 ### the agent's Discretion

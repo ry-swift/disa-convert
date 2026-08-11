@@ -72,6 +72,17 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 - [x] **ARCH-04**: Phase 32 重构不得改变 PC stdout JSON 顶层字段顺序、既有字段名、成功/失败 exit code、artifact 写出和 `outputFiles` 语义。
 - [x] **ARCH-05**: 新增 registry、pipeline、adapter 和 CLI contract 回归测试；新增格式时主要改 registry、对应 adapter/exporter 和测试，不需要继续改 CLI 主分发。
 
+## Java Client JAR Integration
+
+- [x] **JAR-01**: 客户可通过 Java 17 API 调用 `version`、`inspect`、`validate`、单文件 `convert` 和目录 `convert`，无需 JNI/JNA 或进程内 C++ ABI。
+- [x] **JAR-02**: Maven 坐标固定为 `com.xpeedic.kicad.toolkit:kicad-toolkit-client:1.0.0`，公共 API 不暴露第三方 JSON 类型。
+- [x] **JAR-03**: Java 客户端必须使用 executable + argument array，分离 stdout/stderr，并校验 `schemaVersion`、进程退出码、JSON `exitCode` 和 `ok` 一致性。
+- [x] **JAR-04**: 默认超时为 30 秒、`maxBytes` 为 10 MiB；超时或中断必须终止子进程并清理临时资源。
+- [x] **JAR-05**: 转换必须先写目标同级临时目录，成功后再原子发布；失败、超时和协议错误不得覆盖最终文件。
+- [x] **JAR-06**: shaded JAR 内部重定位并审计 JSON 依赖，客户运行时无需额外 Java 依赖，且 JAR 不嵌入 Windows EXE。
+- [x] **JAR-07**: 单元测试和 fake CLI 回归必须覆盖参数数组、UTF-8 路径、0/1/2/3 错误码、无效 JSON、协议不一致、超时和输出发布。
+- [ ] **JAR-08**: Windows SDK 包必须包含 JAR、独立 EXE、stdout schema、README 和第三方 NOTICE，并通过真实 Windows x64 Java 17 smoke。
+
 ## Fixture Matrix
 
 | Fixture | Input Format | Required Outputs | Primary Gate |
@@ -89,7 +100,7 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 
 ## Out Of Scope
 
-- v3.0 不继续规划 Web UI、API server、WASM provider、Node provider、public SDK、C ABI dynamic library 或 PC in-process library。
+- v3.0 不继续规划 Web UI、API server、WASM provider、Node provider、进程内格式 SDK、C ABI dynamic library 或 PC in-process library；Java JAR 只适配 CLI 进程合同。
 - v3.0 不把 PixiJS、SVG、DOM、X6 或任何画布状态作为业务真相。
 - v3.0 不用 TypeScript/Node single-exe packaging 作为最终生产路径。
 - v3.0 不使用 C++ modules，避免 MSVC/Clang/GCC 兼容风险。
@@ -107,3 +118,4 @@ v3.0 将 KiCad/GSch/DISA 互操作能力迁移为 PC 团队可交付的 Windows 
 | REL-01, REL-02, REL-03, REL-04 | Phase 30 |
 | DEC-01, DEC-02, DEC-03, DEC-04 | Phase 31 |
 | ARCH-01, ARCH-02, ARCH-03, ARCH-04, ARCH-05 | Phase 32 |
+| JAR-01, JAR-02, JAR-03, JAR-04, JAR-05, JAR-06, JAR-07, JAR-08 | Phase 33 |
