@@ -18,6 +18,33 @@ const char* kDsymWithDfooWords =
     "\"SymbolAttribute\":[{\"ID\":\"a1\",\"Key\":\"K1\",\"Value\":\"Footprint\"},"
     "{\"ID\":\"a2\",\"Key\":\"K2\",\"Value\":\"PadStack\"}]}";
 
+#if defined(_WIN32)
+constexpr const char* kExpectedOs = "windows";
+#elif defined(__linux__)
+constexpr const char* kExpectedOs = "linux";
+#elif defined(__APPLE__)
+constexpr const char* kExpectedOs = "macos";
+#else
+#error "Unsupported test operating system"
+#endif
+
+#if defined(_M_X64) || defined(__x86_64__)
+constexpr const char* kExpectedArch = "x86_64";
+#elif defined(_M_ARM64) || defined(__aarch64__) || defined(__arm64__)
+constexpr const char* kExpectedArch = "arm64";
+#else
+#error "Unsupported test architecture"
+#endif
+
+void verifies_version_platform() {
+  const auto document = kicad_interop::version_result().document_json;
+  kicad_interop::test::require(document.find(std::string("\"os\":\"") + kExpectedOs + '"') != std::string::npos,
+                               "Expected normalized operating system in version document.");
+  kicad_interop::test::require(
+      document.find(std::string("\"arch\":\"") + kExpectedArch + '"') != std::string::npos,
+      "Expected normalized architecture in version document.");
+}
+
 void verifies_pc_stdout_schema_asset() {
   const auto schema = kicad_interop::test::read_fixture("cpp/contracts/pc-stdout.schema.json");
   kicad_interop::test::require(schema.find("\"schemaVersion\"") != std::string::npos,
@@ -82,6 +109,10 @@ TEST(CoreContract, BlocksAmbiguousJsonDocumentKind) {
 TEST(CoreContract, VerifiesPcStdoutSchemaAsset) {
   verifies_pc_stdout_schema_asset();
 }
+
+TEST(CoreContract, VersionDocumentIdentifiesBuildPlatform) {
+  verifies_version_platform();
+}
 #else
 int main() {
   using kicad_interop::test::require;
@@ -125,6 +156,7 @@ int main() {
         require(has_diagnostic_code(ambiguous, "CPP_AMBIGUOUS_JSON_FORMAT"),
                 "Expected ambiguous JSON format diagnostic.");
       },
-      verifies_pc_stdout_schema_asset);
+      verifies_pc_stdout_schema_asset,
+      verifies_version_platform);
 }
 #endif
