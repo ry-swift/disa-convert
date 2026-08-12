@@ -70,6 +70,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-08-12 | `260812-dw9` | 将活动交付迁移为客户自有 Java 8+ JAR + Windows/UOS/麒麟双架构原生 CLI：`version` 增加 `os`/`arch`，六平台打包/审计门禁与 Java `ProcessBuilder` 参考已实现；macOS ARM64 clean Release、CTest 65/65、`version`/代表转换通过，六个真实目标平台全部 pending。 |
 | 2026-07-06 | `260706-k0k-implement-dfoo-to-gftp-lossless-export-a` | 对齐 DFOO -> GFTP 无损导出：GFTP 根节点改写 `descr`，丝印线输出 `SILKTOP` 和 subclass 元数据，解析 `SILKTOP` 回归一到 `F.SilkS`，并通过 `KicadInteropLossless.*` property 嵌入 JSON/XML DFOO 原文；本地 CMake 构建、footprint/dfoo/gftp 定向 CTest 和完整 CTest 64/64 通过。 |
 | 2026-07-01 | `260701-ojn-gftp-footprint-attributes-properties-gsy` | 补齐 GFTP footprint 输出覆盖：`.gftp` 继续保持只写 S-expression，同时写出已建模 `property` 节点和额外 `fp_text user`，覆盖 `Name` / `Device` 等字段；刷新 release matrix 报告里的 `.gsym` 文件名证据；本地 CMake 构建、footprint 定向测试、CTest 59/59 和 diff 空白检查通过。 |
 | 2026-07-01 | `260701-n3m-gsym-gftp` | 修正 GSym/GFTP 导出合同：GSch artifact 默认后缀切换为 `.gsym`，新增只写 `gftp-footprint` 和 `.gftp` S-expression 导出，补格式注册、symbol/footprint 回归、CTest CLI contract 和 PC 指南；本地 CMake 构建与 CTest 59/59 通过。 |
