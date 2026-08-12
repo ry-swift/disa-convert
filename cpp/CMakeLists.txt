@@ -10,6 +10,30 @@ option(KICAD_INTEROP_CPP_BUILD_TESTS "Build CTest/GoogleTest contract tests." ON
 option(KICAD_INTEROP_CPP_FETCH_GTEST "Fetch GoogleTest when it is not installed locally." OFF)
 option(KICAD_INTEROP_CPP_WARNINGS_AS_ERRORS "Treat project C++ compiler warnings as errors." OFF)
 option(KICAD_INTEROP_CPP_ENABLE_CLANG_TIDY "Run clang-tidy for project C++ targets during builds." OFF)
+option(BUILD_SHARED_LIBS "Build shared libraries." OFF)
+
+if(MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+  set(KICAD_INTEROP_CPP_OS "windows")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(KICAD_INTEROP_CPP_OS "linux")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+  set(KICAD_INTEROP_CPP_OS "macos")
+else()
+  message(FATAL_ERROR "Unsupported target operating system: ${CMAKE_SYSTEM_NAME}")
+endif()
+
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" KICAD_INTEROP_CPP_PROCESSOR)
+if(KICAD_INTEROP_CPP_PROCESSOR MATCHES "^(x86_64|amd64)$")
+  set(KICAD_INTEROP_CPP_ARCH "x86_64")
+elseif(KICAD_INTEROP_CPP_PROCESSOR MATCHES "^(arm64|aarch64)$")
+  set(KICAD_INTEROP_CPP_ARCH "arm64")
+else()
+  message(FATAL_ERROR "Unsupported target architecture: ${CMAKE_SYSTEM_PROCESSOR}")
+endif()
 
 # 这些开关只作用于当前 C++ CLI 子树：默认构建保持 warning 只告警，PC 交付
 # 或 CI 需要收紧门禁时再显式打开，避免把本地编辑器清理工作变成构建阻断。
@@ -82,7 +106,10 @@ target_include_directories(kicad_interop_cpp_core
     "$<INSTALL_INTERFACE:include>")
 target_compile_definitions(kicad_interop_cpp_core
   PUBLIC
-    KICAD_INTEROP_CPP_VERSION="${PROJECT_VERSION}")
+    KICAD_INTEROP_CPP_VERSION="${PROJECT_VERSION}"
+  PRIVATE
+    KICAD_INTEROP_CPP_OS="${KICAD_INTEROP_CPP_OS}"
+    KICAD_INTEROP_CPP_ARCH="${KICAD_INTEROP_CPP_ARCH}")
 target_link_libraries(kicad_interop_cpp_core
   PRIVATE
     nlohmann_json::nlohmann_json
@@ -97,6 +124,9 @@ if(KICAD_INTEROP_CPP_BUILD_CLI)
     cli/input_loader.cpp
     cli/main.cpp)
   target_link_libraries(kicad-symbol-toolkit PRIVATE KicadInterop::CppCore)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_link_options(kicad-symbol-toolkit PRIVATE -static-libstdc++ -static-libgcc)
+  endif()
   kicad_interop_configure_target_warnings(kicad-symbol-toolkit)
 endif()
 

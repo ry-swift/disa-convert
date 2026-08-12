@@ -17,6 +17,14 @@
 #define KICAD_INTEROP_CPP_VERSION "0.0.0"
 #endif
 
+#ifndef KICAD_INTEROP_CPP_OS
+#error "KICAD_INTEROP_CPP_OS must be defined by CMake"
+#endif
+
+#ifndef KICAD_INTEROP_CPP_ARCH
+#error "KICAD_INTEROP_CPP_ARCH must be defined by CMake"
+#endif
+
 namespace kicad_interop {
 namespace {
 
@@ -459,7 +467,8 @@ CliResult version_result() {
   result.ok = true;
   result.exit_code = 0;
   result.document_json = std::string("{\"name\":\"kicad-symbol-toolkit\",\"version\":\"") +
-                         KICAD_INTEROP_CPP_VERSION + "\",\"target\":\"native-cpp\"}";
+                         KICAD_INTEROP_CPP_VERSION + "\",\"target\":\"native-cpp\",\"os\":\"" +
+                         KICAD_INTEROP_CPP_OS + "\",\"arch\":\"" + KICAD_INTEROP_CPP_ARCH + "\"}";
   return result;
 }
 

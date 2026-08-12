@@ -3,6 +3,10 @@ include_guard(GLOBAL)
 option(KICAD_INTEROP_CPP_FETCH_DEPS "Fetch pinned production dependencies when local packages are unavailable." OFF)
 
 function(kicad_interop_configure_production_deps)
+  if(MSVC AND NOT BUILD_SHARED_LIBS)
+    set(PUGIXML_STATIC_CRT ON CACHE BOOL "Use the static MSVC runtime for pugixml." FORCE)
+  endif()
+
   find_package(nlohmann_json 3.12.0 CONFIG QUIET)
   find_package(pugixml 1.15 CONFIG QUIET)
 
