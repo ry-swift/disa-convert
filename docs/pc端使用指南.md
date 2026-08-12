@@ -4,14 +4,25 @@
 
 | 平台 | 固定归档名 | CLI 文件 |
 | --- | --- | --- |
-| Windows x86_64 | `kicad-symbol-toolkit-0.1.0-windows-x86_64.zip` | `kicad-symbol-toolkit.exe` |
-| Windows ARM64 | `kicad-symbol-toolkit-0.1.0-windows-arm64.zip` | `kicad-symbol-toolkit.exe` |
-| UOS V20 桌面版 x86_64 | `kicad-symbol-toolkit-0.1.0-uos-v20-x86_64.tar.gz` | `kicad-symbol-toolkit` |
-| UOS V20 桌面版 ARM64 | `kicad-symbol-toolkit-0.1.0-uos-v20-arm64.tar.gz` | `kicad-symbol-toolkit` |
-| 银河麒麟 V10 桌面版 x86_64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-x86_64.tar.gz` | `kicad-symbol-toolkit` |
-| 银河麒麟 V10 桌面版 ARM64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-arm64.tar.gz` | `kicad-symbol-toolkit` |
+| Windows x86_64 | `kicad-symbol-toolkit-0.1.0-windows-x86_64.zip` | `bin/kicad-symbol-toolkit.exe` |
+| Windows ARM64 | `kicad-symbol-toolkit-0.1.0-windows-arm64.zip` | `bin/kicad-symbol-toolkit.exe` |
+| UOS V20 桌面版 x86_64 | `kicad-symbol-toolkit-0.1.0-uos-v20-x86_64.tar.gz` | `bin/kicad-symbol-toolkit` |
+| UOS V20 桌面版 ARM64 | `kicad-symbol-toolkit-0.1.0-uos-v20-arm64.tar.gz` | `bin/kicad-symbol-toolkit` |
+| 银河麒麟 V10 桌面版 x86_64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-x86_64.tar.gz` | `bin/kicad-symbol-toolkit` |
+| 银河麒麟 V10 桌面版 ARM64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-arm64.tar.gz` | `bin/kicad-symbol-toolkit` |
 
-每个归档的根目录固定包含 CLI、`THIRD-PARTY-NOTICES.txt` 和 `SHA256SUMS`，归档旁另有同名 `.sha256` sidecar。部署前先核对 sidecar，再解包核对包内清单；Linux 解包后若执行位丢失，执行 `chmod +x kicad-symbol-toolkit`。
+每个归档必须逐字包含下列相对路径，不能把 CLI 或文档移动到其他层级：
+
+```text
+bin/kicad-symbol-toolkit(.exe)
+contracts/pc-stdout.schema.json
+docs/客户接入指南.md
+docs/ProcessBuilderExample.java
+THIRD-PARTY-NOTICES.txt
+SHA256SUMS
+```
+
+`SHA256SUMS` 必须覆盖除自身外的全部五个文件；归档旁另有同名 `.sha256` sidecar。部署前先核对 sidecar，再按精确相对路径核对包内清单与校验和；Linux 解包后若执行位丢失，执行 `chmod +x bin/kicad-symbol-toolkit`。
 
 ## 1. 集成方式
 
@@ -28,10 +39,11 @@ arguments  = [
 ]
 ```
 
-Java 参考实现见 `examples/customer-java/ProcessBuilderExample.java`，只使用 Java 8 标准库，演示：
+Java 参考实现同时位于仓库 `examples/customer-java/ProcessBuilderExample.java` 和归档 `docs/ProcessBuilderExample.java`，只使用 Java 8 标准库，演示：
 
 - `ProcessBuilder(List<String>)` 参数数组，不经过 shell。
 - stdout/stderr 两条线程并行排空，stdout 按 UTF-8 解析，stderr 单独写日志。
+- stdout 先完成严格单 JSON document 语法解析，再按类型提取 `schemaVersion`、`ok`、`exitCode` 和 version `document.os`/`arch`，不使用字符串包含判断冒充解析。
 - 启动后立即关闭 stdin，并对进程、输出捕获设置边界。
 - 30 秒超时后先正常终止，再强制终止；客户应按文件规模保留可配置超时。
 - 启动时调用 `--version`，核对 `schemaVersion`、进程/JSON exit code、`document.os` 和 `document.arch`。
@@ -190,11 +202,11 @@ PC 集成前必须完成：
   - `cmake --fresh -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DKICAD_INTEROP_CPP_FETCH_DEPS=ON`
   - `cmake --build cpp/build`
   - `ctest --test-dir cpp/build --output-on-failure`
-- Windows x86_64：在真实 Windows x64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch x64 -FetchDeps`。
-- Windows ARM64：在真实 Windows ARM64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps`。
-- UOS V20 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh --fetch-deps`。
-- 银河麒麟 V10 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh --fetch-deps`。
-- 每个目标的 pass report 必须证明干净 Release build、完整 CTest、version/代表转换/退出码 smoke、架构与依赖审计、包内/归档 SHA-256 和解包复跑全部通过。
+- Windows x86_64：在真实 Windows x64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch x64 -FetchDeps`；只接受 Windows 10/11 客户端，拒绝 Server。
+- Windows ARM64：在真实 Windows ARM64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps`；只接受 Windows 11 客户端，拒绝 Server。
+- UOS V20 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh uos-v20 --fetch-deps`。
+- 银河麒麟 V10 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh kylin-v10 --fetch-deps`。
+- 每个目标的 pass report 必须证明干净 Release build、完整 CTest、version、inspect、validate、DSYM→GSYM、DFOO→GFTP、退出码 1/2/3、中文与空格路径、`--max-bytes` exit 3、失败不覆盖既有输出、架构与依赖审计、精确包内相对路径/全文件 SHA-256 和从 `bin/` 解包复跑全部通过；Windows report 还必须记录客户端版本、build、caption、ProductType 与宿主架构。
 - 任何交叉编译、模拟器、容器、改名文件或 macOS 开发机结果都不能替代上述真实目标机证据；未执行的平台保持 pending。
 - DISA symbols corpus audit：
   - `python3 scripts/disa-symbol-corpus-audit.py --tool cpp/build/kicad-symbol-toolkit`

@@ -3,11 +3,11 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: scripts/linux-cpp-release-smoke.sh [options]
+Usage: scripts/linux-cpp-release-smoke.sh TARGET [options]
 
 Build, test, audit and package the CLI on a real UOS V20 or Kylin V10
-desktop host. The host distribution and CPU architecture are auto-detected;
-they cannot be overridden.
+desktop host. TARGET is uos-v20 or kylin-v10. The detected host distribution
+must match TARGET; the CPU architecture is auto-detected.
 
 Options:
   --build-dir PATH  CMake build directory (default: cpp/build-linux-release)
@@ -23,6 +23,20 @@ build_dir="cpp/build-linux-release"
 dist_dir="dist-cpp"
 report=""
 fetch_deps=false
+
+if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+  usage
+  exit 0
+fi
+if [[ $# -eq 0 ]]; then
+  printf 'error: target is required; expected uos-v20 or kylin-v10\n' >&2
+  exit 2
+fi
+case "$1" in
+  uos-v20|kylin-v10) expected_distro=$1 ;;
+  *) printf 'error: invalid target: %s; expected uos-v20 or kylin-v10\n' "$1" >&2; exit 2 ;;
+esac
+shift
 
 while (($#)); do
   case "$1" in
@@ -93,6 +107,11 @@ else
   exit 1
 fi
 
+if [[ $distro != "$expected_distro" ]]; then
+  printf 'error: requested target %s does not match detected host %s\n' "$expected_distro" "$distro" >&2
+  exit 1
+fi
+
 case "$(uname -m)" in
   x86_64) target_arch=x86_64 ;;
   aarch64) target_arch=arm64 ;;
@@ -141,14 +160,34 @@ run_cli() {
     sed -n '1,40p' "$stderr_file" >&2
     return 1
   fi
-  grep -F '"schemaVersion":"1.0"' "$stdout_file" >/dev/null || {
-    printf 'error: CLI stdout schemaVersion mismatch\n' >&2
-    return 1
-  }
-  grep -F "\"exitCode\":$expected_exit" "$stdout_file" >/dev/null || {
-    printf 'error: CLI stdout exitCode mismatch\n' >&2
-    return 1
-  }
+  python3 - "$stdout_file" "$expected_exit" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    document = json.load(stream)
+expected_exit = int(sys.argv[2])
+if not isinstance(document, dict):
+    raise SystemExit("error: CLI stdout root must be one JSON object")
+if document.get("schemaVersion") != "1.0":
+    raise SystemExit("error: CLI stdout schemaVersion mismatch")
+if type(document.get("exitCode")) is not int or document["exitCode"] != expected_exit:
+    raise SystemExit("error: CLI stdout exitCode mismatch")
+if type(document.get("ok")) is not bool or document["ok"] != (expected_exit == 0):
+    raise SystemExit("error: CLI stdout ok mismatch")
+PY
+}
+
+require_version_platform() {
+  python3 - "$tmp_root/cli-stdout" "$1" "$2" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    document = json.load(stream).get("document")
+if not isinstance(document, dict) or document.get("os") != sys.argv[2] or document.get("arch") != sys.argv[3]:
+    raise SystemExit("error: CLI version platform mismatch")
+PY
 }
 
 cmake_args=(
@@ -194,28 +233,67 @@ if grep -Eq 'not found|libstdc\+\+|libgcc_s|pugixml' <<<"$ldd_output"; then
 fi
 
 run_cli "$cli_path" 0 --version
-grep -F '"os":"linux"' "$tmp_root/cli-stdout" >/dev/null
-grep -F "\"arch\":\"$target_arch\"" "$tmp_root/cli-stdout" >/dev/null
+require_version_platform linux "$target_arch"
 run_cli "$cli_path" 0 inspect --input "$repo_root/tlp250.kicad_sym"
+run_cli "$cli_path" 0 validate --input "$repo_root/tlp250.kicad_sym"
 
 conversion_output="$tmp_root/tlp250.symbol-ir.json"
 run_cli "$cli_path" 0 convert --input "$repo_root/tlp250.kicad_sym" --format symbol-ir-json --output "$conversion_output"
 [[ -s $conversion_output ]] || { printf 'error: representative conversion output is empty\n' >&2; exit 1; }
-run_cli "$cli_path" 1 convert --input "$repo_root/MY-STM32/MY-STM32.kicad_sch" --format symbol-ir-json
+
+dsym_output="$tmp_root/video_schlib_VCC.gsym"
+run_cli "$cli_path" 0 convert --input "$repo_root/video_schlib_VCC.json.dsym" \
+  --input-format disa-json-dsym --format gsch-symbol-lib --output "$dsym_output"
+[[ -s $dsym_output ]] || { printf 'error: DSYM to GSYM output is empty\n' >&2; exit 1; }
+
+dfoo_output="$tmp_root/BUSPCI.gftp"
+run_cli "$cli_path" 0 convert --input "$repo_root/BUSPCI.xml.dfoo" \
+  --input-format disa-xml-dfoo --format gftp-footprint --output "$dfoo_output"
+[[ -s $dfoo_output ]] || { printf 'error: DFOO to GFTP output is empty\n' >&2; exit 1; }
+
+utf8_input_dir="$tmp_root/中文 输入"
+utf8_output_dir="$tmp_root/中文 输出"
+mkdir "$utf8_input_dir" "$utf8_output_dir"
+cp "$repo_root/tlp250.kicad_sym" "$utf8_input_dir/tlp250 示例.kicad_sym"
+utf8_output="$utf8_output_dir/tlp250 输出.json"
+run_cli "$cli_path" 0 convert --input "$utf8_input_dir/tlp250 示例.kicad_sym" \
+  --format symbol-ir-json --output "$utf8_output"
+[[ -s $utf8_output ]] || { printf 'error: UTF-8 path conversion output is empty\n' >&2; exit 1; }
+
+protected_output="$utf8_output_dir/失败不得覆盖.json"
+printf 'KEEP-EXISTING-OUTPUT\n' >"$protected_output"
+run_cli "$cli_path" 1 convert --input "$repo_root/MY-STM32/MY-STM32.kicad_sch" \
+  --format symbol-ir-json --output "$protected_output"
+grep -Fx 'KEEP-EXISTING-OUTPUT' "$protected_output" >/dev/null || {
+  printf 'error: failed conversion overwrote an existing output\n' >&2
+  exit 1
+}
 run_cli "$cli_path" 2 --bad-option
 run_cli "$cli_path" 3 inspect --input "$repo_root/does-not-exist.kicad_sym"
+run_cli "$cli_path" 3 inspect --input "$repo_root/tlp250.kicad_sym" --max-bytes 1
 
 mkdir -p "$dist_dir"
 package_dir="$tmp_root/package"
-mkdir "$package_dir"
-install -m 0755 "$cli_path" "$package_dir/kicad-symbol-toolkit"
+mkdir -p "$package_dir/bin" "$package_dir/contracts" "$package_dir/docs"
+install -m 0755 "$cli_path" "$package_dir/bin/kicad-symbol-toolkit"
+install -m 0644 "$repo_root/cpp/contracts/pc-stdout.schema.json" \
+  "$package_dir/contracts/pc-stdout.schema.json"
+install -m 0644 "$repo_root/docs/pc端使用指南.md" "$package_dir/docs/客户接入指南.md"
+install -m 0644 "$repo_root/examples/customer-java/ProcessBuilderExample.java" \
+  "$package_dir/docs/ProcessBuilderExample.java"
 install -m 0644 "$repo_root/cpp/THIRD-PARTY-NOTICES.txt" "$package_dir/THIRD-PARTY-NOTICES.txt"
 (
   cd "$package_dir"
-  sha256sum kicad-symbol-toolkit THIRD-PARTY-NOTICES.txt >SHA256SUMS
+  sha256sum \
+    bin/kicad-symbol-toolkit \
+    contracts/pc-stdout.schema.json \
+    docs/客户接入指南.md \
+    docs/ProcessBuilderExample.java \
+    THIRD-PARTY-NOTICES.txt >SHA256SUMS
 )
 rm -f "$archive_path" "$sidecar_path"
-tar -C "$package_dir" -czf "$archive_path" .
+tar -C "$package_dir" -czf "$archive_path" \
+  bin contracts docs THIRD-PARTY-NOTICES.txt SHA256SUMS
 (
   cd "$dist_dir"
   sha256sum "$archive_name" >"$(basename "$sidecar_path")"
@@ -225,17 +303,22 @@ archive_hash=$(sha256sum "$archive_path" | awk '{print $1}')
 unpack_dir="$tmp_root/unpacked"
 mkdir "$unpack_dir"
 tar -C "$unpack_dir" -xzf "$archive_path"
-actual_files=$(find "$unpack_dir" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | sort)
-expected_files=$'SHA256SUMS\nTHIRD-PARTY-NOTICES.txt\nkicad-symbol-toolkit'
+actual_files=$(cd "$unpack_dir" && find . -type f -print | sed 's#^\./##' | sort)
+expected_files=$(printf '%s\n' \
+  SHA256SUMS \
+  THIRD-PARTY-NOTICES.txt \
+  bin/kicad-symbol-toolkit \
+  contracts/pc-stdout.schema.json \
+  docs/ProcessBuilderExample.java \
+  docs/客户接入指南.md | sort)
 [[ $actual_files == "$expected_files" ]] || { printf 'error: archive content differs from fixed contract\n' >&2; exit 1; }
 (
   cd "$unpack_dir"
   sha256sum -c SHA256SUMS
 )
-run_cli "$unpack_dir/kicad-symbol-toolkit" 0 --version
-grep -F '"os":"linux"' "$tmp_root/cli-stdout" >/dev/null
-grep -F "\"arch\":\"$target_arch\"" "$tmp_root/cli-stdout" >/dev/null
-run_cli "$unpack_dir/kicad-symbol-toolkit" 0 inspect --input "$repo_root/tlp250.kicad_sym"
+run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 --version
+require_version_platform linux "$target_arch"
+run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 inspect --input "$repo_root/tlp250.kicad_sym"
 
 mkdir -p "$(dirname "$report")"
 generated_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')

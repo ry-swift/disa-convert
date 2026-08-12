@@ -83,6 +83,19 @@ if ($hostArch -ne $expectedHostArch) {
   throw "Requested $Arch build requires a matching $expectedHostArch host; current host is $hostArch."
 }
 
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+$osVersion = [version]$osInfo.Version
+if ([int]$osInfo.ProductType -ne 1 -or [string]$osInfo.Caption -match "(?i)server") {
+  throw "Windows Server is not eligible; a Windows client workstation is required."
+}
+if ($osVersion.Major -ne 10) {
+  throw "Unsupported Windows client version $($osInfo.Version); require Windows 10 or Windows 11."
+}
+$clientRelease = if ($osVersion.Build -ge 22000) { "Windows 11" } else { "Windows 10" }
+if ($Arch -eq "ARM64" -and $clientRelease -ne "Windows 11") {
+  throw "Windows ARM64 release evidence requires Windows 11; detected $clientRelease."
+}
+
 $BuildDir = Resolve-RepoPath $BuildDir
 $DistDir = Resolve-RepoPath $DistDir
 if (-not $Report) {
@@ -136,6 +149,7 @@ try {
 
   [void](Invoke-Cli "version" $builtExe @("--version") 0 "windows" $targetArch)
   [void](Invoke-Cli "representative inspect" $builtExe @("inspect", "--input", "tlp250.kicad_sym") 0)
+  [void](Invoke-Cli "representative validate" $builtExe @("validate", "--input", "tlp250.kicad_sym") 0)
 
   $smokeOutput = Join-Path $BuildDir "smoke-output/tlp250.symbol-ir.json"
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $smokeOutput) | Out-Null
@@ -145,20 +159,72 @@ try {
   if (-not (Test-Path -Path $smokeOutput -PathType Leaf) -or (Get-Item $smokeOutput).Length -eq 0) {
     throw "Representative conversion did not publish a non-empty output file."
   }
-  [void](Invoke-Cli "exit code 1" $builtExe @(
-      "convert", "--input", "MY-STM32/MY-STM32.kicad_sch", "--format", "symbol-ir-json"
+
+  $dsymOutput = Join-Path $BuildDir "smoke-output/video_schlib_VCC.gsym"
+  [void](Invoke-Cli "DSYM to GSYM" $builtExe @(
+      "convert", "--input", "video_schlib_VCC.json.dsym", "--input-format", "disa-json-dsym",
+      "--format", "gsch-symbol-lib", "--output", $dsymOutput
+    ) 0)
+  if (-not (Test-Path -Path $dsymOutput -PathType Leaf) -or (Get-Item $dsymOutput).Length -eq 0) {
+    throw "DSYM to GSYM did not publish a non-empty output file."
+  }
+
+  $dfooOutput = Join-Path $BuildDir "smoke-output/BUSPCI.gftp"
+  [void](Invoke-Cli "DFOO to GFTP" $builtExe @(
+      "convert", "--input", "BUSPCI.xml.dfoo", "--input-format", "disa-xml-dfoo",
+      "--format", "gftp-footprint", "--output", $dfooOutput
+    ) 0)
+  if (-not (Test-Path -Path $dfooOutput -PathType Leaf) -or (Get-Item $dfooOutput).Length -eq 0) {
+    throw "DFOO to GFTP did not publish a non-empty output file."
+  }
+
+  $utf8InputDir = Join-Path $BuildDir "中文 输入"
+  $utf8OutputDir = Join-Path $BuildDir "中文 输出"
+  New-Item -ItemType Directory -Force -Path $utf8InputDir, $utf8OutputDir | Out-Null
+  $utf8Input = Join-Path $utf8InputDir "tlp250 示例.kicad_sym"
+  $utf8Output = Join-Path $utf8OutputDir "tlp250 输出.json"
+  Copy-Item -Force -Path "tlp250.kicad_sym" -Destination $utf8Input
+  [void](Invoke-Cli "UTF-8 path conversion" $builtExe @(
+      "convert", "--input", $utf8Input, "--format", "symbol-ir-json", "--output", $utf8Output
+    ) 0)
+  if (-not (Test-Path -Path $utf8Output -PathType Leaf) -or (Get-Item $utf8Output).Length -eq 0) {
+    throw "UTF-8 path conversion did not publish a non-empty output file."
+  }
+
+  $protectedOutput = Join-Path $utf8OutputDir "失败不得覆盖.json"
+  [System.IO.File]::WriteAllText($protectedOutput, "KEEP-EXISTING-OUTPUT`n", (New-Object System.Text.UTF8Encoding($false)))
+  [void](Invoke-Cli "exit code 1 without overwrite" $builtExe @(
+      "convert", "--input", "MY-STM32/MY-STM32.kicad_sch", "--format", "symbol-ir-json",
+      "--output", $protectedOutput
     ) 1)
+  if ([System.IO.File]::ReadAllText($protectedOutput) -ne "KEEP-EXISTING-OUTPUT`n") {
+    throw "Failed conversion overwrote an existing output."
+  }
   [void](Invoke-Cli "exit code 2" $builtExe @("--bad-option") 2)
   [void](Invoke-Cli "exit code 3" $builtExe @("inspect", "--input", "does-not-exist.kicad_sym") 3)
+  [void](Invoke-Cli "max-bytes exit code 3" $builtExe @(
+      "inspect", "--input", "tlp250.kicad_sym", "--max-bytes", "1"
+    ) 3)
 
   New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $packageDir
   Remove-Item -Force -ErrorAction SilentlyContinue $archivePath, $sidecarPath
   New-Item -ItemType Directory -Path $packageDir | Out-Null
-  Copy-Item -Path $builtExe -Destination (Join-Path $packageDir "kicad-symbol-toolkit.exe")
+  New-Item -ItemType Directory -Path (Join-Path $packageDir "bin"), (Join-Path $packageDir "contracts"), (Join-Path $packageDir "docs") | Out-Null
+  Copy-Item -Path $builtExe -Destination (Join-Path $packageDir "bin/kicad-symbol-toolkit.exe")
+  Copy-Item -Path "cpp/contracts/pc-stdout.schema.json" -Destination (Join-Path $packageDir "contracts/pc-stdout.schema.json")
+  Copy-Item -Path "docs/pc端使用指南.md" -Destination (Join-Path $packageDir "docs/客户接入指南.md")
+  Copy-Item -Path "examples/customer-java/ProcessBuilderExample.java" -Destination (Join-Path $packageDir "docs/ProcessBuilderExample.java")
   Copy-Item -Path "cpp/THIRD-PARTY-NOTICES.txt" -Destination $packageDir
 
-  $checksumLines = @("kicad-symbol-toolkit.exe", "THIRD-PARTY-NOTICES.txt") | ForEach-Object {
+  $checksumPaths = @(
+    "bin/kicad-symbol-toolkit.exe",
+    "contracts/pc-stdout.schema.json",
+    "docs/客户接入指南.md",
+    "docs/ProcessBuilderExample.java",
+    "THIRD-PARTY-NOTICES.txt"
+  )
+  $checksumLines = $checksumPaths | ForEach-Object {
     $hash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $packageDir $_)).Hash.ToLowerInvariant()
     "$hash  $_"
   }
@@ -173,19 +239,30 @@ try {
   $unpackDir = Join-Path $BuildDir "unpacked-windows-$targetArch"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $unpackDir
   Expand-Archive -Path $archivePath -DestinationPath $unpackDir
-  $actualFiles = @((Get-ChildItem -File -Path $unpackDir | Sort-Object Name).Name)
-  $expectedFiles = @("kicad-symbol-toolkit.exe", "SHA256SUMS", "THIRD-PARTY-NOTICES.txt") | Sort-Object
+  $actualFiles = @(Get-ChildItem -File -Recurse -Path $unpackDir | ForEach-Object {
+      $_.FullName.Substring($unpackDir.Length + 1).Replace("\", "/")
+    } | Sort-Object)
+  $expectedFiles = @(
+    "SHA256SUMS",
+    "THIRD-PARTY-NOTICES.txt",
+    "bin/kicad-symbol-toolkit.exe",
+    "contracts/pc-stdout.schema.json",
+    "docs/ProcessBuilderExample.java",
+    "docs/客户接入指南.md"
+  ) | Sort-Object
   if (($actualFiles -join "`n") -ne ($expectedFiles -join "`n")) {
     throw "Archive content differs from the fixed package contract."
   }
   foreach ($line in Get-Content -Path (Join-Path $unpackDir "SHA256SUMS")) {
-    if ($line -notmatch "^([0-9a-f]{64})  (kicad-symbol-toolkit\.exe|THIRD-PARTY-NOTICES\.txt)$") {
+    if ($line -notmatch "^([0-9a-f]{64})  (.+)$") {
       throw "Invalid SHA256SUMS entry: $line"
     }
-    $actualHash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $unpackDir $Matches[2])).Hash.ToLowerInvariant()
+    if ($checksumPaths -notcontains $Matches[2]) { throw "Unexpected SHA256SUMS path: $($Matches[2])." }
+    $relativePath = $Matches[2].Replace("/", [System.IO.Path]::DirectorySeparatorChar)
+    $actualHash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $unpackDir $relativePath)).Hash.ToLowerInvariant()
     if ($actualHash -ne $Matches[1]) { throw "Package checksum mismatch for $($Matches[2])." }
   }
-  $unpackedExe = Join-Path $unpackDir "kicad-symbol-toolkit.exe"
+  $unpackedExe = Join-Path $unpackDir "bin/kicad-symbol-toolkit.exe"
   [void](Invoke-Cli "unpacked version" $unpackedExe @("--version") 0 "windows" $targetArch)
   [void](Invoke-Cli "unpacked representative inspect" $unpackedExe @(
       "inspect", "--input", (Resolve-Path "tlp250.kicad_sym").Path
@@ -196,7 +273,16 @@ try {
   [ordered]@{
     schemaVersion = "1.0"
     status = "pass"
-    platform = [ordered]@{ os = "windows"; arch = $targetArch; hostArch = $hostArch }
+    platform = [ordered]@{
+      os = "windows"
+      arch = $targetArch
+      hostArch = $hostArch
+      clientRelease = $clientRelease
+      version = $osInfo.Version
+      buildNumber = $osInfo.BuildNumber
+      caption = $osInfo.Caption
+      productType = [int]$osInfo.ProductType
+    }
     archive = $archiveName
     archiveSha256 = $archiveHash
     completedStages = $completedStages

@@ -77,7 +77,7 @@ function(kicad_interop_configure_gtest)
   endif()
 
   include(FetchContent)
-  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+  set(gtest_force_shared_crt OFF CACHE BOOL "Match the project's static MSVC runtime." FORCE)
   FetchContent_Declare(
     googletest
     GIT_REPOSITORY https://github.com/google/googletest.git

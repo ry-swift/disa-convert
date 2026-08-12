@@ -37,13 +37,14 @@ Windows release gate 必须在与 `-Arch` 一致的真实 Windows 主机运行�
 .\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps
 ```
 
-UOS/麒麟 release gate 必须在对应真实桌面系统和目标 CPU 上运行，脚本会从系统文件与 `uname -m` 自动识别目标，不提供绕过参数：
+UOS/麒麟 release gate 必须在对应真实桌面系统和目标 CPU 上运行。第一个位置参数声明目标发行版；脚本会从系统文件自动识别并要求与参数一致，再用 `uname -m` 选择固定包名：
 
 ```bash
-scripts/linux-cpp-release-smoke.sh --fetch-deps
+scripts/linux-cpp-release-smoke.sh uos-v20 --fetch-deps
+scripts/linux-cpp-release-smoke.sh kylin-v10 --fetch-deps
 ```
 
-两条脚本都执行干净 Release build、完整 CTest、version/代表转换/0-3 退出码 smoke、架构与动态依赖审计、包内和归档 SHA-256、解包校验与复跑。只有全部阶段通过才生成 `status: pass` 报告；其他主机不能生成替代证据。
+两条脚本都执行干净 Release build、完整 CTest、version、inspect、validate、DSYM→GSYM、DFOO→GFTP、0-3 退出码、中文与空格路径、`--max-bytes` 和失败不覆盖 smoke，以及架构/动态依赖审计、包内和归档 SHA-256、解包 version/inspect 复跑。归档固定包含 `bin/` CLI、stdout schema、客户指南、Java 示例、NOTICE 和覆盖前五者的 `SHA256SUMS`。只有全部阶段通过才生成 `status: pass` 报告；其他主机不能生成替代证据。
 
 ## Static Analysis
 

@@ -6,7 +6,7 @@ v3.0 的 active scope 已重规划为 Windows x86_64/ARM64、UOS V20 桌面版 x
 
 ## Milestone Goals
 
-- 开发期 CMake target 为 `kicad-symbol-toolkit`；六个平台分别交付固定命名的 ZIP/tar.gz 原生归档。
+- 开发期 CMake target 为 `kicad-symbol-toolkit`；六个平台分别交付固定命名的 ZIP/tar.gz 原生归档，包内固定为 `bin/` CLI、stdout schema、客户指南、Java 示例、NOTICE 和全文件 `SHA256SUMS`。
 - CLI 支持 `inspect`、`validate`、`import`、`export`、`convert` 五个 command。
 - 输入格式覆盖 `auto`、`kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`disa-json-dsym`、`disa-xml-dsym`、`disa-json-dfoo`、`disa-xml-dfoo`。
 - 输出格式覆盖 `kicad-symbol-lib`、`gsch-symbol-lib`、`kicad-schematic`、`symbol-ir-json`、`schematic-ir-json`、`disa-json-dsym`、`disa-xml-dsym`、`gftp-footprint`。
@@ -18,7 +18,7 @@ v3.0 的 active scope 已重规划为 Windows x86_64/ARM64、UOS V20 桌面版 x
 
 | Area | Contract |
 |------|----------|
-| Binary | 六个平台固定归档中的 `kicad-symbol-toolkit.exe` 或 `kicad-symbol-toolkit` |
+| Binary | 六个平台固定归档中的 `bin/kicad-symbol-toolkit.exe` 或 `bin/kicad-symbol-toolkit` |
 | Java integration | 客户自有 Java 8+ JAR 使用 ProcessBuilder；参考 `examples/customer-java/ProcessBuilderExample.java` |
 | CMake target | `kicad-symbol-toolkit` |
 | Commands | `inspect`, `validate`, `import`, `export`, `convert` |
@@ -33,7 +33,7 @@ v3.0 的 active scope 已重规划为 Windows x86_64/ARM64、UOS V20 桌面版 x
 |-------|--------|------|------|--------------|
 | 24 | Complete | C++ Architecture And Migration Baseline | 保留已完成的 C++ 工程、DTO、placeholder 和 TS oracle baseline 事实；不再把 C ABI/WASM/provider 扩成 active scope。 | P24-01, P24-02, P24-03, P24-04 |
 | 25 | Complete | GSD Re-scope And CLI Contract Freeze | 重写 active 规划，冻结 PC CLI JSON schema、命令/参数/格式/exit code 和 fixture matrix。 | CON-01, CON-02, CON-03, CON-04, CON-05, CON-06, CON-07, CON-08 |
-| 26 | Complete | Native CLI Shell And Windows Packaging | 实现完整参数、IO、exit code、artifact 写出、`--version` 和 Windows x64 single exe smoke。 | CLI-01, CLI-02, CLI-03, CLI-04, CLI-05 |
+| 26 | Complete | Native CLI Shell And Windows Packaging | 历史阶段完成参数、IO、exit code、artifact 写出和 `--version` 基线；六平台 CLI-05 目标机门禁由 quick task `260812-dw9` 接续。 | CLI-01, CLI-02, CLI-03, CLI-04 |
 | 27 | Complete | S-expression CST And Source Preservation | 实现 KiCad/GSch parser/printer、span、未知节点保留和资源限制。 | CST-01, CST-02, CST-03 |
 | 28 | Complete | Symbol Export Matrix | 实现符号 AST/IR、KiCad/GSch/DISA/符号 IR 导出、DISA 目录回建和 `--compare-source`。 | SYM-01, SYM-02, SYM-03, SYM-04 |
 | 29 | Complete | Schematic Export Matrix | 实现 `.kicad_sch` AST/IR、source-preserving export、`schematic-ir-json` 和 MY-STM32 回归。 | SCH-01, SCH-02, SCH-03, SCH-04 |
@@ -159,6 +159,8 @@ Plans:
 ## Current Phase
 
 **Quick Task 260812-dw9: Customer-Owned JAR And Six Native CLIs** 已完成活动范围迁移实现；macOS ARM64 本地验证通过，六个正式目标均等待真实目标机门禁。Phase 33 Java JAR 路线已 superseded，不再等待或发布 JAR-08 产物。
+
+**Active requirements:** CLI-05、REL-02、REL-03；六平台脚本和固定归档已实现，CLI-05/REL-02 在六个真实目标机全部通过前保持 pending。
 
 ## Historical Milestones
 

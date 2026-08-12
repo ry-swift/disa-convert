@@ -17,7 +17,18 @@ KiCad S-expression CST、typed AST 和 Domain IR 是语义真相。Web、API、N
 | 银河麒麟 V10 桌面版 | x86_64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-x86_64.tar.gz` |
 | 银河麒麟 V10 桌面版 | ARM64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-arm64.tar.gz` |
 
-每个归档只包含目标平台 CLI、`THIRD-PARTY-NOTICES.txt` 和包内 `SHA256SUMS`；归档旁另有 `.sha256` sidecar。六个平台必须分别在匹配的真实目标机完成 build、CTest、smoke、架构/依赖审计和解包复跑，未运行时状态只能是 pending。
+每个归档的结构固定如下；`SHA256SUMS` 覆盖清单中除自身外的全部文件，归档旁另有 `.sha256` sidecar：
+
+```text
+bin/kicad-symbol-toolkit(.exe)
+contracts/pc-stdout.schema.json
+docs/客户接入指南.md
+docs/ProcessBuilderExample.java
+THIRD-PARTY-NOTICES.txt
+SHA256SUMS
+```
+
+六个平台必须分别在匹配的真实目标机完成 build、CTest、格式/路径/失败保护 smoke、架构/依赖审计和解包复跑，未运行时状态只能是 pending。Windows x64 只接受 Windows 10/11 客户端，Windows ARM64 只接受 Windows 11 客户端，Windows Server 不产生发布证据。
 
 ## 目录职责
 

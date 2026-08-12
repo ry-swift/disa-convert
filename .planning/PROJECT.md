@@ -36,7 +36,7 @@ PC 团队可按目标系统和架构调用自包含 C++ CLI，客户自有 JAR �
 
 ## Public Contract
 
-**Binary:** 开发期 CMake target 使用 `kicad-symbol-toolkit`；发布为 Windows x86_64/ARM64 ZIP 与 UOS V20、银河麒麟 V10 双架构 tar.gz，共六个固定原生归档。
+**Binary:** 开发期 CMake target 使用 `kicad-symbol-toolkit`；发布为 Windows x86_64/ARM64 ZIP 与 UOS V20、银河麒麟 V10 双架构 tar.gz，共六个固定原生归档。每个归档固定包含 `bin/` CLI、stdout schema、客户指南、Java 示例、NOTICE 和覆盖前五者的 `SHA256SUMS`。
 
 **Commands:** `inspect`、`validate`、`import`、`export`、`convert`。
 
@@ -81,7 +81,7 @@ PC 团队可按目标系统和架构调用自包含 C++ CLI，客户自有 JAR �
 - CLI 完整实现 `inspect`、`validate`、`import`、`export`、`convert`。
 - KiCad symbol library、GSch symbol library、KiCad schematic、DISA JSON/XML DSYM、DFOO footprint 到 GFTP、Symbol IR JSON 和 Schematic IR JSON 格式矩阵。
 - stdout JSON、stderr 摘要和 0/1/2/3 exit code 与 PC 合同一致。
-- 生产 release gate 以 C++ CLI、CMake/CTest、目标架构/依赖审计、SHA-256 和解包复跑为准。
+- 生产 release gate 以 C++ CLI、CMake/CTest、格式/路径/失败保护 smoke、目标架构/依赖审计、精确归档结构、SHA-256 和从 `bin/` 解包复跑为准。
 - 六个平台各自的真实目标机 smoke 都是相应归档发布必跑；macOS ARM64 只作为开发检查。
 - Java 8+ ProcessBuilder 示例只说明客户集成合同，不新增第二套格式实现或我方 Java 发布物。
 

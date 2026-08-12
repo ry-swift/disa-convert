@@ -12,7 +12,7 @@
 ### Constraints
 
 - **CLI first**: active scope 只面向进程级 C++ CLI；Web/API/WASM/Node provider 只能作为历史实现，不作为生产或回滚入口。
-- **Customer adapter**: 客户自有 Java 8+ JAR 只封装 CLI 进程合同、超时和输出发布；仓库仅保留 `examples/customer-java/` 标准库参考，不复制格式逻辑。
+- **Customer adapter**: 客户自有 Java 8+ JAR 只封装 CLI 进程合同、超时和输出发布；仓库仅保留 `examples/customer-java/` 标准库参考，不复制格式逻辑，并用完整 JSON document 解析校验 stdout。
 - **格式兼容**: `.kicad_sym` 和 `.kicad_sch` 必须按 KiCad S-expression 语义解析和生成，不能用正则或画布状态拼接文件。
 - **数据真相**: KiCad Domain IR 是业务真相；CLI JSON、文本 artifact 和 diagnostics 都从 IR 或 source-preserving AST 派生。
 - **无损保留**: 已知字段进入 typed AST/IR；未知字段和未来 KiCad 节点必须保留 CST 并随回写保留，不能静默丢弃。
@@ -42,7 +42,7 @@
 - 不在 v3.0 暴露进程内格式 SDK、C ABI dynamic library、WASM provider、Node provider、PC in-process library 或我方 Java JAR。
 ## Version Notes
 - 当前本机 KiCad CLI: `10.0.1`。
-- v3.0 发布产物：Windows x86_64/ARM64 ZIP 与 UOS V20、银河麒麟 V10 双架构 tar.gz，共六个固定归档。
+- v3.0 发布产物：Windows x86_64/ARM64 ZIP 与 UOS V20、银河麒麟 V10 双架构 tar.gz，共六个固定归档；包内固定包含 `bin/` CLI、stdout schema、客户指南、Java 示例、NOTICE 和全文件 `SHA256SUMS`。
 - Java 参考：`examples/customer-java/ProcessBuilderExample.java`；无我方 JAR/Maven 交付物。
 - v3.0 开发 CMake target：`kicad-symbol-toolkit`。
 - C++ 生产依赖仅允许评估 `CLI11`、`nlohmann/json`、`pugixml`；测试依赖使用 GoogleTest/CTest。
@@ -77,7 +77,7 @@ Customer JAR (optional) -> ProcessBuilder / stdout contract
   -> stdout JSON + optional artifact files
 ```
 
-客户 JAR 只负责进程、合同、超时和暂存输出原子发布；`formats` 负责格式能力，`command_pipeline` 负责统一命令路由，symbol/schematic/footprint adapter 负责领域语义。KiCad/GSch/Schematic 通过 CST/source-preserving 路线保护未知节点；DISA DSYM JSON/XML 先统一到 DTO，再投影到 Symbol IR，DFOO JSON/XML 先进入 Footprint IR，再按 PC 合同导出 GFTP。发布证据以 CMake/CTest、本地 PC contract、六平台真实目标机 smoke、架构/依赖审计和 SHA-256 为准。
+客户 JAR 只负责进程、合同、超时和暂存输出原子发布；`formats` 负责格式能力，`command_pipeline` 负责统一命令路由，symbol/schematic/footprint adapter 负责领域语义。KiCad/GSch/Schematic 通过 CST/source-preserving 路线保护未知节点；DISA DSYM JSON/XML 先统一到 DTO，再投影到 Symbol IR，DFOO JSON/XML 先进入 Footprint IR，再按 PC 合同导出 GFTP。发布证据以 CMake/CTest、本地 PC contract、六平台真实目标机格式/UTF-8 路径/失败保护 smoke、架构/依赖审计、固定归档结构和 SHA-256 为准。
 <!-- GSD:architecture-end -->
 
 <!-- GSD:skills-start source:skills/ -->
