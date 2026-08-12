@@ -113,7 +113,7 @@ target_compile_definitions(kicad_interop_cpp_core
 target_link_libraries(kicad_interop_cpp_core
   PRIVATE
     nlohmann_json::nlohmann_json
-    pugixml::pugixml)
+    ${KICAD_INTEROP_CPP_PUGIXML_TARGET})
 kicad_interop_configure_target_warnings(kicad_interop_cpp_core)
 
 add_library(KicadInterop::CppCore ALIAS kicad_interop_cpp_core)
