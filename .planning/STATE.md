@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
 status: verifying
-stopped_at: Quick task 260812-dw9 local implementation complete; six native target gates pending
-last_updated: "2026-08-12T02:36:58Z"
-last_activity: 2026-08-12 -- Customer-owned JAR migration and six-platform native CLI gates implemented
+stopped_at: Quick task 260812-ina cross-built Windows x86_64 preview delivered; six native target gates pending
+last_updated: "2026-08-12T05:59:48Z"
+last_activity: 2026-08-12 -- Windows x86_64 cross-build preview and complete Java 8 usage guide delivered
 progress:
   total_phases: 10
   completed_phases: 8
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-08-12)
 
 **Core value:** PC 团队可按目标系统和架构使用自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，客户自有 JAR 通过稳定进程合同调用。
-**Current focus:** Quick task 260812-dw9 local verification and six real-target release gates
+**Current focus:** Windows x86_64 cross-build preview complete; six real-target release gates remain
 
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: Quick task 260812-dw9 (Customer-Owned JAR And Six Native CLIs) — VERIFYING
+Phase: Quick task 260812-ina (Windows x86_64 EXE And Java Guide) — COMPLETE
 Plan: 3 of 3 implementation tasks complete
-Status: macOS ARM64 development gate passed; six formal target gates pending
-Last activity: 2026-08-12 -- Removed our Java production module, added Java 8 ProcessBuilder reference and six-platform release gates
-UAT: local macOS ARM64 CMake/CTest/version and script refusal paths verified; Windows/UOS/Kylin not run
+Status: Windows x86_64 cross-build preview passed static/package checks; six formal target gates pending
+Last activity: 2026-08-12 -- Generated cross-built Windows x86_64 EXE/ZIP and verified Java 8 ProcessBuilder integration
+UAT: CTest 65/65, PE/dependency/archive/checksum checks and Java 8 target compilation/real macOS CLI call passed; Windows/UOS/Kylin true-host gates not run
 
 Progress: [██████████] 96%
 
@@ -70,6 +70,7 @@ The following v1 quick tasks remain relevant as foundation context:
 
 | Date | Quick Task | Summary |
 |------|------------|---------|
+| 2026-08-12 | `260812-ina` | 生成带 `cross-build` 标识的 Windows x86_64 EXE/ZIP，补齐 Java 8 编译、ProcessBuilder、协议校验、超时、原子发布及常见错误指南；PE/依赖/归档/校验和、CTest 65/65、Java 8 字节码和真实 macOS CLI 调用通过，Windows x64 真机门禁 pending。 |
 | 2026-08-12 | `260812-dw9` | 将活动交付迁移为客户自有 Java 8+ JAR + Windows/UOS/麒麟双架构原生 CLI：`version` 增加 `os`/`arch`，六平台固定 `bin/contracts/docs` 归档、格式/UTF-8 路径/失败保护门禁与严格 JSON `ProcessBuilder` 参考已实现；macOS ARM64 clean Release、CTest 65/65、`version`/代表转换通过，六个真实目标平台全部 pending。 |
 | 2026-07-06 | `260706-k0k-implement-dfoo-to-gftp-lossless-export-a` | 对齐 DFOO -> GFTP 无损导出：GFTP 根节点改写 `descr`，丝印线输出 `SILKTOP` 和 subclass 元数据，解析 `SILKTOP` 回归一到 `F.SilkS`，并通过 `KicadInteropLossless.*` property 嵌入 JSON/XML DFOO 原文；本地 CMake 构建、footprint/dfoo/gftp 定向 CTest 和完整 CTest 64/64 通过。 |
 | 2026-07-01 | `260701-ojn-gftp-footprint-attributes-properties-gsy` | 补齐 GFTP footprint 输出覆盖：`.gftp` 继续保持只写 S-expression，同时写出已建模 `property` 节点和额外 `fp_text user`，覆盖 `Name` / `Device` 等字段；刷新 release matrix 报告里的 `.gsym` 文件名证据；本地 CMake 构建、footprint 定向测试、CTest 59/59 和 diff 空白检查通过。 |
@@ -229,6 +230,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-08-12T02:36:58Z
-Stopped at: Quick task 260812-dw9 local implementation complete; six native target gates pending
-Resume file: .planning/quick/260812-dw9-jar-java-windows-uos-x86-64-arm64-cli/260812-dw9-SUMMARY.md
+Last session: 2026-08-12T05:59:48Z
+Stopped at: Quick task 260812-ina cross-built Windows x86_64 preview delivered; six native target gates pending
+Resume file: .planning/quick/260812-ina-windows-x86-64-exe-java-8/260812-ina-SUMMARY.md
