@@ -1,10 +1,12 @@
 # KiCad Interop C++ CLI
 
-这是 v3.0 PC 交付范围内唯一保留的生产代码子树。目标产物是原生 C++ CLI：
+这是 v3.0 PC 交付范围内唯一保留的生产代码子树。开发 target 固定为：
 
 ```text
-kicad-symbol-toolkit-win-x64.exe
+kicad-symbol-toolkit
 ```
+
+发布产物覆盖 Windows x86_64/ARM64、UOS V20 桌面版 x86_64/ARM64 和银河麒麟 V10 桌面版 x86_64/ARM64；不同目标机必须分别原生构建，不能交叉复制或改名冒充。
 
 ## Build
 
@@ -28,13 +30,20 @@ ctest --preset cpp-fetch-deps
 
 仓库级 `.clangd` 已限定在 `cpp/**` 生效，并优先读取 `cpp/build/compile_commands.json`。首次打开项目或清理构建目录后，先运行一次 configure/build，让编辑器拿到 C++20、include path 和 CMake target 配置。
 
-Windows x64 release smoke 使用：
+Windows release gate 必须在与 `-Arch` 一致的真实 Windows 主机运行：
 
 ```powershell
-.\scripts\windows-cpp-release-smoke.ps1 -FetchDeps
+.\scripts\windows-cpp-release-smoke.ps1 -Arch x64 -FetchDeps
+.\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps
 ```
 
-该脚本会生成 `.planning\validation\windows-cpp-smoke-report.json`。非 Windows 主机只能用 `-AllowSkip` 写 skipped report，不能作为 release pass 证据。
+UOS/麒麟 release gate 必须在对应真实桌面系统和目标 CPU 上运行，脚本会从系统文件与 `uname -m` 自动识别目标，不提供绕过参数：
+
+```bash
+scripts/linux-cpp-release-smoke.sh --fetch-deps
+```
+
+两条脚本都执行干净 Release build、完整 CTest、version/代表转换/0-3 退出码 smoke、架构与动态依赖审计、包内和归档 SHA-256、解包校验与复跑。只有全部阶段通过才生成 `status: pass` 报告；其他主机不能生成替代证据。
 
 ## Static Analysis
 
@@ -69,6 +78,7 @@ include-what-you-use -p cpp/build cpp/src/formats.cpp
 ## Boundary
 
 - 生产入口只有进程级 CLI target `kicad-symbol-toolkit`。
+- 本仓库不生产 Java JAR；客户在自有 JAR 内通过进程 API 调用相应平台 CLI。
 - C++ core library 只服务 CLI 和 C++ 测试，不声明稳定 SDK ABI。
 - 不保留 Node sidecar、Web/API、TypeScript package、WASM target 或 C ABI dynamic library。
 - stdout JSON、stderr 摘要和 exit code 仍按 PC 集成合同保持稳定。

@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: milestone
-status: executing
-stopped_at: Phase 33 local implementation complete; JAR-08 and REL-02 Windows x64 smoke evidence pending
-last_updated: "2026-08-11T05:15:00Z"
-last_activity: 2026-08-11 -- Phase 33 Java 17 shaded JAR implementation and local verification completed
+status: verifying
+stopped_at: Quick task 260812-dw9 local implementation complete; six native target gates pending
+last_updated: "2026-08-12T02:36:58Z"
+last_activity: 2026-08-12 -- Customer-owned JAR migration and six-platform native CLI gates implemented
 progress:
   total_phases: 10
   completed_phases: 8
@@ -18,37 +18,37 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-06-02)
+See: .planning/PROJECT.md (updated 2026-08-12)
 
-**Core value:** PC 团队可用一个自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，Java 客户可通过单一 JAR 调用该 CLI。
-**Current focus:** Phase 33 local implementation complete; JAR-08 and REL-02 Windows x64 smoke remain pending
+**Core value:** PC 团队可按目标系统和架构使用自包含 C++ CLI 稳定导入、校验、转换并导出受支持 KiCad/GSch/DISA/IR 文件，客户自有 JAR 通过稳定进程合同调用。
+**Current focus:** Quick task 260812-dw9 local verification and six real-target release gates
 
 ## Current Position
 
 Milestone: v3.0 C++ PC CLI Export Toolkit — ACTIVE
-Phase: 33 (Java Client JAR Integration) — IN PROGRESS
-Plan: 1 of 1 complete
-Status: Local Java implementation and verification complete; Windows x64 SDK smoke evidence still pending
-Last activity: 2026-08-11 -- Java 17 shaded JAR, safe process adapter and Windows SDK smoke script completed
-UAT: Phase 33 local 7 passed, 1 blocked by Windows x64 host
+Phase: Quick task 260812-dw9 (Customer-Owned JAR And Six Native CLIs) — VERIFYING
+Plan: 3 of 3 implementation tasks complete
+Status: macOS ARM64 development gate passed; six formal target gates pending
+Last activity: 2026-08-12 -- Removed our Java production module, added Java 8 ProcessBuilder reference and six-platform release gates
+UAT: local macOS ARM64 CMake/CTest/version and script refusal paths verified; Windows/UOS/Kylin not run
 
 Progress: [██████████] 96%
 
 ## Milestone v3.0 Scope
 
-Milestone v3.0 delivers a Windows x64 C++ native CLI export/conversion toolkit for the PC team. TypeScript, Web, API, WASM and Node provider implementations have been removed from the production tree; historical references remain only in GSD records and archived docs.
+Milestone v3.0 delivers native C++ CLI export/conversion archives for Windows x86_64/ARM64, UOS V20 desktop x86_64/ARM64 and Kylin V10 desktop x86_64/ARM64. TypeScript, Web, API, WASM, Node provider and our Java JAR implementations have been removed from the production tree; historical references remain only in GSD records and archived docs.
 
 Target outcomes:
 
-- `kicad-symbol-toolkit-win-x64.exe` release artifact and `kicad-symbol-toolkit` CMake target.
+- `kicad-symbol-toolkit` CMake target and six fixed native release archives.
 - CLI commands: `inspect`, `validate`, `import`, `export`, `convert`.
 - Stable PC stdout JSON contract with `schemaVersion: "1.0"`, `ok`, `exitCode`, `formatId`, `kind`, `metrics`, `diagnostics`, `document`, `artifacts`, `outputFiles`.
 - stderr human summary only; exit codes: `0` success, `1` parse/validation/export failure, `2` argument error, `3` IO/path/size-limit failure.
 - C++ S-expression/JSON/XML parsers, Domain IR, exporters, artifact writer and semantic diff.
 - Fixture matrix: `tlp250.kicad_sym`, `4xxx`, `74xGxx`, `video_schlib_VCC.*.dsym`, `MY-STM32/MY-STM32.kicad_sch`.
-- PC release docs, Windows x64 smoke, dependency pin/audit and rollback plan.
-- Java 17 shaded JAR、独立 EXE SDK 布局和只依赖 JDK 类型的公共 API。
-- Phase 31 non-CLI production path removal was applied early on 2026-06-02 by direct user request; release readiness still depends on REL-02 Windows x64 smoke evidence.
+- PC release docs, six-platform smoke, dependency pin/audit, SHA-256 and per-platform rollback plan.
+- Java 8+ standard-library ProcessBuilder reference for the customer's own JAR; no repository JAR/Maven deliverable.
+- Phase 31 non-CLI removal remains in force; release readiness is evaluated separately on each of the six real target hosts.
 
 ## Milestone v2.2 Scope
 
@@ -138,13 +138,14 @@ Recent decisions affecting current work:
 - Introduce NetGraph before treating schematic edits as export-safe.
 - Use KiCad CLI as golden KiCad compatibility oracle and kicad-happy as semantic analysis aid.
 - Use a dialect adapter for `gsch_symbol_lib` instead of forking the KiCad symbol parser.
-- v3.0 production deliverable is the Windows x64 native C++ CLI `kicad-symbol-toolkit-win-x64.exe`.
+- v3.0 production deliverables are six native C++ CLI archives for Windows/UOS/Kylin on x86_64/ARM64.
 - Keep the internal C++ core library for reuse, but do not expose public SDK, C ABI, WASM, Node provider or API server in active v3.0 scope.
-- Deliver the Java JAR as a blocking process adapter over the frozen CLI schema, not as an in-process format SDK.
+- The customer owns the Java 8+ JAR and calls the matching CLI through ProcessBuilder; Phase 33 repository JAR delivery is superseded.
 - TypeScript/Web/API/Node/WASM production paths were removed early by direct user request on 2026-06-02; GSD history remains for traceability.
 
 ### Roadmap Evolution
 
+- 2026-08-12: Quick task `260812-dw9` superseded the Phase 33 Java JAR delivery with customer-owned Java integration and six native Windows/UOS/Kylin targets.
 - 2026-08-11: Phase 33 added for the customer-required Java 17 shaded JAR process adapter and Windows SDK delivery.
 
 - 2026-05-06: Milestone v2.0 added for KiCad schematic Web interoperability.
@@ -191,14 +192,14 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Collect Windows x64 smoke evidence for Phase 30 REL-02.
-- Keep the DFOO/GFTP PC contract covered by local CTest and Windows x64 smoke evidence; KiCad `.kicad_mod` remains internal/future scope.
+- Collect separate pass evidence on Windows x86_64, Windows ARM64, UOS V20 x86_64, UOS V20 ARM64, Kylin V10 x86_64 and Kylin V10 ARM64 real hosts.
+- Keep the DFOO/GFTP PC contract covered by local CTest and each applicable target smoke; KiCad `.kicad_mod` remains internal/future scope.
 - Optional: connect true Python kicad-happy analyzer later if the environment standardizes on Python 3.10+; Phase 13 currently ships the accepted TypeScript equivalent analyzer.
 
 ### Blockers/Concerns
 
 - Do not expand active v3.0 back into Web/API/WASM/Node provider or public SDK work without an explicit new milestone decision.
-- Windows x64 smoke evidence is still required before claiming Windows release readiness.
+- All six formal targets are pending; macOS ARM64 development evidence cannot be used to claim any Windows/UOS/Kylin release readiness.
 - DFOO/GFTP is part of the v3.0 PC footprint contract for `.json.dfoo` / `.xml.dfoo` -> `gftp-footprint`; KiCad `.kicad_mod` and footprint IR JSON remain internal capabilities.
 - KiCad visual fidelity and KiCad net semantics remain separate gates; both must pass before claiming schematic export parity.
 - `4xxx` and `74xGxx` are local GSch fixtures and have no extension; CLI auto-detection must not rely solely on `.gsym` file suffix filtering.
@@ -227,6 +228,6 @@ Recent decisions affecting current work:
 
 ## Session Continuity
 
-Last session: 2026-06-02T14:25:48.000Z
-Stopped at: Phase 31 decommission applied early; Windows x64 smoke evidence still pending
-Resume file: .planning/quick/260602-v5i-v3-0-c-c-cli-cmake-fixtures-pc-gsd/SUMMARY.md
+Last session: 2026-08-12T02:36:58Z
+Stopped at: Quick task 260812-dw9 local implementation complete; six native target gates pending
+Resume file: .planning/quick/260812-dw9-jar-java-windows-uos-x86-64-arm64-cli/260812-dw9-SUMMARY.md

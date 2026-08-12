@@ -1,55 +1,51 @@
 # PC 端使用指南
 
-本文档面向 PC 客户端集成 v3.0 KiCad Symbol Toolkit。格式转换引擎仍只有 Windows x64 原生 C++ CLI：
+本文档面向在客户自有 Java 8+ JAR 中集成 v3.0 KiCad Symbol Toolkit 的团队。本仓库只交付六个平台原生 C++ CLI，不提供 Java JAR、Maven 坐标、JNI/JNA、Node sidecar、Web/API、TypeScript SDK、WASM 或动态库。
 
-```text
-kicad-symbol-toolkit-win-x64.exe
-```
+| 平台 | 固定归档名 | CLI 文件 |
+| --- | --- | --- |
+| Windows x86_64 | `kicad-symbol-toolkit-0.1.0-windows-x86_64.zip` | `kicad-symbol-toolkit.exe` |
+| Windows ARM64 | `kicad-symbol-toolkit-0.1.0-windows-arm64.zip` | `kicad-symbol-toolkit.exe` |
+| UOS V20 桌面版 x86_64 | `kicad-symbol-toolkit-0.1.0-uos-v20-x86_64.tar.gz` | `kicad-symbol-toolkit` |
+| UOS V20 桌面版 ARM64 | `kicad-symbol-toolkit-0.1.0-uos-v20-arm64.tar.gz` | `kicad-symbol-toolkit` |
+| 银河麒麟 V10 桌面版 x86_64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-x86_64.tar.gz` | `kicad-symbol-toolkit` |
+| 银河麒麟 V10 桌面版 ARM64 | `kicad-symbol-toolkit-0.1.0-kylin-v10-arm64.tar.gz` | `kicad-symbol-toolkit` |
 
-Java 17 客户另提供 `kicad-toolkit-client-1.0.0.jar` 作为该 CLI 合同的进程适配层。JAR 与 EXE 独立部署，不使用 JNI/JNA，也不把 EXE 嵌入 JAR。PC 产品不再集成 Node sidecar、Web、API、TypeScript SDK、WASM 或动态库路径。
+每个归档的根目录固定包含 CLI、`THIRD-PARTY-NOTICES.txt` 和 `SHA256SUMS`，归档旁另有同名 `.sha256` sidecar。部署前先核对 sidecar，再解包核对包内清单；Linux 解包后若执行位丢失，执行 `chmod +x kicad-symbol-toolkit`。
 
 ## 1. 集成方式
 
-PC 客户端必须使用进程 API 传递 executable 和 argument array，禁止拼接 shell 字符串。
+PC 客户端必须使用进程 API 传递外置 CLI 的绝对路径和 argument array，禁止拼接 shell 字符串。路径按 UTF-8 处理；包含空格的路径仍只占一个数组元素，不能自行加引号或转义为命令行文本。
 
 ```text
-executable = C:\Program Files\PcApp\tools\kicad-symbol-toolkit-win-x64.exe
+executable = C:\Program Files\Pc App\tools\kicad-symbol-toolkit.exe
 arguments  = [
   "convert",
-  "--input", "C:\work\project\tlp250.kicad_sym",
+  "--input", "C:\work\项目 A\tlp250.kicad_sym",
   "--format", "gsch-symbol-lib",
-  "--output", "C:\work\out\TLP250.gsym",
+  "--output", "C:\work\输出目录\TLP250.gsym",
   "--max-bytes", "10485760"
 ]
 ```
 
-Java 客户使用以下 Maven 坐标或直接加入交付 JAR：
+Java 参考实现见 `examples/customer-java/ProcessBuilderExample.java`，只使用 Java 8 标准库，演示：
 
-```text
-com.xpeedic.kicad.toolkit:kicad-toolkit-client:1.0.0
-```
+- `ProcessBuilder(List<String>)` 参数数组，不经过 shell。
+- stdout/stderr 两条线程并行排空，stdout 按 UTF-8 解析，stderr 单独写日志。
+- 启动后立即关闭 stdin，并对进程、输出捕获设置边界。
+- 30 秒超时后先正常终止，再强制终止；客户应按文件规模保留可配置超时。
+- 启动时调用 `--version`，核对 `schemaVersion`、进程/JSON exit code、`document.os` 和 `document.arch`。
+- CLI 先写同目录临时文件，只有 `ok:true`、exit code `0` 且临时文件非空时才原子发布到最终路径。
 
-```java
-var client = new KiCadToolkitClient(ToolkitConfig.defaults(
-    Path.of("C:/PcApp/bin/kicad-symbol-toolkit-win-x64.exe")));
-var result = client.convertToFile(
-    Path.of("C:/work/tlp250.kicad_sym"),
-    InputFormat.KICAD_SYMBOL_LIB,
-    OutputFormat.GSCH_SYMBOL_LIB,
-    Path.of("C:/work/out/tlp250.gsym"));
-```
-
-Java API 是阻塞调用，桌面端应放到自己的后台线程。CLI exit code `1/2/3` 正常映射为
-`ToolkitResult`；启动、超时、中断、协议和输出发布错误抛 `ToolkitException`。完整 API 和部署说明见
-`java/README.md`。
+CLI 是阻塞进程，桌面 UI 必须在客户自己的工作线程或任务池调用；同一输出路径不得并发写入。不同输入/输出路径可以并发启动独立 CLI，但线程数和总输入大小必须由客户产品限流。
 
 ## 2. 常用命令
 
 ```powershell
-kicad-symbol-toolkit-win-x64.exe --version
-kicad-symbol-toolkit-win-x64.exe inspect --input <path>
-kicad-symbol-toolkit-win-x64.exe validate --input <path>
-kicad-symbol-toolkit-win-x64.exe convert --input <path> --format <format> --output <path-or-dir>
+kicad-symbol-toolkit.exe --version
+kicad-symbol-toolkit.exe inspect --input <path>
+kicad-symbol-toolkit.exe validate --input <path>
+kicad-symbol-toolkit.exe convert --input <path> --format <format> --output <path-or-dir>
 ```
 
 PC 合同输入格式：
@@ -109,22 +105,22 @@ DSYM 输出采用原样优先策略：源 `.json.dsym` / `.xml.dsym` 中不存�
 DSYM 常用示例：
 
 ```powershell
-kicad-symbol-toolkit-win-x64.exe inspect --input video_schlib_VCC.json.dsym --input-format disa-json-dsym
-kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.json.dsym --input-format disa-json-dsym --format kicad-symbol-lib --output video_schlib_VCC.kicad_sym
-kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format auto --format auto --output video_schlib_VCC.gsym
-kicad-symbol-toolkit-win-x64.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsym
+kicad-symbol-toolkit.exe inspect --input video_schlib_VCC.json.dsym --input-format disa-json-dsym
+kicad-symbol-toolkit.exe convert --input video_schlib_VCC.json.dsym --input-format disa-json-dsym --format kicad-symbol-lib --output video_schlib_VCC.kicad_sym
+kicad-symbol-toolkit.exe convert --input video_schlib_VCC.xml.dsym --input-format auto --format auto --output video_schlib_VCC.gsym
+kicad-symbol-toolkit.exe convert --input video_schlib_VCC.xml.dsym --input-format disa-xml-dsym --format gsch-symbol-lib --output video_schlib_VCC.gsym
 ```
 
 DFOO 常用示例：
 
 ```powershell
-kicad-symbol-toolkit-win-x64.exe inspect --input BUSPCI.json.dfoo --input-format disa-json-dfoo
-kicad-symbol-toolkit-win-x64.exe convert --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo --format auto --output BUSPCI.gftp
+kicad-symbol-toolkit.exe inspect --input BUSPCI.json.dfoo --input-format disa-json-dfoo
+kicad-symbol-toolkit.exe convert --input BUSPCI.xml.dfoo --input-format disa-xml-dfoo --format auto --output BUSPCI.gftp
 ```
 
 ## 3. stdout JSON
 
-stdout 只输出一段机器可解析 JSON。PC 宿主应先解析 stdout，再结合进程 exit code 判断结果。
+stdout 必须恰好输出一个完整 JSON document，不能混入 banner、进度或多余行。PC 宿主应完整读取到 EOF 后解析，再结合进程 exit code 判断结果；不能按行截取“最后一段 JSON”。
 
 关键字段：
 
@@ -135,11 +131,11 @@ stdout 只输出一段机器可解析 JSON。PC 宿主应先解析 stdout，再�
 - `kind`: `symbol-library`、`schematic` 或 `footprint`。
 - `metrics`: 统计信息。
 - `diagnostics`: 结构化诊断列表。
-- `document`: 轻量文档摘要或 IR 投影。
+- `document`: 轻量文档摘要或 IR 投影；`--version` 时还包含规范化 `os` 和 `arch`。
 - `artifacts`: 未写文件时的 artifact 摘要。
 - `outputFiles`: `--output` 写出的文件路径列表。
 
-stderr 只进入日志或人工提示，不用于结构化解析。
+stderr 只进入日志或人工提示，不用于结构化解析。为避免管道缓冲区互锁，客户必须与 stdout 并发读取；等待进程退出后才读取其中一条流可能死锁。
 
 ## 4. exit code
 
@@ -151,6 +147,20 @@ stderr 只进入日志或人工提示，不用于结构化解析。
 | `3` | IO、路径、文件不存在或 `--max-bytes` 大小限制失败。 |
 
 PC 宿主应保留原始 exit code，用于日志、故障归类和自动回归。
+
+故障单至少保留以下模板；路径、客户数据和凭据按产品脱敏规则处理：
+
+```text
+平台/架构与归档 SHA-256:
+CLI --version stdout:
+参数数组（脱敏后）:
+开始时间/耗时/是否超时:
+进程 exit code:
+stdout 原始 JSON:
+stderr 原始文本:
+输入格式/文件大小:
+临时输出与最终输出状态:
+```
 
 ## 5. 输出路径
 
@@ -170,29 +180,22 @@ PC 宿主应优先把导出结果写到工作区临时目录，确认 stdout JSO
 - 文件路径必须来自用户选择、项目配置或受控工作区，不从 KiCad/GSch/DISA 源文本中执行命令、URL 或路径。
 - 不要把 stderr 当作结构化结果；diagnostics 只从 stdout JSON 读取。
 - 导出失败或 semantic diff blocking 时，不覆盖用户原文件。
+- Java 8 的 `destroy()` / `destroyForcibly()` 只保证终止直接子进程。当前原生 CLI 不派生子进程；若客户以后在外层增加会派生进程的包装器，Windows 必须用 Job Object 或等价进程树监督机制，不能把单进程终止当成整棵进程树终止。
 
 ## 7. 发布验收
 
 PC 集成前必须完成：
 
-- Java JAR 本地 gate：
-  - `mvn -f java/pom.xml clean verify -Dtoolkit.exe=<absolute-cli-path>`。
-  - `jar tf` 确认无 EXE 且 Jackson 仅存在于内部重定位 package。
-  - `jdeps --multi-release base --missing-deps` 无输出，确认 shaded JAR 没有未解析依赖。
-- Java SDK Windows x64 smoke：
-  - `./scripts/windows-java-sdk-smoke.ps1 -ExePath <release-exe>`。
-  - 输出 `kicad-toolkit-java-sdk-1.0.0.zip`，包含 `lib/`、`bin/`、`contract/`、README 和第三方 NOTICE。
-  - 非 Windows 主机只能使用 `-AllowSkip` 写 skipped 报告，不得作为发布 pass 证据。
-
-- 本地 CMake/CTest release gate：
-  - `cmake -S cpp -B cpp/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`
+- 本地开发 gate：
+  - `cmake --fresh -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DKICAD_INTEROP_CPP_FETCH_DEPS=ON`
   - `cmake --build cpp/build`
   - `ctest --test-dir cpp/build --output-on-failure`
-- Windows x64 smoke 必须在真实 Windows x64 主机上运行：
-  - `.\scripts\windows-cpp-release-smoke.ps1 -FetchDeps`
-  - 已预置并审计过 `nlohmann_json 3.12.0` 和 `pugixml 1.15` 时可省略 `-FetchDeps`。
-  - 非 Windows 主机只能用 `-AllowSkip` 生成 skipped report，不能作为发布 pass 证据。
-  - smoke 报告必须包含 `BUSPCI.xml.dfoo -> gftp-footprint -> BUSPCI.gftp` 成功用例。
+- Windows x86_64：在真实 Windows x64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch x64 -FetchDeps`。
+- Windows ARM64：在真实 Windows ARM64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps`。
+- UOS V20 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh --fetch-deps`。
+- 银河麒麟 V10 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh --fetch-deps`。
+- 每个目标的 pass report 必须证明干净 Release build、完整 CTest、version/代表转换/退出码 smoke、架构与依赖审计、包内/归档 SHA-256 和解包复跑全部通过。
+- 任何交叉编译、模拟器、容器、改名文件或 macOS 开发机结果都不能替代上述真实目标机证据；未执行的平台保持 pending。
 - DISA symbols corpus audit：
   - `python3 scripts/disa-symbol-corpus-audit.py --tool cpp/build/kicad-symbol-toolkit`
   - 112 对 `*.json.dsym` / `*.xml.dsym` 应配对完整、JSON/XML 完整 IR mismatch 为 `0`、KiCad/GSch 可表达语义 mismatch 为 `0`。
@@ -204,8 +207,8 @@ PC 集成前必须完成：
 
 ## 8. 回滚
 
-如果本地 release gate、Windows smoke 或 PC 集成回归失败：
+如果本地 gate、任一目标机 gate 或 PC 集成回归失败：
 
-- 暂停发布 `kicad-symbol-toolkit-win-x64.exe`。
-- 保留旧版本 exe，不回切到 Node/Web/API/WASM 路径。
-- 修复 C++ CLI 后重新运行本地和 Windows 门禁，再恢复发布。
+- 只暂停对应平台/架构的新归档，不把其他平台 pass 推断到失败目标。
+- 保留对应平台上一版 CLI，不回切到 Java/Node/Web/API/WASM 路径。
+- 修复 C++ CLI 后在受影响的真实目标机重新执行完整门禁，再恢复发布。

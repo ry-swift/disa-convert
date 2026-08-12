@@ -172,8 +172,6 @@ vitest-*.json
 !cpp/tests/**/*.h
 !cpp/tests/fixtures/
 !cpp/tests/fixtures/**
-!java/src/test/
-!java/src/test/**
 
 # 文档和演示稿编辑临时文件
 ~$*
