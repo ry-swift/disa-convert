@@ -112,6 +112,11 @@ $sidecarPath = "$archivePath.sha256"
 $packageDir = Join-Path $BuildDir "package-windows-$targetArch"
 $builtExe = Join-Path $BuildDir "Release/kicad-symbol-toolkit.exe"
 $completedStages = @()
+$javaProcessBuilderGate = [ordered]@{
+  required = $Arch -eq "x64"
+  status = "not-required"
+  compiler = ""
+}
 Remove-Item -Force -ErrorAction SilentlyContinue $Report
 
 try {
@@ -268,6 +273,43 @@ try {
       "inspect", "--input", (Resolve-Path "tlp250.kicad_sym").Path
     ) 0)
 
+  if ($Arch -eq "x64") {
+    if (-not (Get-Command javac -ErrorAction SilentlyContinue) -or
+        -not (Get-Command java -ErrorAction SilentlyContinue)) {
+      throw "Windows x86_64 release gate requires JDK 8+ java and javac on PATH."
+    }
+    $javacVersion = (& javac -version 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or $javacVersion -notmatch '^javac\s+(?:1\.)?(\d+)') {
+      throw "Windows x86_64 release gate requires JDK 8+ javac on PATH."
+    }
+    $javacMajor = [int]$Matches[1]
+    if ($javacMajor -lt 8) {
+      throw "Windows x86_64 release gate requires JDK 8+; detected $javacVersion."
+    }
+    $javaSmokeDir = Join-Path $BuildDir "java-smoke"
+    $javaClassesDir = Join-Path $javaSmokeDir "classes"
+    $javaOutput = Join-Path $javaSmokeDir "tlp250.java.symbol-ir.json"
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $javaSmokeDir
+    New-Item -ItemType Directory -Force -Path $javaClassesDir | Out-Null
+    $javacArgs = if ($javacMajor -eq 8) {
+      @("-encoding", "UTF-8", "-source", "8", "-target", "8", "-d", $javaClassesDir,
+        (Join-Path $unpackDir "docs/ProcessBuilderExample.java"))
+    } else {
+      @("-encoding", "UTF-8", "--release", "8", "-d", $javaClassesDir,
+        (Join-Path $unpackDir "docs/ProcessBuilderExample.java"))
+    }
+    Invoke-Checked "Java 8 example compile" "javac" $javacArgs
+    Invoke-Checked "Java ProcessBuilder unpacked CLI smoke" "java" @(
+      "-cp", $javaClassesDir, "ProcessBuilderExample", $unpackedExe,
+      (Resolve-Path "tlp250.kicad_sym").Path, $javaOutput
+    )
+    if (-not (Test-Path -Path $javaOutput -PathType Leaf) -or (Get-Item $javaOutput).Length -eq 0) {
+      throw "Java ProcessBuilder smoke did not publish a non-empty output file."
+    }
+    $javaProcessBuilderGate.status = "pass"
+    $javaProcessBuilderGate.compiler = $javacVersion
+  }
+
   $reportDir = Split-Path -Parent $Report
   if ($reportDir) { New-Item -ItemType Directory -Force -Path $reportDir | Out-Null }
   [ordered]@{
@@ -285,6 +327,7 @@ try {
     }
     archive = $archiveName
     archiveSha256 = $archiveHash
+    javaProcessBuilderGate = $javaProcessBuilderGate
     completedStages = $completedStages
     generatedAtUtc = [DateTime]::UtcNow.ToString("o")
   } | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -Path $Report

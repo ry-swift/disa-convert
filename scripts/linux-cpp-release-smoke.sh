@@ -11,6 +11,7 @@ must match TARGET; the CPU architecture is auto-detected.
 
 Prerequisites:
   python3, cmake, a C++20 compiler, ctest, file, readelf, ldd, sha256sum and tar
+  UOS V20 x86_64 additionally requires a matching JDK 8+ java and javac on PATH
 
 Options:
   --build-dir PATH  CMake build directory (default: cpp/build-linux-release)
@@ -143,6 +144,9 @@ esac
 archive_path="$dist_dir/$archive_name"
 sidecar_path="$archive_path.sha256"
 cli_path="$build_dir/kicad-symbol-toolkit"
+java_gate_required=false
+java_gate_status=not-required
+javac_version=""
 rm -f "$report"
 
 tmp_root=$(mktemp -d)
@@ -326,11 +330,43 @@ run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 --version
 require_version_platform linux "$target_arch"
 run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 inspect --input "$repo_root/tlp250.kicad_sym"
 
+if [[ $distro == uos-v20 && $target_arch == x86_64 ]]; then
+  java_gate_required=true
+  command -v java >/dev/null || { printf 'error: UOS V20 x86_64 release gate requires JDK 8+ java on PATH\n' >&2; exit 1; }
+  command -v javac >/dev/null || { printf 'error: UOS V20 x86_64 release gate requires JDK 8+ javac on PATH\n' >&2; exit 1; }
+  javac_version=$(javac -version 2>&1)
+  if [[ $javac_version =~ ^javac[[:space:]]+1\.([0-9]+) ]]; then
+    javac_major=${BASH_REMATCH[1]}
+  elif [[ $javac_version =~ ^javac[[:space:]]+([0-9]+) ]]; then
+    javac_major=${BASH_REMATCH[1]}
+  else
+    printf 'error: cannot parse javac version: %s\n' "$javac_version" >&2
+    exit 1
+  fi
+  ((javac_major >= 8)) || { printf 'error: JDK 8+ required; detected %s\n' "$javac_version" >&2; exit 1; }
+  java_classes="$tmp_root/java-classes"
+  java_output_dir="$tmp_root/java-output"
+  java_output="$java_output_dir/tlp250.java.symbol-ir.json"
+  mkdir "$java_classes" "$java_output_dir"
+  if ((javac_major == 8)); then
+    javac -encoding UTF-8 -source 8 -target 8 -d "$java_classes" \
+      "$unpack_dir/docs/ProcessBuilderExample.java"
+  else
+    javac -encoding UTF-8 --release 8 -d "$java_classes" \
+      "$unpack_dir/docs/ProcessBuilderExample.java"
+  fi
+  java -cp "$java_classes" ProcessBuilderExample \
+    "$unpack_dir/bin/kicad-symbol-toolkit" "$repo_root/tlp250.kicad_sym" "$java_output"
+  [[ -s $java_output ]] || { printf 'error: Java ProcessBuilder smoke output is empty\n' >&2; exit 1; }
+  java_gate_status=pass
+fi
+
 mkdir -p "$(dirname "$report")"
 generated_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
 python3 - \
   "$report" "$distro" "$target_arch" "$archive_name" "$archive_hash" "$generated_at" \
-  "$os_id" "$os_version_id" "$os_version_name" "$os_pretty_name" <<'PY'
+  "$os_id" "$os_version_id" "$os_version_name" "$os_pretty_name" \
+  "$java_gate_required" "$java_gate_status" "$javac_version" <<'PY'
 import json
 import sys
 
@@ -350,6 +386,11 @@ report = {
     },
     "archive": sys.argv[4],
     "archiveSha256": sys.argv[5],
+    "javaProcessBuilderGate": {
+        "required": sys.argv[11] == "true",
+        "status": sys.argv[12],
+        "compiler": sys.argv[13] or None,
+    },
     "generatedAtUtc": sys.argv[6],
 }
 with open(sys.argv[1], "w", encoding="utf-8") as stream:

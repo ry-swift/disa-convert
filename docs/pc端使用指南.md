@@ -206,7 +206,9 @@ PC 集成前必须完成：
 - Windows ARM64：在真实 Windows ARM64 主机运行 `.\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps`；只接受 Windows 11 客户端，拒绝 Server。
 - UOS V20 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh uos-v20 --fetch-deps`。
 - 银河麒麟 V10 桌面版 x86_64/ARM64：分别在对应真实目标机运行 `scripts/linux-cpp-release-smoke.sh kylin-v10 --fetch-deps`。
+- Windows x86_64 与 UOS V20 x86_64 发布主机必须在 `PATH` 中提供同架构 JDK 8+ 的 `java` / `javac`。这两台主机分别以 Java 8 目标编译归档内 `docs/ProcessBuilderExample.java`，并通过它真实调用解包后的 CLI；其他四个目标不重复该跨语言 smoke。
 - 每个目标的 pass report 必须证明干净 Release build、完整 CTest、version、inspect、validate、DSYM→GSYM、DFOO→GFTP、退出码 1/2/3、中文与空格路径、`--max-bytes` exit 3、失败不覆盖既有输出、架构与依赖审计、精确包内相对路径/全文件 SHA-256 和从 `bin/` 解包复跑全部通过；Windows report 还必须记录客户端版本、build、caption、ProductType 与宿主架构。
+- Windows x86_64 与 UOS V20 x86_64 的 pass report 还必须包含 `javaProcessBuilderGate.status: "pass"` 和实际 `javac` 版本；其他四个平台必须记录 `status: "not-required"`，不能用它们替代上述 Windows/Linux Java 调用证据。
 - 任何交叉编译、模拟器、容器、改名文件或 macOS 开发机结果都不能替代上述真实目标机证据；未执行的平台保持 pending。
 - DISA symbols corpus audit：
   - `python3 scripts/disa-symbol-corpus-audit.py --tool cpp/build/kicad-symbol-toolkit`

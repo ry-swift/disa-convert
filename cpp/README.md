@@ -37,16 +37,18 @@ Windows release gate 必须在与 `-Arch` 一致的真实 Windows 主机运行�
 .\scripts\windows-cpp-release-smoke.ps1 -Arch ARM64 -FetchDeps
 ```
 
+Windows x86_64 发布主机还必须在 `PATH` 中提供同架构 JDK 8+ 的 `java` / `javac`。该门禁会以 Java 8 目标编译归档内示例，并通过示例实际调用解包后的 CLI；Windows ARM64 不重复这项跨语言 smoke。
+
 UOS/麒麟 release gate 必须在对应真实桌面系统和目标 CPU 上运行。第一个位置参数声明目标发行版；脚本会从系统文件自动识别并要求与参数一致，再用 `uname -m` 选择固定包名：
 
-发布主机必须预装 `python3`、`cmake`、支持 C++20 的编译器、`ctest`、`file`、`readelf`、`ldd`、`sha256sum` 和 `tar`。若使用 `--fetch-deps`，还必须允许 CMake 获取固定版本依赖。
+发布主机必须预装 `python3`、`cmake`、支持 C++20 的编译器、`ctest`、`file`、`readelf`、`ldd`、`sha256sum` 和 `tar`。UOS V20 x86_64 还必须在 `PATH` 中提供同架构 JDK 8+ 的 `java` / `javac`，用于编译归档内示例并通过示例实际调用解包后的 CLI；其余三个 Linux 目标不重复这项跨语言 smoke。若使用 `--fetch-deps`，还必须允许 CMake 获取固定版本依赖。
 
 ```bash
 scripts/linux-cpp-release-smoke.sh uos-v20 --fetch-deps
 scripts/linux-cpp-release-smoke.sh kylin-v10 --fetch-deps
 ```
 
-两条脚本都执行干净 Release build、完整 CTest、version、inspect、validate、DSYM→GSYM、DFOO→GFTP、0-3 退出码、中文与空格路径、`--max-bytes` 和失败不覆盖 smoke，以及架构/动态依赖审计、包内和归档 SHA-256、解包 version/inspect 复跑。归档固定包含 `bin/` CLI、stdout schema、客户指南、Java 示例、NOTICE 和覆盖前五者的 `SHA256SUMS`。只有全部阶段通过才生成 `status: pass` 报告；其他主机不能生成替代证据。
+两条脚本都执行干净 Release build、完整 CTest、version、inspect、validate、DSYM→GSYM、DFOO→GFTP、0-3 退出码、中文与空格路径、`--max-bytes` 和失败不覆盖 smoke，以及架构/动态依赖审计、包内和归档 SHA-256、解包 version/inspect 复跑。Windows x86_64 与 UOS V20 x86_64 还会编译并运行解包后的 `ProcessBuilderExample.java`，报告中的 `javaProcessBuilderGate` 必须为 `pass`；其他目标明确记录 `not-required`。归档固定包含 `bin/` CLI、stdout schema、客户指南、Java 示例、NOTICE 和覆盖前五者的 `SHA256SUMS`。只有全部阶段通过才生成 `status: pass` 报告；其他主机不能生成替代证据。
 
 ## Static Analysis
 
