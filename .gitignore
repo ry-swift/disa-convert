@@ -55,6 +55,7 @@ dist-*/
 dist-cpp/
 build/
 **/build/
+cpp/build-windows-x86_64-cross/
 out/
 cmake-build-*/
 CMakeFiles/

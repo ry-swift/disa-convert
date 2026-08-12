@@ -39,6 +39,7 @@ SHA256SUMS
 | `cpp/include/kicad_interop/` | CLI 内部公共头；不承诺 SDK/ABI。 |
 | `cpp/contracts/` | PC stdout JSON schema。 |
 | `scripts/windows-cpp-release-smoke.ps1` | Windows x64/ARM64 原生发布门禁。 |
+| `scripts/windows-x86_64-cross-package.sh` | 使用 MinGW-w64 生成带 `cross-build` 标识的 Windows x86_64 预览包；不能替代 Windows 真机门禁。 |
 | `scripts/linux-cpp-release-smoke.sh` | UOS V20/麒麟 V10 x86_64/ARM64 原生发布门禁。 |
 | `examples/customer-java/` | 客户自有 JAR 的 Java 8+ 标准库调用示例。 |
 | 根目录 fixtures | 冻结的 KiCad、GSch、DISA 和 DFOO 输入样例。 |
@@ -81,3 +82,12 @@ ctest --preset cpp-fetch-deps
 ```
 
 macOS ARM64 仅作为开发主机验证，不产生六平台中的任何 pass 证据。
+
+需要在非 Windows 开发机先生成 Windows x86_64 预览包时，先安装 MinGW-w64，再运行：
+
+```bash
+brew install mingw-w64 # macOS，仅首次需要
+scripts/windows-x86_64-cross-package.sh
+```
+
+输出位于 `dist-cpp/`，文件名包含 `cross-build`，并随包提供 `CROSS-BUILD-NOTICE.txt`。该产物只完成 PE/依赖/归档静态检查；生产发布仍必须在真实 Windows x64 客户端运行 `scripts/windows-cpp-release-smoke.ps1 -Arch x64 -FetchDeps`。
