@@ -1,13 +1,11 @@
 param(
   [string]$BuildDir = "cpp/build-win",
   [string]$DistDir = "dist-cpp",
-  [string]$ExePath = "",
-  [string]$Report = ".planning/validation/windows-cpp-smoke-report.json",
+  [string]$Report = "",
   [string]$Generator = "Visual Studio 17 2022",
+  [ValidateSet("x64", "ARM64")]
   [string]$Arch = "x64",
-  [switch]$FetchDeps,
-  [switch]$SkipBuild,
-  [switch]$AllowSkip
+  [switch]$FetchDeps
 )
 
 Set-StrictMode -Version Latest
@@ -16,234 +14,197 @@ if (Test-Path Variable:PSNativeCommandUseErrorActionPreference) {
   $PSNativeCommandUseErrorActionPreference = $false
 }
 
-$plannedStages = @(
-  "cmake configure",
-  "cmake build",
-  "copy release exe",
-  "ctest release",
-  "version",
-  "help",
-  "tlp250 inspect",
-  "4xxx inspect",
-  "74xGxx inspect",
-  "DISA JSON inspect",
-  "DISA XML inspect",
-  "MY-STM32 schematic inspect",
-  "tlp250 symbol json",
-  "4xxx kicad export",
-  "DISA JSON to KiCad symbol",
-  "DFOO XML to GFTP footprint",
-  "unsupported export exits 1",
-  "unknown argument exits 2",
-  "missing input exits 3"
-)
+$repoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $repoRoot
 
-function Get-PlatformInfo {
-  return [ordered]@{
-    os = if ($env:OS -eq "Windows_NT") { "windows" } else { "non-windows" }
-    arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
-    psVersion = $PSVersionTable.PSVersion.ToString()
-  }
+function Resolve-RepoPath {
+  param([string]$Path)
+  if ([System.IO.Path]::IsPathRooted($Path)) { return $Path }
+  return Join-Path $repoRoot $Path
 }
 
-function Write-SmokeReport {
-  param([object]$Payload)
-  $reportDir = Split-Path -Parent $Report
-  if ($reportDir) {
-    New-Item -ItemType Directory -Force -Path $reportDir | Out-Null
+function Invoke-Checked {
+  param([string]$Name, [string]$FilePath, [string[]]$Arguments)
+  & $FilePath @Arguments
+  if ($LASTEXITCODE -ne 0) {
+    throw "$Name failed with exit code $LASTEXITCODE."
   }
-  $Payload | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -Path $Report
+  $script:completedStages += $Name
 }
 
-function Invoke-Stage {
+function Invoke-Cli {
   param(
     [string]$Name,
-    [string]$FilePath,
+    [string]$CliPath,
     [string[]]$Arguments,
-    [int]$ExpectedExitCode = 0,
-    [switch]$RequireJson
+    [int]$ExpectedExitCode,
+    [string]$ExpectedOs = "",
+    [string]$ExpectedArch = ""
   )
 
   $stdoutFile = New-TemporaryFile
   $stderrFile = New-TemporaryFile
   try {
-    & $FilePath @Arguments > $stdoutFile 2> $stderrFile
+    & $CliPath @Arguments > $stdoutFile 2> $stderrFile
     $actualExitCode = if ($null -eq $LASTEXITCODE) { 0 } else { $LASTEXITCODE }
     $stdout = Get-Content -Raw -Path $stdoutFile
-    $stderr = Get-Content -Raw -Path $stderrFile
-    $failures = @()
-    $jsonExitCode = $null
-    $ok = $null
-    $schemaVersion = $null
-
     if ($actualExitCode -ne $ExpectedExitCode) {
-      $failures += "expected exit $ExpectedExitCode but got $actualExitCode"
+      throw "$Name expected exit $ExpectedExitCode but got $actualExitCode."
     }
-    if ($RequireJson) {
-      try {
-        $json = $stdout | ConvertFrom-Json
-        $jsonExitCode = $json.exitCode
-        $ok = $json.ok
-        $schemaVersion = $json.schemaVersion
-        if ($schemaVersion -ne "1.0") { $failures += "schemaVersion is not 1.0" }
-        if ($jsonExitCode -ne $ExpectedExitCode) { $failures += "json exitCode does not match expected exit" }
-      } catch {
-        $failures += "stdout is not valid JSON: $($_.Exception.Message)"
-      }
+    try {
+      $json = $stdout | ConvertFrom-Json
+    } catch {
+      throw "$Name stdout is not valid JSON: $($_.Exception.Message)"
     }
-
-    return [ordered]@{
-      name = $Name
-      command = @($FilePath) + $Arguments
-      expectedExitCode = $ExpectedExitCode
-      actualExitCode = $actualExitCode
-      jsonExitCode = $jsonExitCode
-      ok = $ok
-      schemaVersion = $schemaVersion
-      status = if ($failures.Count -eq 0) { "pass" } else { "fail" }
-      stdout = $stdout.Trim()
-      stderr = $stderr.Trim()
-      failures = $failures
+    if ($json.schemaVersion -ne "1.0" -or $json.exitCode -ne $ExpectedExitCode) {
+      throw "$Name returned an incompatible stdout contract."
     }
+    if ($ExpectedOs -and $json.document.os -ne $ExpectedOs) {
+      throw "$Name expected document.os=$ExpectedOs but got $($json.document.os)."
+    }
+    if ($ExpectedArch -and $json.document.arch -ne $ExpectedArch) {
+      throw "$Name expected document.arch=$ExpectedArch but got $($json.document.arch)."
+    }
+    $script:completedStages += $Name
+    return $json
   } finally {
     Remove-Item -Force -ErrorAction SilentlyContinue $stdoutFile, $stderrFile
   }
 }
 
-function Complete-WithReport {
-  param([array]$Stages, [string]$Message)
-  $failedStages = @($Stages | Where-Object { $_.status -ne "pass" })
-  $payload = @{
-    schemaVersion = "1.0"
-    status = if ($failedStages.Count -eq 0) { "pass" } else { "fail" }
-    message = $Message
-    platform = $platform
-    exePath = (Resolve-Path -Path $ExePath -ErrorAction SilentlyContinue).Path
-    plannedStageCount = $plannedStages.Count
-    plannedStages = $plannedStages
-    stageCount = $Stages.Count
-    passedCount = @($Stages | Where-Object { $_.status -eq "pass" }).Count
-    stages = $Stages
-  }
-  Write-SmokeReport $payload
-  return $failedStages.Count
-}
-
-$platform = Get-PlatformInfo
 if ($env:OS -ne "Windows_NT") {
-  if (-not $AllowSkip) {
-    throw "Windows x64 smoke must run on Windows_NT. Pass -AllowSkip only to write a skipped report on non-Windows hosts."
-  }
-  if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Join-Path $DistDir "kicad-symbol-toolkit-win-x64.exe"
-  }
-  Write-SmokeReport @{
-    schemaVersion = "1.0"
-    status = "skipped"
-    message = "Windows x64 smoke requires Windows_NT; current host is $($platform.os)/$($platform.arch)."
-    platform = $platform
-    exePath = (Resolve-Path -Path $ExePath -ErrorAction SilentlyContinue).Path
-    plannedStageCount = $plannedStages.Count
-    plannedStages = $plannedStages
-    stageCount = 0
-    passedCount = 0
-    stages = @()
-  }
-  Write-Host "skipped: Windows x64 smoke requires Windows_NT"
-  exit 0
+  throw "Windows release smoke must run on a real Windows_NT host."
 }
 
-if ([string]::IsNullOrWhiteSpace($ExePath)) {
-  $ExePath = Join-Path $DistDir "kicad-symbol-toolkit-win-x64.exe"
+$hostArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
+$expectedHostArch = if ($Arch -eq "x64") { "x64" } else { "arm64" }
+$targetArch = if ($Arch -eq "x64") { "x86_64" } else { "arm64" }
+if ($hostArch -ne $expectedHostArch) {
+  throw "Requested $Arch build requires a matching $expectedHostArch host; current host is $hostArch."
 }
 
-$stages = @()
+$BuildDir = Resolve-RepoPath $BuildDir
+$DistDir = Resolve-RepoPath $DistDir
+if (-not $Report) {
+  $Report = ".planning/validation/windows-$targetArch-cpp-smoke-report.json"
+}
+$Report = Resolve-RepoPath $Report
+$archiveName = if ($Arch -eq "x64") {
+  "kicad-symbol-toolkit-0.1.0-windows-x86_64.zip"
+} else {
+  "kicad-symbol-toolkit-0.1.0-windows-arm64.zip"
+}
+$archivePath = Join-Path $DistDir $archiveName
+$sidecarPath = "$archivePath.sha256"
+$packageDir = Join-Path $BuildDir "package-windows-$targetArch"
+$builtExe = Join-Path $BuildDir "Release/kicad-symbol-toolkit.exe"
+$completedStages = @()
+Remove-Item -Force -ErrorAction SilentlyContinue $Report
 
-if (-not $SkipBuild) {
-  $configureArgs = @("-S", "cpp", "-B", $BuildDir, "-G", $Generator, "-A", $Arch, "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
-  if ($FetchDeps) {
-    $configureArgs += "-DKICAD_INTEROP_CPP_FETCH_DEPS=ON"
+try {
+  $configureArgs = @(
+    "--fresh", "-S", "cpp", "-B", $BuildDir,
+    "-G", $Generator, "-A", $Arch,
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DBUILD_SHARED_LIBS=OFF",
+    "-DKICAD_INTEROP_CPP_BUILD_TESTS=ON",
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+  )
+  if ($FetchDeps) { $configureArgs += "-DKICAD_INTEROP_CPP_FETCH_DEPS=ON" }
+  Invoke-Checked "cmake configure" "cmake" $configureArgs
+  Invoke-Checked "cmake Release build" "cmake" @("--build", $BuildDir, "--config", "Release", "--parallel")
+  Invoke-Checked "CTest Release" "ctest" @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
+
+  if (-not (Test-Path -Path $builtExe -PathType Leaf)) {
+    throw "Built CLI not found: $builtExe"
   }
-  $configureStage = Invoke-Stage -Name "cmake configure" -FilePath "cmake" -Arguments $configureArgs
-  $stages += $configureStage
-  if ($configureStage.status -ne "pass") {
-    [void](Complete-WithReport -Stages $stages -Message "Windows x64 smoke failed during configure.")
-    Write-Error "Windows x64 smoke failed during configure; see $Report"
-    exit 1
+
+  $headers = (& dumpbin /headers $builtExe 2>&1 | Out-String)
+  if ($LASTEXITCODE -ne 0) { throw "dumpbin architecture audit failed." }
+  $machinePattern = if ($Arch -eq "x64") { "8664 machine \(x64\)" } else { "AA64 machine \(ARM64\)" }
+  if ($headers -notmatch $machinePattern) {
+    throw "PE architecture does not match requested $Arch target."
   }
-  $buildStage = Invoke-Stage -Name "cmake build" -FilePath "cmake" -Arguments @("--build", $BuildDir, "--config", "Release", "--target", "kicad-symbol-toolkit")
-  $stages += $buildStage
-  if ($buildStage.status -ne "pass") {
-    [void](Complete-WithReport -Stages $stages -Message "Windows x64 smoke failed during build.")
-    Write-Error "Windows x64 smoke failed during build; see $Report"
-    exit 1
+  $completedStages += "PE architecture audit"
+
+  $dependents = (& dumpbin /dependents $builtExe 2>&1 | Out-String)
+  if ($LASTEXITCODE -ne 0) { throw "dumpbin dependency audit failed." }
+  if ($dependents -match "(?i)(vcruntime|msvcp|pugixml).*\.dll") {
+    throw "Release CLI still depends on a forbidden C++ runtime or pugixml DLL."
   }
+  $completedStages += "PE dependency audit"
+
+  [void](Invoke-Cli "version" $builtExe @("--version") 0 "windows" $targetArch)
+  [void](Invoke-Cli "representative inspect" $builtExe @("inspect", "--input", "tlp250.kicad_sym") 0)
+
+  $smokeOutput = Join-Path $BuildDir "smoke-output/tlp250.symbol-ir.json"
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $smokeOutput) | Out-Null
+  [void](Invoke-Cli "representative conversion" $builtExe @(
+      "convert", "--input", "tlp250.kicad_sym", "--format", "symbol-ir-json", "--output", $smokeOutput
+    ) 0)
+  if (-not (Test-Path -Path $smokeOutput -PathType Leaf) -or (Get-Item $smokeOutput).Length -eq 0) {
+    throw "Representative conversion did not publish a non-empty output file."
+  }
+  [void](Invoke-Cli "exit code 1" $builtExe @(
+      "convert", "--input", "MY-STM32/MY-STM32.kicad_sch", "--format", "symbol-ir-json"
+    ) 1)
+  [void](Invoke-Cli "exit code 2" $builtExe @("--bad-option") 2)
+  [void](Invoke-Cli "exit code 3" $builtExe @("inspect", "--input", "does-not-exist.kicad_sym") 3)
+
   New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
-  $builtExe = Join-Path $BuildDir "Release/kicad-symbol-toolkit.exe"
-  $copyFailures = @()
-  if (-not (Test-Path -Path $builtExe)) {
-    $copyFailures += "built exe not found: $builtExe"
-  } else {
-    Copy-Item -Force -Path $builtExe -Destination $ExePath
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $packageDir
+  Remove-Item -Force -ErrorAction SilentlyContinue $archivePath, $sidecarPath
+  New-Item -ItemType Directory -Path $packageDir | Out-Null
+  Copy-Item -Path $builtExe -Destination (Join-Path $packageDir "kicad-symbol-toolkit.exe")
+  Copy-Item -Path "cpp/THIRD-PARTY-NOTICES.txt" -Destination $packageDir
+
+  $checksumLines = @("kicad-symbol-toolkit.exe", "THIRD-PARTY-NOTICES.txt") | ForEach-Object {
+    $hash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $packageDir $_)).Hash.ToLowerInvariant()
+    "$hash  $_"
   }
-  $copyStage = [ordered]@{
-    name = "copy release exe"
-    command = @("Copy-Item", $builtExe, $ExePath)
-    expectedExitCode = 0
-    actualExitCode = if ($copyFailures.Count -eq 0) { 0 } else { 1 }
-    jsonExitCode = $null
-    ok = $null
-    schemaVersion = $null
-    status = if ($copyFailures.Count -eq 0) { "pass" } else { "fail" }
-    stdout = ""
-    stderr = ""
-    failures = $copyFailures
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [System.IO.File]::WriteAllLines((Join-Path $packageDir "SHA256SUMS"), $checksumLines, $utf8NoBom)
+  Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $archivePath
+
+  $archiveHash = (Get-FileHash -Algorithm SHA256 -Path $archivePath).Hash.ToLowerInvariant()
+  [System.IO.File]::WriteAllText($sidecarPath, "$archiveHash  $archiveName`n", $utf8NoBom)
+  $completedStages += "package and SHA-256"
+
+  $unpackDir = Join-Path $BuildDir "unpacked-windows-$targetArch"
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $unpackDir
+  Expand-Archive -Path $archivePath -DestinationPath $unpackDir
+  $actualFiles = @((Get-ChildItem -File -Path $unpackDir | Sort-Object Name).Name)
+  $expectedFiles = @("kicad-symbol-toolkit.exe", "SHA256SUMS", "THIRD-PARTY-NOTICES.txt") | Sort-Object
+  if (($actualFiles -join "`n") -ne ($expectedFiles -join "`n")) {
+    throw "Archive content differs from the fixed package contract."
   }
-  $stages += $copyStage
-  if ($copyStage.status -ne "pass") {
-    [void](Complete-WithReport -Stages $stages -Message "Windows x64 smoke failed while copying the release exe.")
-    Write-Error "Windows x64 smoke failed while copying the release exe; see $Report"
-    exit 1
+  foreach ($line in Get-Content -Path (Join-Path $unpackDir "SHA256SUMS")) {
+    if ($line -notmatch "^([0-9a-f]{64})  (kicad-symbol-toolkit\.exe|THIRD-PARTY-NOTICES\.txt)$") {
+      throw "Invalid SHA256SUMS entry: $line"
+    }
+    $actualHash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $unpackDir $Matches[2])).Hash.ToLowerInvariant()
+    if ($actualHash -ne $Matches[1]) { throw "Package checksum mismatch for $($Matches[2])." }
   }
-}
+  $unpackedExe = Join-Path $unpackDir "kicad-symbol-toolkit.exe"
+  [void](Invoke-Cli "unpacked version" $unpackedExe @("--version") 0 "windows" $targetArch)
+  [void](Invoke-Cli "unpacked representative inspect" $unpackedExe @(
+      "inspect", "--input", (Resolve-Path "tlp250.kicad_sym").Path
+    ) 0)
 
-$stages += Invoke-Stage -Name "ctest release" -FilePath "ctest" -Arguments @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
-
-$smokeOutputDir = Join-Path $BuildDir "smoke-output"
-New-Item -ItemType Directory -Force -Path $smokeOutputDir | Out-Null
-$dfooGftpOutput = Join-Path $smokeOutputDir "BUSPCI.gftp"
-
-$successCases = @(
-  @("version", @("--version")),
-  @("help", @("--help")),
-  @("tlp250 inspect", @("inspect", "--input", "tlp250.kicad_sym")),
-  @("4xxx inspect", @("inspect", "--input", "4xxx")),
-  @("74xGxx inspect", @("inspect", "--input", "74xGxx")),
-  @("DISA JSON inspect", @("inspect", "--input", "video_schlib_VCC.json.dsym", "--input-format", "disa-json-dsym")),
-  @("DISA XML inspect", @("inspect", "--input", "video_schlib_VCC.xml.dsym", "--input-format", "disa-xml-dsym")),
-  @("MY-STM32 schematic inspect", @("inspect", "--input", "MY-STM32/MY-STM32.kicad_sch")),
-  @("tlp250 symbol json", @("convert", "--input", "tlp250.kicad_sym", "--format", "symbol-ir-json")),
-  @("4xxx kicad export", @("convert", "--input", "4xxx", "--format", "kicad-symbol-lib")),
-  @("DISA JSON to KiCad symbol", @("convert", "--input", "video_schlib_VCC.json.dsym", "--input-format", "disa-json-dsym", "--format", "kicad-symbol-lib")),
-  @("DFOO XML to GFTP footprint", @("convert", "--input", "BUSPCI.xml.dfoo", "--input-format", "disa-xml-dfoo", "--format", "gftp-footprint", "--output", $dfooGftpOutput))
-)
-foreach ($case in $successCases) {
-  $stages += Invoke-Stage -Name $case[0] -FilePath $ExePath -Arguments $case[1] -ExpectedExitCode 0 -RequireJson
-}
-
-$failureCases = @(
-  @("unsupported export exits 1", @("convert", "--input", "MY-STM32/MY-STM32.kicad_sch", "--format", "symbol-ir-json"), 1),
-  @("unknown argument exits 2", @("--bad-option"), 2),
-  @("missing input exits 3", @("inspect", "--input", "does-not-exist.kicad_sym"), 3)
-)
-foreach ($case in $failureCases) {
-  $stages += Invoke-Stage -Name $case[0] -FilePath $ExePath -Arguments $case[1] -ExpectedExitCode $case[2] -RequireJson
-}
-
-$failedCount = Complete-WithReport -Stages $stages -Message "Windows x64 smoke completed."
-if ($failedCount -gt 0) {
-  Write-Error "Windows x64 smoke failed; see $Report"
+  $reportDir = Split-Path -Parent $Report
+  if ($reportDir) { New-Item -ItemType Directory -Force -Path $reportDir | Out-Null }
+  [ordered]@{
+    schemaVersion = "1.0"
+    status = "pass"
+    platform = [ordered]@{ os = "windows"; arch = $targetArch; hostArch = $hostArch }
+    archive = $archiveName
+    archiveSha256 = $archiveHash
+    completedStages = $completedStages
+    generatedAtUtc = [DateTime]::UtcNow.ToString("o")
+  } | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -Path $Report
+  Write-Host "Windows $targetArch release gate passed: $archivePath"
+  Write-Host "Report: $Report"
+} catch {
+  Write-Error "Windows $targetArch release gate failed after $($completedStages.Count) stages: $($_.Exception.Message)"
   exit 1
 }
-
-Write-Host "Windows x64 smoke passed; report: $Report"

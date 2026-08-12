@@ -134,6 +134,12 @@ docs/*
 !.planning/validation/performance-baseline.json
 !.planning/validation/schematic-roundtrip-report.json
 !.planning/validation/windows-cpp-smoke-report.json
+!.planning/validation/windows-x86_64-cpp-smoke-report.json
+!.planning/validation/windows-arm64-cpp-smoke-report.json
+!.planning/validation/uos-v20-x86_64-cpp-smoke-report.json
+!.planning/validation/uos-v20-arm64-cpp-smoke-report.json
+!.planning/validation/kylin-v10-x86_64-cpp-smoke-report.json
+!.planning/validation/kylin-v10-arm64-cpp-smoke-report.json
 !.planning/milestones/v2.2-ROADMAP.md
 !.planning/milestones/v2.2-REQUIREMENTS.md
 !.planning/milestones/v2.2-MILESTONE-AUDIT.md
