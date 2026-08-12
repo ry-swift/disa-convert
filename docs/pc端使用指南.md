@@ -51,6 +51,51 @@ Java 参考实现同时位于仓库 `examples/customer-java/ProcessBuilderExampl
 
 CLI 是阻塞进程，桌面 UI 必须在客户自己的工作线程或任务池调用；同一输出路径不得并发写入。不同输入/输出路径可以并发启动独立 CLI，但线程数和总输入大小必须由客户产品限流。
 
+### 1.1 编译并运行 Java 8 示例
+
+解压归档后，在归档根目录打开 PowerShell。JDK 8 使用下面的命令：
+
+```powershell
+New-Item -ItemType Directory -Force java-classes | Out-Null
+javac -encoding UTF-8 -source 8 -target 8 -d java-classes docs\ProcessBuilderExample.java
+java -cp java-classes ProcessBuilderExample `
+  (Resolve-Path bin\kicad-symbol-toolkit.exe) `
+  (Resolve-Path C:\work\input\tlp250.kicad_sym) `
+  C:\work\output\tlp250.symbol-ir.json
+```
+
+JDK 9 及以上把 `javac` 一行替换为：
+
+```powershell
+javac -encoding UTF-8 --release 8 -d java-classes docs\ProcessBuilderExample.java
+```
+
+三个运行参数必须依次为 CLI 绝对路径、输入文件绝对路径、输出文件绝对路径。输出目录必须预先存在；示例固定演示 `auto -> symbol-ir-json`，生产 JAR 可按同样的参数数组方式选择本指南第 2 节列出的其他命令和格式。
+
+成功时 Java 输出 `published: <输出路径>`。失败时不要只看 Java 异常文字，应同时保存进程退出码、stdout 原始 JSON 和带 `[kicad-toolkit stderr]` 前缀的 stderr。若启动自检报告 `document.os` 或 `document.arch` 与宿主不一致，说明部署了错误平台/架构的程序，必须停止调用并更换归档。
+
+### 1.2 集成到客户 JAR
+
+生产代码直接复用示例中的四段逻辑即可：
+
+1. 启动时执行一次 `--version`，校验 `schemaVersion`、`document.os` 和 `document.arch`。
+2. 每次调用使用 `ProcessBuilder(List<String>)`，第一个元素为外置 CLI 绝对路径，其余元素逐项传参，禁止经过 `cmd.exe /c` 或拼接命令字符串。
+3. 并发排空 stdout/stderr，等待 EOF 后把 stdout 解析为唯一 JSON document，并要求进程退出码等于 JSON `exitCode`。
+4. 导出到最终文件同目录的临时文件；仅在 exit code `0`、`ok:true` 且临时文件非空时原子移动到最终路径。
+
+客户 JAR 不应把 EXE 嵌入 classpath 后直接执行。安装程序应把匹配系统与架构的 CLI 部署为独立文件，JAR 通过配置或安装目录解析其绝对路径。升级时同时替换 CLI、schema 和本文档，并保留上一版归档用于回滚。
+
+### 1.3 Java 常见错误
+
+| 现象 | 处理 |
+| --- | --- |
+| `CreateProcess error=2` | CLI 路径错误或文件未部署；打印脱敏后的绝对路径并检查文件存在。 |
+| Windows 提示无法运行此应用 | EXE 架构与系统不匹配，核对 `x86_64` / `arm64`。 |
+| 超时后仍占用输出文件 | 确保只操作临时输出；终止直接子进程后等待 stdout/stderr 读取线程结束。 |
+| stdout 无法解析 | 按协议错误处理并保留原文；禁止从 stderr 或 stdout 尾部猜测结果。 |
+| exit code 与 JSON `exitCode` 不同 | 按协议不一致失败处理，不发布输出。 |
+| 路径含中文或空格失败 | 每个路径只作为一个参数元素传入，不手工加引号。 |
+
 ## 2. 常用命令
 
 ```powershell
