@@ -9,6 +9,9 @@ Build, test, audit and package the CLI on a real UOS V20 or Kylin V10
 desktop host. TARGET is uos-v20 or kylin-v10. The detected host distribution
 must match TARGET; the CPU architecture is auto-detected.
 
+Prerequisites:
+  python3, cmake, a C++20 compiler, ctest, file, readelf, ldd, sha256sum and tar
+
 Options:
   --build-dir PATH  CMake build directory (default: cpp/build-linux-release)
   --dist-dir PATH   Package output directory (default: dist-cpp)
@@ -86,7 +89,10 @@ absolute_path() {
 # shellcheck disable=SC1091
 . /etc/os-release
 os_id=${ID:-}
-os_version="${VERSION_ID:-} ${VERSION:-} ${PRETTY_NAME:-}"
+os_version_id=${VERSION_ID:-}
+os_version_name=${VERSION:-}
+os_pretty_name=${PRETTY_NAME:-}
+os_version="$os_version_id $os_version_name $os_pretty_name"
 identity_text=$(for file in /etc/os-release /etc/os-version /etc/.kyinfo; do
   [[ -r $file ]] && sed -n '1,160p' "$file"
 done)
@@ -322,14 +328,34 @@ run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 inspect --input "$repo_root/tlp
 
 mkdir -p "$(dirname "$report")"
 generated_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
-printf '{\n' >"$report"
-printf '  "schemaVersion": "1.0",\n' >>"$report"
-printf '  "status": "pass",\n' >>"$report"
-printf '  "platform": {"os": "linux", "distro": "%s", "arch": "%s"},\n' "$distro" "$target_arch" >>"$report"
-printf '  "archive": "%s",\n' "$archive_name" >>"$report"
-printf '  "archiveSha256": "%s",\n' "$archive_hash" >>"$report"
-printf '  "generatedAtUtc": "%s"\n' "$generated_at" >>"$report"
-printf '}\n' >>"$report"
+python3 - \
+  "$report" "$distro" "$target_arch" "$archive_name" "$archive_hash" "$generated_at" \
+  "$os_id" "$os_version_id" "$os_version_name" "$os_pretty_name" <<'PY'
+import json
+import sys
+
+report = {
+    "schemaVersion": "1.0",
+    "status": "pass",
+    "platform": {
+        "os": "linux",
+        "distro": sys.argv[2],
+        "arch": sys.argv[3],
+        "osRelease": {
+            "ID": sys.argv[7],
+            "VERSION_ID": sys.argv[8],
+            "VERSION": sys.argv[9],
+            "PRETTY_NAME": sys.argv[10],
+        },
+    },
+    "archive": sys.argv[4],
+    "archiveSha256": sys.argv[5],
+    "generatedAtUtc": sys.argv[6],
+}
+with open(sys.argv[1], "w", encoding="utf-8") as stream:
+    json.dump(report, stream, ensure_ascii=False, indent=2)
+    stream.write("\n")
+PY
 
 printf '%s %s release gate passed: %s\n' "$distro" "$target_arch" "$archive_path"
 printf 'Report: %s\n' "$report"

@@ -39,6 +39,8 @@ Windows release gate 必须在与 `-Arch` 一致的真实 Windows 主机运行�
 
 UOS/麒麟 release gate 必须在对应真实桌面系统和目标 CPU 上运行。第一个位置参数声明目标发行版；脚本会从系统文件自动识别并要求与参数一致，再用 `uname -m` 选择固定包名：
 
+发布主机必须预装 `python3`、`cmake`、支持 C++20 的编译器、`ctest`、`file`、`readelf`、`ldd`、`sha256sum` 和 `tar`。若使用 `--fetch-deps`，还必须允许 CMake 获取固定版本依赖。
+
 ```bash
 scripts/linux-cpp-release-smoke.sh uos-v20 --fetch-deps
 scripts/linux-cpp-release-smoke.sh kylin-v10 --fetch-deps
