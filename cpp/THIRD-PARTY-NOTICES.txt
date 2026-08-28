@@ -1,8 +1,7 @@
-KiCad Symbol Toolkit - Third-Party Notices
+DISA Converter - Third-Party Notices
 ==========================================
 
 This binary distribution contains the following production dependencies.
-GoogleTest is test-only and is not linked into the distributed CLI.
 
 nlohmann/json v3.12.0
 https://github.com/nlohmann/json

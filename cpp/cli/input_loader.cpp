@@ -7,12 +7,12 @@
 #include <iostream>
 #include <sstream>
 
-namespace kicad_interop_cli {
+namespace disa_converter_cli {
 namespace {
 
 constexpr std::size_t kDisaDirectoryMaxFiles = 4096U;
 
-// 输入读取层是 CLI 接触外部文件系统的第一道边界：这里不解释 KiCad/DISA 业务格式，只把路径、
+// 输入读取层是 CLI 接触外部文件系统的第一道边界：这里只把路径、
 // stdin 或 DISA 目录收敛成受大小约束的内存文本。目录批处理同时限制文件数和总字节数，避免大量
 // 小文件绕过单文件 --max-bytes 限制。
 struct DirectoryListing {
@@ -181,7 +181,7 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
     if (!ends_with(lower_ascii(name), extension)) continue;
     auto file = read_regular_file_bounded(path / name, options.max_bytes);
     if (!file.ok) return file;
-    if (input.source_bytes + file.source_bytes > options.max_bytes) {
+    if (file.source_bytes > options.max_bytes - input.source_bytes) {
       return failure("Input exceeds " + std::to_string(options.max_bytes) + " bytes: " +
                      std::to_string(input.source_bytes + file.source_bytes) + " bytes received.");
     }
@@ -206,4 +206,4 @@ LoadedInput load_input_bounded(const InputLoadOptions& options) {
   return read_regular_file_bounded(path, options.max_bytes);
 }
 
-}  // namespace kicad_interop_cli
+}  // namespace disa_converter_cli

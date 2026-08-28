@@ -1,8 +1,8 @@
 include_guard(GLOBAL)
 
-option(KICAD_INTEROP_CPP_FETCH_DEPS "Fetch pinned production dependencies when local packages are unavailable." OFF)
+option(DISA_CONVERTER_CPP_FETCH_DEPS "Fetch pinned production dependencies when local packages are unavailable." OFF)
 
-function(kicad_interop_configure_production_deps)
+function(disa_converter_configure_production_deps)
   if(MSVC AND NOT BUILD_SHARED_LIBS)
     set(PUGIXML_STATIC_CRT ON CACHE BOOL "Use the static MSVC runtime for pugixml." FORCE)
   endif()
@@ -19,18 +19,18 @@ function(kicad_interop_configure_production_deps)
       message(FATAL_ERROR "BUILD_SHARED_LIBS=OFF requires a static pugixml package.")
     endif()
     if(NOT BUILD_SHARED_LIBS AND TARGET pugixml::static)
-      set(KICAD_INTEROP_CPP_PUGIXML_TARGET pugixml::static PARENT_SCOPE)
+      set(DISA_CONVERTER_CPP_PUGIXML_TARGET pugixml::static PARENT_SCOPE)
     else()
-      set(KICAD_INTEROP_CPP_PUGIXML_TARGET pugixml::pugixml PARENT_SCOPE)
+      set(DISA_CONVERTER_CPP_PUGIXML_TARGET pugixml::pugixml PARENT_SCOPE)
     endif()
     return()
   endif()
 
-  if(NOT KICAD_INTEROP_CPP_FETCH_DEPS)
+  if(NOT DISA_CONVERTER_CPP_FETCH_DEPS)
     message(FATAL_ERROR
       "Required C++ production dependencies were not found. "
       "Install nlohmann_json 3.12.0 and pugixml 1.15, or configure with "
-      "-DKICAD_INTEROP_CPP_FETCH_DEPS=ON to fetch the pinned releases.")
+      "-DDISA_CONVERTER_CPP_FETCH_DEPS=ON to fetch the pinned releases.")
   endif()
 
   include(FetchContent)
@@ -59,28 +59,8 @@ function(kicad_interop_configure_production_deps)
     message(FATAL_ERROR "Pinned production dependency targets were not created by FetchContent.")
   endif()
   if(NOT BUILD_SHARED_LIBS AND TARGET pugixml::static)
-    set(KICAD_INTEROP_CPP_PUGIXML_TARGET pugixml::static PARENT_SCOPE)
+    set(DISA_CONVERTER_CPP_PUGIXML_TARGET pugixml::static PARENT_SCOPE)
   else()
-    set(KICAD_INTEROP_CPP_PUGIXML_TARGET pugixml::pugixml PARENT_SCOPE)
+    set(DISA_CONVERTER_CPP_PUGIXML_TARGET pugixml::pugixml PARENT_SCOPE)
   endif()
-endfunction()
-
-function(kicad_interop_configure_gtest)
-  find_package(GTest CONFIG QUIET)
-  if(TARGET GTest::gtest_main)
-    return()
-  endif()
-
-  if(NOT KICAD_INTEROP_CPP_FETCH_GTEST)
-    message(STATUS "GoogleTest not found; using the offline CTest fallback. Set KICAD_INTEROP_CPP_FETCH_GTEST=ON to fetch GoogleTest.")
-    return()
-  endif()
-
-  include(FetchContent)
-  set(gtest_force_shared_crt OFF CACHE BOOL "Match the project's static MSVC runtime." FORCE)
-  FetchContent_Declare(
-    googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG 5376968f6948923e2411081fd9372e71a59d8e77)
-  FetchContent_MakeAvailable(googletest)
 endfunction()

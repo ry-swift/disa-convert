@@ -1,4 +1,4 @@
-#include "kicad_interop/disa.hpp"
+#include "disa_converter/disa.hpp"
 
 #include "disa_symbol_common.hpp"
 
@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace kicad_interop {
+namespace disa_converter {
 namespace {
 
 using Json = nlohmann::json;
@@ -89,10 +89,10 @@ std::optional<bool> bool_field(const Json& object, std::string_view key) {
   return found != object.end() && found->is_boolean() ? std::optional<bool>(found->get<bool>()) : std::nullopt;
 }
 
-KicadPoint point_field(const Json& object, std::string_view key) {
+Point2D point_field(const Json& object, std::string_view key) {
   const auto* point = object_field(object, key);
-  return point ? KicadPoint{.x = number_field(*point, "X").value_or(0.0), .y = number_field(*point, "Y").value_or(0.0)}
-               : KicadPoint{};
+  return point ? Point2D{.x = number_field(*point, "X").value_or(0.0), .y = number_field(*point, "Y").value_or(0.0)}
+               : Point2D{};
 }
 
 std::vector<std::string> string_array_field(const Json& object, std::string_view key) {
@@ -103,92 +103,6 @@ std::vector<std::string> string_array_field(const Json& object, std::string_view
     }
   }
   return values;
-}
-
-std::optional<DisaToleranceRecord> tolerance_field(const Json& object) {
-  const Json* tolerance = object_field(object, "Tolerance");
-  if (tolerance == nullptr) {
-    if (const auto* values = array_field(object, "Tolerance");
-        values && !values->empty() && values->front().is_object()) {
-      tolerance = &values->front();
-    }
-  }
-  if (tolerance == nullptr) return std::nullopt;
-
-  DisaToleranceRecord record{.is_zero = bool_field(*tolerance, "IsZero"),
-                             .limits_value = number_field(*tolerance, "LimitsValue"),
-                             .tolerance_type = string_field(*tolerance, "ToleranceType")};
-  return record.is_zero || record.limits_value || record.tolerance_type
-             ? std::optional<DisaToleranceRecord>(std::move(record))
-             : std::nullopt;
-}
-
-std::optional<LosslessSemanticSource> lossless_source_from_json(const Json& root, DisaSymbolPackage& package) {
-  const auto found = root.find("KicadInteropLossless");
-  if (found == root.end()) return std::nullopt;
-  if (!found->is_object()) {
-    package.diagnostics.push_back(detail::disa_blocking(
-        "LOSSLESS_EXTENSION_INVALID", "KicadInteropLossless must be a JSON object.", "$.KicadInteropLossless"));
-    return std::nullopt;
-  }
-
-  auto schema_version = string_field(*found, "schemaVersion");
-  auto format_id = string_field(*found, "formatId");
-  auto content = string_field(*found, "content");
-  if (!schema_version || !format_id || !content || *schema_version != "1.0" || format_id->empty() || content->empty()) {
-    package.diagnostics.push_back(detail::disa_blocking(
-        "LOSSLESS_EXTENSION_INVALID", "KicadInteropLossless requires schemaVersion=1.0, formatId and content.",
-        "$.KicadInteropLossless"));
-    return std::nullopt;
-  }
-  return LosslessSemanticSource{.schema_version = *schema_version, .format_id = *format_id, .content = *content};
-}
-
-void append_lossless_json(Json& root, const std::optional<LosslessSemanticSource>& lossless_source) {
-  if (!lossless_source || lossless_source->schema_version.empty() || lossless_source->format_id.empty() ||
-      lossless_source->content.empty()) {
-    return;
-  }
-  root["KicadInteropLossless"] = {
-      {"schemaVersion", lossless_source->schema_version},
-      {"formatId", lossless_source->format_id},
-      {"content", lossless_source->content},
-  };
-}
-
-std::optional<SymbolLibraryIR> project_restored_to_disa_summary(const SymbolLibraryIR& restored) {
-  SymbolLibraryIR projected;
-  projected.generator = "disa-symbol-package";
-  for (const auto& symbol : restored.symbols) {
-    const auto content = serialize_disa_symbol_package_json(symbol, 2, false, std::nullopt);
-    const auto package = parse_disa_symbol_package_json(content);
-    if (has_blocking_disa_diagnostic(package)) return std::nullopt;
-    auto symbol_library = to_symbol_library_ir(package);
-    projected.symbols.insert(projected.symbols.end(), std::make_move_iterator(symbol_library.symbols.begin()),
-                             std::make_move_iterator(symbol_library.symbols.end()));
-  }
-  return projected;
-}
-
-void validate_lossless_extension(DisaSymbolPackage& package) {
-  // DISA 原生字段只能覆盖 KiCad 子集；携带 lossless 扩展时，必须先确认扩展内容与显式 DISA 摘要
-  // 一致，再允许后续恢复完整 KiCad/GSch 源。
-  if (!package.lossless_source) return;
-  const auto restored = ir_from_lossless_source(*package.lossless_source);
-  if (!restored) return;
-
-  DisaSymbolPackage summary = package;
-  summary.lossless_source.reset();
-  const auto projected_restored = project_restored_to_disa_summary(*restored).value_or(*restored);
-  const auto changes = validate_lossless_summary(to_symbol_library_ir(summary), projected_restored);
-  if (changes.empty()) return;
-
-  const auto& first = changes.front();
-  package.diagnostics.push_back(detail::disa_blocking(
-      "LOSSLESS_EXTENSION_MISMATCH",
-      "Lossless extension summary mismatch: changeCount=" + std::to_string(changes.size()) +
-          " firstDifferencePath=" + first.path + " before=" + first.before + " after=" + first.after,
-      "$.KicadInteropLossless"));
 }
 
 }  // namespace
@@ -220,7 +134,6 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
     return package;
   }
 
-  package.lossless_source = lossless_source_from_json(root, package);
   const auto* symbols = array_field(root, "Symbol");
   if (!symbols || symbols->empty()) {
     package.diagnostics.push_back(
@@ -345,9 +258,6 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
     DisaSymbolRecord symbol;
     symbol.id = string_field(symbol_object, "ID").value_or("symbol");
     symbol.name = string_field(symbol_object, "Name").value_or(symbol.id);
-    symbol.is_homogeneous = bool_field(symbol_object, "IsHomogeneous");
-    symbol.purpose = string_field(symbol_object, "Purpose");
-    symbol.tolerance = tolerance_field(symbol_object);
     if (const auto* subparts = array_field(symbol_object, "SubPart")) {
       for (const auto& subpart_object : *subparts) {
         symbol.subparts.push_back({.name = string_field(subpart_object, "Name").value_or("1"),
@@ -357,200 +267,8 @@ DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source) {
     package.symbols.push_back(std::move(symbol));
   }
   validate_disa_symbol_package(package);
-  validate_lossless_extension(package);
   return package;
 }
 
-std::string serialize_disa_symbol_package_json(const SymbolIR& symbol, int space, bool trailing_newline,
-                                               const std::optional<LosslessSemanticSource>& lossless_source) {
-  std::size_t next_id = 0;
-  auto id = [&]() { return "g" + std::to_string(++next_id); };
-  auto point_json = [](const KicadPoint& point) { return Json{{"X", point.x}, {"Y", point.y}}; };
-  auto at_point_json = [](const std::optional<KicadAt>& at) {
-    return Json{{"X", at ? at->x : 0.0}, {"Y", at ? at->y : 0.0}};
-  };
-  auto font_size = [](const std::optional<TextEffects>& effects) -> std::optional<double> {
-    if (!effects || !effects->font || !effects->font->size) return std::nullopt;
-    return effects->font->size->x;
-  };
-  auto text_rotation = [](const std::optional<KicadAt>& at) {
-    return at ? at->rotation * detail::kDisaPi / 180.0 : 0.0;
-  };
 
-  Json root = Json::object();
-  root["Rectangle"] = Json::array();
-  root["LineSegment2D"] = Json::array();
-  root["Polycurve2D"] = Json::array();
-  root["Circle2D"] = Json::array();
-  root["Arc2D"] = Json::array();
-  root["FontDefinition"] = Json::array();
-  root["Text2D"] = Json::array();
-  root["SymbolText"] = Json::array();
-  root["SymbolAttribute"] = Json::array();
-  root["SymbolShape"] = Json::array();
-  root["Pin"] = Json::array();
-
-  auto append_text = [&](std::string_view text, const std::optional<TextEffects>& effects,
-                         const std::optional<KicadAt>& at, bool force = false) -> std::string {
-    if (!force && !effects && !at) return {};
-    const std::string font_id = id();
-    const auto* font = effects && effects->font ? &*effects->font : nullptr;
-    root["FontDefinition"].push_back({{"ID", font_id},
-                                      {"Align", "CenterLeft"},
-                                      {"CharSpace", 0},
-                                      {"FontFamily", font && font->face ? *font->face : "Arial"},
-                                      {"Italic", font && font->italic ? *font->italic : false},
-                                      {"LineSpace", 0},
-                                      {"Overline", false},
-                                      {"Strikenout", false},
-                                      {"Underline", false},
-                                      {"Width", 0},
-                                      {"Weight", font && font->bold == true ? 700 : 0}});
-    const std::string text_id = id();
-    root["Text2D"].push_back({{"ID", text_id},
-                              {"FontDefinition", font_id},
-                              {"FontSize", font_size(effects).value_or(0.635)},
-                              {"Mirror", false},
-                              {"OriginPoint", at_point_json(at)},
-                              {"Rotation", text_rotation(at)},
-                              {"Text", std::string(text)}});
-    return text_id;
-  };
-
-  auto append_attribute = [&](std::string_view key, std::string_view value, const std::optional<TextEffects>& effects,
-                              const std::optional<KicadAt>& at, bool visible) {
-    const std::string attribute_id = id();
-    Json attribute = {{"ID", attribute_id},
-                      {"Key", std::string(key)},
-                      {"KeyVisible", false},
-                      {"Value", std::string(value)},
-                      {"ValueVisible", visible}};
-    const auto text_id = append_text(value, effects, at);
-    if (!text_id.empty()) attribute["Text"] = text_id;
-    root["SymbolAttribute"].push_back(std::move(attribute));
-    return attribute_id;
-  };
-
-  auto append_symbol_shape = [&](const GraphicItemIR& graphic) -> std::string {
-    const auto& ast = graphic.ast;
-    const std::string geometry_id = id();
-    if (ast.kind == "rectangle") {
-      const auto start = ast.start.value_or(KicadPoint{});
-      const auto end = ast.end.value_or(start);
-      root["Rectangle"].push_back(
-          {{"ID", geometry_id},
-           {"Position", point_json({.x = std::min(start.x, end.x), .y = std::max(start.y, end.y)})},
-           {"Width", std::abs(end.x - start.x)},
-           {"Height", std::abs(end.y - start.y)},
-           {"Rotation", 0}});
-    } else if (ast.kind == "circle") {
-      root["Circle2D"].push_back({{"ID", geometry_id},
-                                  {"CenterPoint", point_json(ast.center.value_or(KicadPoint{}))},
-                                  {"Radius", ast.radius.value_or(0.0)}});
-    } else if (ast.kind == "arc") {
-      const auto start = ast.start.value_or(KicadPoint{});
-      const auto mid = ast.mid.value_or(start);
-      const auto end = ast.end.value_or(start);
-      const double d = 2.0 * (start.x * (mid.y - end.y) + mid.x * (end.y - start.y) + end.x * (start.y - mid.y));
-      KicadPoint center{};
-      if (std::abs(d) > 1e-9) {
-        center.x = ((start.x * start.x + start.y * start.y) * (mid.y - end.y) +
-                    (mid.x * mid.x + mid.y * mid.y) * (end.y - start.y) +
-                    (end.x * end.x + end.y * end.y) * (start.y - mid.y)) /
-                   d;
-        center.y = ((start.x * start.x + start.y * start.y) * (end.x - mid.x) +
-                    (mid.x * mid.x + mid.y * mid.y) * (start.x - end.x) +
-                    (end.x * end.x + end.y * end.y) * (mid.x - start.x)) /
-                   d;
-      }
-      const double radius = std::hypot(start.x - center.x, start.y - center.y);
-      root["Arc2D"].push_back({{"ID", geometry_id},
-                               {"CenterPoint", point_json(center)},
-                               {"Radius", radius},
-                               {"StartAngle", std::atan2(start.y - center.y, start.x - center.x)},
-                               {"EndAngle", std::atan2(end.y - center.y, end.x - center.x)}});
-    } else if (ast.kind == "text") {
-      const auto text_id = append_text(ast.value.value_or(""), ast.effects, ast.at, true);
-      root["SymbolText"].push_back({{"ID", geometry_id}, {"Depth", 0}, {"FillColor", "000000FF"}, {"Text", text_id}});
-      return geometry_id;
-    } else {
-      Json curves = Json::array();
-      for (std::size_t index = 1; index < ast.points.size(); ++index) {
-        const std::string line_id = id();
-        root["LineSegment2D"].push_back({{"ID", line_id},
-                                         {"StartPoint", point_json(ast.points[index - 1U])},
-                                         {"EndPoint", point_json(ast.points[index])}});
-        curves.push_back(line_id);
-      }
-      root["Polycurve2D"].push_back({{"ID", geometry_id}, {"Curve", std::move(curves)}});
-    }
-    const std::string shape_id = id();
-    root["SymbolShape"].push_back({{"ID", shape_id},
-                                   {"FillColor", "00000000"},
-                                   {"FillLineWidth", 1},
-                                   {"FillStyle", detail::disa_fill_style(ast.fill)},
-                                   {"FillVisible", detail::disa_fill_visible(ast.fill)},
-                                   {"LineColor", "A00000FF"},
-                                   {"LineStyle", ast.stroke && ast.stroke->type ? *ast.stroke->type : "Solid"},
-                                   {"LineVisible", detail::disa_line_visible(ast.stroke)},
-                                   {"LineWidth", detail::disa_line_width(ast.stroke)},
-                                   {"Mirror", false},
-                                   {"Shape", geometry_id}});
-    return shape_id;
-  };
-
-  Json subparts = Json::array();
-  for (const auto& unit : symbol.units) {
-    Json subpart = {{"Name", unit.name}, {"Shapes", Json::array()}};
-    for (const auto& graphic : unit.graphics) {
-      subpart["Shapes"].push_back(append_symbol_shape(graphic));
-    }
-    for (const auto& pin : unit.pins) {
-      const auto name_id = append_attribute("Pin Name", pin.name.value_or(""), pin.name_effects, pin.name_at, true);
-      const auto number_id =
-          append_attribute("Pin Number", pin.number.value_or(""), pin.number_effects, pin.number_at, true);
-      const std::string pin_id = id();
-      root["Pin"].push_back({{"ID", pin_id},
-                             {"Attribute", Json::array()},
-                             {"ElectricalType", detail::disa_electrical_type(pin.electrical_type)},
-                             {"Location", at_point_json(pin.at)},
-                             {"PinColor", "880000FF"},
-                             {"PinLength", pin.length.value_or(0.0)},
-                             {"PinName", name_id},
-                             {"PinNumber", number_id},
-                             {"PinShape", detail::disa_pin_shape(pin.graphic_style)},
-                             {"PinVisible", pin.hidden != true},
-                             {"Rotation", pin.at ? pin.at->rotation * detail::kDisaPi / 180.0 : 0.0}});
-      subpart["Shapes"].push_back(pin_id);
-    }
-    subparts.push_back(std::move(subpart));
-  }
-  for (const auto& property : symbol.properties) {
-    if (property.synthesized) continue;
-    append_attribute(property.key, property.value, property.effects, property.at, property.hidden != true);
-  }
-
-  Json symbol_object = {{"ID", "s1"}, {"Name", symbol.name}, {"SubPart", std::move(subparts)}};
-  if (symbol.disa_metadata) {
-    if (symbol.disa_metadata->is_homogeneous) symbol_object["IsHomogeneous"] = *symbol.disa_metadata->is_homogeneous;
-    if (symbol.disa_metadata->purpose) symbol_object["Purpose"] = *symbol.disa_metadata->purpose;
-    if (symbol.disa_metadata->tolerance_is_zero || symbol.disa_metadata->tolerance_limits_value ||
-        symbol.disa_metadata->tolerance_type) {
-      Json tolerance = Json::object();
-      if (symbol.disa_metadata->tolerance_is_zero) tolerance["IsZero"] = *symbol.disa_metadata->tolerance_is_zero;
-      if (symbol.disa_metadata->tolerance_limits_value) {
-        tolerance["LimitsValue"] = *symbol.disa_metadata->tolerance_limits_value;
-      }
-      if (symbol.disa_metadata->tolerance_type) tolerance["ToleranceType"] = *symbol.disa_metadata->tolerance_type;
-      symbol_object["Tolerance"] = Json::array({std::move(tolerance)});
-    }
-  }
-  root["Symbol"] = Json::array({std::move(symbol_object)});
-  append_lossless_json(root, lossless_source);
-
-  std::string text = root.dump(space > 0 ? space : -1);
-  if (trailing_newline) text.push_back('\n');
-  return text;
-}
-
-}  // namespace kicad_interop
+}  // namespace disa_converter

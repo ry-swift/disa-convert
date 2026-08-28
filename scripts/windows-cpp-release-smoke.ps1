@@ -59,11 +59,12 @@ function Invoke-Cli {
     if ($json.schemaVersion -ne "1.0" -or $json.exitCode -ne $ExpectedExitCode) {
       throw "$Name returned an incompatible stdout contract."
     }
-    if ($ExpectedOs -and $json.document.os -ne $ExpectedOs) {
-      throw "$Name expected document.os=$ExpectedOs but got $($json.document.os)."
+    $metadata = if ($json.artifacts.Count -gt 0) { $json.artifacts[0].content | ConvertFrom-Json } else { $null }
+    if ($ExpectedOs -and $metadata.os -ne $ExpectedOs) {
+      throw "$Name expected os=$ExpectedOs but got $($metadata.os)."
     }
-    if ($ExpectedArch -and $json.document.arch -ne $ExpectedArch) {
-      throw "$Name expected document.arch=$ExpectedArch but got $($json.document.arch)."
+    if ($ExpectedArch -and $metadata.arch -ne $ExpectedArch) {
+      throw "$Name expected arch=$ExpectedArch but got $($metadata.arch)."
     }
     $script:completedStages += $Name
     return $json
@@ -103,14 +104,14 @@ if (-not $Report) {
 }
 $Report = Resolve-RepoPath $Report
 $archiveName = if ($Arch -eq "x64") {
-  "kicad-symbol-toolkit-0.1.0-windows-x86_64.zip"
+  "disa-converter-0.1.0-windows-x86_64.zip"
 } else {
-  "kicad-symbol-toolkit-0.1.0-windows-arm64.zip"
+  "disa-converter-0.1.0-windows-arm64.zip"
 }
 $archivePath = Join-Path $DistDir $archiveName
 $sidecarPath = "$archivePath.sha256"
 $packageDir = Join-Path $BuildDir "package-windows-$targetArch"
-$builtExe = Join-Path $BuildDir "Release/kicad-symbol-toolkit.exe"
+$builtExe = Join-Path $BuildDir "Release/disa-converter.exe"
 $completedStages = @()
 $javaProcessBuilderGate = [ordered]@{
   required = $Arch -eq "x64"
@@ -125,13 +126,22 @@ try {
     "-G", $Generator, "-A", $Arch,
     "-DCMAKE_BUILD_TYPE=Release",
     "-DBUILD_SHARED_LIBS=OFF",
-    "-DKICAD_INTEROP_CPP_BUILD_TESTS=ON",
+    "-DDISA_CONVERTER_CPP_BUILD_TESTS=ON",
     "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
   )
-  if ($FetchDeps) { $configureArgs += "-DKICAD_INTEROP_CPP_FETCH_DEPS=ON" }
+  if ($FetchDeps) { $configureArgs += "-DDISA_CONVERTER_CPP_FETCH_DEPS=ON" }
   Invoke-Checked "cmake configure" "cmake" $configureArgs
   Invoke-Checked "cmake Release build" "cmake" @("--build", $BuildDir, "--config", "Release", "--parallel")
   Invoke-Checked "CTest Release" "ctest" @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
+
+  $forbidden = "ki" + "cad"
+  $activeFiles = Get-ChildItem -File -Recurse -Path "AGENTS.md", "README.md", "cpp", "docs", "examples", "scripts" |
+    Where-Object { $_.FullName -notmatch '[\\/]build[^\\/]*[\\/]' }
+  $contentHit = $activeFiles | Select-String -SimpleMatch -Pattern $forbidden -List
+  $nameHit = $activeFiles | Where-Object { $_.Name -match "(?i)$forbidden" }
+  if ($contentHit -or $nameHit) {
+    throw "Forbidden naming remains in the active delivery tree."
+  }
 
   if (-not (Test-Path -Path $builtExe -PathType Leaf)) {
     throw "Built CLI not found: $builtExe"
@@ -153,62 +163,51 @@ try {
   $completedStages += "PE dependency audit"
 
   [void](Invoke-Cli "version" $builtExe @("--version") 0 "windows" $targetArch)
-  [void](Invoke-Cli "representative inspect" $builtExe @("inspect", "--input", "tlp250.kicad_sym") 0)
-  [void](Invoke-Cli "representative validate" $builtExe @("validate", "--input", "tlp250.kicad_sym") 0)
-
-  $smokeOutput = Join-Path $BuildDir "smoke-output/tlp250.symbol-ir.json"
-  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $smokeOutput) | Out-Null
-  [void](Invoke-Cli "representative conversion" $builtExe @(
-      "convert", "--input", "tlp250.kicad_sym", "--format", "symbol-ir-json", "--output", $smokeOutput
-    ) 0)
-  if (-not (Test-Path -Path $smokeOutput -PathType Leaf) -or (Get-Item $smokeOutput).Length -eq 0) {
-    throw "Representative conversion did not publish a non-empty output file."
-  }
-
-  $dsymOutput = Join-Path $BuildDir "smoke-output/video_schlib_VCC.gsym"
-  [void](Invoke-Cli "DSYM to GSYM" $builtExe @(
-      "convert", "--input", "video_schlib_VCC.json.dsym", "--input-format", "disa-json-dsym",
-      "--format", "gsch-symbol-lib", "--output", $dsymOutput
-    ) 0)
-  if (-not (Test-Path -Path $dsymOutput -PathType Leaf) -or (Get-Item $dsymOutput).Length -eq 0) {
-    throw "DSYM to GSYM did not publish a non-empty output file."
-  }
-
-  $dfooOutput = Join-Path $BuildDir "smoke-output/BUSPCI.gftp"
-  [void](Invoke-Cli "DFOO to GFTP" $builtExe @(
-      "convert", "--input", "BUSPCI.xml.dfoo", "--input-format", "disa-xml-dfoo",
-      "--format", "gftp-footprint", "--output", $dfooOutput
-    ) 0)
-  if (-not (Test-Path -Path $dfooOutput -PathType Leaf) -or (Get-Item $dfooOutput).Length -eq 0) {
-    throw "DFOO to GFTP did not publish a non-empty output file."
+  $smokeDir = Join-Path $BuildDir "smoke-output"
+  New-Item -ItemType Directory -Force -Path $smokeDir | Out-Null
+  $routes = @(
+    @("DSYM JSON to GSYM", "video_schlib_VCC.json.dsym", "auto", "video-json.gsym"),
+    @("DSYM XML to GSYM", "video_schlib_VCC.xml.dsym", "gsch-symbol-lib", "video-xml.gsym"),
+    @("DFOO JSON to GFTP", "BUSPCI.json.dfoo", "auto", "BUSPCI-json.gftp"),
+    @("DFOO XML to GFTP", "BUSPCI.xml.dfoo", "gftp-footprint", "BUSPCI-xml.gftp")
+  )
+  foreach ($route in $routes) {
+    $target = Join-Path $smokeDir $route[3]
+    [void](Invoke-Cli $route[0] $builtExe @(
+        "convert", "--input", $route[1], "--format", $route[2], "--output", $target
+      ) 0)
+    if (-not (Test-Path -Path $target -PathType Leaf) -or (Get-Item $target).Length -eq 0) {
+      throw "$($route[0]) did not publish a non-empty output file."
+    }
   }
 
   $utf8InputDir = Join-Path $BuildDir "中文 输入"
   $utf8OutputDir = Join-Path $BuildDir "中文 输出"
   New-Item -ItemType Directory -Force -Path $utf8InputDir, $utf8OutputDir | Out-Null
-  $utf8Input = Join-Path $utf8InputDir "tlp250 示例.kicad_sym"
-  $utf8Output = Join-Path $utf8OutputDir "tlp250 输出.json"
-  Copy-Item -Force -Path "tlp250.kicad_sym" -Destination $utf8Input
+  $utf8Input = Join-Path $utf8InputDir "符号 示例.json.dsym"
+  $utf8Output = Join-Path $utf8OutputDir "符号 输出.gsym"
+  Copy-Item -Force -Path "video_schlib_VCC.json.dsym" -Destination $utf8Input
   [void](Invoke-Cli "UTF-8 path conversion" $builtExe @(
-      "convert", "--input", $utf8Input, "--format", "symbol-ir-json", "--output", $utf8Output
+      "convert", "--input", $utf8Input, "--format", "auto", "--output", $utf8Output
     ) 0)
   if (-not (Test-Path -Path $utf8Output -PathType Leaf) -or (Get-Item $utf8Output).Length -eq 0) {
     throw "UTF-8 path conversion did not publish a non-empty output file."
   }
 
-  $protectedOutput = Join-Path $utf8OutputDir "失败不得覆盖.json"
+  $protectedOutput = Join-Path $utf8OutputDir "失败不得覆盖.gsym"
+  $malformedInput = Join-Path $BuildDir "malformed.json.dsym"
+  [System.IO.File]::WriteAllText($malformedInput, '{"Symbol":[', (New-Object System.Text.UTF8Encoding($false)))
   [System.IO.File]::WriteAllText($protectedOutput, "KEEP-EXISTING-OUTPUT`n", (New-Object System.Text.UTF8Encoding($false)))
   [void](Invoke-Cli "exit code 1 without overwrite" $builtExe @(
-      "convert", "--input", "MY-STM32/MY-STM32.kicad_sch", "--format", "symbol-ir-json",
-      "--output", $protectedOutput
+      "convert", "--input", $malformedInput, "--format", "auto", "--output", $protectedOutput
     ) 1)
   if ([System.IO.File]::ReadAllText($protectedOutput) -ne "KEEP-EXISTING-OUTPUT`n") {
     throw "Failed conversion overwrote an existing output."
   }
   [void](Invoke-Cli "exit code 2" $builtExe @("--bad-option") 2)
-  [void](Invoke-Cli "exit code 3" $builtExe @("inspect", "--input", "does-not-exist.kicad_sym") 3)
+  [void](Invoke-Cli "exit code 3" $builtExe @("convert", "--input", "does-not-exist.json.dsym") 3)
   [void](Invoke-Cli "max-bytes exit code 3" $builtExe @(
-      "inspect", "--input", "tlp250.kicad_sym", "--max-bytes", "1"
+      "convert", "--input", "video_schlib_VCC.json.dsym", "--max-bytes", "1"
     ) 3)
 
   New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
@@ -216,14 +215,14 @@ try {
   Remove-Item -Force -ErrorAction SilentlyContinue $archivePath, $sidecarPath
   New-Item -ItemType Directory -Path $packageDir | Out-Null
   New-Item -ItemType Directory -Path (Join-Path $packageDir "bin"), (Join-Path $packageDir "contracts"), (Join-Path $packageDir "docs") | Out-Null
-  Copy-Item -Path $builtExe -Destination (Join-Path $packageDir "bin/kicad-symbol-toolkit.exe")
+  Copy-Item -Path $builtExe -Destination (Join-Path $packageDir "bin/disa-converter.exe")
   Copy-Item -Path "cpp/contracts/pc-stdout.schema.json" -Destination (Join-Path $packageDir "contracts/pc-stdout.schema.json")
   Copy-Item -Path "docs/pc端使用指南.md" -Destination (Join-Path $packageDir "docs/客户接入指南.md")
   Copy-Item -Path "examples/customer-java/ProcessBuilderExample.java" -Destination (Join-Path $packageDir "docs/ProcessBuilderExample.java")
   Copy-Item -Path "cpp/THIRD-PARTY-NOTICES.txt" -Destination $packageDir
 
   $checksumPaths = @(
-    "bin/kicad-symbol-toolkit.exe",
+    "bin/disa-converter.exe",
     "contracts/pc-stdout.schema.json",
     "docs/客户接入指南.md",
     "docs/ProcessBuilderExample.java",
@@ -250,7 +249,7 @@ try {
   $expectedFiles = @(
     "SHA256SUMS",
     "THIRD-PARTY-NOTICES.txt",
-    "bin/kicad-symbol-toolkit.exe",
+    "bin/disa-converter.exe",
     "contracts/pc-stdout.schema.json",
     "docs/ProcessBuilderExample.java",
     "docs/客户接入指南.md"
@@ -267,10 +266,10 @@ try {
     $actualHash = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $unpackDir $relativePath)).Hash.ToLowerInvariant()
     if ($actualHash -ne $Matches[1]) { throw "Package checksum mismatch for $($Matches[2])." }
   }
-  $unpackedExe = Join-Path $unpackDir "bin/kicad-symbol-toolkit.exe"
+  $unpackedExe = Join-Path $unpackDir "bin/disa-converter.exe"
   [void](Invoke-Cli "unpacked version" $unpackedExe @("--version") 0 "windows" $targetArch)
-  [void](Invoke-Cli "unpacked representative inspect" $unpackedExe @(
-      "inspect", "--input", (Resolve-Path "tlp250.kicad_sym").Path
+  [void](Invoke-Cli "unpacked representative conversion" $unpackedExe @(
+      "convert", "--input", (Resolve-Path "video_schlib_VCC.json.dsym").Path, "--format", "auto"
     ) 0)
 
   if ($Arch -eq "x64") {
@@ -288,7 +287,7 @@ try {
     }
     $javaSmokeDir = Join-Path $BuildDir "java-smoke"
     $javaClassesDir = Join-Path $javaSmokeDir "classes"
-    $javaOutput = Join-Path $javaSmokeDir "tlp250.java.symbol-ir.json"
+    $javaOutput = Join-Path $javaSmokeDir "video.java.gsym"
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $javaSmokeDir
     New-Item -ItemType Directory -Force -Path $javaClassesDir | Out-Null
     $javacArgs = if ($javacMajor -eq 8) {
@@ -301,7 +300,7 @@ try {
     Invoke-Checked "Java 8 example compile" "javac" $javacArgs
     Invoke-Checked "Java ProcessBuilder unpacked CLI smoke" "java" @(
       "-cp", $javaClassesDir, "ProcessBuilderExample", $unpackedExe,
-      (Resolve-Path "tlp250.kicad_sym").Path, $javaOutput
+      (Resolve-Path "video_schlib_VCC.json.dsym").Path, $javaOutput
     )
     if (-not (Test-Path -Path $javaOutput -PathType Leaf) -or (Get-Item $javaOutput).Length -eq 0) {
       throw "Java ProcessBuilder smoke did not publish a non-empty output file."

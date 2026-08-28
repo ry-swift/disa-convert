@@ -1,63 +1,46 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/kicad-symbol-toolkit/pc-stdout.schema.json",
-  "title": "KiCad Symbol Toolkit PC stdout result",
+  "$id": "https://example.invalid/disa-converter/pc-stdout.schema.json",
+  "title": "DISA Converter PC stdout result",
   "type": "object",
-  "additionalProperties": true,
+  "additionalProperties": false,
   "required": [
     "schemaVersion",
     "command",
     "ok",
     "exitCode",
+    "formatId",
+    "kind",
     "metrics",
     "diagnostics",
     "artifacts",
     "outputFiles"
   ],
   "properties": {
-    "schemaVersion": {
-      "const": "1.0"
-    },
-    "command": {
-      "type": "string"
-    },
-    "ok": {
-      "type": "boolean"
-    },
-    "exitCode": {
-      "type": "integer",
-      "enum": [0, 1, 2, 3]
-    },
-    "formatId": {
-      "type": ["string", "null"]
-    },
-    "kind": {
-      "type": ["string", "null"]
-    },
+    "schemaVersion": {"const": "1.0"},
+    "command": {"enum": ["convert", "help", "version"]},
+    "ok": {"type": "boolean"},
+    "exitCode": {"type": "integer", "enum": [0, 1, 2, 3]},
+    "formatId": {"type": ["string", "null"]},
+    "kind": {"type": ["string", "null"]},
     "metrics": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
-        "kind",
         "sourceBytes",
-        "symbolDefinitionCount",
-        "schematicSymbolInstanceCount",
-        "connectionNodeCount",
+        "symbolCount",
         "footprintCount",
-        "footprintPadCount",
-        "footprintGraphicCount",
+        "padCount",
+        "graphicCount",
         "diagnosticCount",
         "blockingDiagnosticCount"
       ],
-      "additionalProperties": true,
       "properties": {
-        "kind": {"type": "string"},
         "sourceBytes": {"type": "integer", "minimum": 0},
-        "symbolDefinitionCount": {"type": "integer", "minimum": 0},
-        "schematicSymbolInstanceCount": {"type": "integer", "minimum": 0},
-        "connectionNodeCount": {"type": "integer", "minimum": 0},
+        "symbolCount": {"type": "integer", "minimum": 0},
         "footprintCount": {"type": "integer", "minimum": 0},
-        "footprintPadCount": {"type": "integer", "minimum": 0},
-        "footprintGraphicCount": {"type": "integer", "minimum": 0},
+        "padCount": {"type": "integer", "minimum": 0},
+        "graphicCount": {"type": "integer", "minimum": 0},
         "diagnosticCount": {"type": "integer", "minimum": 0},
         "blockingDiagnosticCount": {"type": "integer", "minimum": 0}
       }
@@ -66,8 +49,8 @@
       "type": "array",
       "items": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["severity", "code", "message", "category"],
-        "additionalProperties": true,
         "properties": {
           "severity": {"type": "string"},
           "code": {"type": "string"},
@@ -76,25 +59,20 @@
         }
       }
     },
-    "document": {
-      "type": ["object", "array", "string", "number", "boolean", "null"]
-    },
     "artifacts": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["filename", "formatId", "kind"],
-        "additionalProperties": true,
+        "additionalProperties": false,
+        "required": ["filename", "formatId", "kind", "content"],
         "properties": {
           "filename": {"type": "string"},
           "formatId": {"type": "string"},
-          "kind": {"type": "string"}
+          "kind": {"type": "string"},
+          "content": {"type": "string"}
         }
       }
     },
-    "outputFiles": {
-      "type": "array",
-      "items": {"type": "string"}
-    }
+    "outputFiles": {"type": "array", "items": {"type": "string"}}
   }
 }

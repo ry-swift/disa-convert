@@ -22,7 +22,7 @@
       "inherits": "cpp-default",
       "binaryDir": "${sourceDir}/build-fetch",
       "cacheVariables": {
-        "KICAD_INTEROP_CPP_FETCH_DEPS": "ON",
+        "DISA_CONVERTER_CPP_FETCH_DEPS": "ON",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     }

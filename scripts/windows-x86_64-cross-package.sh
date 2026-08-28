@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 build_dir="$repo_root/cpp/build-windows-x86_64-cross"
 dist_dir="$repo_root/dist-cpp"
-archive_name="kicad-symbol-toolkit-0.1.0-windows-x86_64-cross-build.zip"
+archive_name="disa-converter-0.1.0-windows-x86_64-cross-build.zip"
 archive_path="$dist_dir/$archive_name"
 sidecar_path="$archive_path.sha256"
 compiler=x86_64-w64-mingw32-g++
@@ -25,11 +25,11 @@ cmake --fresh -S "$repo_root/cpp" -B "$build_dir" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_EXE_LINKER_FLAGS=-static \
   -DBUILD_SHARED_LIBS=OFF \
-  -DKICAD_INTEROP_CPP_BUILD_TESTS=OFF \
-  -DKICAD_INTEROP_CPP_FETCH_DEPS=ON
-cmake --build "$build_dir" --target kicad-symbol-toolkit --parallel
+  -DDISA_CONVERTER_CPP_BUILD_TESTS=OFF \
+  -DDISA_CONVERTER_CPP_FETCH_DEPS=ON
+cmake --build "$build_dir" --target disa-converter --parallel
 
-exe="$build_dir/kicad-symbol-toolkit.exe"
+exe="$build_dir/disa-converter.exe"
 test -s "$exe"
 file "$exe" | grep -Eq 'PE32\+ executable.*x86-64'
 "$objdump" -p "$exe" >"$build_dir/pe-dependencies.txt"
@@ -40,7 +40,7 @@ fi
 
 package="$build_dir/package"
 mkdir -p "$package/bin" "$package/contracts" "$package/docs" "$dist_dir"
-install -m 0755 "$exe" "$package/bin/kicad-symbol-toolkit.exe"
+install -m 0755 "$exe" "$package/bin/disa-converter.exe"
 install -m 0644 "$repo_root/cpp/contracts/pc-stdout.schema.json" "$package/contracts/pc-stdout.schema.json"
 install -m 0644 "$repo_root/docs/pc端使用指南.md" "$package/docs/客户接入指南.md"
 install -m 0644 "$repo_root/examples/customer-java/ProcessBuilderExample.java" "$package/docs/ProcessBuilderExample.java"
@@ -54,7 +54,7 @@ printf '%s\n' \
 (
   cd "$package"
   shasum -a 256 \
-    bin/kicad-symbol-toolkit.exe \
+    bin/disa-converter.exe \
     contracts/pc-stdout.schema.json \
     docs/客户接入指南.md \
     docs/ProcessBuilderExample.java \
@@ -72,7 +72,7 @@ expected_files=$(printf '%s\n' \
   CROSS-BUILD-NOTICE.txt \
   SHA256SUMS \
   THIRD-PARTY-NOTICES.txt \
-  bin/kicad-symbol-toolkit.exe \
+  bin/disa-converter.exe \
   contracts/pc-stdout.schema.json \
   docs/ProcessBuilderExample.java \
   docs/客户接入指南.md | LC_ALL=C sort)

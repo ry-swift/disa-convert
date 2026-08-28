@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace kicad_interop_cli {
+namespace disa_converter_cli {
 namespace {
 
 // artifact 最终交付给 Windows x64 PC 环境；设备名判断必须大小写不敏感，并且要把 CON.txt 这类
@@ -78,4 +78,4 @@ std::string safe_artifact_filename(std::string value) {
   return value;
 }
 
-}  // namespace kicad_interop_cli
+}  // namespace disa_converter_cli

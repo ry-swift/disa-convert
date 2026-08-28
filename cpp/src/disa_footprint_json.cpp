@@ -1,4 +1,4 @@
-#include "kicad_interop/footprint.hpp"
+#include "disa_converter/footprint.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-namespace kicad_interop {
+namespace disa_converter {
 namespace {
 
 using Json = nlohmann::json;
@@ -90,11 +90,11 @@ std::optional<bool> bool_field(const Json& object, std::string_view key) {
   return found != object.end() && found->is_boolean() ? std::optional<bool>(found->get<bool>()) : std::nullopt;
 }
 
-KicadPoint point_field(const Json& object, std::string_view key) {
+Point2D point_field(const Json& object, std::string_view key) {
   const auto* point = object_field(object, key);
-  return point ? KicadPoint{.x = number_field(*point, "X").value_or(0.0),
+  return point ? Point2D{.x = number_field(*point, "X").value_or(0.0),
                             .y = number_field(*point, "Y").value_or(0.0)}
-               : KicadPoint{};
+               : Point2D{};
 }
 
 std::vector<std::string> string_array_field(const Json& object, std::string_view key) {
@@ -107,51 +107,6 @@ std::vector<std::string> string_array_field(const Json& object, std::string_view
     values.push_back(*value);
   }
   return values;
-}
-
-std::optional<LosslessSemanticSource> lossless_source_from_json(const Json& root, DisaFootprintPackage& package) {
-  const auto found = root.find("KicadInteropLossless");
-  if (found == root.end()) return std::nullopt;
-  if (!found->is_object()) {
-    package.diagnostics.push_back(blocking("LOSSLESS_EXTENSION_INVALID",
-                                           "KicadInteropLossless must be a JSON object.",
-                                           "$.KicadInteropLossless"));
-    return std::nullopt;
-  }
-  const auto schema_version = string_field(*found, "schemaVersion");
-  const auto format_id = string_field(*found, "formatId");
-  const auto content = string_field(*found, "content");
-  if (!schema_version || !format_id || !content || *schema_version != "1.0" || format_id->empty() ||
-      content->empty()) {
-    package.diagnostics.push_back(blocking("LOSSLESS_EXTENSION_INVALID",
-                                           "KicadInteropLossless requires schemaVersion=1.0, formatId and content.",
-                                           "$.KicadInteropLossless"));
-    return std::nullopt;
-  }
-  return LosslessSemanticSource{.schema_version = *schema_version, .format_id = *format_id, .content = *content};
-}
-
-void append_lossless_json(Json& root, const std::optional<LosslessSemanticSource>& lossless_source) {
-  if (!lossless_source || lossless_source->schema_version.empty() || lossless_source->format_id.empty() ||
-      lossless_source->content.empty()) return;
-  root["KicadInteropLossless"] = {
-      {"schemaVersion", lossless_source->schema_version},
-      {"formatId", lossless_source->format_id},
-      {"content", lossless_source->content},
-  };
-}
-
-void validate_lossless_extension(DisaFootprintPackage& package) {
-  if (!package.lossless_source) return;
-  const auto restored = footprint_ir_from_lossless_source(*package.lossless_source);
-  if (!restored) return;
-  const auto changes = diff_footprint_semantics(package.ir, *restored);
-  if (changes.empty()) return;
-  const auto& first = changes.front();
-  package.diagnostics.push_back(blocking("LOSSLESS_EXTENSION_MISMATCH",
-                                         "Lossless extension summary mismatch: changeCount=" +
-                                             std::to_string(changes.size()) + " firstDifferencePath=" + first.path,
-                                         "$.KicadInteropLossless"));
 }
 
 }  // namespace
@@ -183,7 +138,6 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
     return package;
   }
 
-  package.lossless_source = lossless_source_from_json(root, package);
   DisaFootprintRecordSet records;
   if (const auto* footprints = array_field(root, "Footprint")) {
     for (const auto& item : *footprints) {
@@ -319,83 +273,8 @@ DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source) 
   }
 
   package.ir = footprint_package_from_disa_records(records, package.diagnostics);
-  validate_lossless_extension(package);
   return package;
 }
 
-std::string serialize_disa_footprint_package_json(const FootprintPackageIR& package, int space,
-                                                  bool trailing_newline,
-                                                  const std::optional<LosslessSemanticSource>& lossless_source) {
-  // DFOO 明文字段按 BUSPCI 子集输出，KiCad 原生输入的完整 source-preserving 内容放在
-  // KicadInteropLossless 扩展里。这样 PC 侧能检查基础 DFOO 投影，同时回写 KiCad 时不会丢掉未建模节点。
-  Json root = Json::object();
-  root["Footprint"] = Json::array();
-  root["Pad"] = Json::array();
-  root["PadStack"] = Json::array();
-  root["PadShape"] = Json::array({{{"ID", "shape1"}, {"Shape", Json::array({"rect1"})}}});
-  root["Rectangle"] = Json::array({{{"ID", "rect1"}, {"Position", {{"X", 0.0}, {"Y", 0.0}}},
-                                    {"Rotation", 0.0}, {"Width", 0.0}, {"Height", 0.0}}});
-  root["FootprintLine"] = Json::array();
-  root["Polycurve2D"] = Json::array();
-  root["LineSegment2D"] = Json::array();
-  root["FootprintAttribute"] = Json::array();
-  root["Text2D"] = Json::array();
 
-  if (!package.footprints.empty() && !package.footprints.front().pads.empty()) {
-    const auto& pad0 = package.footprints.front().pads.front();
-    root["Rectangle"][0]["Width"] = pad0.size.x;
-    root["Rectangle"][0]["Height"] = pad0.size.y;
-  }
-  for (const auto& footprint : package.footprints) {
-    Json fp = {{"ID", footprint.id.empty() ? "fp1" : footprint.id}, {"Name", footprint.name},
-               {"Pad", Json::array()}, {"Shapes", Json::array()}, {"Purpose", "Component"}};
-    std::size_t line_index = 1;
-    for (const auto& pad : footprint.pads) {
-      const std::string stack_id = pad.layers.empty() || pad.layers.front().rfind("F.", 0) != 0 ? "bottom" : "top";
-      root["Pad"].push_back({{"ID", pad.id}, {"Location", {{"X", pad.at.x}, {"Y", pad.at.y}}},
-                             {"PadNumber", pad.number}, {"PadStack", stack_id}, {"Rotation", pad.at.rotation * kPi / 180.0}});
-      fp["Pad"].push_back(pad.id);
-    }
-    for (const auto& line : footprint.lines) {
-      const std::string segment_id = "seg" + std::to_string(line_index);
-      const std::string curve_id = "curve" + std::to_string(line_index);
-      const std::string line_id = line.id.empty() ? "line" + std::to_string(line_index) : line.id;
-      root["LineSegment2D"].push_back({{"ID", segment_id}, {"StartPoint", {{"X", line.start.x}, {"Y", line.start.y}}},
-                                       {"EndPoint", {{"X", line.end.x}, {"Y", line.end.y}}}});
-      root["Polycurve2D"].push_back({{"ID", curve_id}, {"Curve", Json::array({segment_id})}});
-      root["FootprintLine"].push_back({{"ID", line_id}, {"Layer", line.layer == "F.Fab" ? "TopAssemblyLayer" : "TopSilkscreenLayer"},
-                                       {"LineWidth", line.width}, {"Shape", curve_id}});
-      fp["Shapes"].push_back(line_id);
-      ++line_index;
-    }
-    std::size_t attr_index = 1;
-    for (const auto& attribute : footprint.attributes) {
-      const std::string id = attribute.id.empty() ? "attr" + std::to_string(attr_index) : attribute.id;
-      const std::string text_id = "text" + std::to_string(attr_index);
-      root["Text2D"].push_back({{"ID", text_id}, {"Text", attribute.text.value},
-                                {"OriginPoint", {{"X", attribute.text.at.x}, {"Y", attribute.text.at.y}}},
-                                {"Rotation", attribute.text.at.rotation * kPi / 180.0},
-                                {"FontSize", attribute.text.font_size}});
-      root["FootprintAttribute"].push_back({{"ID", id}, {"Layer", "TopSilkscreenLayer"}, {"Key", attribute.key},
-                                            {"Text", text_id}, {"Value", attribute.value},
-                                            {"ValueVisible", attribute.value_visible}});
-      fp["Shapes"].push_back(id);
-      ++attr_index;
-    }
-    root["Footprint"].push_back(std::move(fp));
-  }
-  root["PadStack"] = Json::array({
-      {{"ID", "top"}, {"LayerPadShape", Json::array({{{"Layer", "TopLayer"}, {"RegularPad", "shape1"}},
-                                                      {{"Layer", "TopSolderMaskLayer"}, {"RegularPad", "shape1"}},
-                                                      {{"Layer", "TopPasteMaskLayer"}, {"RegularPad", "shape1"}}})}},
-      {{"ID", "bottom"}, {"LayerPadShape", Json::array({{{"Layer", "BottomLayer"}, {"RegularPad", "shape1"}},
-                                                         {{"Layer", "BottomSolderMaskLayer"}, {"RegularPad", "shape1"}},
-                                                         {{"Layer", "BottomPasteMaskLayer"}, {"RegularPad", "shape1"}}})}},
-  });
-  append_lossless_json(root, lossless_source);
-  std::string text = root.dump(space > 0 ? space : -1);
-  if (trailing_newline) text.push_back('\n');
-  return text;
-}
-
-}  // namespace kicad_interop
+}  // namespace disa_converter

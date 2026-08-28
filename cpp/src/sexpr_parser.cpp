@@ -1,16 +1,12 @@
-#include "kicad_interop/sexpr.hpp"
-#include "kicad_interop/formats.hpp"
-
-#include <optional>
+#include "disa_converter/sexpr.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace kicad_interop {
+namespace disa_converter {
 namespace {
 
-// parser 从 token 组装 CST，不解释 KiCad 字段语义。source_text 只挂在顶层表达式上，既能让未编辑
-// 文档按原格式回写，又避免每个子节点都复制整份源文件。
+// parser 只负责通用 S-expression 语法，用于验证生成的 GSYM/GFTP。
 SExprNode atom_from_token(const SExprToken& token) {
   SExprNode node;
   node.kind = SExprNodeKind::Atom;
@@ -49,17 +45,9 @@ SExprNode parse_node(const std::vector<SExprToken>& tokens, std::size_t& index, 
   list.span.end = tokens[index].span.end;
   ++index;
   if (top_level) {
-    // 顶层节点带完整原文，后续 typed AST 在未编辑场景下可以直接走 source-preserving 回写路径。
     list.source_text = std::string(source);
   }
   return list;
-}
-
-std::optional<std::string> list_head(const SExprNode& node) {
-  if (!node.is_list() || node.items.empty() || !node.items.front().is_atom()) {
-    return std::nullopt;
-  }
-  return node.items.front().value;
 }
 
 }  // namespace
@@ -79,20 +67,4 @@ SExprDocument parse_s_expr_document(std::string_view source, const SExprParseLim
   return document;
 }
 
-std::optional<DocumentRoot> detect_document_root(const SExprDocument& document) {
-  // 文件扩展名不可靠：stdin、4xxx 和 74xGxx 这类无扩展名输入必须靠根 token 识别格式。
-  if (document.expressions.size() != 1U) {
-    return std::nullopt;
-  }
-
-  const std::optional<std::string> head = list_head(document.expressions.front());
-  if (!head) {
-    return std::nullopt;
-  }
-  if (const auto* format = find_format_by_root_token(*head)) {
-    return DocumentRoot{*head, std::string(format->format_id), std::string(document_kind_to_string(format->kind))};
-  }
-  return std::nullopt;
-}
-
-}  // namespace kicad_interop
+}  // namespace disa_converter

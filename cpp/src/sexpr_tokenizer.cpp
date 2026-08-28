@@ -1,15 +1,14 @@
-#include "kicad_interop/sexpr.hpp"
+#include "disa_converter/sexpr.hpp"
 
 #include <cctype>
 #include <sstream>
 #include <string>
 #include <vector>
 
-namespace kicad_interop {
+namespace disa_converter {
 namespace {
 
-// tokenizer 只识别 KiCad S-expression 的通用语法字符，并在最底层执行输入大小、token 数、嵌套深度
-// 和 UTF-8 合法性限制。领域层拿到的应当已经是受控 token 流，不再重复承担资源防护。
+// tokenizer 只识别通用 S-expression，并执行资源上限和 UTF-8 合法性检查。
 std::string format_error_message(std::string_view message, const std::optional<SourcePosition>& position) {
   if (!position) {
     return std::string(message);
@@ -133,8 +132,7 @@ public:
   }
 
   void advance_codepoint() {
-    // 只有 ASCII 括号、空白和分号参与 S-expression 语法识别；非 ASCII 文本仍必须通过 UTF-8 校验，
-    // 并按一个源码列推进，便于错误位置和 KiCad 文本内容保持一致。
+    // 只有 ASCII 括号、空白和分号参与语法识别；非 ASCII 文本仍必须通过 UTF-8 校验。
     const auto byte = static_cast<unsigned char>(source_[offset_]);
     const std::size_t length = utf8_sequence_length(byte);
     if (length == 0U || offset_ + length > source_.size()) {
@@ -240,8 +238,7 @@ SExprToken scan_string(Scanner& scanner) {
 }
 
 SExprToken scan_atom(Scanner& scanner) {
-  // 非字符串 atom 的 raw 必须保留，尤其是数字；否则未编辑的 KiCad 数值可能被规范化成另一种浮点
-  // 表示，破坏 source-preserving 回写。
+  // 非字符串 atom 保留 raw，便于稳定重印数值。
   const SourcePosition start = scanner.position();
   while (!scanner.done() && !is_delimiter(scanner.peek_ascii())) {
     if (scanner.position().offset - start.offset >= scanner.limits().max_atom_bytes) {
@@ -306,4 +303,4 @@ std::vector<SExprToken> tokenize_s_expr(std::string_view source, const SExprPars
   return tokens;
 }
 
-}  // namespace kicad_interop
+}  // namespace disa_converter

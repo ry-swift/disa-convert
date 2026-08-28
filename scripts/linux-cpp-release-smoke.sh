@@ -135,15 +135,15 @@ if [[ -z $report ]]; then
 fi
 report=$(absolute_path "$report")
 case "$distro:$target_arch" in
-  uos-v20:x86_64) archive_name="kicad-symbol-toolkit-0.1.0-uos-v20-x86_64.tar.gz" ;;
-  uos-v20:arm64) archive_name="kicad-symbol-toolkit-0.1.0-uos-v20-arm64.tar.gz" ;;
-  kylin-v10:x86_64) archive_name="kicad-symbol-toolkit-0.1.0-kylin-v10-x86_64.tar.gz" ;;
-  kylin-v10:arm64) archive_name="kicad-symbol-toolkit-0.1.0-kylin-v10-arm64.tar.gz" ;;
+  uos-v20:x86_64) archive_name="disa-converter-0.1.0-uos-v20-x86_64.tar.gz" ;;
+  uos-v20:arm64) archive_name="disa-converter-0.1.0-uos-v20-arm64.tar.gz" ;;
+  kylin-v10:x86_64) archive_name="disa-converter-0.1.0-kylin-v10-x86_64.tar.gz" ;;
+  kylin-v10:arm64) archive_name="disa-converter-0.1.0-kylin-v10-arm64.tar.gz" ;;
   *) printf 'error: unsupported release target\n' >&2; exit 1 ;;
 esac
 archive_path="$dist_dir/$archive_name"
 sidecar_path="$archive_path.sha256"
-cli_path="$build_dir/kicad-symbol-toolkit"
+cli_path="$build_dir/disa-converter"
 java_gate_required=false
 java_gate_status=not-required
 javac_version=""
@@ -194,7 +194,9 @@ import json
 import sys
 
 with open(sys.argv[1], encoding="utf-8") as stream:
-    document = json.load(stream).get("document")
+    result = json.load(stream)
+artifacts = result.get("artifacts", [])
+document = json.loads(artifacts[0].get("content", "{}")) if artifacts else None
 if not isinstance(document, dict) or document.get("os") != sys.argv[2] or document.get("arch") != sys.argv[3]:
     raise SystemExit("error: CLI version platform mismatch")
 PY
@@ -204,13 +206,22 @@ cmake_args=(
   --fresh -S "$repo_root/cpp" -B "$build_dir"
   -DCMAKE_BUILD_TYPE=Release
   -DBUILD_SHARED_LIBS=OFF
-  -DKICAD_INTEROP_CPP_BUILD_TESTS=ON
+  -DDISA_CONVERTER_CPP_BUILD_TESTS=ON
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 )
-$fetch_deps && cmake_args+=(-DKICAD_INTEROP_CPP_FETCH_DEPS=ON)
+$fetch_deps && cmake_args+=(-DDISA_CONVERTER_CPP_FETCH_DEPS=ON)
 cmake "${cmake_args[@]}"
 cmake --build "$build_dir" --parallel
 ctest --test-dir "$build_dir" --output-on-failure
+
+forbidden="ki""cad"
+active_paths=("$repo_root/AGENTS.md" "$repo_root/README.md" "$repo_root/cpp" "$repo_root/docs" "$repo_root/examples" "$repo_root/scripts")
+content_hits=$(grep -Ril --exclude-dir='build*' "$forbidden" "${active_paths[@]}" || true)
+name_hits=$(find "${active_paths[@]}" -path '*/build*' -prune -o -iname "*${forbidden}*" -print)
+if [[ -n $content_hits || -n $name_hits ]]; then
+  printf 'error: forbidden naming remains in the active delivery tree\n%s\n%s\n' "$content_hits" "$name_hits" >&2
+  exit 1
+fi
 
 [[ -x $cli_path ]] || { printf 'error: built CLI is missing or not executable: %s\n' "$cli_path" >&2; exit 1; }
 file_output=$(file "$cli_path")
@@ -244,48 +255,47 @@ fi
 
 run_cli "$cli_path" 0 --version
 require_version_platform linux "$target_arch"
-run_cli "$cli_path" 0 inspect --input "$repo_root/tlp250.kicad_sym"
-run_cli "$cli_path" 0 validate --input "$repo_root/tlp250.kicad_sym"
-
-conversion_output="$tmp_root/tlp250.symbol-ir.json"
-run_cli "$cli_path" 0 convert --input "$repo_root/tlp250.kicad_sym" --format symbol-ir-json --output "$conversion_output"
-[[ -s $conversion_output ]] || { printf 'error: representative conversion output is empty\n' >&2; exit 1; }
-
-dsym_output="$tmp_root/video_schlib_VCC.gsym"
+dsym_output="$tmp_root/video-json.gsym"
 run_cli "$cli_path" 0 convert --input "$repo_root/video_schlib_VCC.json.dsym" \
-  --input-format disa-json-dsym --format gsch-symbol-lib --output "$dsym_output"
-[[ -s $dsym_output ]] || { printf 'error: DSYM to GSYM output is empty\n' >&2; exit 1; }
+  --format auto --output "$dsym_output"
+dsym_xml_output="$tmp_root/video-xml.gsym"
+run_cli "$cli_path" 0 convert --input "$repo_root/video_schlib_VCC.xml.dsym" \
+  --format gsch-symbol-lib --output "$dsym_xml_output"
+[[ -s $dsym_output && -s $dsym_xml_output ]] || { printf 'error: DSYM to GSYM output is empty\n' >&2; exit 1; }
 
-dfoo_output="$tmp_root/BUSPCI.gftp"
+dfoo_output="$tmp_root/BUSPCI-json.gftp"
+run_cli "$cli_path" 0 convert --input "$repo_root/BUSPCI.json.dfoo" \
+  --format auto --output "$dfoo_output"
+dfoo_xml_output="$tmp_root/BUSPCI-xml.gftp"
 run_cli "$cli_path" 0 convert --input "$repo_root/BUSPCI.xml.dfoo" \
-  --input-format disa-xml-dfoo --format gftp-footprint --output "$dfoo_output"
-[[ -s $dfoo_output ]] || { printf 'error: DFOO to GFTP output is empty\n' >&2; exit 1; }
+  --format gftp-footprint --output "$dfoo_xml_output"
+[[ -s $dfoo_output && -s $dfoo_xml_output ]] || { printf 'error: DFOO to GFTP output is empty\n' >&2; exit 1; }
 
 utf8_input_dir="$tmp_root/中文 输入"
 utf8_output_dir="$tmp_root/中文 输出"
 mkdir "$utf8_input_dir" "$utf8_output_dir"
-cp "$repo_root/tlp250.kicad_sym" "$utf8_input_dir/tlp250 示例.kicad_sym"
-utf8_output="$utf8_output_dir/tlp250 输出.json"
-run_cli "$cli_path" 0 convert --input "$utf8_input_dir/tlp250 示例.kicad_sym" \
-  --format symbol-ir-json --output "$utf8_output"
+cp "$repo_root/video_schlib_VCC.json.dsym" "$utf8_input_dir/符号 示例.json.dsym"
+utf8_output="$utf8_output_dir/符号 输出.gsym"
+run_cli "$cli_path" 0 convert --input "$utf8_input_dir/符号 示例.json.dsym" --format auto --output "$utf8_output"
 [[ -s $utf8_output ]] || { printf 'error: UTF-8 path conversion output is empty\n' >&2; exit 1; }
 
-protected_output="$utf8_output_dir/失败不得覆盖.json"
+protected_output="$utf8_output_dir/失败不得覆盖.gsym"
+malformed_input="$tmp_root/malformed.json.dsym"
+printf '{"Symbol":[' >"$malformed_input"
 printf 'KEEP-EXISTING-OUTPUT\n' >"$protected_output"
-run_cli "$cli_path" 1 convert --input "$repo_root/MY-STM32/MY-STM32.kicad_sch" \
-  --format symbol-ir-json --output "$protected_output"
+run_cli "$cli_path" 1 convert --input "$malformed_input" --format auto --output "$protected_output"
 grep -Fx 'KEEP-EXISTING-OUTPUT' "$protected_output" >/dev/null || {
   printf 'error: failed conversion overwrote an existing output\n' >&2
   exit 1
 }
 run_cli "$cli_path" 2 --bad-option
-run_cli "$cli_path" 3 inspect --input "$repo_root/does-not-exist.kicad_sym"
-run_cli "$cli_path" 3 inspect --input "$repo_root/tlp250.kicad_sym" --max-bytes 1
+run_cli "$cli_path" 3 convert --input "$repo_root/does-not-exist.json.dsym"
+run_cli "$cli_path" 3 convert --input "$repo_root/video_schlib_VCC.json.dsym" --max-bytes 1
 
 mkdir -p "$dist_dir"
 package_dir="$tmp_root/package"
 mkdir -p "$package_dir/bin" "$package_dir/contracts" "$package_dir/docs"
-install -m 0755 "$cli_path" "$package_dir/bin/kicad-symbol-toolkit"
+install -m 0755 "$cli_path" "$package_dir/bin/disa-converter"
 install -m 0644 "$repo_root/cpp/contracts/pc-stdout.schema.json" \
   "$package_dir/contracts/pc-stdout.schema.json"
 install -m 0644 "$repo_root/docs/pc端使用指南.md" "$package_dir/docs/客户接入指南.md"
@@ -295,7 +305,7 @@ install -m 0644 "$repo_root/cpp/THIRD-PARTY-NOTICES.txt" "$package_dir/THIRD-PAR
 (
   cd "$package_dir"
   sha256sum \
-    bin/kicad-symbol-toolkit \
+    bin/disa-converter \
     contracts/pc-stdout.schema.json \
     docs/客户接入指南.md \
     docs/ProcessBuilderExample.java \
@@ -304,6 +314,10 @@ install -m 0644 "$repo_root/cpp/THIRD-PARTY-NOTICES.txt" "$package_dir/THIRD-PAR
 rm -f "$archive_path" "$sidecar_path"
 tar -C "$package_dir" -czf "$archive_path" \
   bin contracts docs THIRD-PARTY-NOTICES.txt SHA256SUMS
+if tar -tzf "$archive_path" | grep -qi "$forbidden"; then
+  printf 'error: forbidden naming remains in archive paths\n' >&2
+  exit 1
+fi
 (
   cd "$dist_dir"
   sha256sum "$archive_name" >"$(basename "$sidecar_path")"
@@ -317,7 +331,7 @@ actual_files=$(cd "$unpack_dir" && find . -type f -print | sed 's#^\./##' | sort
 expected_files=$(printf '%s\n' \
   SHA256SUMS \
   THIRD-PARTY-NOTICES.txt \
-  bin/kicad-symbol-toolkit \
+  bin/disa-converter \
   contracts/pc-stdout.schema.json \
   docs/ProcessBuilderExample.java \
   docs/客户接入指南.md | sort)
@@ -326,9 +340,9 @@ expected_files=$(printf '%s\n' \
   cd "$unpack_dir"
   sha256sum -c SHA256SUMS
 )
-run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 --version
+run_cli "$unpack_dir/bin/disa-converter" 0 --version
 require_version_platform linux "$target_arch"
-run_cli "$unpack_dir/bin/kicad-symbol-toolkit" 0 inspect --input "$repo_root/tlp250.kicad_sym"
+run_cli "$unpack_dir/bin/disa-converter" 0 convert --input "$repo_root/video_schlib_VCC.json.dsym" --format auto
 
 if [[ $distro == uos-v20 && $target_arch == x86_64 ]]; then
   java_gate_required=true
@@ -346,7 +360,7 @@ if [[ $distro == uos-v20 && $target_arch == x86_64 ]]; then
   ((javac_major >= 8)) || { printf 'error: JDK 8+ required; detected %s\n' "$javac_version" >&2; exit 1; }
   java_classes="$tmp_root/java-classes"
   java_output_dir="$tmp_root/java-output"
-  java_output="$java_output_dir/tlp250.java.symbol-ir.json"
+  java_output="$java_output_dir/video.java.gsym"
   mkdir "$java_classes" "$java_output_dir"
   if ((javac_major == 8)); then
     javac -encoding UTF-8 -source 8 -target 8 -d "$java_classes" \
@@ -356,7 +370,7 @@ if [[ $distro == uos-v20 && $target_arch == x86_64 ]]; then
       "$unpack_dir/docs/ProcessBuilderExample.java"
   fi
   java -cp "$java_classes" ProcessBuilderExample \
-    "$unpack_dir/bin/kicad-symbol-toolkit" "$repo_root/tlp250.kicad_sym" "$java_output"
+    "$unpack_dir/bin/disa-converter" "$repo_root/video_schlib_VCC.json.dsym" "$java_output"
   [[ -s $java_output ]] || { printf 'error: Java ProcessBuilder smoke output is empty\n' >&2; exit 1; }
   java_gate_status=pass
 fi

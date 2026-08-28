@@ -1,15 +1,14 @@
-#include "kicad_interop/sexpr.hpp"
+#include "disa_converter/sexpr.hpp"
 
 #include <cmath>
 #include <iomanip>
 #include <sstream>
 #include <string>
 
-namespace kicad_interop {
+namespace disa_converter {
 namespace {
 
-// printer 用于新构造或必须重排的 CST。若 AST 持有 source_text，调用方应优先复用原文；这里的 KiCad
-// 风格只是稳定输出策略，不尝试复刻 KiCad GUI 的全部格式化细节。
+// printer 为 GSYM/GFTP 提供稳定的紧凑或展开输出。
 std::string repeated(std::string_view value, std::size_t count) {
   std::string result;
   for (std::size_t i = 0; i < count; ++i) {
@@ -59,8 +58,7 @@ std::string print_atom(const SExprNode& node) {
   if (node.atom_type == SExprAtomType::String) {
     return "\"" + escape_string(node.value) + "\"";
   }
-  // 已解析的 symbol/number 优先复用 raw；只有新构造节点才走 canonical 输出，避免未改动的 KiCad
-  // 数值格式被工具重写。
+  // 已解析 atom 优先复用 raw，新构造节点使用 canonical 值。
   return node.raw.empty() ? node.value : node.raw;
 }
 
@@ -92,7 +90,7 @@ std::string print_list(const SExprNode& node, const SExprPrintOptions& options, 
     return out.str();
   }
 
-  if (options.style == SExprPrintStyle::Kicad &&
+  if (options.style == SExprPrintStyle::Expanded &&
       can_inline(node, {options.indent, options.trailing_newline, node.items.size(), options.style})) {
     std::ostringstream out;
     out << '(';
@@ -154,4 +152,4 @@ std::string format_s_expr_decimal(double value) {
   return text == "-0" ? "0" : text;
 }
 
-}  // namespace kicad_interop
+}  // namespace disa_converter

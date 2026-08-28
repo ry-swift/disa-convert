@@ -1,16 +1,14 @@
 #pragma once
 
-#include "kicad_interop/symbol.hpp"
+#include "disa_converter/symbol.hpp"
 
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace kicad_interop {
+namespace disa_converter {
 
-// Footprint 路线独立于 symbol/schematic：封装具有真实物理几何、焊盘层和制造层语义，不能由
-// 原理图符号强行推导。IR 覆盖当前 DFOO footprint 可表达子集；未覆盖的已引用对象必须通过诊断阻断。
 struct FootprintDiagnostic {
   std::string severity;
   std::string code;
@@ -24,7 +22,7 @@ struct FootprintTextIR {
   std::string kind;
   std::string value;
   std::string layer;
-  KicadAt at;
+  Placement2D at;
   double font_size = 1.0;
   bool hidden = false;
 };
@@ -45,8 +43,8 @@ struct FootprintPropertyIR {
 
 struct FootprintPadStackLayerIR {
   std::string layer;
-  KicadPoint size;
-  KicadPoint offset;
+  Point2D size;
+  Point2D offset;
   std::string shape = "rect";
 };
 
@@ -54,7 +52,7 @@ struct FootprintPadStackIR {
   std::string id;
   std::string name;
   std::string type;
-  KicadPoint size;
+  Point2D size;
   std::string shape = "rect";
   std::optional<double> drill_diameter;
   bool drill_plated = true;
@@ -68,8 +66,8 @@ struct FootprintPadIR {
   std::string number;
   std::string pad_stack;
   std::string type = "smd";
-  KicadAt at;
-  KicadPoint size;
+  Placement2D at;
+  Point2D size;
   std::string shape = "rect";
   std::optional<double> drill_diameter;
   std::vector<std::string> layers;
@@ -78,8 +76,8 @@ struct FootprintPadIR {
 struct FootprintLineIR {
   std::string id;
   std::optional<std::string> source_stamp;
-  KicadPoint start;
-  KicadPoint end;
+  Point2D start;
+  Point2D end;
   std::string layer;
   double width = 0.0;
 };
@@ -98,17 +96,6 @@ struct FootprintIR {
 
 struct FootprintPackageIR {
   std::vector<FootprintIR> footprints;
-};
-
-struct KicadFootprintAst {
-  std::string root_token;
-  std::string format_id = "kicad-footprint";
-  std::optional<double> version;
-  std::optional<std::string> generator;
-  std::optional<LosslessSemanticSource> lossless_source;
-  std::string source_text;
-  SExprNode source_node;
-  FootprintPackageIR ir;
 };
 
 struct DisaLayerPadShapeRecord {
@@ -136,7 +123,7 @@ struct DisaPadShapeRecord {
 
 struct DisaRectangleRecord {
   std::string id;
-  KicadPoint position;
+  Point2D position;
   double width = 0.0;
   double height = 0.0;
   double rotation = 0.0;
@@ -144,13 +131,13 @@ struct DisaRectangleRecord {
 
 struct DisaCircleRecord {
   std::string id;
-  KicadPoint center;
+  Point2D center;
   double radius = 0.0;
 };
 
 struct DisaArcRecord {
   std::string id;
-  KicadPoint center;
+  Point2D center;
   double radius = 0.0;
   double start_angle = 0.0;
   double end_angle = 0.0;
@@ -158,8 +145,8 @@ struct DisaArcRecord {
 
 struct DisaLineSegmentRecord {
   std::string id;
-  KicadPoint start;
-  KicadPoint end;
+  Point2D start;
+  Point2D end;
 };
 
 struct DisaPolycurveRecord {
@@ -185,7 +172,7 @@ struct DisaTextRecord {
   std::string id;
   std::optional<std::string> uuid;
   std::string text;
-  KicadAt at;
+  Placement2D at;
   double font_size = 1.0;
 };
 
@@ -210,7 +197,7 @@ struct DisaFootprintLineRecord {
 struct DisaPadRecord {
   std::string id;
   std::optional<std::string> uuid;
-  KicadPoint location;
+  Point2D location;
   std::string number;
   std::string pad_stack;
   double rotation = 0.0;
@@ -242,64 +229,22 @@ struct DisaFootprintRecordSet {
 
 struct DisaFootprintPackage {
   std::string format_id;
-  std::optional<LosslessSemanticSource> lossless_source;
   FootprintPackageIR ir;
   std::vector<FootprintDiagnostic> diagnostics;
 };
 
-struct FootprintExportOptions {
-  std::vector<std::string> formats;
-  std::optional<std::string> filename;
-  int space = 2;
-  bool trailing_newline = true;
-  std::optional<LosslessSemanticSource> lossless_source;
-};
-
-struct FootprintExportArtifact {
-  std::string filename;
-  std::string format_id;
-  std::string kind;
-  std::string content;
-};
-
-struct FootprintExportResult {
+struct GftpExportResult {
   bool ok = false;
-  std::vector<FootprintExportArtifact> artifacts;
+  std::string content;
   std::vector<FootprintDiagnostic> diagnostics;
 };
 
-struct FootprintSemanticChange {
-  std::string path;
-  std::string before;
-  std::string after;
-};
-
-KicadFootprintAst parse_kicad_footprint(const SExprDocument& document);
 DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source);
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source);
 FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecordSet& records,
                                                        std::vector<FootprintDiagnostic>& diagnostics);
-std::string serialize_footprint_ir_json(const FootprintPackageIR& package, int space = 2,
-                                        bool trailing_newline = true);
-std::string serialize_kicad_footprint(const KicadFootprintAst& ast, const FootprintPackageIR& package,
-                                      bool trailing_newline = true);
-std::string serialize_kicad_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline = true);
-std::string serialize_gftp_footprint_from_ir(const FootprintPackageIR& package, bool trailing_newline = true,
-                                             const std::optional<LosslessSemanticSource>& lossless_source =
-                                                 std::nullopt);
-std::string serialize_disa_footprint_package_json(const FootprintPackageIR& package, int space = 2,
-                                                  bool trailing_newline = true,
-                                                  const std::optional<LosslessSemanticSource>& lossless_source =
-                                                      std::nullopt);
-std::string serialize_disa_footprint_package_xml(const FootprintPackageIR& package, bool trailing_newline = true,
-                                                 const std::optional<LosslessSemanticSource>& lossless_source =
-                                                     std::nullopt);
-FootprintExportResult export_footprint_artifacts(const KicadFootprintAst& ast, const FootprintPackageIR& package,
-                                                 const FootprintExportOptions& options);
 bool has_blocking_footprint_diagnostic(const DisaFootprintPackage& package);
-LosslessSemanticSource make_footprint_lossless_source(std::string_view format_id, std::string_view source);
-std::optional<FootprintPackageIR> footprint_ir_from_lossless_source(const LosslessSemanticSource& source);
-std::vector<FootprintSemanticChange> diff_footprint_semantics(const FootprintPackageIR& before,
-                                                              const FootprintPackageIR& after);
+std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newline = true);
+GftpExportResult export_gftp(const FootprintPackageIR& package, bool trailing_newline = true);
 
-}  // namespace kicad_interop
+}  // namespace disa_converter
