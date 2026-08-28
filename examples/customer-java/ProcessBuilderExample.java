@@ -37,22 +37,16 @@ public final class ProcessBuilderExample {
         if (!Files.isRegularFile(cli) || !Files.isRegularFile(input)) {
             throw new IOException("CLI 或输入文件不存在");
         }
-        String expectedOs = hostOs();
-        String expectedArch = hostArch();
-        if ("linux".equals(expectedOs) && !Files.isExecutable(cli)) {
+        if ("linux".equals(hostOs()) && !Files.isExecutable(cli)) {
             throw new IOException("Linux CLI 没有执行权限，请先执行 chmod +x");
         }
         Result version = run(Arrays.asList(cli.toString(), "--version"));
         requireSuccess(version, "version");
-        Map<String, Object> versionDocument = requireObject(
-                requireField(version.json, "document"), "document");
-        requireEquals(requireString(versionDocument, "os"), expectedOs, "document.os");
-        requireEquals(requireString(versionDocument, "arch"), expectedArch, "document.arch");
         Path outputParent = output.getParent();
         if (outputParent == null || !Files.isDirectory(outputParent)) {
             throw new IOException("输出目录不存在: " + outputParent);
         }
-        Path temporaryOutput = Files.createTempFile(outputParent, "kicad-toolkit-", ".tmp");
+        Path temporaryOutput = Files.createTempFile(outputParent, "disa-converter-", ".tmp");
         try {
             List<String> command = new ArrayList<String>();
             command.add(cli.toString());
@@ -60,7 +54,7 @@ public final class ProcessBuilderExample {
                     "convert",
                     "--input", input.toString(),
                     "--input-format", "auto",
-                    "--format", "symbol-ir-json",
+                    "--format", "auto",
                     "--output", temporaryOutput.toString(),
                     "--max-bytes", "10485760"));
             Result conversion = run(command);
@@ -95,7 +89,7 @@ public final class ProcessBuilderExample {
             Capture stdoutCapture = get(stdout);
             Capture stderrCapture = get(stderr);
             if (!stderrCapture.text.isEmpty()) {
-                System.err.println("[kicad-toolkit stderr]" + (stderrCapture.truncated ? " [truncated]" : ""));
+                System.err.println("[disa-converter stderr]" + (stderrCapture.truncated ? " [truncated]" : ""));
                 System.err.print(stderrCapture.text);
             }
             if (timedOut) {
@@ -214,13 +208,6 @@ public final class ProcessBuilderExample {
         if (value.indexOf("linux") >= 0) return "linux";
         if (value.indexOf("mac") >= 0) return "macos";
         throw new IllegalStateException("不支持的操作系统: " + value);
-    }
-
-    private static String hostArch() {
-        String value = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-        if (value.equals("amd64") || value.equals("x86_64")) return "x86_64";
-        if (value.equals("aarch64") || value.equals("arm64")) return "arm64";
-        throw new IllegalStateException("不支持的 CPU 架构: " + value);
     }
 
     private static void publish(Path temporaryOutput, Path output) throws IOException {

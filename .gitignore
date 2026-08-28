@@ -113,6 +113,10 @@ docs/*
 !.planning/RETROSPECTIVE.md
 !.planning/ROADMAP.md
 !.planning/STATE.md
+!.planning/quick/
+.planning/quick/*
+!.planning/quick/260828-nli-disa-gsym-gftp/
+!.planning/quick/260828-nli-disa-gsym-gftp/*
 !.planning/phases/
 !.planning/validation/
 !.planning/milestones/
