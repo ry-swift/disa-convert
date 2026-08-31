@@ -202,6 +202,15 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../4xxx"
               --format auto --output "${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dsym")
+    add_test(NAME disa_converter_restore_missing_gftp_payload
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_REMOVE_BEFORE="${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dfoo"
+              -DDISA_CONVERTER_EXPECT_ABSENT="${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dfoo"
+              -DDISA_CONVERTER_EXPECTED_EXIT=1
+              -DDISA_CONVERTER_EXPECTED_STDOUT=LOSSLESS_SOURCE_AST_MISSING
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../ROHS.gftp"
+              --format auto --output "${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dfoo")
     add_test(NAME disa_converter_stdin_dsym
       COMMAND "${CMAKE_COMMAND}"
               -DDISA_CONVERTER_STDIN_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
