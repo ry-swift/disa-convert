@@ -59,30 +59,23 @@ std::unordered_map<std::string, const Record*> by_id(const std::vector<Record>& 
   return result;
 }
 struct DisaSymbolMaps {
-  std::unordered_map<std::string, const DisaPinRecord*> pins;
-  std::unordered_map<std::string, const DisaSymbolAttributeRecord*> attributes;
-  std::unordered_map<std::string, const DisaFontDefinitionRecord*> fonts;
-  std::unordered_map<std::string, const DisaSymbolTextRecord*> texts;
-  std::unordered_map<std::string, const DisaSymbolTextShapeRecord*> symbol_texts;
-  std::unordered_map<std::string, const DisaSymbolShapeRecord*> symbol_shapes;
-  std::unordered_map<std::string, const DisaSymbolLineSegmentRecord*> line_segments;
-  std::unordered_map<std::string, const DisaSymbolPolycurveRecord*> polycurves;
+  std::unordered_map<std::string, const DisaPinRecord*> pins; std::unordered_map<std::string, const DisaSymbolAttributeRecord*> attributes;
+  std::unordered_map<std::string, const DisaFontDefinitionRecord*> fonts; std::unordered_map<std::string, const DisaSymbolTextRecord*> texts;
+  std::unordered_map<std::string, const DisaSymbolTextShapeRecord*> symbol_texts; std::unordered_map<std::string, const DisaSymbolShapeRecord*> symbol_shapes;
+  std::unordered_map<std::string, const DisaSymbolLineSegmentRecord*> line_segments; std::unordered_map<std::string, const DisaSymbolPolycurveRecord*> polycurves;
   std::unordered_map<std::string, const DisaSymbolCircleRecord*> circles;
+  std::unordered_map<std::string, const DisaSymbolEllipseRecord*> ellipses;
   std::unordered_map<std::string, const DisaSymbolArcRecord*> arcs;
   std::unordered_map<std::string, const DisaSymbolRectangleRecord*> rectangles;
 };
 DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package) {
   return {.pins = by_id(package.pins),
-          .attributes = by_id(package.attributes),
-          .fonts = by_id(package.font_definitions),
-          .texts = by_id(package.texts),
-          .symbol_texts = by_id(package.symbol_texts),
+          .attributes = by_id(package.attributes), .fonts = by_id(package.font_definitions),
+          .texts = by_id(package.texts), .symbol_texts = by_id(package.symbol_texts),
           .symbol_shapes = by_id(package.symbol_shapes),
-          .line_segments = by_id(package.line_segments),
-          .polycurves = by_id(package.polycurves),
-          .circles = by_id(package.circles),
-          .arcs = by_id(package.arcs),
-          .rectangles = by_id(package.rectangles)};
+          .line_segments = by_id(package.line_segments), .polycurves = by_id(package.polycurves),
+          .circles = by_id(package.circles), .ellipses = by_id(package.ellipses),
+          .arcs = by_id(package.arcs), .rectangles = by_id(package.rectangles)};
 }
 Point2D arc_point(const DisaSymbolArcRecord& arc, double angle) {
   return {.x = arc.center.x + arc.radius * std::cos(angle), .y = arc.center.y + arc.radius * std::sin(angle)};
@@ -136,6 +129,13 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     graphic.kind = "circle";
     graphic.center = found->second->center;
     graphic.radius = found->second->radius;
+  } else if (const auto found = maps.ellipses.find(source.shape); found != maps.ellipses.end()) {
+    if (std::abs(found->second->radius_x - found->second->radius_y) > 1e-9) {
+      if (diagnostics) diagnostics->push_back(detail::disa_blocking("UNSUPPORTED_SYMBOL_ELLIPSE",
+          "GSYM cannot represent a non-circular DISA Ellipse2D without loss.", path));
+      return std::nullopt;
+    }
+    graphic.kind = "circle"; graphic.center = found->second->center; graphic.radius = found->second->radius_x;
   } else if (const auto found = maps.line_segments.find(source.shape); found != maps.line_segments.end()) {
     graphic.kind = "polyline";
     graphic.points = {found->second->start, found->second->end};
@@ -343,7 +343,7 @@ void validate_disa_symbol_package(DisaSymbolPackage& package) {
       const auto& subpart = symbol.subparts[subpart_index];
       for (std::size_t shape_index = 0; shape_index < subpart.shapes.size(); ++shape_index) {
         const auto& shape_ref = subpart.shapes[shape_index];
-        if (maps.pins.find(shape_ref) != maps.pins.end()) continue;
+        if (maps.pins.find(shape_ref) != maps.pins.end() || maps.attributes.find(shape_ref) != maps.attributes.end()) continue;
         const auto path = "$.Symbol[" + std::to_string(symbol_index) + "].SubPart[" + std::to_string(subpart_index) +
                           "].Shapes[" + std::to_string(shape_index) + "]";
         if (const auto text = maps.symbol_texts.find(shape_ref); text != maps.symbol_texts.end()) {

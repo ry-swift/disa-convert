@@ -99,6 +99,13 @@ struct DisaSymbolCircleRecord {
   double radius = 0.0;
 };
 
+struct DisaSymbolEllipseRecord {
+  std::string id;
+  Point2D center;
+  double radius_x = 0.0;
+  double radius_y = 0.0;
+};
+
 struct DisaSymbolArcRecord {
   std::string id;
   Point2D center;
@@ -127,6 +134,7 @@ struct DisaSymbolPackage {
   std::vector<DisaSymbolLineSegmentRecord> line_segments;
   std::vector<DisaSymbolPolycurveRecord> polycurves;
   std::vector<DisaSymbolCircleRecord> circles;
+  std::vector<DisaSymbolEllipseRecord> ellipses;
   std::vector<DisaSymbolArcRecord> arcs;
   std::vector<DisaSymbolRectangleRecord> rectangles;
   std::vector<DisaDiagnostic> diagnostics;
