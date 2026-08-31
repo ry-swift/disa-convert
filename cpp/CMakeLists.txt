@@ -70,6 +70,7 @@ add_library(disa_converter_core STATIC
   src/sexpr_printer.cpp
   src/disa_symbol_common.cpp
   src/disa_symbol_defaults.cpp
+  src/disa_xml_document.cpp
   src/disa_json.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
@@ -122,6 +123,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   endfunction()
   disa_converter_add_test(disa_converter_contract_tests tests/conversion_contract_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
+  disa_converter_add_test(disa_converter_xml_document_tests tests/disa_xml_document_test.cpp)
   disa_converter_add_test(disa_converter_gftp_guard_tests tests/gftp_guard_test.cpp)
   disa_converter_add_test(disa_converter_sexpr_tests tests/sexpr_test.cpp)
 
