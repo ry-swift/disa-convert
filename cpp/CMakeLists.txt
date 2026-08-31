@@ -71,6 +71,7 @@ add_library(disa_converter_core STATIC
   src/disa_symbol_common.cpp
   src/disa_symbol_defaults.cpp
   src/disa_xml_document.cpp
+  src/disa_xml_payload.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
   src/gsym_exporter.cpp
@@ -121,7 +122,26 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   endfunction()
   disa_converter_add_test(disa_converter_contract_tests tests/conversion_contract_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
-  disa_converter_add_test(disa_converter_xml_document_tests tests/disa_xml_document_test.cpp)
+  add_executable(disa_converter_xml_document_tests
+    tests/disa_xml_document_test.cpp
+    src/disa_xml_document.cpp)
+  target_compile_features(disa_converter_xml_document_tests PRIVATE cxx_std_20)
+  target_link_libraries(disa_converter_xml_document_tests PRIVATE ${DISA_CONVERTER_CPP_PUGIXML_TARGET})
+  disa_converter_configure_warnings(disa_converter_xml_document_tests)
+  add_test(NAME disa_converter_xml_document_tests COMMAND disa_converter_xml_document_tests)
+
+  add_executable(disa_converter_xml_payload_tests
+    tests/disa_xml_payload_test.cpp
+    src/disa_xml_document.cpp
+    src/disa_xml_payload.cpp
+    src/sexpr_tokenizer.cpp
+    src/sexpr_parser.cpp
+    src/sexpr_printer.cpp)
+  target_compile_features(disa_converter_xml_payload_tests PRIVATE cxx_std_20)
+  target_include_directories(disa_converter_xml_payload_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+  target_link_libraries(disa_converter_xml_payload_tests PRIVATE ${DISA_CONVERTER_CPP_PUGIXML_TARGET})
+  disa_converter_configure_warnings(disa_converter_xml_payload_tests)
+  add_test(NAME disa_converter_xml_payload_tests COMMAND disa_converter_xml_payload_tests)
   disa_converter_add_test(disa_converter_gftp_guard_tests tests/gftp_guard_test.cpp)
   disa_converter_add_test(disa_converter_sexpr_tests tests/sexpr_test.cpp)
 
