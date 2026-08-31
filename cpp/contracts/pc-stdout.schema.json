@@ -32,6 +32,7 @@
         "footprintCount",
         "padCount",
         "graphicCount",
+        "nativeComplete",
         "diagnosticCount",
         "blockingDiagnosticCount"
       ],
@@ -41,6 +42,7 @@
         "footprintCount": {"type": "integer", "minimum": 0},
         "padCount": {"type": "integer", "minimum": 0},
         "graphicCount": {"type": "integer", "minimum": 0},
+        "nativeComplete": {"type": "boolean"},
         "diagnosticCount": {"type": "integer", "minimum": 0},
         "blockingDiagnosticCount": {"type": "integer", "minimum": 0}
       }

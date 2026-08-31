@@ -18,7 +18,7 @@
 
 namespace {
 
-constexpr std::size_t kDefaultMaxBytes = 10U * 1024U * 1024U;
+constexpr std::size_t kDefaultMaxBytes = 32U * 1024U * 1024U;
 
 struct CliOptions {
   bool convert = false;
@@ -29,6 +29,7 @@ struct CliOptions {
   std::string input_format = "auto";
   std::string output_format = "auto";
   std::size_t max_bytes = kDefaultMaxBytes;
+  bool require_native = false;
 };
 
 struct ParseOutcome {
@@ -73,6 +74,7 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
   bool seen_input_format = false;
   bool seen_output_format = false;
   bool seen_max_bytes = false;
+  bool seen_require_native = false;
   for (; index < args.size() && !outcome.error; ++index) {
     const auto& arg = args[index];
     auto duplicate = [&](bool& seen) {
@@ -114,6 +116,9 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
       const auto parsed = parse_size(*value);
       if (!parsed) outcome.error = disa_converter::argument_error_result("--max-bytes must be a non-negative integer");
       else outcome.options.max_bytes = *parsed;
+    } else if (arg == "--require-native") {
+      if (duplicate(seen_require_native)) break;
+      outcome.options.require_native = true;
     } else {
       outcome.error = disa_converter::argument_error_result("Unknown option: " + arg);
     }
@@ -195,6 +200,7 @@ int main(int argc, char** argv) {
         .batch_files = input.batch_files,
         .input_directory_name = input.directory_name,
         .source_bytes = input.source_bytes,
+        .require_native = parsed.options.require_native,
     }, input.content);
     result = write_artifacts(std::move(result), parsed.options);
     return emit(result, result.ok ? "ok" : "conversion failed");

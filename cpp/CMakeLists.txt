@@ -122,6 +122,13 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   endfunction()
   disa_converter_add_test(disa_converter_contract_tests tests/conversion_contract_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
+  add_executable(disa_converter_stdout_schema_tests tests/stdout_schema_test.cpp)
+  target_link_libraries(disa_converter_stdout_schema_tests
+    PRIVATE DisaConverter::Core nlohmann_json::nlohmann_json)
+  target_compile_definitions(disa_converter_stdout_schema_tests
+    PRIVATE DISA_CONVERTER_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/..")
+  disa_converter_configure_warnings(disa_converter_stdout_schema_tests)
+  add_test(NAME disa_converter_stdout_schema_tests COMMAND disa_converter_stdout_schema_tests)
   add_executable(disa_converter_xml_document_tests
     tests/disa_xml_document_test.cpp
     src/disa_xml_document.cpp)
@@ -228,7 +235,30 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -DDISA_CONVERTER_EXPECTED_EXIT=1
               -DDISA_CONVERTER_EXPECTED_STDOUT=JSON.DISA.input.is.no.longer.supported
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
-              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/retired.json.dsym")
+                $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/retired.json.dsym")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/partial.dsym" "<Future/>")
+    add_test(NAME disa_converter_partial_default
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_EXPECTED_EXIT=0
+              -DDISA_CONVERTER_EXPECTED_STDOUT="nativeComplete":false
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/partial.dsym")
+    add_test(NAME disa_converter_strict_partial
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_REMOVE_BEFORE="${CMAKE_CURRENT_BINARY_DIR}/strict-partial.gsym"
+              -DDISA_CONVERTER_EXPECT_ABSENT="${CMAKE_CURRENT_BINARY_DIR}/strict-partial.gsym"
+              -DDISA_CONVERTER_EXPECTED_EXIT=1
+              -DDISA_CONVERTER_EXPECTED_STDOUT=PARTIAL_NATIVE_PROJECTION
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/partial.dsym"
+              --require-native --output "${CMAKE_CURRENT_BINARY_DIR}/strict-partial.gsym")
+    add_test(NAME disa_converter_duplicate_require_native
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_EXPECTED_EXIT=2
+              -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+              --require-native --require-native)
     add_test(NAME disa_converter_version COMMAND disa-converter --version)
     set_tests_properties(disa_converter_version PROPERTIES PASS_REGULAR_EXPRESSION "disa-converter")
     add_test(NAME disa_converter_bad_argument

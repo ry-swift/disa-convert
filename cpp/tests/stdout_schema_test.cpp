@@ -1,0 +1,141 @@
+#include "disa_converter/converter.hpp"
+#include "disa_converter/core_contract.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <unordered_set>
+
+namespace {
+
+using Json = nlohmann::json;
+
+void require(bool condition, std::string_view message) {
+  if (!condition) throw std::runtime_error(std::string(message));
+}
+
+std::string fixture(std::string_view name) {
+  std::ifstream input(std::string(DISA_CONVERTER_FIXTURE_ROOT) + "/" + std::string(name), std::ios::binary);
+  if (!input) throw std::runtime_error("Unable to read fixture: " + std::string(name));
+  std::ostringstream output;
+  output << input.rdbuf();
+  return output.str();
+}
+
+Json schema() {
+  std::ifstream input(std::string(DISA_CONVERTER_FIXTURE_ROOT) + "/cpp/contracts/pc-stdout.schema.json");
+  if (!input) throw std::runtime_error("Unable to read stdout schema.");
+  return Json::parse(input);
+}
+
+bool matches_type(const Json& value, std::string_view type) {
+  if (type == "object") return value.is_object();
+  if (type == "array") return value.is_array();
+  if (type == "string") return value.is_string();
+  if (type == "boolean") return value.is_boolean();
+  if (type == "integer") return value.is_number_integer() || value.is_number_unsigned();
+  if (type == "null") return value.is_null();
+  throw std::runtime_error("Unsupported schema type: " + std::string(type));
+}
+
+void require_known_keywords(const Json& node) {
+  static const std::unordered_set<std::string> allowed{
+      "$schema", "$id", "title", "type", "additionalProperties", "required", "properties", "items",
+      "const", "enum", "minimum"};
+  for (auto it = node.begin(); it != node.end(); ++it) {
+    require(allowed.contains(it.key()), "stdout schema uses an unsupported validation keyword");
+  }
+  if (node.contains("properties")) {
+    for (auto it = node["properties"].begin(); it != node["properties"].end(); ++it) {
+      require_known_keywords(it.value());
+    }
+  }
+  if (node.contains("items")) require_known_keywords(node["items"]);
+}
+
+bool validates(const Json& value, const Json& rule) {
+  if (rule.contains("type")) {
+    bool valid_type = false;
+    if (rule["type"].is_array()) {
+      for (const auto& type : rule["type"]) valid_type = valid_type || matches_type(value, type.get<std::string>());
+    } else {
+      valid_type = matches_type(value, rule["type"].get<std::string>());
+    }
+    if (!valid_type) return false;
+  }
+  if (rule.contains("const") && value != rule["const"]) return false;
+  if (rule.contains("enum")) {
+    bool found = false;
+    for (const auto& item : rule["enum"]) found = found || value == item;
+    if (!found) return false;
+  }
+  if (rule.contains("minimum") && value.is_number() && value < rule["minimum"]) return false;
+  if (value.is_object()) {
+    if (rule.contains("required")) {
+      for (const auto& key : rule["required"]) if (!value.contains(key.get<std::string>())) return false;
+    }
+    const auto properties = rule.value("properties", Json::object());
+    if (rule.value("additionalProperties", true) == false) {
+      for (auto it = value.begin(); it != value.end(); ++it) if (!properties.contains(it.key())) return false;
+    }
+    for (auto it = properties.begin(); it != properties.end(); ++it) {
+      if (value.contains(it.key()) && !validates(value.at(it.key()), it.value())) return false;
+    }
+  }
+  if (value.is_array() && rule.contains("items")) {
+    for (const auto& item : value) if (!validates(item, rule["items"])) return false;
+  }
+  return true;
+}
+
+Json stdout_of(const disa_converter::CliResult& result) {
+  return Json::parse(disa_converter::result_to_json(result));
+}
+
+void accepts_real_result_shapes(const Json& stdout_schema) {
+  const auto xml = fixture("video_schlib_VCC.xml.dsym");
+  const auto success = disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
+                                                        .source_bytes = xml.size()}, xml);
+  const auto partial = disa_converter::run_conversion({.input_name = "unknown.dsym",
+                                                        .input_format = "disa-xml-dsym"}, "<Future/>");
+  const auto error = disa_converter::argument_error_result("bad");
+  const auto help = disa_converter::help_result();
+  const auto version = disa_converter::version_result();
+  for (const auto* result : {&success, &partial, &error, &help, &version}) {
+    require(validates(stdout_of(*result), stdout_schema), "A real CLI result must satisfy the checked-in schema.");
+  }
+}
+
+void rejects_contract_mutations(const Json& stdout_schema) {
+  const auto xml = fixture("video_schlib_VCC.xml.dsym");
+  auto result = stdout_of(disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
+                                                           .source_bytes = xml.size()}, xml));
+  result["metrics"].erase("nativeComplete");
+  require(!validates(result, stdout_schema), "nativeComplete must be required.");
+  result = stdout_of(disa_converter::version_result());
+  result["unexpected"] = true;
+  require(!validates(result, stdout_schema), "Top-level extra fields must be rejected.");
+  result = stdout_of(disa_converter::version_result());
+  result["metrics"]["unexpected"] = 1;
+  require(!validates(result, stdout_schema), "Metric extra fields must be rejected.");
+}
+
+}  // namespace
+
+int main() {
+  try {
+    const auto stdout_schema = schema();
+    require_known_keywords(stdout_schema);
+    accepts_real_result_shapes(stdout_schema);
+    rejects_contract_mutations(stdout_schema);
+    return 0;
+  } catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+}
