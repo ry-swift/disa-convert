@@ -92,7 +92,12 @@ SExprNode property(const PropertyIR& value, std::size_t index) {
   std::vector<SExprNode> items{symbol("property"), quoted(value.key), quoted(value.value),
                                list({symbol("id"), number(static_cast<double>(index))})};
   append(items, placement(value.at));
-  append(items, effects(value.effects, false));
+  auto property_effects = value.effects;
+  if (value.hidden == true) {
+    if (!property_effects) property_effects = TextEffects{};
+    property_effects->hidden = true;
+  }
+  append(items, effects(property_effects));
   return list(std::move(items));
 }
 

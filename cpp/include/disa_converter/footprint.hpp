@@ -2,12 +2,15 @@
 
 #include "disa_converter/symbol.hpp"
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace disa_converter {
+
+namespace detail { struct DisaXmlDocument; }
 
 struct FootprintDiagnostic {
   std::string severity;
@@ -229,6 +232,8 @@ struct DisaFootprintRecordSet {
 
 struct DisaFootprintPackage {
   std::string format_id;
+  bool native_complete = true;
+  std::shared_ptr<detail::DisaXmlDocument> source_ast;
   FootprintPackageIR ir;
   std::vector<FootprintDiagnostic> diagnostics;
 };

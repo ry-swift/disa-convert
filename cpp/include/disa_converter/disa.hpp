@@ -2,12 +2,15 @@
 
 #include "disa_converter/symbol.hpp"
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace disa_converter {
+
+namespace detail { struct DisaXmlDocument; }
 
 inline constexpr std::string_view kDisaSymbolPackageXmlNamespace =
     "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage";
@@ -124,6 +127,8 @@ struct DisaSymbolRectangleRecord {
 
 struct DisaSymbolPackage {
   std::string format_id;
+  bool native_complete = true;
+  std::shared_ptr<detail::DisaXmlDocument> source_ast;
   std::vector<DisaSymbolRecord> symbols;
   std::vector<DisaPinRecord> pins;
   std::vector<DisaSymbolAttributeRecord> attributes;

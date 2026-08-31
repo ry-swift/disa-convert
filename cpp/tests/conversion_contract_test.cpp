@@ -40,10 +40,15 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
     }, source);
     require(result.ok, "Expected DSYM conversion success: " + fixture);
     require(result.artifacts.size() == 1U, "Expected one GSYM artifact.");
+    require(result.metrics.symbol_count == 1U, "Known DSYM symbol count must remain stable.");
     require(result.artifacts.front().format_id == "gsch-symbol-lib", "Expected GSYM format id.");
     require(result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected GSYM filename.");
     require(result.artifacts.front().content.find("(gsch_symbol_lib") != std::string::npos,
             "Expected GSYM root node.");
+    require(result.artifacts.front().content.find("__disa_converter_ast_v1__000000__kind") != std::string::npos,
+            "Expected embedded DSYM AST payload.");
+    require(result.artifacts.front().content.find("__disa_converter_status") == std::string::npos,
+            "Known DSYM must remain a complete native projection.");
     require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GSYM.");
 }
 
@@ -58,10 +63,17 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
     }, source);
     require(result.ok, "Expected DFOO conversion success: " + fixture);
     require(result.artifacts.size() == 1U, "Expected one GFTP artifact.");
+    require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 120U &&
+                result.metrics.graphic_count == 10U,
+            "Known DFOO native object counts must remain stable.");
     require(result.artifacts.front().format_id == "gftp-footprint", "Expected GFTP format id.");
     require(result.artifacts.front().filename == "BUSPCI.gftp", "Expected GFTP filename.");
     require(result.artifacts.front().content.find("(footprint") != std::string::npos,
             "Expected GFTP root node.");
+    require(result.artifacts.front().content.find("__disa_converter_ast_v1__000000__kind") != std::string::npos,
+            "Expected embedded DFOO AST payload.");
+    require(result.artifacts.front().content.find("__disa_converter_status") == std::string::npos,
+            "Known DFOO must remain a complete native projection.");
     require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GFTP.");
 }
 

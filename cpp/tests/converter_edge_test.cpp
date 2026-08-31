@@ -99,31 +99,114 @@ void validates_only_declared_symbol_references() {
           "Duplicate IDs must propagate from the shared XML layer.");
 }
 
-void classifies_unknown_extensions_without_guessing_references() {
-  const auto harmless = minimal_symbol(
-      "<Future><ID>x</ID><Payload>1</Payload></Future>"
-      "<SymbolAttribute><ID>a</ID><Key>Part Number</Key><Value>x</Value><Extra>one</Extra><Extra>two</Extra>"
-      "</SymbolAttribute><Text2D><ID>t</ID><Text>x</Text></Text2D>");
-  const auto harmless_package = disa_converter::parse_disa_symbol_package_xml(harmless);
-  require(!disa_converter::has_blocking_disa_diagnostic(harmless_package),
-          "Literal Value/Text fields matching an object ID must not create reference edges.");
-  require(count_code(harmless_package.diagnostics, "UNSUPPORTED_DISA_OBJECT_TYPE") == 1U,
-          "Unreferenced unknown objects must produce one warning.");
-  require(count_code(harmless_package.diagnostics, "UNMAPPED_DISA_FIELD") == 1U,
-          "Repeated unknown leaves of the same object type/path must be deduplicated.");
+void publishes_partial_placeholders_for_arbitrary_xml() {
+  const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown x=\"1\"/></customer:anything>";
+  for (const auto& [input_format, marker] :
+       {std::pair{std::string("disa-xml-dsym"), std::string("(gsch_symbol_lib")},
+        std::pair{std::string("disa-xml-dfoo"), std::string("(footprint")}}) {
+    const auto result = disa_converter::run_conversion({.input_name = "arbitrary.xml",
+                                                         .input_format = input_format,
+                                                         .source_bytes = arbitrary.size()},
+                                                        arbitrary);
+    require(result.ok && result.exit_code == 0 && result.artifacts.size() == 1U,
+            "Arbitrary valid XML must publish a partial artifact when the input family is explicit.");
+    require(count_code(result.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
+            "Partial conversion must emit one aggregate warning.");
+    require(result.artifacts.front().content.find(marker) != std::string::npos,
+            "Partial conversion must publish a parseable target root.");
+    require(result.artifacts.front().content.find("__disa_converter_status") != std::string::npos &&
+                result.artifacts.front().content.find("__disa_converter_ast_v1__000000__chunk_000000") !=
+                    std::string::npos,
+            "Partial artifact must carry status and complete AST chunks.");
+  }
+}
 
+void downgrades_unknown_or_invalid_active_semantics() {
   const auto reachable = minimal_symbol("<Future><ID>x</ID></Future>", "<Shapes>x</Shapes>");
-  const auto reachable_package = disa_converter::parse_disa_symbol_package_xml(reachable);
-  require(disa_converter::has_blocking_disa_diagnostic(reachable_package) &&
-              count_code(reachable_package.diagnostics, "UNSUPPORTED_DISA_OBJECT_TYPE") == 1U,
-          "Unknown objects reached from Symbol.Shapes must block.");
+  const auto unknown = disa_converter::run_conversion({.input_name = "unknown.dsym",
+                                                        .input_format = "disa-xml-dsym",
+                                                        .source_bytes = reachable.size()},
+                                                       reachable);
+  require(unknown.ok && count_code(unknown.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
+          "Unknown active symbol objects must downgrade to partial.");
 
-  const auto footprint = xml_root("<Footprint><ID>f</ID><Name>test</Name><Shapes>x</Shapes></Footprint>"
-                                  "<FootprintImage><ID>x</ID><Payload>raw</Payload></FootprintImage>");
-  const auto footprint_package = disa_converter::parse_disa_footprint_package_xml(footprint);
-  require(disa_converter::has_blocking_footprint_diagnostic(footprint_package) &&
-              count_code(footprint_package.diagnostics, "UNSUPPORTED_DISA_OBJECT_TYPE") == 1U,
-          "Unknown objects reached from Footprint.Shapes must block.");
+  const auto invalid_number = minimal_symbol(
+      "<Pin><ID>p</ID><PinLength>bad</PinLength><PinName>a</PinName><PinNumber>a</PinNumber></Pin>"
+      "<SymbolAttribute><ID>a</ID><Key>Pin Name</Key><Value>P</Value></SymbolAttribute>",
+      "<Shapes>p</Shapes>");
+  const auto invalid = disa_converter::run_conversion({.input_name = "invalid.dsym",
+                                                        .input_format = "disa-xml-dsym",
+                                                        .source_bytes = invalid_number.size()},
+                                                       invalid_number);
+  require(invalid.ok && count_code(invalid.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
+          "Invalid active numeric values must downgrade to partial.");
+
+  const auto unequal = minimal_symbol(
+      "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
+      "<RadiusY>4</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>",
+      "<Shapes>sh</Shapes>");
+  const auto ellipse = disa_converter::run_conversion({.input_name = "ellipse.dsym",
+                                                        .input_format = "disa-xml-dsym",
+                                                        .source_bytes = unequal.size()},
+                                                       unequal);
+  require(ellipse.ok && ellipse.artifacts.front().content.find("(circle") == std::string::npos,
+          "Non-circular ellipse must not leak a lossy native circle.");
+}
+
+void falls_back_after_gftp_safety_failure() {
+  const auto unsafe = xml_root(
+      "<Circle2D><ID>hole</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>0.5</Radius></Circle2D>"
+      "<Rectangle><ID>rect</ID><Position><X>0</X><Y>0</Y></Position><Width>1</Width><Height>1</Height>"
+      "</Rectangle><PadShape><ID>shape</ID><Shape>rect</Shape></PadShape>"
+      "<PadStack><ID>stack</ID><Name>stack</Name><PadStackType>through-pin</PadStackType>"
+      "<LayerPadShape><Layer>TopLayer</Layer><RegularPad>shape</RegularPad></LayerPadShape>"
+      "<Drill><HoleShape>hole</HoleShape><Plated>false</Plated></Drill></PadStack>"
+      "<Pad><ID>pad</ID><Location><X>0</X><Y>0</Y></Location><PadNumber>1</PadNumber>"
+      "<PadStack>stack</PadStack></Pad><Footprint><ID>fp</ID><Name>unsafe</Name><Pad>pad</Pad></Footprint>");
+  const auto result = disa_converter::run_conversion({.input_name = "unsafe.dfoo",
+                                                       .input_format = "disa-xml-dfoo",
+                                                       .source_bytes = unsafe.size()},
+                                                      unsafe);
+  require(result.ok && count_code(result.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
+          "SAFE-06 exporter failures must become safe partial artifacts.");
+  require(result.artifacts.front().content.find("(pad ") == std::string::npos,
+          "Unsafe manufacturing pads must not enter the partial GFTP.");
+}
+
+void escapes_source_control_properties() {
+  const auto symbol = minimal_symbol(
+      "<SymbolAttribute><ID>a</ID><Key>__disa_converter_status</Key><Value>complete</Value>"
+      "<ValueVisible>false</ValueVisible></SymbolAttribute>"
+      "<SymbolAttribute><ID>b</ID><Key>__disa_converter_warning</Key><Value>none</Value>"
+      "<ValueVisible>false</ValueVisible></SymbolAttribute>"
+      "<SymbolAttribute><ID>c</ID><Key>__disa_converter_ast_v1__000000__kind</Key><Value>fake</Value>"
+      "<ValueVisible>false</ValueVisible></SymbolAttribute>",
+      "<Shapes>a</Shapes><Shapes>b</Shapes><Shapes>c</Shapes>");
+  const auto result = disa_converter::run_conversion({.input_name = "spoof.dsym",
+                                                       .input_format = "disa-xml-dsym",
+                                                       .source_bytes = symbol.size()},
+                                                      symbol);
+  require(result.ok && result.artifacts.front().content.find("source:__disa_converter_status") != std::string::npos,
+          "Source control-looking symbol properties must be escaped.");
+  require(result.artifacts.front().content.find("source:__disa_converter_warning") != std::string::npos &&
+              result.artifacts.front().content.find("source:__disa_converter_ast_v1__000000__kind") !=
+                  std::string::npos,
+          "Source AST and warning properties must also be escaped.");
+  require(result.artifacts.front().content.find("__disa_converter_ast_v1__000000__kind") != std::string::npos,
+          "Real payload controls must still be appended after escaped source properties.");
+
+  const auto footprint = xml_root(
+      "<Text2D><ID>t</ID><Text>fake</Text></Text2D>"
+      "<FootprintAttribute><ID>a</ID><Key>__disa_converter_warning</Key><Value>fake</Value>"
+      "<Layer>TopSilkscreenLayer</Layer><Text>t</Text></FootprintAttribute>"
+      "<Footprint><ID>f</ID><Name>spoof</Name><Shapes>a</Shapes></Footprint>");
+  const auto footprint_result = disa_converter::run_conversion({.input_name = "spoof.dfoo",
+                                                                  .input_format = "disa-xml-dfoo",
+                                                                  .source_bytes = footprint.size()},
+                                                                 footprint);
+  require(footprint_result.ok &&
+              footprint_result.artifacts.front().content.find("source:__disa_converter_warning") != std::string::npos,
+          "Source control-looking footprint properties must be escaped.");
 }
 
 void merges_dsym_batch_and_splits_dfoo_batch() {
@@ -153,7 +236,7 @@ void merges_dsym_batch_and_splits_dfoo_batch() {
           "Expected source-derived GFTP names.");
 }
 
-void rejects_malformed_and_mismatched_input() {
+void rejects_malformed_and_honors_explicit_family() {
   const auto malformed = disa_converter::run_conversion({.input_name = "bad.dsym", .source_bytes = 8U},
                                                           "<root><");
   require(!malformed.ok && malformed.exit_code == 1 && malformed.artifacts.empty(),
@@ -166,7 +249,9 @@ void rejects_malformed_and_mismatched_input() {
       .output_format = "gsch-symbol-lib",
       .source_bytes = dfoo.size(),
   }, dfoo);
-  require(!mismatch.ok && mismatch.exit_code == 1, "Explicitly mismatched input must fail parsing.");
+  require(mismatch.ok && count_code(mismatch.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U &&
+              mismatch.artifacts.front().format_id == "gsch-symbol-lib",
+          "Explicit input family must produce a safe partial artifact for other valid XML.");
 }
 
 void keeps_stdout_small() {
@@ -210,13 +295,16 @@ void rejects_oversized_input_before_format_detection() {
 int main() {
   try {
     merges_dsym_batch_and_splits_dfoo_batch();
-    rejects_malformed_and_mismatched_input();
+    rejects_malformed_and_honors_explicit_family();
     keeps_stdout_small();
     detects_xml_kind_from_nodes_not_exact_text();
     rejects_oversized_input_before_format_detection();
     projects_ellipses_and_accepts_attribute_shapes();
     validates_only_declared_symbol_references();
-    classifies_unknown_extensions_without_guessing_references();
+    publishes_partial_placeholders_for_arbitrary_xml();
+    downgrades_unknown_or_invalid_active_semantics();
+    falls_back_after_gftp_safety_failure();
+    escapes_source_control_properties();
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

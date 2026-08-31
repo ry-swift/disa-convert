@@ -5,6 +5,7 @@
 #include "disa_converter/formats.hpp"
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
+#include "disa_xml_payload.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -101,6 +102,68 @@ std::string artifact_base(std::string input_name, std::string_view format) {
   return name.empty() ? "output" : name;
 }
 
+constexpr std::string_view kControlPrefix = "__disa_converter_";
+constexpr std::string_view kPartialWarning =
+    "XML content is preserved but not fully represented as native target semantics";
+
+std::string escaped_source_key(std::string key) {
+  return key.starts_with(kControlPrefix) ? "source:" + key : key;
+}
+
+void add_partial_warning(std::vector<Diagnostic>& diagnostics, std::string_view file_name, std::size_t start) {
+  const auto first = diagnostics.begin() + static_cast<std::ptrdiff_t>(std::min(start, diagnostics.size()));
+  if (std::any_of(first, diagnostics.end(),
+                  [](const auto& item) { return item.code == "PARTIAL_NATIVE_PROJECTION"; })) return;
+  std::string message = std::string(kPartialWarning);
+  if (!file_name.empty()) message = std::string(file_name) + ": " + message;
+  diagnostics.push_back({"warning", "PARTIAL_NATIVE_PROJECTION", std::move(message), "projector"});
+}
+
+void add_symbol_controls(SymbolIR& symbol, const detail::DisaXmlDocument& document, std::size_t group,
+                         bool native_complete) {
+  for (auto& property : symbol.properties) property.key = escaped_source_key(std::move(property.key));
+  const auto payload = detail::make_disa_xml_payload(document, detail::DisaXmlDocumentKind::Dsym, group);
+  for (const auto& item : payload) {
+    symbol.properties.push_back({.id = symbol.id + "/control:" + item.key,
+                                 .key = item.key, .value = item.value, .hidden = true});
+  }
+  if (!native_complete) {
+    symbol.properties.push_back({.id = symbol.id + "/control:status", .key = "__disa_converter_status",
+                                 .value = "partial", .hidden = true});
+    symbol.properties.push_back({.id = symbol.id + "/control:warning", .key = "__disa_converter_warning",
+                                 .value = std::string(kPartialWarning), .hidden = true});
+  }
+}
+
+SymbolIR placeholder_symbol(std::string name) {
+  SymbolIR symbol{.id = "disa:symbol:partial:" + name, .name = std::move(name)};
+  symbol.units.push_back({.id = symbol.id + "/unit:0", .name = symbol.name + "_0_1"});
+  return symbol;
+}
+
+void escape_footprint_source_properties(FootprintIR& footprint) {
+  for (auto& property : footprint.properties) property.key = escaped_source_key(std::move(property.key));
+  for (auto& attribute : footprint.attributes) {
+    attribute.key = escaped_source_key(std::move(attribute.key));
+    attribute.text.kind = escaped_source_key(std::move(attribute.text.kind));
+  }
+}
+
+void add_footprint_controls(FootprintIR& footprint, const detail::DisaXmlDocument& document, std::size_t group,
+                            bool native_complete) {
+  escape_footprint_source_properties(footprint);
+  const auto payload = detail::make_disa_xml_payload(document, detail::DisaXmlDocumentKind::Dfoo, group);
+  for (const auto& item : payload) footprint.properties.push_back({item.key, item.value});
+  if (!native_complete) {
+    footprint.properties.push_back({"__disa_converter_status", "partial"});
+    footprint.properties.push_back({"__disa_converter_warning", std::string(kPartialWarning)});
+  }
+}
+
+FootprintIR placeholder_footprint(std::string name) {
+  return {.id = "disa:footprint:partial:" + name, .name = name, .value = name, .reference = "REF**"};
+}
+
 void fill_footprint_metrics(ConversionMetrics& metrics, const FootprintPackageIR& package) {
   metrics.footprint_count += package.footprints.size();
   for (const auto& footprint : package.footprints) {
@@ -117,7 +180,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
 
   SymbolLibraryIR library;
-  auto parse_one = [&](std::string_view content, std::string_view file_name) {
+  auto parse_one = [&](std::string_view content, std::string_view file_name, std::size_t group) {
     const auto package = parse_disa_symbol_package_xml(content);
     for (const auto& diagnostic : package.diagnostics) {
       auto converted = diagnostic_from(diagnostic);
@@ -126,12 +189,25 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
     }
     if (has_blocking_disa_diagnostic(package)) return;
     auto parsed = to_symbol_library_ir(package);
+    const auto base = artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
+    if (parsed.symbols.empty()) parsed.symbols.push_back(placeholder_symbol(base));
+    if (!package.source_ast) {
+      result.diagnostics.push_back({"blocking", "AST_PAYLOAD_ERROR", "Valid DSYM input did not retain its XML AST.",
+                                    "export"});
+      return;
+    }
+    add_symbol_controls(parsed.symbols.front(), *package.source_ast, group, package.native_complete);
     library.symbols.insert(library.symbols.end(), std::make_move_iterator(parsed.symbols.begin()),
                            std::make_move_iterator(parsed.symbols.end()));
   };
 
-  if (request.batch_files.empty()) parse_one(source, {});
-  else for (const auto& file : request.batch_files) parse_one(file.source, file.file_name);
+  try {
+    if (request.batch_files.empty()) parse_one(source, {}, 0U);
+    else for (std::size_t index = 0; index < request.batch_files.size(); ++index)
+      parse_one(request.batch_files[index].source, request.batch_files[index].file_name, index);
+  } catch (const detail::DisaXmlPayloadError& error) {
+    result.diagnostics.push_back({"blocking", "AST_PAYLOAD_ERROR", error.what(), "export"});
+  }
   if (has_blocking(result.diagnostics) || library.symbols.empty()) {
     if (result.diagnostics.empty()) {
       result.diagnostics.push_back({"blocking", "EMPTY_SYMBOL_LIBRARY", "DISA input contains no symbols.", "parser"});
@@ -163,7 +239,8 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   result.kind = "footprint";
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
 
-  auto convert_one = [&](std::string_view content, std::string_view file_name) {
+  auto convert_one = [&](std::string_view content, std::string_view file_name, std::size_t group) {
+    const auto diagnostic_start = result.diagnostics.size();
     const auto package = parse_disa_footprint_package_xml(content);
     for (const auto& diagnostic : package.diagnostics) {
       auto converted = diagnostic_from(diagnostic);
@@ -171,20 +248,49 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
       result.diagnostics.push_back(std::move(converted));
     }
     if (has_blocking_footprint_diagnostic(package)) return;
-    fill_footprint_metrics(result.metrics, package.ir);
-    const auto exported = export_gftp(package.ir);
-    for (const auto& diagnostic : exported.diagnostics) {
-      auto converted = diagnostic_from(diagnostic, "export");
-      if (!file_name.empty()) converted.message = std::string(file_name) + ": " + converted.message;
-      result.diagnostics.push_back(std::move(converted));
+    if (!package.source_ast) {
+      result.diagnostics.push_back({"blocking", "AST_PAYLOAD_ERROR", "Valid DFOO input did not retain its XML AST.",
+                                    "export"});
+      return;
     }
-    if (!exported.ok) return;
     const std::string base = artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
+    auto projected = package.ir;
+    bool native_complete = package.native_complete;
+    if (projected.footprints.empty()) {
+      projected.footprints.push_back(placeholder_footprint(base));
+      native_complete = false;
+    }
+    add_footprint_controls(projected.footprints.front(), *package.source_ast, group, native_complete);
+    auto exported = export_gftp(projected);
+    if (!exported.ok) {
+      native_complete = false;
+      for (const auto& diagnostic : exported.diagnostics) {
+        auto converted = diagnostic_from(diagnostic, "export");
+        converted.severity = "warning";
+        if (!file_name.empty()) converted.message = std::string(file_name) + ": " + converted.message;
+        result.diagnostics.push_back(std::move(converted));
+      }
+      projected.footprints = {placeholder_footprint(base)};
+      add_footprint_controls(projected.footprints.front(), *package.source_ast, group, false);
+      exported = export_gftp(projected);
+    }
+    if (!native_complete) add_partial_warning(result.diagnostics, file_name, diagnostic_start);
+    if (!exported.ok) {
+      for (const auto& diagnostic : exported.diagnostics)
+        result.diagnostics.push_back(diagnostic_from(diagnostic, "export"));
+      return;
+    }
+    fill_footprint_metrics(result.metrics, projected);
     result.artifacts.push_back({base + ".gftp", std::string(output_format), "footprint", exported.content});
   };
 
-  if (request.batch_files.empty()) convert_one(source, {});
-  else for (const auto& file : request.batch_files) convert_one(file.source, file.file_name);
+  try {
+    if (request.batch_files.empty()) convert_one(source, {}, 0U);
+    else for (std::size_t index = 0; index < request.batch_files.size(); ++index)
+      convert_one(request.batch_files[index].source, request.batch_files[index].file_name, index);
+  } catch (const detail::DisaXmlPayloadError& error) {
+    result.diagnostics.push_back({"blocking", "AST_PAYLOAD_ERROR", error.what(), "export"});
+  }
   if (has_blocking(result.diagnostics)) {
     result.artifacts.clear();
     return result;
