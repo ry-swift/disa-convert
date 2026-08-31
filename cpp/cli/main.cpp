@@ -98,7 +98,9 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
     } else if (arg == "--input-format") {
       if (duplicate(seen_input_format)) break;
       const auto value = value_after(arg);
-      if (value && disa_converter::is_supported_input_format(*value)) outcome.options.input_format = *value;
+      if (value && disa_converter::is_retired_json_input_format(*value)) {
+        outcome.error = disa_converter::argument_error_result(std::string(disa_converter::kJsonDisaRetiredMessage));
+      } else if (value && disa_converter::is_supported_input_format(*value)) outcome.options.input_format = *value;
       else if (value) outcome.error = disa_converter::argument_error_result("Unsupported --input-format value: " + *value);
     } else if (arg == "--format" || arg == "-f") {
       if (duplicate(seen_output_format)) break;

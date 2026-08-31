@@ -3,7 +3,7 @@
 ## 项目范围
 
 - 生产入口是 C++20 CLI `disa-converter`。
-- 输入只允许 JSON/XML DSYM 与 JSON/XML DFOO。
+- 输入只允许 XML DSYM 与 XML DFOO。
 - 输出只允许 GSYM (`gsch-symbol-lib`) 与 GFTP (`gftp-footprint`)。
 - 不增加反向转换、原理图、IR JSON、lossless、Web/API/WASM、进程内 SDK 或我方 Java JAR。
 
@@ -18,7 +18,7 @@
 
 - 文件变更前使用 `$gsd-quick`、`$gsd-debug` 或 `$gsd-execute-phase`。
 - 遵循最小必要变更、中文注释、单文件默认不超过 400 行。
-- 交付前运行 fresh CMake build、CTest、四条转换 smoke、大小写不敏感禁用词扫描和 `git diff --check`。
+- 交付前运行 fresh CMake build、CTest、两条 XML 转换 smoke、大小写不敏感禁用词扫描和 `git diff --check`。
 - 未跟踪 `sys.dsym` 与非交付硬件资产不得修改或入库。
 
 ## 测试文件 Git 规则

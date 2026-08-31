@@ -239,7 +239,6 @@ struct GftpExportResult {
   std::vector<FootprintDiagnostic> diagnostics;
 };
 
-DisaFootprintPackage parse_disa_footprint_package_json(std::string_view source);
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source);
 FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecordSet& records,
                                                        std::vector<FootprintDiagnostic>& diagnostics);

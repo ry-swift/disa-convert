@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <cctype>
 #include <iterator>
-#include <nlohmann/json.hpp>
 #include <pugixml.hpp>
 
 namespace disa_converter {
@@ -46,25 +45,8 @@ std::optional<std::string> detect_input_format(std::string_view source, std::str
     return std::nullopt;
   }
   if (trimmed.front() == '{') {
-    try {
-      const auto root = nlohmann::json::parse(trimmed, nullptr, true, true);
-      if (!root.is_object()) {
-        error = "DISA JSON root must be an object.";
-        return std::nullopt;
-      }
-      const bool has_symbols = root.contains("Symbol") && root["Symbol"].is_array();
-      const bool has_footprints = root.contains("Footprint") && root["Footprint"].is_array();
-      if (has_symbols == has_footprints) {
-        error = has_symbols ? "DISA JSON cannot contain both Symbol and Footprint arrays."
-                            : "DISA JSON must contain a Symbol or Footprint array.";
-        return std::nullopt;
-      }
-      return has_symbols ? std::optional<std::string>("disa-json-dsym")
-                         : std::optional<std::string>("disa-json-dfoo");
-    } catch (const nlohmann::json::exception& exception) {
-      error = std::string("DISA JSON parse failed: ") + exception.what();
-      return std::nullopt;
-    }
+    error = std::string(kJsonDisaRetiredMessage);
+    return std::nullopt;
   }
   if (trimmed.front() == '<') {
     pugi::xml_document document;
@@ -84,7 +66,7 @@ std::optional<std::string> detect_input_format(std::string_view source, std::str
     return has_symbols ? std::optional<std::string>("disa-xml-dsym")
                        : std::optional<std::string>("disa-xml-dfoo");
   }
-  error = "Input must be DISA JSON or XML.";
+  error = "Input must be DISA XML.";
   return std::nullopt;
 }
 
@@ -95,7 +77,12 @@ std::string file_name_only(std::string name) {
 }
 
 std::string strip_suffix(std::string name, std::string_view suffix) {
-  if (name.size() >= suffix.size() && std::string_view(name).substr(name.size() - suffix.size()) == suffix) {
+  const bool matches = name.size() >= suffix.size() &&
+                       std::equal(suffix.rbegin(), suffix.rend(), name.rbegin(), [](char left, char right) {
+                                    return std::tolower(static_cast<unsigned char>(left)) ==
+                                           std::tolower(static_cast<unsigned char>(right));
+                                  });
+  if (matches) {
     name.resize(name.size() - suffix.size());
   }
   return name.empty() ? "output" : name;
@@ -103,8 +90,15 @@ std::string strip_suffix(std::string name, std::string_view suffix) {
 
 std::string artifact_base(std::string input_name, std::string_view format) {
   std::string name = file_name_only(std::move(input_name));
-  const auto* info = find_format(format);
-  return info == nullptr ? (name.empty() ? "output" : name) : strip_suffix(std::move(name), info->extension);
+  if (format == "disa-xml-dsym") {
+    name = strip_suffix(std::move(name), ".xml.dsym");
+    return strip_suffix(std::move(name), ".dsym");
+  }
+  if (format == "disa-xml-dfoo") {
+    name = strip_suffix(std::move(name), ".xml.dfoo");
+    return strip_suffix(std::move(name), ".dfoo");
+  }
+  return name.empty() ? "output" : name;
 }
 
 void fill_footprint_metrics(ConversionMetrics& metrics, const FootprintPackageIR& package) {
@@ -124,8 +118,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
 
   SymbolLibraryIR library;
   auto parse_one = [&](std::string_view content, std::string_view file_name) {
-    const auto package = input_format == "disa-json-dsym" ? parse_disa_symbol_package_json(content)
-                                                          : parse_disa_symbol_package_xml(content);
+    const auto package = parse_disa_symbol_package_xml(content);
     for (const auto& diagnostic : package.diagnostics) {
       auto converted = diagnostic_from(diagnostic);
       if (!file_name.empty()) converted.message = std::string(file_name) + ": " + converted.message;
@@ -171,8 +164,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
 
   auto convert_one = [&](std::string_view content, std::string_view file_name) {
-    const auto package = input_format == "disa-json-dfoo" ? parse_disa_footprint_package_json(content)
-                                                          : parse_disa_footprint_package_xml(content);
+    const auto package = parse_disa_footprint_package_xml(content);
     for (const auto& diagnostic : package.diagnostics) {
       auto converted = diagnostic_from(diagnostic);
       if (!file_name.empty()) converted.message = std::string(file_name) + ": " + converted.message;
@@ -217,6 +209,9 @@ CliResult run_conversion(const ConversionRequest& request, std::string_view sour
     result.diagnostics.front().code = "DISA_INPUT_TOO_LARGE";
     result.diagnostics.front().category = "parser";
     return result;
+  }
+  if (is_retired_json_input_format(request.input_format)) {
+    return argument_error_result(std::string(kJsonDisaRetiredMessage));
   }
   if (!is_supported_input_format(request.input_format)) {
     return argument_error_result("Unsupported --input-format value: " + request.input_format);

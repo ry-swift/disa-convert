@@ -9,13 +9,13 @@ namespace disa_converter {
 enum class FormatFamily { Symbol, Footprint };
 
 enum class FormatId {
-  DisaJsonDsym,
   DisaXmlDsym,
-  DisaJsonDfoo,
   DisaXmlDfoo,
   GschSymbolLib,
   GftpFootprint,
 };
+
+inline constexpr std::string_view kJsonDisaRetiredMessage = "JSON DISA input is no longer supported.";
 
 struct FormatInfo {
   FormatId id;
@@ -32,6 +32,7 @@ const FormatInfo* find_format(std::string_view name);
 const FormatInfo* find_format(FormatId id);
 std::optional<std::string_view> auto_output_format_for_input(std::string_view input_format);
 bool is_supported_input_format(std::string_view name);
+bool is_retired_json_input_format(std::string_view name);
 bool is_supported_output_format(std::string_view name);
 
 }  // namespace disa_converter

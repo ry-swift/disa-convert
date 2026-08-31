@@ -166,10 +166,8 @@ try {
   $smokeDir = Join-Path $BuildDir "smoke-output"
   New-Item -ItemType Directory -Force -Path $smokeDir | Out-Null
   $routes = @(
-    @("DSYM JSON to GSYM", "video_schlib_VCC.json.dsym", "auto", "video-json.gsym"),
-    @("DSYM XML to GSYM", "video_schlib_VCC.xml.dsym", "gsch-symbol-lib", "video-xml.gsym"),
-    @("DFOO JSON to GFTP", "BUSPCI.json.dfoo", "auto", "BUSPCI-json.gftp"),
-    @("DFOO XML to GFTP", "BUSPCI.xml.dfoo", "gftp-footprint", "BUSPCI-xml.gftp")
+    @("DSYM XML to GSYM", "video_schlib_VCC.xml.dsym", "gsch-symbol-lib", "video.gsym"),
+    @("DFOO XML to GFTP", "BUSPCI.xml.dfoo", "gftp-footprint", "BUSPCI.gftp")
   )
   foreach ($route in $routes) {
     $target = Join-Path $smokeDir $route[3]
@@ -184,9 +182,9 @@ try {
   $utf8InputDir = Join-Path $BuildDir "中文 输入"
   $utf8OutputDir = Join-Path $BuildDir "中文 输出"
   New-Item -ItemType Directory -Force -Path $utf8InputDir, $utf8OutputDir | Out-Null
-  $utf8Input = Join-Path $utf8InputDir "符号 示例.json.dsym"
+  $utf8Input = Join-Path $utf8InputDir "符号 示例.dsym"
   $utf8Output = Join-Path $utf8OutputDir "符号 输出.gsym"
-  Copy-Item -Force -Path "video_schlib_VCC.json.dsym" -Destination $utf8Input
+  Copy-Item -Force -Path "video_schlib_VCC.xml.dsym" -Destination $utf8Input
   [void](Invoke-Cli "UTF-8 path conversion" $builtExe @(
       "convert", "--input", $utf8Input, "--format", "auto", "--output", $utf8Output
     ) 0)
@@ -195,8 +193,8 @@ try {
   }
 
   $protectedOutput = Join-Path $utf8OutputDir "失败不得覆盖.gsym"
-  $malformedInput = Join-Path $BuildDir "malformed.json.dsym"
-  [System.IO.File]::WriteAllText($malformedInput, '{"Symbol":[', (New-Object System.Text.UTF8Encoding($false)))
+  $malformedInput = Join-Path $BuildDir "malformed.dsym"
+  [System.IO.File]::WriteAllText($malformedInput, '<root><', (New-Object System.Text.UTF8Encoding($false)))
   [System.IO.File]::WriteAllText($protectedOutput, "KEEP-EXISTING-OUTPUT`n", (New-Object System.Text.UTF8Encoding($false)))
   [void](Invoke-Cli "exit code 1 without overwrite" $builtExe @(
       "convert", "--input", $malformedInput, "--format", "auto", "--output", $protectedOutput
@@ -205,9 +203,9 @@ try {
     throw "Failed conversion overwrote an existing output."
   }
   [void](Invoke-Cli "exit code 2" $builtExe @("--bad-option") 2)
-  [void](Invoke-Cli "exit code 3" $builtExe @("convert", "--input", "does-not-exist.json.dsym") 3)
+  [void](Invoke-Cli "exit code 3" $builtExe @("convert", "--input", "does-not-exist.dsym") 3)
   [void](Invoke-Cli "max-bytes exit code 3" $builtExe @(
-      "convert", "--input", "video_schlib_VCC.json.dsym", "--max-bytes", "1"
+      "convert", "--input", "video_schlib_VCC.xml.dsym", "--max-bytes", "1"
     ) 3)
 
   New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
@@ -269,7 +267,7 @@ try {
   $unpackedExe = Join-Path $unpackDir "bin/disa-converter.exe"
   [void](Invoke-Cli "unpacked version" $unpackedExe @("--version") 0 "windows" $targetArch)
   [void](Invoke-Cli "unpacked representative conversion" $unpackedExe @(
-      "convert", "--input", (Resolve-Path "video_schlib_VCC.json.dsym").Path, "--format", "auto"
+      "convert", "--input", (Resolve-Path "video_schlib_VCC.xml.dsym").Path, "--format", "auto"
     ) 0)
 
   if ($Arch -eq "x64") {
@@ -300,7 +298,7 @@ try {
     Invoke-Checked "Java 8 example compile" "javac" $javacArgs
     Invoke-Checked "Java ProcessBuilder unpacked CLI smoke" "java" @(
       "-cp", $javaClassesDir, "ProcessBuilderExample", $unpackedExe,
-      (Resolve-Path "video_schlib_VCC.json.dsym").Path, $javaOutput
+      (Resolve-Path "video_schlib_VCC.xml.dsym").Path, $javaOutput
     )
     if (-not (Test-Path -Path $javaOutput -PathType Leaf) -or (Get-Item $javaOutput).Length -eq 0) {
       throw "Java ProcessBuilder smoke did not publish a non-empty output file."

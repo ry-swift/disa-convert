@@ -6,7 +6,7 @@
 
 | Dependency | Version | Status | Source | License | Current Use | Release Risk |
 |------------|---------|--------|--------|---------|-------------|--------------|
-| `nlohmann/json` | `v3.12.0` | 已启用生产依赖 | `https://github.com/nlohmann/json.git`，CMake `find_package(nlohmann_json 3.12.0)` 或显式 `FetchContent` | MIT | DISA JSON DSYM/DFOO 解析与自动识别 | 发布包需携带 MIT license；CI/cache 必须固定到 `v3.12.0`。 |
+| `nlohmann/json` | `v3.12.0` | 已锁定保留 | `https://github.com/nlohmann/json.git`，CMake `find_package(nlohmann_json 3.12.0)` 或显式 `FetchContent` | MIT | stdout JSON 合同的锁定依赖；不再用于 DISA 输入解析 | 发布包需携带 MIT license；CI/cache 必须固定到 `v3.12.0`。 |
 | `pugixml` | `v1.15` | 已启用生产依赖 | `https://github.com/zeux/pugixml.git`，CMake `find_package(pugixml 1.15)` 或显式 `FetchContent` | MIT | DISA XML DSYM/DFOO 解析与自动识别 | 发布包需携带 MIT license；危险 XML 构造和 namespace 回归必须由 CTest 覆盖。 |
 
 默认 configure 不联网拉取依赖；只有显式打开 `-DDISA_CONVERTER_CPP_FETCH_DEPS=ON` 时，CMake 才会通过 `FetchContent` 拉取上述 pinned release。离线发布构建应优先使用已审计的本地包或 CI dependency cache。

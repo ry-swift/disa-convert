@@ -255,33 +255,27 @@ fi
 
 run_cli "$cli_path" 0 --version
 require_version_platform linux "$target_arch"
-dsym_output="$tmp_root/video-json.gsym"
-run_cli "$cli_path" 0 convert --input "$repo_root/video_schlib_VCC.json.dsym" \
-  --format auto --output "$dsym_output"
-dsym_xml_output="$tmp_root/video-xml.gsym"
+dsym_output="$tmp_root/video.gsym"
 run_cli "$cli_path" 0 convert --input "$repo_root/video_schlib_VCC.xml.dsym" \
-  --format gsch-symbol-lib --output "$dsym_xml_output"
-[[ -s $dsym_output && -s $dsym_xml_output ]] || { printf 'error: DSYM to GSYM output is empty\n' >&2; exit 1; }
+  --format gsch-symbol-lib --output "$dsym_output"
+[[ -s $dsym_output ]] || { printf 'error: DSYM to GSYM output is empty\n' >&2; exit 1; }
 
-dfoo_output="$tmp_root/BUSPCI-json.gftp"
-run_cli "$cli_path" 0 convert --input "$repo_root/BUSPCI.json.dfoo" \
-  --format auto --output "$dfoo_output"
-dfoo_xml_output="$tmp_root/BUSPCI-xml.gftp"
+dfoo_output="$tmp_root/BUSPCI.gftp"
 run_cli "$cli_path" 0 convert --input "$repo_root/BUSPCI.xml.dfoo" \
-  --format gftp-footprint --output "$dfoo_xml_output"
-[[ -s $dfoo_output && -s $dfoo_xml_output ]] || { printf 'error: DFOO to GFTP output is empty\n' >&2; exit 1; }
+  --format gftp-footprint --output "$dfoo_output"
+[[ -s $dfoo_output ]] || { printf 'error: DFOO to GFTP output is empty\n' >&2; exit 1; }
 
 utf8_input_dir="$tmp_root/中文 输入"
 utf8_output_dir="$tmp_root/中文 输出"
 mkdir "$utf8_input_dir" "$utf8_output_dir"
-cp "$repo_root/video_schlib_VCC.json.dsym" "$utf8_input_dir/符号 示例.json.dsym"
+cp "$repo_root/video_schlib_VCC.xml.dsym" "$utf8_input_dir/符号 示例.dsym"
 utf8_output="$utf8_output_dir/符号 输出.gsym"
-run_cli "$cli_path" 0 convert --input "$utf8_input_dir/符号 示例.json.dsym" --format auto --output "$utf8_output"
+run_cli "$cli_path" 0 convert --input "$utf8_input_dir/符号 示例.dsym" --format auto --output "$utf8_output"
 [[ -s $utf8_output ]] || { printf 'error: UTF-8 path conversion output is empty\n' >&2; exit 1; }
 
 protected_output="$utf8_output_dir/失败不得覆盖.gsym"
-malformed_input="$tmp_root/malformed.json.dsym"
-printf '{"Symbol":[' >"$malformed_input"
+malformed_input="$tmp_root/malformed.dsym"
+printf '<root><' >"$malformed_input"
 printf 'KEEP-EXISTING-OUTPUT\n' >"$protected_output"
 run_cli "$cli_path" 1 convert --input "$malformed_input" --format auto --output "$protected_output"
 grep -Fx 'KEEP-EXISTING-OUTPUT' "$protected_output" >/dev/null || {
@@ -289,8 +283,8 @@ grep -Fx 'KEEP-EXISTING-OUTPUT' "$protected_output" >/dev/null || {
   exit 1
 }
 run_cli "$cli_path" 2 --bad-option
-run_cli "$cli_path" 3 convert --input "$repo_root/does-not-exist.json.dsym"
-run_cli "$cli_path" 3 convert --input "$repo_root/video_schlib_VCC.json.dsym" --max-bytes 1
+run_cli "$cli_path" 3 convert --input "$repo_root/does-not-exist.dsym"
+run_cli "$cli_path" 3 convert --input "$repo_root/video_schlib_VCC.xml.dsym" --max-bytes 1
 
 mkdir -p "$dist_dir"
 package_dir="$tmp_root/package"
@@ -342,7 +336,7 @@ expected_files=$(printf '%s\n' \
 )
 run_cli "$unpack_dir/bin/disa-converter" 0 --version
 require_version_platform linux "$target_arch"
-run_cli "$unpack_dir/bin/disa-converter" 0 convert --input "$repo_root/video_schlib_VCC.json.dsym" --format auto
+run_cli "$unpack_dir/bin/disa-converter" 0 convert --input "$repo_root/video_schlib_VCC.xml.dsym" --format auto
 
 if [[ $distro == uos-v20 && $target_arch == x86_64 ]]; then
   java_gate_required=true
@@ -370,7 +364,7 @@ if [[ $distro == uos-v20 && $target_arch == x86_64 ]]; then
       "$unpack_dir/docs/ProcessBuilderExample.java"
   fi
   java -cp "$java_classes" ProcessBuilderExample \
-    "$unpack_dir/bin/disa-converter" "$repo_root/video_schlib_VCC.json.dsym" "$java_output"
+    "$unpack_dir/bin/disa-converter" "$repo_root/video_schlib_VCC.xml.dsym" "$java_output"
   [[ -s $java_output ]] || { printf 'error: Java ProcessBuilder smoke output is empty\n' >&2; exit 1; }
   java_gate_status=pass
 fi

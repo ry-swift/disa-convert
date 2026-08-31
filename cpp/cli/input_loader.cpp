@@ -23,7 +23,8 @@ struct DirectoryListing {
 
 struct DisaDirectoryFormat {
   std::string format_id;
-  std::string extension;
+  std::string long_extension;
+  std::string short_extension;
   std::size_t count = 0;
 };
 
@@ -107,34 +108,38 @@ DirectoryListing directory_file_names(const std::filesystem::path& path) {
   return listing;
 }
 
-std::size_t count_extension(const std::vector<std::string>& names, std::string_view extension) {
+bool matches_xml_family(std::string_view name, std::string_view long_extension, std::string_view short_extension) {
+  const auto lower = lower_ascii(std::string(name));
+  if (ends_with(lower, ".json.dsym") || ends_with(lower, ".json.dfoo")) return false;
+  return ends_with(lower, long_extension) || ends_with(lower, short_extension);
+}
+
+std::size_t count_extension(const std::vector<std::string>& names, std::string_view long_extension,
+                            std::string_view short_extension) {
   return static_cast<std::size_t>(std::count_if(names.begin(), names.end(), [&](const std::string& name) {
-    return ends_with(lower_ascii(name), extension);
+    return matches_xml_family(name, long_extension, short_extension);
   }));
 }
 
 std::optional<std::string> resolve_disa_batch_format(const InputLoadOptions& options,
                                                      const std::vector<std::string>& names,
                                                      std::string& message) {
-  // auto 模式必须从目录内容推导出唯一 DISA 方言；DSYM/DFOO 或 JSON/XML 混用会让同一次 convert 请求对应两套
-  // 解析合同，因此要求调用方显式拆分或指定格式。
+  // auto 模式只在 XML DSYM/DFOO 两个家族间判定；短后缀兼容客户文件，但显式排除退役的 JSON 后缀。
   const DisaDirectoryFormat formats[] = {
-      {"disa-json-dsym", ".json.dsym", count_extension(names, ".json.dsym")},
-      {"disa-xml-dsym", ".xml.dsym", count_extension(names, ".xml.dsym")},
-      {"disa-json-dfoo", ".json.dfoo", count_extension(names, ".json.dfoo")},
-      {"disa-xml-dfoo", ".xml.dfoo", count_extension(names, ".xml.dfoo")},
+      {"disa-xml-dsym", ".xml.dsym", ".dsym", count_extension(names, ".xml.dsym", ".dsym")},
+      {"disa-xml-dfoo", ".xml.dfoo", ".dfoo", count_extension(names, ".xml.dfoo", ".dfoo")},
   };
   for (const auto& format : formats) {
     if (options.input_format == format.format_id) {
       if (format.count == 0) {
-        message = "No " + format.extension + " files found in directory \"" + options.input + "\".";
+        message = "No XML " + format.short_extension + " files found in directory \"" + options.input + "\".";
         return std::nullopt;
       }
       return format.format_id;
     }
   }
   if (options.input_format != "auto") {
-    message = "Directory input only supports DISA JSON/XML DSYM/DFOO input formats.";
+    message = "Directory input only supports DISA XML DSYM/DFOO input formats.";
     return std::nullopt;
   }
   std::optional<std::string> selected;
@@ -151,12 +156,15 @@ std::optional<std::string> resolve_disa_batch_format(const InputLoadOptions& opt
   return std::nullopt;
 }
 
-std::string extension_for_disa_batch_format(std::string_view format_id) {
-  if (format_id == "disa-json-dsym") return ".json.dsym";
-  if (format_id == "disa-xml-dsym") return ".xml.dsym";
-  if (format_id == "disa-json-dfoo") return ".json.dfoo";
-  if (format_id == "disa-xml-dfoo") return ".xml.dfoo";
-  return {};
+const DisaDirectoryFormat* directory_format(std::string_view format_id) {
+  static const DisaDirectoryFormat formats[] = {
+      {"disa-xml-dsym", ".xml.dsym", ".dsym", 0},
+      {"disa-xml-dfoo", ".xml.dfoo", ".dfoo", 0},
+  };
+  for (const auto& format : formats) {
+    if (format.format_id == format_id) return &format;
+  }
+  return nullptr;
 }
 
 LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const InputLoadOptions& options) {
@@ -166,9 +174,9 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
   if (!listing.ok) return failure(listing.message);
   const auto format = resolve_disa_batch_format(options, listing.names, message);
   if (!format) return failure(message, true);
-  const std::string extension = extension_for_disa_batch_format(*format);
-  if (extension.empty()) {
-    return failure("Directory input only supports DISA JSON/XML DSYM/DFOO input formats.", true);
+  const auto* selected = directory_format(*format);
+  if (selected == nullptr) {
+    return failure("Directory input only supports DISA XML DSYM/DFOO input formats.", true);
   }
 
   LoadedInput input;
@@ -178,7 +186,7 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
   for (const auto& name : listing.names) {
     // 每个 DISA 文件先受单文件上限约束，再计入目录总量；两层限制分别覆盖单个异常大文件和大量
     // 小文件累积耗尽内存这两类输入风险。
-    if (!ends_with(lower_ascii(name), extension)) continue;
+    if (!matches_xml_family(name, selected->long_extension, selected->short_extension)) continue;
     auto file = read_regular_file_bounded(path / name, options.max_bytes);
     if (!file.ok) return file;
     if (file.source_bytes > options.max_bytes - input.source_bytes) {

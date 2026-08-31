@@ -140,7 +140,6 @@ struct DisaSymbolPackage {
   std::vector<DisaDiagnostic> diagnostics;
 };
 
-DisaSymbolPackage parse_disa_symbol_package_json(std::string_view source);
 DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source);
 void validate_disa_symbol_package(DisaSymbolPackage& package);
 bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package);

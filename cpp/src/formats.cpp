@@ -5,10 +5,8 @@
 namespace disa_converter {
 namespace {
 
-constexpr std::array<FormatInfo, 6> kFormats{{
-    {FormatId::DisaJsonDsym, FormatFamily::Symbol, "disa-json-dsym", ".json.dsym", true, false, true},
+constexpr std::array<FormatInfo, 4> kFormats{{
     {FormatId::DisaXmlDsym, FormatFamily::Symbol, "disa-xml-dsym", ".xml.dsym", true, false, true},
-    {FormatId::DisaJsonDfoo, FormatFamily::Footprint, "disa-json-dfoo", ".json.dfoo", true, false, true},
     {FormatId::DisaXmlDfoo, FormatFamily::Footprint, "disa-xml-dfoo", ".xml.dfoo", true, false, true},
     {FormatId::GschSymbolLib, FormatFamily::Symbol, "gsch-symbol-lib", ".gsym", false, true, false},
     {FormatId::GftpFootprint, FormatFamily::Footprint, "gftp-footprint", ".gftp", false, true, false},
@@ -43,6 +41,10 @@ bool is_supported_input_format(std::string_view name) {
   if (name == "auto") return true;
   const auto* format = find_format(name);
   return format != nullptr && format->can_read;
+}
+
+bool is_retired_json_input_format(std::string_view name) {
+  return name == "disa-json-dsym" || name == "disa-json-dfoo";
 }
 
 bool is_supported_output_format(std::string_view name) {

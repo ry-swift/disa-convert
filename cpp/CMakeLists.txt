@@ -71,11 +71,9 @@ add_library(disa_converter_core STATIC
   src/disa_symbol_common.cpp
   src/disa_symbol_defaults.cpp
   src/disa_xml_document.cpp
-  src/disa_json.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
   src/gsym_exporter.cpp
-  src/disa_footprint_json.cpp
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
   src/footprint_ir.cpp
@@ -141,38 +139,50 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
                 --format "${output_format}" --output "${output_file}")
     endfunction()
     disa_converter_add_conversion_smoke(
-      disa_converter_json_dsym_to_gsym
-      "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym"
-      auto "${CMAKE_CURRENT_BINARY_DIR}/smoke-json.gsym")
-    disa_converter_add_conversion_smoke(
       disa_converter_xml_dsym_to_gsym
       "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
       gsch-symbol-lib "${CMAKE_CURRENT_BINARY_DIR}/smoke-xml.gsym")
-    disa_converter_add_conversion_smoke(
-      disa_converter_json_dfoo_to_gftp
-      "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.json.dfoo"
-      auto "${CMAKE_CURRENT_BINARY_DIR}/smoke-json.gftp")
     disa_converter_add_conversion_smoke(
       disa_converter_xml_dfoo_to_gftp
       "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
       gftp-footprint "${CMAKE_CURRENT_BINARY_DIR}/smoke-xml.gftp")
     add_test(NAME disa_converter_stdin_dsym
       COMMAND "${CMAKE_COMMAND}"
-              -DDISA_CONVERTER_STDIN_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym"
+              -DDISA_CONVERTER_STDIN_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
               -DDISA_CONVERTER_EXPECTED_EXIT=0
               -DDISA_CONVERTER_EXPECTED_STDOUT=gsch-symbol-lib
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
-              $<TARGET_FILE:disa-converter> convert --input - --input-format disa-json-dsym --format auto)
+              $<TARGET_FILE:disa-converter> convert --input - --input-format disa-xml-dsym --format auto)
 
     set(DISA_CONVERTER_BATCH_DIR "${CMAKE_CURRENT_BINARY_DIR}/dsym-batch")
+    file(REMOVE_RECURSE "${DISA_CONVERTER_BATCH_DIR}")
     file(MAKE_DIRECTORY "${DISA_CONVERTER_BATCH_DIR}")
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym"
-                   "${DISA_CONVERTER_BATCH_DIR}/a.json.dsym" COPYONLY)
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym"
-                   "${DISA_CONVERTER_BATCH_DIR}/b.json.dsym" COPYONLY)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+                   "${DISA_CONVERTER_BATCH_DIR}/a.xml.dsym" COPYONLY)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+                   "${DISA_CONVERTER_BATCH_DIR}/b.dsym" COPYONLY)
+    file(WRITE "${DISA_CONVERTER_BATCH_DIR}/ignored.json.dsym" "{}")
     disa_converter_add_conversion_smoke(
       disa_converter_dsym_directory
       "${DISA_CONVERTER_BATCH_DIR}" auto "${CMAKE_CURRENT_BINARY_DIR}/batch.gsym")
+
+    set(DISA_CONVERTER_DFOO_BATCH_DIR "${CMAKE_CURRENT_BINARY_DIR}/dfoo-batch")
+    set(DISA_CONVERTER_DFOO_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/dfoo-batch-output")
+    file(REMOVE_RECURSE "${DISA_CONVERTER_DFOO_BATCH_DIR}" "${DISA_CONVERTER_DFOO_OUTPUT_DIR}")
+    file(MAKE_DIRECTORY "${DISA_CONVERTER_DFOO_BATCH_DIR}" "${DISA_CONVERTER_DFOO_OUTPUT_DIR}")
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
+                   "${DISA_CONVERTER_DFOO_BATCH_DIR}/a.xml.dfoo" COPYONLY)
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
+                   "${DISA_CONVERTER_DFOO_BATCH_DIR}/b.dfoo" COPYONLY)
+    file(WRITE "${DISA_CONVERTER_DFOO_BATCH_DIR}/ignored.json.dfoo" "{}")
+    add_test(NAME disa_converter_dfoo_directory
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_EXPECT_PRESENT="${DISA_CONVERTER_DFOO_OUTPUT_DIR}/a.gftp"
+              -DDISA_CONVERTER_EXPECTED_EXIT=0
+              -DDISA_CONVERTER_EXPECTED_STDOUT="footprintCount":2
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${DISA_CONVERTER_DFOO_BATCH_DIR}"
+              --format auto --output "${DISA_CONVERTER_DFOO_OUTPUT_DIR}")
 
     add_test(NAME disa_converter_max_bytes
       COMMAND "${CMAKE_COMMAND}"
@@ -180,7 +190,25 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_IO_ERROR
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:disa-converter> convert
-              --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.json.dsym" --max-bytes 1)
+              --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym" --max-bytes 1)
+
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/retired.json.dsym" "{}")
+    foreach(DISA_CONVERTER_JSON_FORMAT IN ITEMS disa-json-dsym disa-json-dfoo)
+      add_test(NAME disa_converter_reject_${DISA_CONVERTER_JSON_FORMAT}
+        COMMAND "${CMAKE_COMMAND}"
+                -DDISA_CONVERTER_EXPECTED_EXIT=2
+                -DDISA_CONVERTER_EXPECTED_STDOUT=JSON.DISA.input.is.no.longer.supported
+                -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+                $<TARGET_FILE:disa-converter> convert
+                --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+                --input-format ${DISA_CONVERTER_JSON_FORMAT})
+    endforeach()
+    add_test(NAME disa_converter_reject_auto_json
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_EXPECTED_EXIT=1
+              -DDISA_CONVERTER_EXPECTED_STDOUT=JSON.DISA.input.is.no.longer.supported
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/retired.json.dsym")
     add_test(NAME disa_converter_version COMMAND disa-converter --version)
     set_tests_properties(disa_converter_version PROPERTIES PASS_REGULAR_EXPRESSION "disa-converter")
     add_test(NAME disa_converter_bad_argument

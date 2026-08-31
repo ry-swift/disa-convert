@@ -127,11 +127,11 @@ void classifies_unknown_extensions_without_guessing_references() {
 }
 
 void merges_dsym_batch_and_splits_dfoo_batch() {
-  const auto dsym = fixture("video_schlib_VCC.json.dsym");
+  const auto dsym = fixture("video_schlib_VCC.xml.dsym");
   const auto symbols = disa_converter::run_conversion({
-      .input_format = "disa-json-dsym",
+      .input_format = "disa-xml-dsym",
       .output_format = "auto",
-      .batch_files = {{"a.json.dsym", dsym}, {"b.json.dsym", dsym}},
+      .batch_files = {{"a.xml.dsym", dsym}, {"b.dsym", dsym}},
       .input_directory_name = "symbols",
       .source_bytes = dsym.size() * 2U,
   }, {});
@@ -139,11 +139,11 @@ void merges_dsym_batch_and_splits_dfoo_batch() {
   require(symbols.artifacts.size() == 1U && symbols.artifacts.front().filename == "symbols.gsym",
           "Expected one directory-named GSYM.");
 
-  const auto dfoo = fixture("BUSPCI.json.dfoo");
+  const auto dfoo = fixture("BUSPCI.xml.dfoo");
   const auto footprints = disa_converter::run_conversion({
-      .input_format = "disa-json-dfoo",
+      .input_format = "disa-xml-dfoo",
       .output_format = "auto",
-      .batch_files = {{"BUSPCI.json.dfoo", dfoo}, {"BUSPCI-copy.json.dfoo", dfoo}},
+      .batch_files = {{"BUSPCI.xml.dfoo", dfoo}, {"BUSPCI-copy.dfoo", dfoo}},
       .input_directory_name = "footprints",
       .source_bytes = dfoo.size() * 2U,
   }, {});
@@ -154,34 +154,30 @@ void merges_dsym_batch_and_splits_dfoo_batch() {
 }
 
 void rejects_malformed_and_mismatched_input() {
-  const auto malformed = disa_converter::run_conversion({.input_name = "bad.json", .source_bytes = 12U},
-                                                          "{\"Symbol\":[");
+  const auto malformed = disa_converter::run_conversion({.input_name = "bad.dsym", .source_bytes = 8U},
+                                                          "<root><");
   require(!malformed.ok && malformed.exit_code == 1 && malformed.artifacts.empty(),
           "Malformed input must fail without artifacts.");
 
-  const auto dfoo = fixture("BUSPCI.json.dfoo");
+  const auto dfoo = fixture("BUSPCI.xml.dfoo");
   const auto mismatch = disa_converter::run_conversion({
-      .input_name = "BUSPCI.json.dfoo",
-      .input_format = "disa-json-dsym",
+      .input_name = "BUSPCI.xml.dfoo",
+      .input_format = "disa-xml-dsym",
       .output_format = "gsch-symbol-lib",
       .source_bytes = dfoo.size(),
   }, dfoo);
   require(!mismatch.ok && mismatch.exit_code == 1, "Explicitly mismatched input must fail parsing.");
 }
 
-void ignores_legacy_extension_and_keeps_stdout_small() {
-  auto source = fixture("video_schlib_VCC.json.dsym");
-  const std::string extension = "\"" + forbidden_token() +
-                                "InteropLossless\":{\"schemaVersion\":\"1.0\",\"content\":\"old\"},";
-  source.insert(source.find('{') + 1U, extension);
+void keeps_stdout_small() {
+  const auto source = fixture("video_schlib_VCC.xml.dsym");
   const auto result = disa_converter::run_conversion({
-      .input_name = "video_schlib_VCC.json.dsym",
-      .input_format = "disa-json-dsym",
+      .input_name = "video_schlib_VCC.xml.dsym",
+      .input_format = "disa-xml-dsym",
       .output_format = "auto",
       .source_bytes = source.size(),
   }, source);
-  require(result.ok && !contains_forbidden(result.artifacts.front().content),
-          "Unknown legacy extension must not propagate.");
+  require(result.ok && !contains_forbidden(result.artifacts.front().content), "XML conversion must stay clean.");
   const auto json = disa_converter::result_to_json(result);
   require(json.find("\"document\"") == std::string::npos, "Removed document field must stay absent.");
   require(!contains_forbidden(json), "stdout must not contain forbidden names.");
@@ -215,7 +211,7 @@ int main() {
   try {
     merges_dsym_batch_and_splits_dfoo_batch();
     rejects_malformed_and_mismatched_input();
-    ignores_legacy_extension_and_keeps_stdout_small();
+    keeps_stdout_small();
     detects_xml_kind_from_nodes_not_exact_text();
     rejects_oversized_input_before_format_detection();
     projects_ellipses_and_accepts_attribute_shapes();

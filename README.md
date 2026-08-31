@@ -6,8 +6,8 @@
 
 | 输入 | 输出 |
 | --- | --- |
-| JSON/XML DSYM | GSYM (`gsch-symbol-lib`) |
-| JSON/XML DFOO | GFTP (`gftp-footprint`) |
+| XML DSYM (`.xml.dsym` / `.dsym`) | GSYM (`gsch-symbol-lib`) |
+| XML DFOO (`.xml.dfoo` / `.dfoo`) | GFTP (`gftp-footprint`) |
 
 支持单文件、stdin、同类型目录批量和 `--input-format auto`。其它格式、反向转换、图形界面、服务端和进程内 SDK 均不在活动交付范围。
 
@@ -26,7 +26,7 @@ ctest --preset cpp-default
 
 ```bash
 disa-converter convert \
-  --input video_schlib_VCC.json.dsym \
+  --input video_schlib_VCC.xml.dsym \
   --format auto \
   --output video_schlib_VCC.gsym
 ```

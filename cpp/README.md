@@ -1,6 +1,6 @@
 # DISA Converter C++ CLI
 
-生产树只包含 JSON/XML DSYM→GSYM 与 JSON/XML DFOO→GFTP。
+生产树只包含 XML DSYM→GSYM 与 XML DFOO→GFTP。
 
 ## Build
 
