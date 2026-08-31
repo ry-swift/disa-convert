@@ -17,6 +17,7 @@ struct ConversionRequest {
   std::vector<BatchFile> batch_files;
   std::optional<std::string> input_directory_name;
   std::size_t source_bytes = 0;
+  bool require_native = false;
 };
 
 CliResult run_conversion(const ConversionRequest& request, std::string_view source);

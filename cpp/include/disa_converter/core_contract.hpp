@@ -20,6 +20,7 @@ struct ConversionMetrics {
   std::size_t footprint_count = 0;
   std::size_t pad_count = 0;
   std::size_t graphic_count = 0;
+  bool native_complete = true;
 };
 
 struct Artifact {

@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace disa_converter {
@@ -31,6 +32,11 @@ std::span<const FormatInfo> all_format_infos();
 const FormatInfo* find_format(std::string_view name);
 const FormatInfo* find_format(FormatId id);
 std::optional<std::string_view> auto_output_format_for_input(std::string_view input_format);
+std::optional<std::string> detect_input_format(std::string_view source, std::string_view input_name,
+                                               std::string& error);
+std::string default_artifact_base(std::string input_name, std::string_view input_format);
+bool is_allowed_conversion_route(std::string_view input_format, std::string_view output_format);
+bool is_native_format(std::string_view format);
 bool is_supported_input_format(std::string_view name);
 bool is_retired_json_input_format(std::string_view name);
 bool is_supported_output_format(std::string_view name);

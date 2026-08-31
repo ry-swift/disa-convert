@@ -70,6 +70,7 @@ std::string result_to_json(const CliResult& result) {
       << ",\"footprintCount\":" << result.metrics.footprint_count
       << ",\"padCount\":" << result.metrics.pad_count
       << ",\"graphicCount\":" << result.metrics.graphic_count
+      << ",\"nativeComplete\":" << (result.metrics.native_complete ? "true" : "false")
       << ",\"diagnosticCount\":" << result.diagnostics.size()
       << ",\"blockingDiagnosticCount\":" << blocking_count(result.diagnostics) << '}';
   out << ",\"diagnostics\":[";

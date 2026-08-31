@@ -10,6 +10,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 
 namespace {
 
@@ -112,12 +113,45 @@ void publishes_partial_placeholders_for_arbitrary_xml() {
             "Arbitrary valid XML must publish a partial artifact when the input family is explicit.");
     require(count_code(result.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
             "Partial conversion must emit one aggregate warning.");
+    require(!result.metrics.native_complete, "Partial conversion must report nativeComplete=false.");
+    require(disa_converter::result_to_json(result).find("\"nativeComplete\":false") != std::string::npos,
+            "Partial stdout metrics must encode nativeComplete as false.");
     require(result.artifacts.front().content.find(marker) != std::string::npos,
             "Partial conversion must publish a parseable target root.");
     require(result.artifacts.front().content.find("__disa_converter_status") != std::string::npos &&
                 result.artifacts.front().content.find("__disa_converter_ast_v1__000000__chunk_000000") !=
                     std::string::npos,
             "Partial artifact must carry status and complete AST chunks.");
+  }
+}
+
+void enforces_require_native_atomically() {
+  const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown/></customer:anything>";
+  for (const auto& format : {std::string("disa-xml-dsym"), std::string("disa-xml-dfoo")}) {
+    const auto strict = disa_converter::run_conversion({.input_name = "arbitrary.xml",
+                                                         .input_format = format,
+                                                         .source_bytes = arbitrary.size(),
+                                                         .require_native = true}, arbitrary);
+    require(!strict.ok && strict.exit_code == 1 && strict.artifacts.empty() &&
+                count_code(strict.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U &&
+                strict.diagnostics.back().severity == "blocking",
+            "Strict single conversion must block partial DSYM and DFOO artifacts.");
+  }
+
+  for (const auto& [format, file_name, known] : {
+           std::tuple{std::string("disa-xml-dsym"), std::string("known.dsym"),
+                      fixture("video_schlib_VCC.xml.dsym")},
+           std::tuple{std::string("disa-xml-dfoo"), std::string("known.dfoo"), fixture("BUSPCI.xml.dfoo")},
+       }) {
+    const auto batch = disa_converter::run_conversion({
+        .input_format = format,
+        .batch_files = {{file_name, known}, {"partial.xml", arbitrary}},
+        .input_directory_name = "batch",
+        .source_bytes = known.size() + arbitrary.size(),
+        .require_native = true,
+    }, {});
+    require(!batch.ok && batch.exit_code == 1 && batch.artifacts.empty() && !batch.metrics.native_complete,
+            "Strict DSYM and DFOO batches must publish nothing when any source is partial.");
   }
 }
 
@@ -268,7 +302,7 @@ void keeps_stdout_small() {
   require(!contains_forbidden(json), "stdout must not contain forbidden names.");
 }
 
-void detects_xml_kind_from_nodes_not_exact_text() {
+void detects_xml_kind_from_suffix() {
   const std::string source =
       "<?xml version=\"1.0\"?><root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
       "<Footprint source=\"test\"><ID>f1</ID><Name>minimal</Name></Footprint></root>";
@@ -279,7 +313,7 @@ void detects_xml_kind_from_nodes_not_exact_text() {
       .source_bytes = source.size(),
   }, source);
   require(result.ok && result.artifacts.front().format_id == "gftp-footprint",
-          "XML auto detection must use document nodes.");
+          "XML auto detection must use the case-insensitive family suffix.");
 }
 
 void rejects_oversized_input_before_format_detection() {
@@ -297,11 +331,12 @@ int main() {
     merges_dsym_batch_and_splits_dfoo_batch();
     rejects_malformed_and_honors_explicit_family();
     keeps_stdout_small();
-    detects_xml_kind_from_nodes_not_exact_text();
+    detects_xml_kind_from_suffix();
     rejects_oversized_input_before_format_detection();
     projects_ellipses_and_accepts_attribute_shapes();
     validates_only_declared_symbol_references();
     publishes_partial_placeholders_for_arbitrary_xml();
+    enforces_require_native_atomically();
     downgrades_unknown_or_invalid_active_semantics();
     falls_back_after_gftp_safety_failure();
     escapes_source_control_properties();

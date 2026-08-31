@@ -8,9 +8,7 @@
 #include "disa_xml_payload.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <iterator>
-#include <pugixml.hpp>
 
 namespace disa_converter {
 namespace {
@@ -33,73 +31,9 @@ bool has_blocking(const std::vector<Diagnostic>& diagnostics) {
   });
 }
 
-std::string trim_left(std::string_view source) {
-  std::size_t index = 0;
-  while (index < source.size() && std::isspace(static_cast<unsigned char>(source[index]))) ++index;
-  return std::string(source.substr(index));
-}
-
-std::optional<std::string> detect_input_format(std::string_view source, std::string& error) {
-  const std::string trimmed = trim_left(source);
-  if (trimmed.empty()) {
-    error = "Input is empty.";
-    return std::nullopt;
-  }
-  if (trimmed.front() == '{') {
-    error = std::string(kJsonDisaRetiredMessage);
-    return std::nullopt;
-  }
-  if (trimmed.front() == '<') {
-    pugi::xml_document document;
-    const auto parsed = document.load_buffer(trimmed.data(), trimmed.size(), pugi::parse_default);
-    if (!parsed) {
-      error = std::string("DISA XML parse failed: ") + parsed.description();
-      return std::nullopt;
-    }
-    const auto root = document.child("root");
-    const bool has_symbols = root && root.child("Symbol");
-    const bool has_footprints = root && root.child("Footprint");
-    if (has_symbols == has_footprints) {
-      error = has_symbols ? "DISA XML cannot contain both Symbol and Footprint nodes."
-                          : "DISA XML must contain a Symbol or Footprint node.";
-      return std::nullopt;
-    }
-    return has_symbols ? std::optional<std::string>("disa-xml-dsym")
-                       : std::optional<std::string>("disa-xml-dfoo");
-  }
-  error = "Input must be DISA XML.";
-  return std::nullopt;
-}
-
-std::string file_name_only(std::string name) {
-  const auto separator = name.find_last_of("/\\");
-  if (separator != std::string::npos) name.erase(0, separator + 1U);
-  return name;
-}
-
-std::string strip_suffix(std::string name, std::string_view suffix) {
-  const bool matches = name.size() >= suffix.size() &&
-                       std::equal(suffix.rbegin(), suffix.rend(), name.rbegin(), [](char left, char right) {
-                                    return std::tolower(static_cast<unsigned char>(left)) ==
-                                           std::tolower(static_cast<unsigned char>(right));
-                                  });
-  if (matches) {
-    name.resize(name.size() - suffix.size());
-  }
-  return name.empty() ? "output" : name;
-}
-
-std::string artifact_base(std::string input_name, std::string_view format) {
-  std::string name = file_name_only(std::move(input_name));
-  if (format == "disa-xml-dsym") {
-    name = strip_suffix(std::move(name), ".xml.dsym");
-    return strip_suffix(std::move(name), ".dsym");
-  }
-  if (format == "disa-xml-dfoo") {
-    name = strip_suffix(std::move(name), ".xml.dfoo");
-    return strip_suffix(std::move(name), ".dfoo");
-  }
-  return name.empty() ? "output" : name;
+bool is_head(const SExprNode& node, std::string_view head) {
+  return node.is_list() && !node.items.empty() && node.items[0].is_atom() &&
+         node.items[0].atom_type == SExprAtomType::Symbol && node.items[0].value == head;
 }
 
 constexpr std::string_view kControlPrefix = "__disa_converter_";
@@ -172,6 +106,90 @@ void fill_footprint_metrics(ConversionMetrics& metrics, const FootprintPackageIR
   }
 }
 
+bool native_requirement_met(const ConversionRequest& request, CliResult& result) {
+  if (!request.require_native || result.metrics.native_complete) return true;
+  bool found = false;
+  for (auto& diagnostic : result.diagnostics) {
+    if (diagnostic.code != "PARTIAL_NATIVE_PROJECTION") continue;
+    diagnostic.severity = "blocking";
+    found = true;
+  }
+  if (!found) result.diagnostics.push_back(
+      {"blocking", "PARTIAL_NATIVE_PROJECTION", std::string(kPartialWarning), "projector"});
+  result.exit_code = 1;
+  result.artifacts.clear();
+  return false;
+}
+
+std::vector<detail::DisaXmlPayloadProperty> direct_payload_properties(std::string_view source,
+                                                                      std::string_view input_format) {
+  const auto parsed = parse_s_expr_document(source, {.max_input_bytes = 32U * 1024U * 1024U,
+                                                      .max_depth = 128U, .max_tokens = 1000000U,
+                                                      .max_atom_bytes = 5U * 1024U * 1024U});
+  const auto expected_root = input_format == "gsch-symbol-lib" ? "gsch_symbol_lib" : "footprint";
+  if (parsed.expressions.size() != 1U || !is_head(parsed.expressions.front(), expected_root))
+    throw detail::DisaXmlPayloadError("Native document root does not match its input format.");
+
+  std::vector<detail::DisaXmlPayloadProperty> result;
+  const auto append_property = [&](const SExprNode& node) {
+    if (!is_head(node, "property")) return;
+    if (node.items.size() < 3U || !node.items[1].is_atom() || !node.items[2].is_atom() ||
+        node.items[1].atom_type != SExprAtomType::String || node.items[2].atom_type != SExprAtomType::String)
+      throw detail::DisaXmlPayloadError("Native property is invalid.");
+    result.push_back({node.items[1].value, node.items[2].value});
+  };
+  const auto& root = parsed.expressions.front();
+  if (input_format == "gftp-footprint") {
+    for (const auto& child : root.items) append_property(child);
+  } else {
+    for (const auto& symbol : root.items) {
+      if (!is_head(symbol, "symbol")) continue;
+      for (const auto& child : symbol.items) append_property(child);
+    }
+  }
+  return result;
+}
+
+std::string group_suffix(std::size_t group) {
+  auto value = std::to_string(group);
+  return std::string(6U - value.size(), '0') + value;
+}
+
+CliResult restore_xml(const ConversionRequest& request, std::string_view source, std::string_view input_format,
+                      std::string_view output_format) {
+  CliResult result;
+  result.format_id = std::string(input_format);
+  result.kind = output_format == "disa-xml-dsym" ? "symbol-library" : "footprint";
+  result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
+  try {
+    const auto properties = direct_payload_properties(source, input_format);
+    const auto groups = detail::extract_disa_xml_payload(properties);
+    if (groups.empty()) {
+      result.diagnostics.push_back({"blocking", "LOSSLESS_SOURCE_AST_MISSING",
+                                    "Native input does not contain a direct DISA XML AST payload.", "parser"});
+      return result;
+    }
+    const auto expected_kind = output_format == "disa-xml-dsym" ? detail::DisaXmlDocumentKind::Dsym
+                                                                  : detail::DisaXmlDocumentKind::Dfoo;
+    const auto base = default_artifact_base(request.input_name, input_format);
+    const auto suffix = output_format == "disa-xml-dsym" ? ".xml.dsym" : ".xml.dfoo";
+    for (const auto& group : groups) {
+      if (group.kind != expected_kind) throw detail::DisaXmlPayloadError("Payload kind does not match output format.");
+      auto content = detail::serialize_disa_xml_document(group.document);
+      if (content.empty()) throw detail::DisaXmlPayloadError("Payload XML serialization failed.");
+      const auto name = base + (groups.size() == 1U ? "" : "-" + group_suffix(group.group)) + suffix;
+      result.artifacts.push_back({name, std::string(output_format), result.kind, std::move(content)});
+    }
+  } catch (const std::exception& error) {
+    result.artifacts.clear();
+    result.diagnostics.push_back({"blocking", "LOSSLESS_SOURCE_AST_INVALID", error.what(), "parser"});
+    return result;
+  }
+  result.ok = true;
+  result.exit_code = 0;
+  return result;
+}
+
 CliResult convert_symbol(const ConversionRequest& request, std::string_view source, std::string_view input_format,
                          std::string_view output_format) {
   CliResult result;
@@ -189,14 +207,19 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
     }
     if (has_blocking_disa_diagnostic(package)) return;
     auto parsed = to_symbol_library_ir(package);
-    const auto base = artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
-    if (parsed.symbols.empty()) parsed.symbols.push_back(placeholder_symbol(base));
+    bool native_complete = package.native_complete;
+    const auto base = default_artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
+    if (parsed.symbols.empty()) {
+      parsed.symbols.push_back(placeholder_symbol(base));
+      native_complete = false;
+    }
     if (!package.source_ast) {
       result.diagnostics.push_back({"blocking", "AST_PAYLOAD_ERROR", "Valid DSYM input did not retain its XML AST.",
                                     "export"});
       return;
     }
-    add_symbol_controls(parsed.symbols.front(), *package.source_ast, group, package.native_complete);
+    result.metrics.native_complete = result.metrics.native_complete && native_complete;
+    add_symbol_controls(parsed.symbols.front(), *package.source_ast, group, native_complete);
     library.symbols.insert(library.symbols.end(), std::make_move_iterator(parsed.symbols.begin()),
                            std::make_move_iterator(parsed.symbols.end()));
   };
@@ -214,6 +237,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
     }
     return result;
   }
+  if (!native_requirement_met(request, result)) return result;
 
   result.metrics.symbol_count = library.symbols.size();
   const std::string content = serialize_gsym(library);
@@ -224,7 +248,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
     return result;
   }
   const std::string base = request.batch_files.empty()
-                               ? artifact_base(request.input_name, input_format)
+                               ? default_artifact_base(request.input_name, input_format)
                                : request.input_directory_name.value_or("symbols");
   result.artifacts.push_back({base + ".gsym", std::string(output_format), "symbol-library", content});
   result.ok = true;
@@ -238,6 +262,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   result.format_id = std::string(input_format);
   result.kind = "footprint";
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
+  std::vector<Artifact> artifacts;
 
   auto convert_one = [&](std::string_view content, std::string_view file_name, std::size_t group) {
     const auto diagnostic_start = result.diagnostics.size();
@@ -253,7 +278,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
                                     "export"});
       return;
     }
-    const std::string base = artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
+    const std::string base = default_artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
     auto projected = package.ir;
     bool native_complete = package.native_complete;
     if (projected.footprints.empty()) {
@@ -274,6 +299,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
       add_footprint_controls(projected.footprints.front(), *package.source_ast, group, false);
       exported = export_gftp(projected);
     }
+    result.metrics.native_complete = result.metrics.native_complete && native_complete;
     if (!native_complete) add_partial_warning(result.diagnostics, file_name, diagnostic_start);
     if (!exported.ok) {
       for (const auto& diagnostic : exported.diagnostics)
@@ -281,7 +307,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
       return;
     }
     fill_footprint_metrics(result.metrics, projected);
-    result.artifacts.push_back({base + ".gftp", std::string(output_format), "footprint", exported.content});
+    artifacts.push_back({base + ".gftp", std::string(output_format), "footprint", exported.content});
   };
 
   try {
@@ -292,13 +318,14 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
     result.diagnostics.push_back({"blocking", "AST_PAYLOAD_ERROR", error.what(), "export"});
   }
   if (has_blocking(result.diagnostics)) {
-    result.artifacts.clear();
     return result;
   }
-  if (result.artifacts.empty()) {
+  if (artifacts.empty()) {
     result.diagnostics.push_back({"blocking", "EMPTY_FOOTPRINT_PACKAGE", "DISA input contains no footprints.", "parser"});
     return result;
   }
+  if (!native_requirement_met(request, result)) return result;
+  result.artifacts = std::move(artifacts);
   result.ok = true;
   result.exit_code = 0;
   return result;
@@ -307,12 +334,16 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
 }  // namespace
 
 CliResult run_conversion(const ConversionRequest& request, std::string_view source) {
-  constexpr std::size_t kMaxDisaBytes = 5U * 1024U * 1024U;
-  if (request.batch_files.empty() && source.size() > kMaxDisaBytes) {
-    auto result = argument_error_result("DISA input exceeds the 5 MiB parser limit.");
+  const auto first = source.find_first_not_of(" \t\r\n");
+  const bool native_hint = is_native_format(request.input_format) ||
+      (request.input_format == "auto" && first != std::string_view::npos && source[first] == '(');
+  const std::size_t max_bytes = (native_hint ? 32U : 5U) * 1024U * 1024U;
+  if (request.batch_files.empty() && source.size() > max_bytes) {
+    auto result = argument_error_result(native_hint ? "Native input exceeds the 32 MiB parser limit."
+                                                     : "DISA input exceeds the 5 MiB parser limit.");
     result.exit_code = 1;
     result.metrics.source_bytes = source.size();
-    result.diagnostics.front().code = "DISA_INPUT_TOO_LARGE";
+    result.diagnostics.front().code = native_hint ? "NATIVE_INPUT_TOO_LARGE" : "DISA_INPUT_TOO_LARGE";
     result.diagnostics.front().category = "parser";
     return result;
   }
@@ -330,7 +361,7 @@ CliResult run_conversion(const ConversionRequest& request, std::string_view sour
   if (input_format == "auto") {
     if (!request.batch_files.empty()) return argument_error_result("Batch input requires a resolved input format.");
     std::string error;
-    const auto detected = detect_input_format(source, error);
+    const auto detected = detect_input_format(source, request.input_name, error);
     if (!detected) {
       auto result = argument_error_result(error);
       result.exit_code = 1;
@@ -347,14 +378,15 @@ CliResult run_conversion(const ConversionRequest& request, std::string_view sour
     if (!resolved) return argument_error_result("Cannot resolve output format for " + input_format);
     output_format = std::string(*resolved);
   }
-  const auto* input = find_format(input_format);
-  const auto* output = find_format(output_format);
-  if (input == nullptr || output == nullptr || input->family != output->family) {
+  if (!is_allowed_conversion_route(input_format, output_format)) {
     return argument_error_result("Input format " + input_format + " cannot produce " + output_format + '.');
   }
-  return input->family == FormatFamily::Symbol
-             ? convert_symbol(request, source, input_format, output_format)
-             : convert_footprint(request, source, input_format, output_format);
+  if (is_native_format(input_format)) {
+    if (!request.batch_files.empty()) return argument_error_result("Native reverse conversion only accepts one file.");
+    return restore_xml(request, source, input_format, output_format);
+  }
+  return input_format == "disa-xml-dsym" ? convert_symbol(request, source, input_format, output_format)
+                                          : convert_footprint(request, source, input_format, output_format);
 }
 
 }  // namespace disa_converter
