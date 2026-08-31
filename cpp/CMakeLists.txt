@@ -173,6 +173,35 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       disa_converter_xml_dfoo_to_gftp
       "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
       gftp-footprint "${CMAKE_CURRENT_BINARY_DIR}/smoke-xml.gftp")
+    set(DISA_CONVERTER_EXPECT_NATIVE_ROUND_TRIP "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectNativeRoundTrip.cmake")
+    function(disa_converter_add_native_round_trip test_name input_file native_format native_suffix xml_suffix)
+      add_test(NAME ${test_name}
+        COMMAND "${CMAKE_COMMAND}"
+                "-DDISA_CONVERTER_CLI=$<TARGET_FILE:disa-converter>"
+                "-DDISA_CONVERTER_INPUT_XML=${input_file}"
+                "-DDISA_CONVERTER_NATIVE_FORMAT=${native_format}"
+                "-DDISA_CONVERTER_NATIVE_OUTPUT=${CMAKE_CURRENT_BINARY_DIR}/${test_name}.${native_suffix}"
+                "-DDISA_CONVERTER_XML_OUTPUT=${CMAKE_CURRENT_BINARY_DIR}/${test_name}.${xml_suffix}"
+                "-DDISA_CONVERTER_CORRUPT_OUTPUT=${CMAKE_CURRENT_BINARY_DIR}/${test_name}.corrupt.${native_suffix}"
+                -P "${DISA_CONVERTER_EXPECT_NATIVE_ROUND_TRIP}")
+    endfunction()
+    disa_converter_add_native_round_trip(
+      disa_converter_gsym_to_xml
+      "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+      gsch-symbol-lib gsym xml.dsym)
+    disa_converter_add_native_round_trip(
+      disa_converter_gftp_to_xml
+      "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
+      gftp-footprint gftp xml.dfoo)
+    add_test(NAME disa_converter_restore_missing_payload
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_REMOVE_BEFORE="${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dsym"
+              -DDISA_CONVERTER_EXPECT_ABSENT="${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dsym"
+              -DDISA_CONVERTER_EXPECTED_EXIT=1
+              -DDISA_CONVERTER_EXPECTED_STDOUT=LOSSLESS_SOURCE_AST_MISSING
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../4xxx"
+              --format auto --output "${CMAKE_CURRENT_BINARY_DIR}/missing.xml.dsym")
     add_test(NAME disa_converter_stdin_dsym
       COMMAND "${CMAKE_COMMAND}"
               -DDISA_CONVERTER_STDIN_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
