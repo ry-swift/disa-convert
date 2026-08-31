@@ -1,6 +1,8 @@
 # DISA Converter C++ CLI
 
-生产树只包含 XML DSYM→GSYM 与 XML DFOO→GFTP。
+生产树默认执行 XML DSYM→GSYM 与 XML DFOO→GFTP，并在目标文件 property 中保存完整 XML AST。带有效载荷的 GSYM/GFTP 可通过同一 CLI 恢复 XML。
+
+原生语义不完整的任意安全 XML 会输出 `PARTIAL_NATIVE_PROJECTION` 与 `nativeComplete=false`；制造或发布门禁必须使用 `--require-native`，partial 结果将以 exit 1 原子失败。历史 GSYM/GFTP 没有有效 payload 时不可反向恢复。
 
 ## Build
 

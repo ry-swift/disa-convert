@@ -171,9 +171,12 @@ try {
   )
   foreach ($route in $routes) {
     $target = Join-Path $smokeDir $route[3]
-    [void](Invoke-Cli $route[0] $builtExe @(
-        "convert", "--input", $route[1], "--format", $route[2], "--output", $target
-      ) 0)
+    $routeResult = Invoke-Cli $route[0] $builtExe @(
+        "convert", "--input", $route[1], "--format", $route[2], "--require-native", "--output", $target
+      ) 0
+    if ($routeResult.metrics.nativeComplete -ne $true) {
+      throw "$($route[0]) did not produce a native-complete artifact."
+    }
     if (-not (Test-Path -Path $target -PathType Leaf) -or (Get-Item $target).Length -eq 0) {
       throw "$($route[0]) did not publish a non-empty output file."
     }
