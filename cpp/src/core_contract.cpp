@@ -124,7 +124,7 @@ CliResult help_result() {
   result.ok = true;
   result.exit_code = 0;
   result.artifacts.push_back({"help.json", "help", "metadata",
-                              "{\"usage\":\"disa-converter convert --input <path> --format <auto|gsch-symbol-lib|gftp-footprint> --output <path>\"}"});
+                              "{\"usage\":\"disa-converter convert --input <path> --input-format <auto|disa-xml-dsym|disa-xml-dfoo|gsch-symbol-lib|gftp-footprint> --format <auto|disa-xml-dsym|disa-xml-dfoo|gsch-symbol-lib|gftp-footprint> [--require-native] --output <path>\"}"});
   return result;
 }
 

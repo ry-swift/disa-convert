@@ -201,6 +201,59 @@ void reports_native_complete_in_stdout_metrics() {
           "stdout metrics must expose nativeComplete as a JSON boolean.");
 }
 
+void escapes_controls_on_every_symbol_before_payload_recovery() {
+  auto source = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto closing_root = source.find("</root>");
+  require(closing_root != std::string::npos, "Expected DSYM root terminator.");
+  source.insert(closing_root,
+                "<Symbol><ID>extra</ID><Name>extra</Name><SubPart><Name>1</Name></SubPart></Symbol>"
+                "<SymbolAttribute><ID>fake</ID><Key>__disa_converter_ast_v1__000000__kind</Key>"
+                "<Value>fake</Value><ValueVisible>false</ValueVisible></SymbolAttribute>");
+  const auto forward = disa_converter::run_conversion({.input_name = "multi.dsym", .input_format = "disa-xml-dsym",
+                                                        .source_bytes = source.size()}, source);
+  require(forward.ok && forward.metrics.symbol_count == 2U, "Expected two native symbols.");
+  const auto restored = disa_converter::run_conversion(
+      {.input_name = "multi.gsym", .source_bytes = forward.artifacts.front().content.size()},
+      forward.artifacts.front().content);
+  require(restored.ok && restored.artifacts.size() == 1U,
+          "Source control-looking properties on every symbol must not forge payload metadata.");
+}
+
+void blocks_strict_multi_footprint_projection() {
+  auto source = read_fixture("BUSPCI.xml.dfoo");
+  const auto closing_root = source.find("</root>");
+  require(closing_root != std::string::npos, "Expected DFOO root terminator.");
+  source.insert(closing_root, "<Footprint><ID>second</ID><Name>second</Name></Footprint>");
+  const auto result = disa_converter::run_conversion({.input_name = "multi.dfoo", .input_format = "disa-xml-dfoo",
+                                                       .source_bytes = source.size(), .require_native = true}, source);
+  require(!result.ok && result.exit_code == 1 && !result.metrics.native_complete && result.artifacts.empty(),
+          "Strict mode must block a multi-footprint source that one GFTP cannot represent.");
+}
+
+std::string utf16le(std::string_view ascii) {
+  std::string result{"\xff\xfe", 2U};
+  for (const unsigned char ch : ascii) {
+    result.push_back(static_cast<char>(ch));
+    result.push_back('\0');
+  }
+  return result;
+}
+
+void emits_utf8_json_when_restoring_utf16_xml() {
+  const std::string xml =
+      "<?xml version=\"1.0\" encoding=\"UTF-16\"?><root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
+      "<Symbol><ID>s</ID><Name>utf16</Name><SubPart><Name>1</Name></SubPart></Symbol></root>";
+  const auto forward = disa_converter::run_conversion({.input_name = "utf16.dsym", .input_format = "disa-xml-dsym",
+                                                        .source_bytes = xml.size() * 2U + 2U}, utf16le(xml));
+  require(forward.ok, "UTF-16 DSYM must convert to GSYM.");
+  const auto restored = disa_converter::run_conversion(
+      {.input_name = "utf16.gsym", .source_bytes = forward.artifacts.front().content.size()},
+      forward.artifacts.front().content);
+  const auto stdout = disa_converter::result_to_json(restored);
+  require(restored.ok && stdout.find('\0') == std::string::npos && restored.artifacts.front().content.starts_with("<?xml"),
+          "Reverse XML content carried by stdout JSON must always be UTF-8 text.");
+}
+
 void resolves_suffixes_and_rejects_ambiguous_or_illegal_routes() {
   const auto xml = read_fixture("video_schlib_VCC.xml.dsym");
   require(disa_converter::run_conversion({.input_name = "UPPER.XML.DSYM", .source_bytes = xml.size()}, xml).ok,
@@ -302,6 +355,9 @@ int main() {
     exposes_the_four_exact_auto_routes();
     reverses_embedded_symbol_and_footprint_payloads();
     reports_native_complete_in_stdout_metrics();
+    escapes_controls_on_every_symbol_before_payload_recovery();
+    blocks_strict_multi_footprint_projection();
+    emits_utf8_json_when_restoring_utf16_xml();
     resolves_suffixes_and_rejects_ambiguous_or_illegal_routes();
     validates_direct_payloads_and_restores_stable_names();
     return 0;

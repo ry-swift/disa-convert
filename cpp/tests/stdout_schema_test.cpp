@@ -125,6 +125,15 @@ void rejects_contract_mutations(const Json& stdout_schema) {
   require(!validates(result, stdout_schema), "Metric extra fields must be rejected.");
 }
 
+void advertises_current_conversion_options() {
+  const auto help = stdout_of(disa_converter::help_result());
+  const auto usage = help["artifacts"][0]["content"].get<std::string>();
+  require(usage.find("--require-native") != std::string::npos &&
+              usage.find("disa-xml-dsym") != std::string::npos &&
+              usage.find("disa-xml-dfoo") != std::string::npos,
+          "Help output must advertise strict mode and both XML recovery formats.");
+}
+
 }  // namespace
 
 int main() {
@@ -133,6 +142,7 @@ int main() {
     require_known_keywords(stdout_schema);
     accepts_real_result_shapes(stdout_schema);
     rejects_contract_mutations(stdout_schema);
+    advertises_current_conversion_options();
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

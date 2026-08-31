@@ -322,24 +322,30 @@ std::string serialize_disa_xml_document(const DisaXmlDocument& document) {
   if (document.nodes.empty() || !document.root_index || !document.diagnostics.empty()) return {};
   pugi::xml_document rebuilt;
   for (const auto child : document.nodes[0].children) append_to_xml(rebuilt, document, child);
+  for (auto child : rebuilt.children()) {
+    if (child.type() != pugi::node_declaration) continue;
+    auto encoding = child.attribute("encoding");
+    if (encoding) encoding.set_value("UTF-8");
+    break;
+  }
   std::ostringstream output;
-  const auto encoding = document.encoding == DisaXmlEncoding::Utf8 ? pugi::encoding_utf8 :
-      document.encoding == DisaXmlEncoding::Utf16Le ? pugi::encoding_utf16_le : pugi::encoding_utf16_be;
-  rebuilt.print(output, "", pugi::format_raw, encoding);
+  rebuilt.print(output, "", pugi::format_raw, pugi::encoding_utf8);
   return output.str();
 }
 
 bool disa_xml_canonical_equal(const DisaXmlDocument& left, const DisaXmlDocument& right) {
-  if (!left.diagnostics.empty() || !right.diagnostics.empty() || left.encoding != right.encoding ||
-      left.root_index != right.root_index || left.nodes.size() != right.nodes.size()) return false;
+  if (!left.diagnostics.empty() || !right.diagnostics.empty() || left.root_index != right.root_index ||
+      left.nodes.size() != right.nodes.size()) return false;
   for (std::size_t index = 0; index < left.nodes.size(); ++index) {
     const auto& a = left.nodes[index];
     const auto& b = right.nodes[index];
     if (a.type != b.type || a.name != b.name || a.text != b.text || a.children != b.children ||
         a.attributes.size() != b.attributes.size()) return false;
     for (std::size_t attribute = 0; attribute < a.attributes.size(); ++attribute) {
-      if (a.attributes[attribute].name != b.attributes[attribute].name ||
-          a.attributes[attribute].value != b.attributes[attribute].value) return false;
+      if (a.attributes[attribute].name != b.attributes[attribute].name) return false;
+      if (a.type != DisaXmlNodeType::Declaration || a.attributes[attribute].name != "encoding") {
+        if (a.attributes[attribute].value != b.attributes[attribute].value) return false;
+      }
     }
   }
   return true;

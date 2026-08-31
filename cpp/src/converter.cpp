@@ -53,9 +53,12 @@ void add_partial_warning(std::vector<Diagnostic>& diagnostics, std::string_view 
   diagnostics.push_back({"warning", "PARTIAL_NATIVE_PROJECTION", std::move(message), "projector"});
 }
 
+void escape_symbol_source_properties(SymbolIR& symbol) {
+  for (auto& property : symbol.properties) property.key = escaped_source_key(std::move(property.key));
+}
+
 void add_symbol_controls(SymbolIR& symbol, const detail::DisaXmlDocument& document, std::size_t group,
                          bool native_complete) {
-  for (auto& property : symbol.properties) property.key = escaped_source_key(std::move(property.key));
   const auto payload = detail::make_disa_xml_payload(document, detail::DisaXmlDocumentKind::Dsym, group);
   for (const auto& item : payload) {
     symbol.properties.push_back({.id = symbol.id + "/control:" + item.key,
@@ -219,6 +222,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
       return;
     }
     result.metrics.native_complete = result.metrics.native_complete && native_complete;
+    for (auto& symbol : parsed.symbols) escape_symbol_source_properties(symbol);
     add_symbol_controls(parsed.symbols.front(), *package.source_ast, group, native_complete);
     library.symbols.insert(library.symbols.end(), std::make_move_iterator(parsed.symbols.begin()),
                            std::make_move_iterator(parsed.symbols.end()));
@@ -281,8 +285,8 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
     const std::string base = default_artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
     auto projected = package.ir;
     bool native_complete = package.native_complete;
-    if (projected.footprints.empty()) {
-      projected.footprints.push_back(placeholder_footprint(base));
+    if (projected.footprints.size() != 1U) {
+      projected.footprints = {placeholder_footprint(base)};
       native_complete = false;
     }
     add_footprint_controls(projected.footprints.front(), *package.source_ast, group, native_complete);
