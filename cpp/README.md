@@ -1,8 +1,8 @@
 # DISA Converter C++ CLI
 
-生产树默认执行 XML DSYM→GSYM 与 XML DFOO→GFTP，并在目标文件 property 中保存完整 XML AST。带有效载荷的 GSYM/GFTP 可通过同一 CLI 恢复 XML。
+生产树只执行 XML DSYM→GSYM 与 XML DFOO→GFTP。XML 格式只读，GSYM/GFTP 格式只写；`auto` 不接受 GSYM/GFTP 输入。
 
-原生语义不完整的任意安全 XML 会输出 `PARTIAL_NATIVE_PROJECTION` 与 `nativeComplete=false`；制造或发布门禁必须使用 `--require-native`，partial 结果将以 exit 1 原子失败。历史 GSYM/GFTP 没有有效 payload 时不可反向恢复。
+安全但无法完整投影的 XML 会输出带 status/warning 属性的占位目标，并报告 `PARTIAL_NATIVE_PROJECTION` 与 `nativeComplete=false`。partial GFTP 不得直接制造；制造或发布门禁必须使用 `--require-native`，此时命令以 exit 1 原子失败且不覆盖输出。
 
 ## Build
 
@@ -15,7 +15,7 @@ ctest --preset cpp-default
 本地已安装 `nlohmann_json 3.12.0` 和 `pugixml 1.15` 时可省略 fetch 开关。严格 warning 门禁：
 
 ```bash
-cmake -S . -B build-strict \
+cmake --fresh -S . -B build-strict \
   -DDISA_CONVERTER_CPP_FETCH_DEPS=ON \
   -DDISA_CONVERTER_CPP_WARNINGS_AS_ERRORS=ON
 cmake --build build-strict

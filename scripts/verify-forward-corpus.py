@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+REMOVED_MARKER = ("__disa_converter_" + "ast_v1__").encode()
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def snapshot(root: Path, files: list[Path]) -> list[tuple[str, int, int, str]]:
+    result = []
+    for path in sorted(files, key=lambda item: item.relative_to(root).as_posix()):
+        stat = path.stat()
+        result.append((path.relative_to(root).as_posix(), stat.st_size, stat.st_mtime_ns, sha256(path)))
+    return result
+
+
+def snapshot_digest(items: list[tuple[str, int, int, str]]) -> str:
+    encoded = json.dumps(items, ensure_ascii=False, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, int] | None = None) -> None:
+    completed = subprocess.run(
+        [str(cli), "convert", "--input", str(source), "--format", "auto", "--require-native",
+         "--output", str(output)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(f"{source}: exit {completed.returncode}: {completed.stderr.strip()}")
+    document = json.loads(completed.stdout)
+    metrics = document.get("metrics", {})
+    if document.get("schemaVersion") != "1.0" or document.get("ok") is not True or document.get("exitCode") != 0:
+        raise AssertionError(f"{source}: stdout contract mismatch")
+    if metrics.get("nativeComplete") is not True or len(document.get("outputFiles", [])) != 1:
+        raise AssertionError(f"{source}: incomplete output contract")
+    if expected_metrics and any(metrics.get(key) != value for key, value in expected_metrics.items()):
+        raise AssertionError(f"{source}: metrics mismatch: {metrics}")
+    if not output.is_file() or output.stat().st_size == 0 or REMOVED_MARKER in output.read_bytes():
+        raise AssertionError(f"{source}: output missing, empty, or contains removed AST data")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cli", type=Path, required=True)
+    parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--dsym-root", type=Path, required=True)
+    parser.add_argument("--protected-gsym-root", type=Path, required=True)
+    parser.add_argument("--dfoo", type=Path, required=True)
+    args = parser.parse_args()
+
+    cli = args.cli.resolve()
+    repo = args.repo.resolve()
+    dsym_root = args.dsym_root.resolve()
+    protected_root = args.protected_gsym_root.resolve()
+    dfoo = args.dfoo.resolve()
+    if not cli.is_file() or not dsym_root.is_dir() or not protected_root.is_dir() or not dfoo.is_file():
+        raise SystemExit("CLI or corpus path is missing")
+
+    dsym_files = [path for path in dsym_root.rglob("*.xml.dsym") if path.is_file()]
+    if len(dsym_files) != 14:
+        raise SystemExit(f"expected 14 DSYM files, found {len(dsym_files)}")
+    dsym_before = snapshot(dsym_root, dsym_files)
+    protected_before = snapshot(protected_root, [path for path in protected_root.rglob("*") if path.is_file()])
+
+    failure: BaseException | None = None
+    try:
+        with tempfile.TemporaryDirectory(prefix="disa-forward-corpus-") as directory:
+            output_root = Path(directory)
+            ordered = sorted(dsym_files, key=lambda path: path.relative_to(dsym_root).as_posix())
+            for index, source in enumerate(ordered):
+                convert(cli, source, output_root / f"{index:02d}.gsym")
+            convert(cli, dfoo, output_root / "BUSPCI.gftp",
+                    {"footprintCount": 1, "padCount": 120, "graphicCount": 10})
+    except BaseException as error:
+        failure = error
+    finally:
+        dsym_after = snapshot(dsym_root, [path for path in dsym_root.rglob("*.xml.dsym") if path.is_file()])
+        protected_after = snapshot(protected_root, [path for path in protected_root.rglob("*") if path.is_file()])
+        if dsym_after != dsym_before:
+            failure = AssertionError("DSYM input snapshot changed")
+        if protected_after != protected_before:
+            failure = AssertionError("protected GSYM snapshot changed")
+    if failure:
+        raise failure
+
+    status = subprocess.run(
+        ["git", "status", "--short", "--", "sys.dsym"], cwd=repo,
+        capture_output=True, text=True, encoding="utf-8", check=True,
+    ).stdout.splitlines()
+    if status != ["?? sys.dsym"]:
+        raise AssertionError(f"unexpected sys.dsym status: {status}")
+
+    print(f"verified=14 dsymSnapshot={snapshot_digest(dsym_before)} "
+          f"protectedSnapshot={snapshot_digest(protected_before)} BUSPCI=1/120/10 sys.dsym=untracked")
+
+
+if __name__ == "__main__":
+    main()

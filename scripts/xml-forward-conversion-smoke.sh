@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 || ! -x $1 ]]; then
+  printf 'usage: %s /absolute/path/to/disa-converter\n' "$0" >&2
+  exit 2
+fi
+
+cli_path=$1
+repo_root=$(cd "$(dirname "$0")/.." && pwd -P)
+smoke_tmp=$(mktemp -d /tmp/disa-xml-forward-smoke.XXXXXX)
+trap 'rm -rf "$smoke_tmp"' EXIT
+removed_marker='__disa_converter_''ast_v1__'
+
+fail() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+run_cli() {
+  local label=$1
+  local expected_exit=$2
+  shift 2
+  local actual_exit
+  set +e
+  "$cli_path" "$@" >"$smoke_tmp/$label.stdout.json" 2>"$smoke_tmp/$label.stderr.txt"
+  actual_exit=$?
+  set -e
+  [[ $actual_exit -eq $expected_exit ]] || fail "$label expected exit $expected_exit, got $actual_exit"
+  python3 - "$smoke_tmp/$label.stdout.json" "$expected_exit" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    document = json.load(stream)
+expected = int(sys.argv[2])
+if document.get("schemaVersion") != "1.0" or document.get("exitCode") != expected:
+    raise SystemExit("stdout contract mismatch")
+if document.get("ok") is not (expected == 0):
+    raise SystemExit("stdout ok mismatch")
+if not isinstance(document.get("metrics", {}).get("nativeComplete"), bool):
+    raise SystemExit("stdout nativeComplete missing")
+PY
+}
+
+assert_result() {
+  local label=$1
+  local native_complete=$2
+  local code=${3:-}
+  python3 - "$smoke_tmp/$label.stdout.json" "$native_complete" "$code" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    document = json.load(stream)
+if document["metrics"]["nativeComplete"] is not (sys.argv[2] == "true"):
+    raise SystemExit("nativeComplete mismatch")
+if sys.argv[3] and all(item.get("code") != sys.argv[3] for item in document["diagnostics"]):
+    raise SystemExit("expected diagnostic missing")
+PY
+}
+
+assert_no_removed_marker() {
+  ! rg -q "$removed_marker" "$1" || fail "$1 contains the removed XML AST marker"
+}
+
+forward_known() {
+  local label=$1
+  local input=$2
+  local output=$3
+  run_cli "$label" 0 convert --input "$input" --format auto --require-native --output "$output"
+  assert_result "$label" true
+  [[ -s $output ]] || fail "$label output is missing or empty"
+  assert_no_removed_marker "$output"
+}
+
+dsym_output="$smoke_tmp/known.gsym"
+dfoo_output="$smoke_tmp/BUSPCI.gftp"
+forward_known dsym "$repo_root/video_schlib_VCC.xml.dsym" "$dsym_output"
+forward_known dfoo "$repo_root/BUSPCI.xml.dfoo" "$dfoo_output"
+
+python3 - "$smoke_tmp/dfoo.stdout.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    metrics = json.load(stream)["metrics"]
+if (metrics["footprintCount"], metrics["padCount"], metrics["graphicCount"]) != (1, 120, 10):
+    raise SystemExit("BUSPCI metrics mismatch")
+PY
+
+for native in gsym gftp; do
+  native_input=$dsym_output
+  input_format=gsch-symbol-lib
+  [[ $native == gftp ]] && native_input=$dfoo_output && input_format=gftp-footprint
+
+  auto_output="$smoke_tmp/$native-auto-rejected.xml"
+  run_cli "$native-auto" 1 convert --input "$native_input" --format auto --output "$auto_output"
+  assert_result "$native-auto" true DISA_FORMAT_DETECTION_FAILED
+  [[ ! -e $auto_output ]] || fail "auto $native input created an artifact"
+
+  explicit_output="$smoke_tmp/$native-explicit-rejected.xml"
+  printf 'KEEP\n' >"$explicit_output"
+  run_cli "$native-explicit" 2 convert --input "$native_input" --input-format "$input_format" \
+    --format auto --output "$explicit_output"
+  assert_result "$native-explicit" true CLI_ARGUMENT_ERROR
+  [[ $(<"$explicit_output") == KEEP ]] || fail "explicit $native input overwrote the output"
+done
+
+for family in dsym dfoo; do
+  unknown_input="$smoke_tmp/unknown.$family"
+  unknown_output="$smoke_tmp/unknown.$family.out"
+  strict_output="$smoke_tmp/unknown.$family.strict"
+  printf '<Anything><Nested key="value">text</Nested></Anything>' >"$unknown_input"
+  run_cli "unknown-$family" 0 convert --input "$unknown_input" --format auto --output "$unknown_output"
+  assert_result "unknown-$family" false PARTIAL_NATIVE_PROJECTION
+  rg -q '__disa_converter_status' "$unknown_output" || fail "unknown $family missing partial status"
+  rg -q '__disa_converter_warning' "$unknown_output" || fail "unknown $family missing partial warning"
+  assert_no_removed_marker "$unknown_output"
+
+  printf 'KEEP\n' >"$strict_output"
+  run_cli "unknown-$family-strict" 1 convert --input "$unknown_input" --format auto \
+    --require-native --output "$strict_output"
+  assert_result "unknown-$family-strict" false PARTIAL_NATIVE_PROJECTION
+  [[ $(<"$strict_output") == KEEP ]] || fail "strict $family overwrote output"
+done
+
+forbidden="ki""cad"
+active_paths=("$repo_root/cpp/include" "$repo_root/cpp/src" "$repo_root/cpp/cli" "$repo_root/cpp/tests"
+  "$repo_root/cpp/contracts" "$repo_root/scripts" "$repo_root/README.md" "$repo_root/cpp/README.md"
+  "$repo_root/docs/pc端使用指南.md" "$repo_root/AGENTS.md")
+content_hits=$(rg -nil --glob '!build*' "$forbidden" "${active_paths[@]}" || true)
+name_hits=$(find "${active_paths[@]}" -path '*/build*' -prune -o -iname "*${forbidden}*" -print)
+[[ -z $content_hits && -z $name_hits ]] || fail "forbidden naming remains"
+git -C "$repo_root" diff --check
