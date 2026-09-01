@@ -176,7 +176,7 @@ void finish_partial(DisaSymbolPackage& package) {
   if (!package.native_complete && std::none_of(package.diagnostics.begin(), package.diagnostics.end(),
                                                [](const auto& item) { return item.code == "PARTIAL_NATIVE_PROJECTION"; }))
     package.diagnostics.push_back({"warning", "PARTIAL_NATIVE_PROJECTION",
-                                   "XML is preserved, but native symbol projection is incomplete.", "$"});
+                                   "Native symbol projection is incomplete; inspect diagnostics.", "$"});
 }
 
 }  // namespace
