@@ -36,45 +36,45 @@ bool contains_forbidden_name(std::string text) {
 void converts_dsym_to_gsym_without_forbidden_fields() {
   const std::string fixture = "video_schlib_VCC.xml.dsym";
   const auto source = read_fixture(fixture);
-    const auto result = disa_converter::run_conversion({
-        .input_name = fixture,
-        .input_format = "auto",
-        .output_format = "auto",
-        .source_bytes = source.size(),
-    }, source);
-    require(result.ok, "Expected DSYM conversion success: " + fixture);
-    require(result.artifacts.size() == 1U, "Expected one GSYM artifact.");
-    require(result.metrics.symbol_count == 1U, "Known DSYM symbol count must remain stable.");
-    require(result.artifacts.front().format_id == "gsch-symbol-lib", "Expected GSYM format id.");
-    require(result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected GSYM filename.");
-    require(result.artifacts.front().content.find("(gsch_symbol_lib") != std::string::npos,
-            "Expected GSYM root node.");
-    require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
-            "GSYM must not embed the source XML AST.");
-    require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GSYM.");
+  const auto result = disa_converter::run_conversion({
+      .input_name = fixture,
+      .input_format = "auto",
+      .output_format = "auto",
+      .source_bytes = source.size(),
+  }, source);
+  require(result.ok, "Expected DSYM conversion success: " + fixture);
+  require(result.artifacts.size() == 1U, "Expected one GSYM artifact.");
+  require(result.metrics.symbol_count == 1U, "Known DSYM symbol count must remain stable.");
+  require(result.artifacts.front().format_id == "gsch-symbol-lib", "Expected GSYM format id.");
+  require(result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected GSYM filename.");
+  require(result.artifacts.front().content.find("(gsch_symbol_lib") != std::string::npos,
+          "Expected GSYM root node.");
+  require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
+          "GSYM must not embed the source XML AST.");
+  require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GSYM.");
 }
 
 void converts_dfoo_to_gftp_without_forbidden_fields() {
   const std::string fixture = "BUSPCI.xml.dfoo";
   const auto source = read_fixture(fixture);
-    const auto result = disa_converter::run_conversion({
-        .input_name = fixture,
-        .input_format = "auto",
-        .output_format = "auto",
-        .source_bytes = source.size(),
-    }, source);
-    require(result.ok, "Expected DFOO conversion success: " + fixture);
-    require(result.artifacts.size() == 1U, "Expected one GFTP artifact.");
-    require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 120U &&
-                result.metrics.graphic_count == 10U,
-            "Known DFOO native object counts must remain stable.");
-    require(result.artifacts.front().format_id == "gftp-footprint", "Expected GFTP format id.");
-    require(result.artifacts.front().filename == "BUSPCI.gftp", "Expected GFTP filename.");
-    require(result.artifacts.front().content.find("(footprint") != std::string::npos,
-            "Expected GFTP root node.");
-    require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
-            "GFTP must not embed the source XML AST.");
-    require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GFTP.");
+  const auto result = disa_converter::run_conversion({
+      .input_name = fixture,
+      .input_format = "auto",
+      .output_format = "auto",
+      .source_bytes = source.size(),
+  }, source);
+  require(result.ok, "Expected DFOO conversion success: " + fixture);
+  require(result.artifacts.size() == 1U, "Expected one GFTP artifact.");
+  require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 120U &&
+              result.metrics.graphic_count == 10U,
+          "Known DFOO native object counts must remain stable.");
+  require(result.artifacts.front().format_id == "gftp-footprint", "Expected GFTP format id.");
+  require(result.artifacts.front().filename == "BUSPCI.gftp", "Expected GFTP filename.");
+  require(result.artifacts.front().content.find("(footprint") != std::string::npos,
+          "Expected GFTP root node.");
+  require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
+          "GFTP must not embed the source XML AST.");
+  require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GFTP.");
 }
 
 void blocks_cross_kind_output() {
