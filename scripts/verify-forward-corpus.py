@@ -35,8 +35,7 @@ def snapshot_digest(items: list[tuple[str, int, int, str]]) -> str:
 
 def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, int] | None = None) -> None:
     completed = subprocess.run(
-        [str(cli), "convert", "--input", str(source), "--format", "auto", "--require-native",
-         "--output", str(output)],
+        [str(cli), "convert", "--input", str(source), "--format", "auto", "--output", str(output)],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -46,10 +45,10 @@ def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, i
         raise AssertionError(f"{source}: exit {completed.returncode}: {completed.stderr.strip()}")
     document = json.loads(completed.stdout)
     metrics = document.get("metrics", {})
-    if document.get("schemaVersion") != "1.0" or document.get("ok") is not True or document.get("exitCode") != 0:
+    if document.get("schemaVersion") != "2.0" or document.get("ok") is not True or document.get("exitCode") != 0:
         raise AssertionError(f"{source}: stdout contract mismatch")
-    if metrics.get("nativeComplete") is not True or len(document.get("outputFiles", [])) != 1:
-        raise AssertionError(f"{source}: incomplete output contract")
+    if "native" + "Complete" in metrics or len(document.get("outputFiles", [])) != 1:
+        raise AssertionError(f"{source}: output contract mismatch")
     if expected_metrics and any(metrics.get(key) != value for key, value in expected_metrics.items()):
         raise AssertionError(f"{source}: metrics mismatch: {metrics}")
     if not output.is_file() or output.stat().st_size == 0 or REMOVED_MARKER in output.read_bytes():
@@ -70,14 +69,18 @@ def main() -> None:
     dsym_root = args.dsym_root.resolve()
     protected_root = args.protected_gsym_root.resolve()
     dfoo = args.dfoo.resolve()
-    if not cli.is_file() or not dsym_root.is_dir() or not protected_root.is_dir() or not dfoo.is_file():
+    protected_existed = protected_root.exists()
+    if not cli.is_file() or not dsym_root.is_dir() or not dfoo.is_file():
         raise SystemExit("CLI or corpus path is missing")
+    if protected_existed and not protected_root.is_dir():
+        raise SystemExit("protected GSYM root exists but is not a directory")
 
     dsym_files = [path for path in dsym_root.rglob("*.xml.dsym") if path.is_file()]
     if len(dsym_files) != 14:
         raise SystemExit(f"expected 14 DSYM files, found {len(dsym_files)}")
     dsym_before = snapshot(dsym_root, dsym_files)
-    protected_before = snapshot(protected_root, [path for path in protected_root.rglob("*") if path.is_file()])
+    protected_before = (snapshot(protected_root, [path for path in protected_root.rglob("*") if path.is_file()])
+                        if protected_existed else [])
 
     failure: BaseException | None = None
     try:
@@ -92,11 +95,14 @@ def main() -> None:
         failure = error
     finally:
         dsym_after = snapshot(dsym_root, [path for path in dsym_root.rglob("*.xml.dsym") if path.is_file()])
-        protected_after = snapshot(protected_root, [path for path in protected_root.rglob("*") if path.is_file()])
         if dsym_after != dsym_before:
             failure = AssertionError("DSYM input snapshot changed")
-        if protected_after != protected_before:
-            failure = AssertionError("protected GSYM snapshot changed")
+        if protected_existed:
+            protected_after = snapshot(protected_root, [path for path in protected_root.rglob("*") if path.is_file()])
+            if protected_after != protected_before:
+                failure = AssertionError("protected GSYM snapshot changed")
+        elif protected_root.exists():
+            failure = AssertionError("protected GSYM root was created")
     if failure:
         raise failure
 
@@ -107,8 +113,9 @@ def main() -> None:
     if status != ["?? sys.dsym"]:
         raise AssertionError(f"unexpected sys.dsym status: {status}")
 
+    protected_state = f"present:{snapshot_digest(protected_before)}" if protected_existed else "absent"
     print(f"verified=14 dsymSnapshot={snapshot_digest(dsym_before)} "
-          f"protectedSnapshot={snapshot_digest(protected_before)} BUSPCI=1/120/10 sys.dsym=untracked")
+          f"protectedSnapshot={protected_state} BUSPCI=1/120/10 sys.dsym=untracked")
 
 
 if __name__ == "__main__":

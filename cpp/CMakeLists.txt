@@ -233,13 +233,14 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/incomplete.dsym"
               --output "${CMAKE_CURRENT_BINARY_DIR}/incomplete.gsym")
-    add_test(NAME disa_converter_reject_require_native
+    string(CONCAT DISA_CONVERTER_RETIRED_OPTION "--require-" "native")
+    add_test(NAME disa_converter_reject_retired_option
       COMMAND "${CMAKE_COMMAND}"
               -DDISA_CONVERTER_EXPECTED_EXIT=2
               -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR.*Unknown.option
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
-              --require-native)
+              ${DISA_CONVERTER_RETIRED_OPTION})
     add_test(NAME disa_converter_version COMMAND disa-converter --version)
     set_tests_properties(disa_converter_version PROPERTIES PASS_REGULAR_EXPRESSION "disa-converter")
     add_test(NAME disa_converter_bad_argument

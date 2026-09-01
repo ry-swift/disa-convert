@@ -179,7 +179,7 @@ with open(sys.argv[1], encoding="utf-8") as stream:
 expected_exit = int(sys.argv[2])
 if not isinstance(document, dict):
     raise SystemExit("error: CLI stdout root must be one JSON object")
-if document.get("schemaVersion") != "1.0":
+if document.get("schemaVersion") != "2.0":
     raise SystemExit("error: CLI stdout schemaVersion mismatch")
 if type(document.get("exitCode")) is not int or document["exitCode"] != expected_exit:
     raise SystemExit("error: CLI stdout exitCode mismatch")
@@ -199,18 +199,6 @@ artifacts = result.get("artifacts", [])
 document = json.loads(artifacts[0].get("content", "{}")) if artifacts else None
 if not isinstance(document, dict) or document.get("os") != sys.argv[2] or document.get("arch") != sys.argv[3]:
     raise SystemExit("error: CLI version platform mismatch")
-PY
-}
-
-require_native_complete() {
-  python3 - "$tmp_root/cli-stdout" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], encoding="utf-8") as stream:
-    document = json.load(stream)
-if document.get("metrics", {}).get("nativeComplete") is not True:
-    raise SystemExit("error: release conversion is not native-complete")
 PY
 }
 
@@ -269,14 +257,12 @@ run_cli "$cli_path" 0 --version
 require_version_platform linux "$target_arch"
 dsym_output="$tmp_root/video.gsym"
 run_cli "$cli_path" 0 convert --input "$repo_root/video_schlib_VCC.xml.dsym" \
-  --format gsch-symbol-lib --require-native --output "$dsym_output"
-require_native_complete
+  --format gsch-symbol-lib --output "$dsym_output"
 [[ -s $dsym_output ]] || { printf 'error: DSYM to GSYM output is empty\n' >&2; exit 1; }
 
 dfoo_output="$tmp_root/BUSPCI.gftp"
 run_cli "$cli_path" 0 convert --input "$repo_root/BUSPCI.xml.dfoo" \
-  --format gftp-footprint --require-native --output "$dfoo_output"
-require_native_complete
+  --format gftp-footprint --output "$dfoo_output"
 [[ -s $dfoo_output ]] || { printf 'error: DFOO to GFTP output is empty\n' >&2; exit 1; }
 
 utf8_input_dir="$tmp_root/中文 输入"

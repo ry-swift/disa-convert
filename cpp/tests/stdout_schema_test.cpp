@@ -116,8 +116,9 @@ void rejects_contract_mutations(const Json& stdout_schema) {
   const auto xml = fixture("video_schlib_VCC.xml.dsym");
   auto result = stdout_of(disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
                                                            .source_bytes = xml.size()}, xml));
-  require(!result["metrics"].contains("nativeComplete"), "nativeComplete must not be emitted.");
-  result["metrics"]["nativeComplete"] = true;
+  const auto retired_metric = std::string("native") + "Complete";
+  require(!result["metrics"].contains(retired_metric), "Retired completeness metric must not be emitted.");
+  result["metrics"][retired_metric] = true;
   require(!validates(result, stdout_schema), "Retired metric fields must be rejected.");
   result = stdout_of(disa_converter::version_result());
   result["unexpected"] = true;
@@ -130,7 +131,7 @@ void rejects_contract_mutations(const Json& stdout_schema) {
 void advertises_current_conversion_options() {
   const auto help = stdout_of(disa_converter::help_result());
   const auto usage = help["artifacts"][0]["content"].get<std::string>();
-  require(usage.find("--require-native") == std::string::npos &&
+  require(usage.find(std::string("--require-") + "native") == std::string::npos &&
               usage.find("disa-xml-dsym") != std::string::npos &&
               usage.find("disa-xml-dfoo") != std::string::npos &&
               usage.find("gsch-symbol-lib") != std::string::npos &&

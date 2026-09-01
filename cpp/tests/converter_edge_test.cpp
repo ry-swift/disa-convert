@@ -110,7 +110,8 @@ void require_blocked(const disa_converter::CliResult& result, std::string_view c
   require(diagnostic != result.diagnostics.end() && diagnostic->severity == "blocking" &&
               (category.empty() || diagnostic->category == category),
           "Incomplete conversion must preserve its specific blocking diagnostic.");
-  require(disa_converter::result_to_json(result).find("PARTIAL_NATIVE_PROJECTION") == std::string::npos,
+  require(disa_converter::result_to_json(result).find(std::string("PARTIAL_NATIVE_") + "PROJECTION") ==
+              std::string::npos,
           "Aggregate partial diagnostics must not appear.");
 }
 

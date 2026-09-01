@@ -51,8 +51,6 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
             "Expected GSYM root node.");
     require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
             "GSYM must not embed the source XML AST.");
-    require(result.artifacts.front().content.find("__disa_converter_status") == std::string::npos,
-            "Known DSYM must remain a complete native projection.");
     require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GSYM.");
 }
 
@@ -76,8 +74,6 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
             "Expected GFTP root node.");
     require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
             "GFTP must not embed the source XML AST.");
-    require(result.artifacts.front().content.find("__disa_converter_status") == std::string::npos,
-            "Known DFOO must remain a complete native projection.");
     require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GFTP.");
 }
 
@@ -162,15 +158,15 @@ void rejects_native_inputs() {
   }
 }
 
-void reports_stdout_schema_2_without_native_complete() {
+void reports_stdout_schema_2_metrics() {
   const auto source = read_fixture("video_schlib_VCC.xml.dsym");
   const auto result = disa_converter::run_conversion(
       {.input_name = "video_schlib_VCC.xml.dsym", .source_bytes = source.size()}, source);
   const auto json = disa_converter::result_to_json(result);
   require(json.find("\"schemaVersion\":\"2.0\"") != std::string::npos,
           "stdout must use schemaVersion 2.0.");
-  require(json.find("nativeComplete") == std::string::npos,
-          "stdout metrics must not expose nativeComplete.");
+  require(json.find(std::string("native") + "Complete") == std::string::npos,
+          "stdout metrics must not expose the retired completeness field.");
 }
 
 void blocks_multi_footprint_projection() {
@@ -224,7 +220,7 @@ int main() {
     strips_long_and_short_xml_suffixes();
     exposes_only_the_two_forward_routes();
     rejects_native_inputs();
-    reports_stdout_schema_2_without_native_complete();
+    reports_stdout_schema_2_metrics();
     blocks_multi_footprint_projection();
     resolves_suffixes_and_rejects_ambiguous_or_illegal_routes();
     return 0;

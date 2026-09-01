@@ -145,7 +145,7 @@ public final class ProcessBuilderExample {
     }
     private static Result parseResult(int processExitCode, String stdout) throws IOException {
         Map<String, Object> root = requireObject(new JsonParser(stdout).parseDocument(), "stdout root");
-        requireEquals(requireString(root, "schemaVersion"), "1.0", "schemaVersion");
+        requireEquals(requireString(root, "schemaVersion"), "2.0", "schemaVersion");
         boolean ok = requireBoolean(root, "ok");
         int jsonExitCode = requireInteger(root, "exitCode");
         if (processExitCode != jsonExitCode) {

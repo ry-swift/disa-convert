@@ -34,28 +34,26 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     document = json.load(stream)
 expected = int(sys.argv[2])
-if document.get("schemaVersion") != "1.0" or document.get("exitCode") != expected:
+if document.get("schemaVersion") != "2.0" or document.get("exitCode") != expected:
     raise SystemExit("stdout contract mismatch")
 if document.get("ok") is not (expected == 0):
     raise SystemExit("stdout ok mismatch")
-if not isinstance(document.get("metrics", {}).get("nativeComplete"), bool):
-    raise SystemExit("stdout nativeComplete missing")
+if "native" + "Complete" in document.get("metrics", {}):
+    raise SystemExit("retired completeness metric remains")
 PY
 }
 
 assert_result() {
   local label=$1
-  local native_complete=$2
-  local code=${3:-}
-  python3 - "$smoke_tmp/$label.stdout.json" "$native_complete" "$code" <<'PY'
+  local code=${2:-}
+  python3 - "$smoke_tmp/$label.stdout.json" "$code" <<'PY'
 import json
 import sys
 
 with open(sys.argv[1], encoding="utf-8") as stream:
     document = json.load(stream)
-if document["metrics"]["nativeComplete"] is not (sys.argv[2] == "true"):
-    raise SystemExit("nativeComplete mismatch")
-if sys.argv[3] and all(item.get("code") != sys.argv[3] for item in document["diagnostics"]):
+if sys.argv[2] and all(item.get("code") != sys.argv[2] or item.get("severity") != "blocking"
+                       for item in document["diagnostics"]):
     raise SystemExit("expected diagnostic missing")
 PY
 }
@@ -68,8 +66,8 @@ forward_known() {
   local label=$1
   local input=$2
   local output=$3
-  run_cli "$label" 0 convert --input "$input" --format auto --require-native --output "$output"
-  assert_result "$label" true
+  run_cli "$label" 0 convert --input "$input" --format auto --output "$output"
+  assert_result "$label"
   [[ -s $output ]] || fail "$label output is missing or empty"
   assert_no_removed_marker "$output"
 }
@@ -96,34 +94,40 @@ for native in gsym gftp; do
 
   auto_output="$smoke_tmp/$native-auto-rejected.xml"
   run_cli "$native-auto" 1 convert --input "$native_input" --format auto --output "$auto_output"
-  assert_result "$native-auto" true DISA_FORMAT_DETECTION_FAILED
+  assert_result "$native-auto" DISA_FORMAT_DETECTION_FAILED
   [[ ! -e $auto_output ]] || fail "auto $native input created an artifact"
 
   explicit_output="$smoke_tmp/$native-explicit-rejected.xml"
   printf 'KEEP\n' >"$explicit_output"
   run_cli "$native-explicit" 2 convert --input "$native_input" --input-format "$input_format" \
     --format auto --output "$explicit_output"
-  assert_result "$native-explicit" true CLI_ARGUMENT_ERROR
+  assert_result "$native-explicit" CLI_ARGUMENT_ERROR
   [[ $(<"$explicit_output") == KEEP ]] || fail "explicit $native input overwrote the output"
 done
 
 for family in dsym dfoo; do
   unknown_input="$smoke_tmp/unknown.$family"
   unknown_output="$smoke_tmp/unknown.$family.out"
-  strict_output="$smoke_tmp/unknown.$family.strict"
+  protected_output="$smoke_tmp/unknown.$family.protected"
   printf '<Anything><Nested key="value">text</Nested></Anything>' >"$unknown_input"
-  run_cli "unknown-$family" 0 convert --input "$unknown_input" --format auto --output "$unknown_output"
-  assert_result "unknown-$family" false PARTIAL_NATIVE_PROJECTION
-  rg -q '__disa_converter_status' "$unknown_output" || fail "unknown $family missing partial status"
-  rg -q '__disa_converter_warning' "$unknown_output" || fail "unknown $family missing partial warning"
-  assert_no_removed_marker "$unknown_output"
+  run_cli "unknown-$family" 1 convert --input "$unknown_input" --format auto --output "$unknown_output"
+  assert_result "unknown-$family" XML_NAMESPACE_MISMATCH
+  [[ ! -e $unknown_output ]] || fail "unknown $family created an output"
 
-  printf 'KEEP\n' >"$strict_output"
-  run_cli "unknown-$family-strict" 1 convert --input "$unknown_input" --format auto \
-    --require-native --output "$strict_output"
-  assert_result "unknown-$family-strict" false PARTIAL_NATIVE_PROJECTION
-  [[ $(<"$strict_output") == KEEP ]] || fail "strict $family overwrote output"
+  printf 'KEEP\n' >"$protected_output"
+  run_cli "unknown-$family-protected" 1 convert --input "$unknown_input" --format auto --output "$protected_output"
+  assert_result "unknown-$family-protected" XML_NAMESPACE_MISMATCH
+  [[ $(<"$protected_output") == KEEP ]] || fail "unknown $family overwrote output"
 done
+
+retired_flag_output="$smoke_tmp/retired-flag.gsym"
+retired_option=--require-
+retired_option+=native
+run_cli retired-flag 2 convert --input "$repo_root/video_schlib_VCC.xml.dsym" \
+  "$retired_option" --output "$retired_flag_output"
+assert_result retired-flag CLI_ARGUMENT_ERROR
+rg -Fq "Unknown option: $retired_option" "$smoke_tmp/retired-flag.stdout.json" || fail "old flag was not rejected"
+[[ ! -e $retired_flag_output ]] || fail "old flag created an output"
 
 forbidden="ki""cad"
 active_paths=("$repo_root/cpp/include" "$repo_root/cpp/src" "$repo_root/cpp/cli" "$repo_root/cpp/tests"

@@ -2,7 +2,7 @@
 
 生产树只执行 XML DSYM→GSYM 与 XML DFOO→GFTP。XML 格式只读，GSYM/GFTP 格式只写；`auto` 不接受 GSYM/GFTP 输入。
 
-安全但无法完整投影的 XML 会输出带 status/warning 属性的占位目标，并报告 `PARTIAL_NATIVE_PROJECTION` 与 `nativeComplete=false`。partial GFTP 不得直接制造；制造或发布门禁必须使用 `--require-native`，此时命令以 exit 1 原子失败且不覆盖输出。
+CLI 只提供“完整转换或失败”合同：成功退出即保证产物完整；未知、非法、无法安全表达的语义、多个 Footprint 或导出失败均以 exit 1 原子失败且不创建或覆盖输出。stdout 使用 schemaVersion 2.0。
 
 ## Build
 
