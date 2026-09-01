@@ -70,7 +70,6 @@ std::string result_to_json(const CliResult& result) {
       << ",\"footprintCount\":" << result.metrics.footprint_count
       << ",\"padCount\":" << result.metrics.pad_count
       << ",\"graphicCount\":" << result.metrics.graphic_count
-      << ",\"nativeComplete\":" << (result.metrics.native_complete ? "true" : "false")
       << ",\"diagnosticCount\":" << result.diagnostics.size()
       << ",\"blockingDiagnosticCount\":" << blocking_count(result.diagnostics) << '}';
   out << ",\"diagnostics\":[";
@@ -124,7 +123,7 @@ CliResult help_result() {
   result.ok = true;
   result.exit_code = 0;
   result.artifacts.push_back({"help.json", "help", "metadata",
-                              "{\"usage\":\"disa-converter convert --input <path> --input-format <auto|disa-xml-dsym|disa-xml-dfoo> --format <auto|gsch-symbol-lib|gftp-footprint> [--require-native] --output <path>; Input formats: disa-xml-dsym, disa-xml-dfoo; Output formats: gsch-symbol-lib, gftp-footprint\"}"});
+                              "{\"usage\":\"disa-converter convert --input <path> --input-format <auto|disa-xml-dsym|disa-xml-dfoo> --format <auto|gsch-symbol-lib|gftp-footprint> --output <path>; Input formats: disa-xml-dsym, disa-xml-dfoo; Output formats: gsch-symbol-lib, gftp-footprint\"}"});
   return result;
 }
 

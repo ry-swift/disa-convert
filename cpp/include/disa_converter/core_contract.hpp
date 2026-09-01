@@ -20,7 +20,6 @@ struct ConversionMetrics {
   std::size_t footprint_count = 0;
   std::size_t pad_count = 0;
   std::size_t graphic_count = 0;
-  bool native_complete = true;
 };
 
 struct Artifact {
@@ -36,7 +35,7 @@ struct BatchFile {
 };
 
 struct CliResult {
-  std::string schema_version = "1.0";
+  std::string schema_version = "2.0";
   std::string command = "convert";
   bool ok = false;
   int exit_code = 1;

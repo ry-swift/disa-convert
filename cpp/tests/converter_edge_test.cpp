@@ -227,7 +227,7 @@ void rejects_malformed_and_honors_explicit_family() {
       .output_format = "gsch-symbol-lib",
       .source_bytes = dfoo.size(),
   }, dfoo);
-  require_blocked(mismatch, "XML_NAMESPACE_MISMATCH");
+  require_blocked(mismatch, "MISSING_ACTIVE_ROOT");
 }
 
 void keeps_stdout_small() {

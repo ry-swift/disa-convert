@@ -229,7 +229,6 @@ struct DisaFootprintRecordSet {
 
 struct DisaFootprintPackage {
   std::string format_id;
-  bool native_complete = true;
   FootprintPackageIR ir;
   std::vector<FootprintDiagnostic> diagnostics;
 };

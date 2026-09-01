@@ -124,7 +124,6 @@ struct DisaSymbolRectangleRecord {
 
 struct DisaSymbolPackage {
   std::string format_id;
-  bool native_complete = true;
   std::vector<DisaSymbolRecord> symbols;
   std::vector<DisaPinRecord> pins;
   std::vector<DisaSymbolAttributeRecord> attributes;

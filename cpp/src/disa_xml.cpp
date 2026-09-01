@@ -68,12 +68,11 @@ std::optional<std::string> attribute(const detail::DisaXmlNode& node, std::strin
   return found == node.attributes.end() ? std::nullopt : std::optional<std::string>(found->value);
 }
 
-void warn(DisaSymbolPackage& package, std::string code, std::string message, std::string path = {}) {
-  package.native_complete = false;
+void block(DisaSymbolPackage& package, std::string code, std::string message, std::string path = {}) {
   const auto duplicate = std::any_of(package.diagnostics.begin(), package.diagnostics.end(), [&](const auto& item) {
     return item.code == code && item.path == path;
   });
-  if (!duplicate) package.diagnostics.push_back({"warning", std::move(code), std::move(message), std::move(path)});
+  if (!duplicate) package.diagnostics.push_back({"blocking", std::move(code), std::move(message), std::move(path)});
 }
 
 void append_refs(const DisaXmlDocument& document, std::size_t node, std::string_view field,
@@ -114,7 +113,7 @@ bool valid_number(const DisaXmlDocument& document, std::size_t node, std::string
   if (!text) return true;
   const auto value = detail::disa_xml_number(document, node, field);
   if (value && std::isfinite(*value)) return true;
-  warn(package, "INVALID_DISA_NUMBER", "DISA numeric field is invalid.",
+  block(package, "INVALID_DISA_NUMBER", "DISA numeric field is invalid.",
        document.nodes[detail::disa_xml_children(document, node, field).front()].path);
   return false;
 }
@@ -123,7 +122,7 @@ bool valid_bool(const DisaXmlDocument& document, std::size_t node, std::string_v
                 DisaSymbolPackage& package) {
   const auto text = detail::disa_xml_text(document, node, field);
   if (!text || detail::disa_xml_bool(document, node, field)) return true;
-  warn(package, "INVALID_DISA_BOOLEAN", "DISA boolean field is invalid.",
+  block(package, "INVALID_DISA_BOOLEAN", "DISA boolean field is invalid.",
        document.nodes[detail::disa_xml_children(document, node, field).front()].path);
   return false;
 }
@@ -166,19 +165,6 @@ bool valid_scalars(const DisaXmlDocument& document, const Object& object, DisaSy
   return ok;
 }
 
-void finish_partial(DisaSymbolPackage& package) {
-  for (auto& diagnostic : package.diagnostics) {
-    if (diagnostic.severity == "blocking") {
-      diagnostic.severity = "warning";
-      package.native_complete = false;
-    }
-  }
-  if (!package.native_complete && std::none_of(package.diagnostics.begin(), package.diagnostics.end(),
-                                               [](const auto& item) { return item.code == "PARTIAL_NATIVE_PROJECTION"; }))
-    package.diagnostics.push_back({"warning", "PARTIAL_NATIVE_PROJECTION",
-                                   "Native symbol projection is incomplete; inspect diagnostics.", "$"});
-}
-
 }  // namespace
 
 DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
@@ -191,9 +177,8 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   const auto root = *document->root_index;
   const auto root_namespace = attribute(document->nodes[root], "xmlns");
   if (document->nodes[root].name != "root" || root_namespace != kDisaSymbolPackageXmlNamespace) {
-    warn(package, "XML_NAMESPACE_MISMATCH", "XML root or namespace is not a native DISA symbol package.",
+    block(package, "XML_NAMESPACE_MISMATCH", "XML root or namespace is not a native DISA symbol package.",
          document->nodes[root].path);
-    finish_partial(package);
     return package;
   }
 
@@ -205,14 +190,14 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     Object object{document->nodes[node].name, node, detail::disa_xml_text(*document, node, "ID").value_or("")};
     const auto index = objects.size();
     if (supported(object.type) && object.id.empty())
-      warn(package, "XML_MALFORMED", "Supported DISA object requires a non-empty ID.",
+      block(package, "XML_MALFORMED", "Supported DISA object requires a non-empty ID.",
            document->nodes[node].path + ".ID[0]");
     if (!object.id.empty()) {
       const auto [found, inserted] = ids.emplace(object.id, index);
       if (!inserted) {
         duplicate_objects.insert(found->second);
         duplicate_objects.insert(index);
-        warn(package, "DUPLICATE_DISA_ID", "DISA object ID is duplicated: " + object.id,
+        block(package, "DUPLICATE_DISA_ID", "DISA object ID is duplicated: " + object.id,
              document->nodes[node].path + ".ID[0]");
       }
     }
@@ -231,7 +216,7 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
       }
     }
   }
-  if (pending.empty()) warn(package, "MISSING_ACTIVE_ROOT", "XML contains no native DISA Symbol object.",
+  if (pending.empty()) block(package, "MISSING_ACTIVE_ROOT", "XML contains no native DISA Symbol object.",
                             document->nodes[root].path);
   while (!pending.empty()) {
     const auto source_index = pending.front();
@@ -240,13 +225,13 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
       const auto value = node_text(*document, reference.field);
       const auto found = ids.find(value);
       if (found == ids.end()) {
-        warn(package, "MISSING_OBJECT_REFERENCE", "DISA reference target is missing: " + value,
+        block(package, "MISSING_OBJECT_REFERENCE", "DISA reference target is missing: " + value,
              document->nodes[reference.field].path);
         continue;
       }
       const auto& target = objects[found->second];
       if (std::find(reference.allowed.begin(), reference.allowed.end(), target.type) == reference.allowed.end()) {
-        warn(package, "UNSUPPORTED_DISA_OBJECT_TYPE", "DISA reference targets unsupported object type " + target.type + '.',
+        block(package, "UNSUPPORTED_DISA_OBJECT_TYPE", "DISA reference targets unsupported object type " + target.type + '.',
              document->nodes[reference.field].path);
         continue;
       }
@@ -333,9 +318,8 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     pin.number = detail::disa_attribute_value(attributes, pin.number_attribute_id, package,
                                               "$.Pin[" + std::to_string(index) + "].PinNumber");
   }
-  if (package.native_complete) validate_disa_symbol_package(package);
+  if (!has_blocking_disa_diagnostic(package)) validate_disa_symbol_package(package);
   if (has_blocking_disa_diagnostic(package)) package.symbols.clear();
-  finish_partial(package);
   return package;
 }
 

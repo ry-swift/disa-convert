@@ -71,12 +71,11 @@ std::optional<std::string> attribute(const detail::DisaXmlNode& node, std::strin
   return found == node.attributes.end() ? std::nullopt : std::optional<std::string>(found->value);
 }
 
-void warn(DisaFootprintPackage& package, std::string code, std::string message, std::string path = {}) {
-  package.native_complete = false;
+void block(DisaFootprintPackage& package, std::string code, std::string message, std::string path = {}) {
   const auto duplicate = std::any_of(package.diagnostics.begin(), package.diagnostics.end(), [&](const auto& item) {
     return item.code == code && item.path == path;
   });
-  if (!duplicate) package.diagnostics.push_back({"warning", std::move(code), std::move(message), std::move(path)});
+  if (!duplicate) package.diagnostics.push_back({"blocking", std::move(code), std::move(message), std::move(path)});
 }
 
 void append_refs(const DisaXmlDocument& document, std::size_t node, std::string_view field,
@@ -120,7 +119,7 @@ bool valid_number(const DisaXmlDocument& document, std::size_t node, std::string
   if (!text) return true;
   const auto value = detail::disa_xml_number(document, node, field);
   if (value && std::isfinite(*value)) return true;
-  warn(package, "INVALID_DISA_NUMBER", "DFOO numeric field is invalid.",
+  block(package, "INVALID_DISA_NUMBER", "DFOO numeric field is invalid.",
        document.nodes[detail::disa_xml_children(document, node, field).front()].path);
   return false;
 }
@@ -129,7 +128,7 @@ bool valid_bool(const DisaXmlDocument& document, std::size_t node, std::string_v
                 DisaFootprintPackage& package) {
   const auto text = detail::disa_xml_text(document, node, field);
   if (!text || detail::disa_xml_bool(document, node, field)) return true;
-  warn(package, "INVALID_DISA_BOOLEAN", "DFOO boolean field is invalid.",
+  block(package, "INVALID_DISA_BOOLEAN", "DFOO boolean field is invalid.",
        document.nodes[detail::disa_xml_children(document, node, field).front()].path);
   return false;
 }
@@ -167,19 +166,6 @@ bool valid_scalars(const DisaXmlDocument& document, const Object& object, DisaFo
   return ok;
 }
 
-void finish_partial(DisaFootprintPackage& package) {
-  for (auto& diagnostic : package.diagnostics) {
-    if (diagnostic.severity == "blocking") {
-      diagnostic.severity = "warning";
-      package.native_complete = false;
-    }
-  }
-  if (!package.native_complete && std::none_of(package.diagnostics.begin(), package.diagnostics.end(),
-                                               [](const auto& item) { return item.code == "PARTIAL_NATIVE_PROJECTION"; }))
-    package.diagnostics.push_back({"warning", "PARTIAL_NATIVE_PROJECTION",
-                                   "Native footprint projection is incomplete; inspect diagnostics.", "$"});
-}
-
 }  // namespace
 
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
@@ -191,9 +177,8 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   if (!document->diagnostics.empty() || !document->root_index) return package;
   const auto root = *document->root_index;
   if (document->nodes[root].name != "root" || attribute(document->nodes[root], "xmlns") != kDisaFootprintXmlNamespace) {
-    warn(package, "XML_NAMESPACE_MISMATCH", "XML root or namespace is not a native DISA footprint package.",
+    block(package, "XML_NAMESPACE_MISMATCH", "XML root or namespace is not a native DISA footprint package.",
          document->nodes[root].path);
-    finish_partial(package);
     return package;
   }
 
@@ -205,14 +190,14 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
     Object object{document->nodes[node].name, node, detail::disa_xml_text(*document, node, "ID").value_or("")};
     const auto index = objects.size();
     if (supported(object.type) && object.id.empty())
-      warn(package, "XML_MALFORMED", "Supported DFOO object requires a non-empty ID.",
+      block(package, "XML_MALFORMED", "Supported DFOO object requires a non-empty ID.",
            document->nodes[node].path + ".ID[0]");
     if (!object.id.empty()) {
       const auto [found, inserted] = ids.emplace(object.id, index);
       if (!inserted) {
         duplicate_objects.insert(found->second);
         duplicate_objects.insert(index);
-        warn(package, "DUPLICATE_DISA_ID", "DFOO object ID is duplicated: " + object.id,
+        block(package, "DUPLICATE_DISA_ID", "DFOO object ID is duplicated: " + object.id,
              document->nodes[node].path + ".ID[0]");
       }
     }
@@ -227,7 +212,7 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
       pending.push_back(index);
     }
   }
-  if (pending.empty()) warn(package, "MISSING_ACTIVE_ROOT", "XML contains no native DISA Footprint object.",
+  if (pending.empty()) block(package, "MISSING_ACTIVE_ROOT", "XML contains no native DISA Footprint object.",
                             document->nodes[root].path);
   while (!pending.empty()) {
     const auto source_index = pending.front();
@@ -236,13 +221,13 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
       const auto value = node_text(*document, reference.field);
       const auto found = ids.find(value);
       if (found == ids.end()) {
-        warn(package, "MISSING_OBJECT_REFERENCE", "DFOO reference target is missing: " + value,
+        block(package, "MISSING_OBJECT_REFERENCE", "DFOO reference target is missing: " + value,
              document->nodes[reference.field].path);
         continue;
       }
       const auto& target = objects[found->second];
       if (std::find(reference.allowed.begin(), reference.allowed.end(), target.type) == reference.allowed.end()) {
-        warn(package, "UNSUPPORTED_DISA_OBJECT_TYPE", "DFOO reference targets unsupported object type " + target.type + '.',
+        block(package, "UNSUPPORTED_DISA_OBJECT_TYPE", "DFOO reference targets unsupported object type " + target.type + '.',
              document->nodes[reference.field].path);
         continue;
       }
@@ -325,7 +310,6 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   }
   package.ir = footprint_package_from_disa_records(records, package.diagnostics);
   if (has_blocking_footprint_diagnostic(package)) package.ir.footprints.clear();
-  finish_partial(package);
   return package;
 }
 
