@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: human_needed
-last_updated: "2026-09-01T05:15:23Z"
+last_updated: "2026-09-01T07:25:03Z"
 ---
 
 # Project State
@@ -10,8 +10,8 @@ last_updated: "2026-09-01T05:15:23Z"
 ## Current Position
 
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
-- 完整与 partial 目标均不携带源 XML payload；partial 继续报告 `nativeComplete=false`、status/warning，`--require-native` 继续原子阻断。
-- macOS ARM64 fresh warnings-as-errors、20/20 CTest、前向 smoke、14 个真实 DSYM 与 BUSPCI 1/120/10 已通过；输入、`../0831-gsym` 和未跟踪 `sys.dsym` 未变化。
+- 成功 exit 0 即保证产物完整；未知、非法、无法安全表达的语义、多个 Footprint 或导出失败均以具体 blocking 诊断在写盘前原子失败。
+- macOS ARM64 fresh warnings-as-errors、19/19 CTest、stdout 2.0、前向 smoke、14 个真实 DSYM 与 BUSPCI 1/120/10 已通过；输入与未跟踪 `sys.dsym` 未变化，`../0831-gsym` 前后均不存在。当前环境无 JDK，Java 门禁未验证。
 
 ## Public Contract
 
@@ -19,8 +19,8 @@ last_updated: "2026-09-01T05:15:23Z"
 - Command: `convert`
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
-- stdout: schemaVersion 1.0 JSON
-- Native gate: `--require-native`
+- stdout: schemaVersion 2.0 JSON
+- Completeness: exit 0 即完整，失败不创建或覆盖输出
 - Exit codes: 0/1/2/3
 
 ### Quick Tasks Completed
@@ -32,6 +32,7 @@ last_updated: "2026-09-01T05:15:23Z"
 | 260831-fls | 任意安全 XML AST 内嵌 GSYM/GFTP，支持 partial/strict 与受信恢复 | 2026-08-31 | 439f8b8 |  | [260831-fls-xml-ast-gsym-gftp-partial-strict](./quick/260831-fls-xml-ast-gsym-gftp-partial-strict/) |
 | 260901-etn | 收敛为 XML DSYM→GSYM、XML DFOO→GFTP 单向转换 | 2026-09-01 | b80232c | Verified | [260901-etn-xml-dsym-gsym-dfoo-gftp](./quick/260901-etn-xml-dsym-gsym-dfoo-gftp/) |
 | 260901-j4h | 将指定目录中的 4 个 XML DSYM 严格合并为单个 GSYM | 2026-09-01 | — | Verified | [260901-j4h-4-xml-dsym-gsym](./quick/260901-j4h-4-xml-dsym-gsym/) |
+| 260901-k78 | 删除完整性双模式并升级 stdout 2.0 | 2026-09-01 | 8443a65 | Verified | [260901-k78-cli-require-native-stdout-nativecomplete](./quick/260901-k78-cli-require-native-stdout-nativecomplete/) |
 
 ### Blockers/Concerns
 
@@ -41,4 +42,4 @@ last_updated: "2026-09-01T05:15:23Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-01 - Completed quick task 260901-j4h: merged 4 XML DSYM files into one verified GSYM
+Last activity: 2026-09-01 - Completed quick task 260901-k78: removed the completeness mode switch and upgraded stdout to 2.0
