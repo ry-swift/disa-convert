@@ -45,7 +45,6 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
     require(result.ok, "Expected DSYM conversion success: " + fixture);
     require(result.artifacts.size() == 1U, "Expected one GSYM artifact.");
     require(result.metrics.symbol_count == 1U, "Known DSYM symbol count must remain stable.");
-    require(result.metrics.native_complete, "Known DSYM must report a complete native projection.");
     require(result.artifacts.front().format_id == "gsch-symbol-lib", "Expected GSYM format id.");
     require(result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected GSYM filename.");
     require(result.artifacts.front().content.find("(gsch_symbol_lib") != std::string::npos,
@@ -71,7 +70,6 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
     require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 120U &&
                 result.metrics.graphic_count == 10U,
             "Known DFOO native object counts must remain stable.");
-    require(result.metrics.native_complete, "Known DFOO must report a complete native projection.");
     require(result.artifacts.front().format_id == "gftp-footprint", "Expected GFTP format id.");
     require(result.artifacts.front().filename == "BUSPCI.gftp", "Expected GFTP filename.");
     require(result.artifacts.front().content.find("(footprint") != std::string::npos,
@@ -164,23 +162,30 @@ void rejects_native_inputs() {
   }
 }
 
-void reports_native_complete_in_stdout_metrics() {
+void reports_stdout_schema_2_without_native_complete() {
   const auto source = read_fixture("video_schlib_VCC.xml.dsym");
   const auto result = disa_converter::run_conversion(
       {.input_name = "video_schlib_VCC.xml.dsym", .source_bytes = source.size()}, source);
-  require(disa_converter::result_to_json(result).find("\"nativeComplete\":true") != std::string::npos,
-          "stdout metrics must expose nativeComplete as a JSON boolean.");
+  const auto json = disa_converter::result_to_json(result);
+  require(json.find("\"schemaVersion\":\"2.0\"") != std::string::npos,
+          "stdout must use schemaVersion 2.0.");
+  require(json.find("nativeComplete") == std::string::npos,
+          "stdout metrics must not expose nativeComplete.");
 }
 
-void blocks_strict_multi_footprint_projection() {
+void blocks_multi_footprint_projection() {
   auto source = read_fixture("BUSPCI.xml.dfoo");
   const auto closing_root = source.find("</root>");
   require(closing_root != std::string::npos, "Expected DFOO root terminator.");
   source.insert(closing_root, "<Footprint><ID>second</ID><Name>second</Name></Footprint>");
   const auto result = disa_converter::run_conversion({.input_name = "multi.dfoo", .input_format = "disa-xml-dfoo",
-                                                       .source_bytes = source.size(), .require_native = true}, source);
-  require(!result.ok && result.exit_code == 1 && !result.metrics.native_complete && result.artifacts.empty(),
-          "Strict mode must block a multi-footprint source that one GFTP cannot represent.");
+                                                       .source_bytes = source.size()}, source);
+  const auto diagnostic = std::find_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& item) {
+    return item.code == "MULTIPLE_FOOTPRINTS_UNSUPPORTED";
+  });
+  require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && diagnostic != result.diagnostics.end() &&
+              diagnostic->category == "projector" && diagnostic->severity == "blocking",
+          "A source containing multiple footprints must fail with its specific blocking diagnostic.");
 }
 
 void resolves_suffixes_and_rejects_ambiguous_or_illegal_routes() {
@@ -219,8 +224,8 @@ int main() {
     strips_long_and_short_xml_suffixes();
     exposes_only_the_two_forward_routes();
     rejects_native_inputs();
-    reports_native_complete_in_stdout_metrics();
-    blocks_strict_multi_footprint_projection();
+    reports_stdout_schema_2_without_native_complete();
+    blocks_multi_footprint_projection();
     resolves_suffixes_and_rejects_ambiguous_or_illegal_routes();
     return 0;
   } catch (const std::exception& error) {

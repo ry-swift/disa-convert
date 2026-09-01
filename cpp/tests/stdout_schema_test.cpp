@@ -101,13 +101,14 @@ void accepts_real_result_shapes(const Json& stdout_schema) {
   const auto xml = fixture("video_schlib_VCC.xml.dsym");
   const auto success = disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
                                                         .source_bytes = xml.size()}, xml);
-  const auto partial = disa_converter::run_conversion({.input_name = "unknown.dsym",
-                                                        .input_format = "disa-xml-dsym"}, "<Future/>");
+  const auto incomplete = disa_converter::run_conversion({.input_name = "unknown.dsym",
+                                                           .input_format = "disa-xml-dsym"}, "<Future/>");
   const auto error = disa_converter::argument_error_result("bad");
   const auto help = disa_converter::help_result();
   const auto version = disa_converter::version_result();
-  for (const auto* result : {&success, &partial, &error, &help, &version}) {
+  for (const auto* result : {&success, &incomplete, &error, &help, &version}) {
     require(validates(stdout_of(*result), stdout_schema), "A real CLI result must satisfy the checked-in schema.");
+    require(result->schema_version == "2.0", "Every CLI result must use schemaVersion 2.0.");
   }
 }
 
@@ -115,8 +116,9 @@ void rejects_contract_mutations(const Json& stdout_schema) {
   const auto xml = fixture("video_schlib_VCC.xml.dsym");
   auto result = stdout_of(disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
                                                            .source_bytes = xml.size()}, xml));
-  result["metrics"].erase("nativeComplete");
-  require(!validates(result, stdout_schema), "nativeComplete must be required.");
+  require(!result["metrics"].contains("nativeComplete"), "nativeComplete must not be emitted.");
+  result["metrics"]["nativeComplete"] = true;
+  require(!validates(result, stdout_schema), "Retired metric fields must be rejected.");
   result = stdout_of(disa_converter::version_result());
   result["unexpected"] = true;
   require(!validates(result, stdout_schema), "Top-level extra fields must be rejected.");
@@ -128,14 +130,14 @@ void rejects_contract_mutations(const Json& stdout_schema) {
 void advertises_current_conversion_options() {
   const auto help = stdout_of(disa_converter::help_result());
   const auto usage = help["artifacts"][0]["content"].get<std::string>();
-  require(usage.find("--require-native") != std::string::npos &&
+  require(usage.find("--require-native") == std::string::npos &&
               usage.find("disa-xml-dsym") != std::string::npos &&
               usage.find("disa-xml-dfoo") != std::string::npos &&
               usage.find("gsch-symbol-lib") != std::string::npos &&
               usage.find("gftp-footprint") != std::string::npos &&
               usage.find("Input formats: disa-xml-dsym, disa-xml-dfoo") != std::string::npos &&
               usage.find("Output formats: gsch-symbol-lib, gftp-footprint") != std::string::npos,
-          "Help output must advertise strict mode and the two forward routes.");
+          "Help output must advertise only the two forward routes.");
 }
 
 }  // namespace

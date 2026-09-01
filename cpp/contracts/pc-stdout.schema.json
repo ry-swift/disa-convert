@@ -17,7 +17,7 @@
     "outputFiles"
   ],
   "properties": {
-    "schemaVersion": {"const": "1.0"},
+    "schemaVersion": {"const": "2.0"},
     "command": {"enum": ["convert", "help", "version"]},
     "ok": {"type": "boolean"},
     "exitCode": {"type": "integer", "enum": [0, 1, 2, 3]},
@@ -32,7 +32,6 @@
         "footprintCount",
         "padCount",
         "graphicCount",
-        "nativeComplete",
         "diagnosticCount",
         "blockingDiagnosticCount"
       ],
@@ -42,7 +41,6 @@
         "footprintCount": {"type": "integer", "minimum": 0},
         "padCount": {"type": "integer", "minimum": 0},
         "graphicCount": {"type": "integer", "minimum": 0},
-        "nativeComplete": {"type": "boolean"},
         "diagnosticCount": {"type": "integer", "minimum": 0},
         "blockingDiagnosticCount": {"type": "integer", "minimum": 0}
       }

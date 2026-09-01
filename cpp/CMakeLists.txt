@@ -223,29 +223,23 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -DDISA_CONVERTER_EXPECTED_STDOUT=JSON.DISA.input.is.no.longer.supported
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
                 $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/retired.json.dsym")
-    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/partial.dsym" "<Future/>")
-    add_test(NAME disa_converter_partial_default
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/incomplete.dsym" "<Future/>")
+    add_test(NAME disa_converter_incomplete_conversion
       COMMAND "${CMAKE_COMMAND}"
-              -DDISA_CONVERTER_EXPECTED_EXIT=0
-              -DDISA_CONVERTER_EXPECTED_STDOUT="nativeComplete":false
-              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
-              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/partial.dsym")
-    add_test(NAME disa_converter_strict_partial
-      COMMAND "${CMAKE_COMMAND}"
-              -DDISA_CONVERTER_REMOVE_BEFORE="${CMAKE_CURRENT_BINARY_DIR}/strict-partial.gsym"
-              -DDISA_CONVERTER_EXPECT_ABSENT="${CMAKE_CURRENT_BINARY_DIR}/strict-partial.gsym"
+              -DDISA_CONVERTER_REMOVE_BEFORE="${CMAKE_CURRENT_BINARY_DIR}/incomplete.gsym"
+              -DDISA_CONVERTER_EXPECT_ABSENT="${CMAKE_CURRENT_BINARY_DIR}/incomplete.gsym"
               -DDISA_CONVERTER_EXPECTED_EXIT=1
-              -DDISA_CONVERTER_EXPECTED_STDOUT=PARTIAL_NATIVE_PROJECTION
+              -DDISA_CONVERTER_EXPECTED_STDOUT=XML_NAMESPACE_MISMATCH
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
-              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/partial.dsym"
-              --require-native --output "${CMAKE_CURRENT_BINARY_DIR}/strict-partial.gsym")
-    add_test(NAME disa_converter_duplicate_require_native
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_BINARY_DIR}/incomplete.dsym"
+              --output "${CMAKE_CURRENT_BINARY_DIR}/incomplete.gsym")
+    add_test(NAME disa_converter_reject_require_native
       COMMAND "${CMAKE_COMMAND}"
               -DDISA_CONVERTER_EXPECTED_EXIT=2
-              -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+              -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR.*Unknown.option
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
-              --require-native --require-native)
+              --require-native)
     add_test(NAME disa_converter_version COMMAND disa-converter --version)
     set_tests_properties(disa_converter_version PROPERTIES PASS_REGULAR_EXPRESSION "disa-converter")
     add_test(NAME disa_converter_bad_argument

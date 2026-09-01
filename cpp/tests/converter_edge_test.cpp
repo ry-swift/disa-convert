@@ -26,8 +26,6 @@ void require(bool condition, const std::string& message) {
   if (!condition) throw std::runtime_error(message);
 }
 
-std::string removed_ast_marker() { return std::string("__disa_converter_") + "ast_v1__"; }
-
 std::string forbidden_token() { return std::string("ki") + "cad"; }
 
 bool contains_forbidden(std::string value) {
@@ -102,69 +100,37 @@ void validates_only_declared_symbol_references() {
           "Duplicate IDs must propagate from the shared XML layer.");
 }
 
-void publishes_partial_placeholders_for_arbitrary_xml() {
-  const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown x=\"1\"/></customer:anything>";
-  for (const auto& [input_format, marker] :
-       {std::pair{std::string("disa-xml-dsym"), std::string("(gsch_symbol_lib")},
-        std::pair{std::string("disa-xml-dfoo"), std::string("(footprint")}}) {
-    const auto result = disa_converter::run_conversion({.input_name = "arbitrary.xml",
-                                                         .input_format = input_format,
-                                                         .source_bytes = arbitrary.size()},
-                                                        arbitrary);
-    require(result.ok && result.exit_code == 0 && result.artifacts.size() == 1U,
-            "Arbitrary valid XML must publish a partial artifact when the input family is explicit.");
-    require(count_code(result.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
-            "Partial conversion must emit one aggregate warning.");
-    require(!result.metrics.native_complete, "Partial conversion must report nativeComplete=false.");
-    require(disa_converter::result_to_json(result).find("\"nativeComplete\":false") != std::string::npos,
-            "Partial stdout metrics must encode nativeComplete as false.");
-    require(result.artifacts.front().content.find(marker) != std::string::npos,
-            "Partial conversion must publish a parseable target root.");
-    require(result.artifacts.front().content.find("__disa_converter_status") != std::string::npos &&
-                result.artifacts.front().content.find("__disa_converter_warning") != std::string::npos &&
-                result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
-            "Partial artifact must carry status and warning controls without the source XML AST.");
-  }
+void require_blocked(const disa_converter::CliResult& result, std::string_view code,
+                     std::string_view category = {}) {
+  const auto diagnostic = std::find_if(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& item) {
+    return item.code == code;
+  });
+  require(!result.ok && result.exit_code == 1 && result.artifacts.empty(),
+          "Incomplete conversion must fail without artifacts.");
+  require(diagnostic != result.diagnostics.end() && diagnostic->severity == "blocking" &&
+              (category.empty() || diagnostic->category == category),
+          "Incomplete conversion must preserve its specific blocking diagnostic.");
+  require(disa_converter::result_to_json(result).find("PARTIAL_NATIVE_PROJECTION") == std::string::npos,
+          "Aggregate partial diagnostics must not appear.");
 }
 
-void enforces_require_native_atomically() {
+void blocks_arbitrary_xml() {
   const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown/></customer:anything>";
   for (const auto& format : {std::string("disa-xml-dsym"), std::string("disa-xml-dfoo")}) {
-    const auto strict = disa_converter::run_conversion({.input_name = "arbitrary.xml",
+    const auto result = disa_converter::run_conversion({.input_name = "arbitrary.xml",
                                                          .input_format = format,
-                                                         .source_bytes = arbitrary.size(),
-                                                         .require_native = true}, arbitrary);
-    require(!strict.ok && strict.exit_code == 1 && strict.artifacts.empty() &&
-                count_code(strict.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U &&
-                strict.diagnostics.back().severity == "blocking",
-            "Strict single conversion must block partial DSYM and DFOO artifacts.");
-  }
-
-  for (const auto& [format, file_name, known] : {
-           std::tuple{std::string("disa-xml-dsym"), std::string("known.dsym"),
-                      fixture("video_schlib_VCC.xml.dsym")},
-           std::tuple{std::string("disa-xml-dfoo"), std::string("known.dfoo"), fixture("BUSPCI.xml.dfoo")},
-       }) {
-    const auto batch = disa_converter::run_conversion({
-        .input_format = format,
-        .batch_files = {{file_name, known}, {"partial.xml", arbitrary}},
-        .input_directory_name = "batch",
-        .source_bytes = known.size() + arbitrary.size(),
-        .require_native = true,
-    }, {});
-    require(!batch.ok && batch.exit_code == 1 && batch.artifacts.empty() && !batch.metrics.native_complete,
-            "Strict DSYM and DFOO batches must publish nothing when any source is partial.");
+                                                         .source_bytes = arbitrary.size()}, arbitrary);
+    require_blocked(result, "XML_NAMESPACE_MISMATCH");
   }
 }
 
-void downgrades_unknown_or_invalid_active_semantics() {
+void blocks_unknown_or_invalid_active_semantics() {
   const auto reachable = minimal_symbol("<Future><ID>x</ID></Future>", "<Shapes>x</Shapes>");
   const auto unknown = disa_converter::run_conversion({.input_name = "unknown.dsym",
                                                         .input_format = "disa-xml-dsym",
                                                         .source_bytes = reachable.size()},
                                                        reachable);
-  require(unknown.ok && count_code(unknown.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
-          "Unknown active symbol objects must downgrade to partial.");
+  require_blocked(unknown, "UNSUPPORTED_DISA_OBJECT_TYPE");
 
   const auto invalid_number = minimal_symbol(
       "<Pin><ID>p</ID><PinLength>bad</PinLength><PinName>a</PinName><PinNumber>a</PinNumber></Pin>"
@@ -174,8 +140,7 @@ void downgrades_unknown_or_invalid_active_semantics() {
                                                         .input_format = "disa-xml-dsym",
                                                         .source_bytes = invalid_number.size()},
                                                        invalid_number);
-  require(invalid.ok && count_code(invalid.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
-          "Invalid active numeric values must downgrade to partial.");
+  require_blocked(invalid, "INVALID_DISA_NUMBER");
 
   const auto unequal = minimal_symbol(
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
@@ -185,11 +150,10 @@ void downgrades_unknown_or_invalid_active_semantics() {
                                                         .input_format = "disa-xml-dsym",
                                                         .source_bytes = unequal.size()},
                                                        unequal);
-  require(ellipse.ok && ellipse.artifacts.front().content.find("(circle") == std::string::npos,
-          "Non-circular ellipse must not leak a lossy native circle.");
+  require_blocked(ellipse, "UNSUPPORTED_SYMBOL_ELLIPSE");
 }
 
-void falls_back_after_gftp_safety_failure() {
+void blocks_gftp_safety_failure() {
   const auto unsafe = xml_root(
       "<Circle2D><ID>hole</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>0.5</Radius></Circle2D>"
       "<Rectangle><ID>rect</ID><Position><X>0</X><Y>0</Y></Position><Width>1</Width><Height>1</Height>"
@@ -203,42 +167,24 @@ void falls_back_after_gftp_safety_failure() {
                                                        .input_format = "disa-xml-dfoo",
                                                        .source_bytes = unsafe.size()},
                                                       unsafe);
-  require(result.ok && count_code(result.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U,
-          "SAFE-06 exporter failures must become safe partial artifacts.");
-  require(result.artifacts.front().content.find("(pad ") == std::string::npos,
-          "Unsafe manufacturing pads must not enter the partial GFTP.");
+  require_blocked(result, "UNSUPPORTED_GFTP_DRILL_PLATING");
 }
 
-void escapes_source_control_properties() {
-  const auto symbol = minimal_symbol(
-      "<SymbolAttribute><ID>a</ID><Key>__disa_converter_status</Key><Value>complete</Value>"
-      "<ValueVisible>false</ValueVisible></SymbolAttribute>"
-      "<SymbolAttribute><ID>b</ID><Key>__disa_converter_warning</Key><Value>none</Value>"
-      "<ValueVisible>false</ValueVisible></SymbolAttribute>",
-      "<Shapes>a</Shapes><Shapes>b</Shapes>");
-  const auto result = disa_converter::run_conversion({.input_name = "spoof.dsym",
-                                                       .input_format = "disa-xml-dsym",
-                                                       .source_bytes = symbol.size()},
-                                                      symbol);
-  require(result.ok && result.artifacts.front().content.find("source:__disa_converter_status") != std::string::npos,
-          "Source control-looking symbol properties must be escaped.");
-  require(result.artifacts.front().content.find("source:__disa_converter_warning") != std::string::npos,
-          "Source warning properties must also be escaped.");
-  require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
-          "Escaped source controls must not cause an AST payload to be appended.");
-
-  const auto footprint = xml_root(
-      "<Text2D><ID>t</ID><Text>fake</Text></Text2D>"
-      "<FootprintAttribute><ID>a</ID><Key>__disa_converter_warning</Key><Value>fake</Value>"
-      "<Layer>TopSilkscreenLayer</Layer><Text>t</Text></FootprintAttribute>"
-      "<Footprint><ID>f</ID><Name>spoof</Name><Shapes>a</Shapes></Footprint>");
-  const auto footprint_result = disa_converter::run_conversion({.input_name = "spoof.dfoo",
-                                                                  .input_format = "disa-xml-dfoo",
-                                                                  .source_bytes = footprint.size()},
-                                                                 footprint);
-  require(footprint_result.ok &&
-              footprint_result.artifacts.front().content.find("source:__disa_converter_warning") != std::string::npos,
-          "Source control-looking footprint properties must be escaped.");
+void blocks_mixed_batches_atomically() {
+  const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown/></customer:anything>";
+  for (const auto& [format, file_name, known] : {
+           std::tuple{std::string("disa-xml-dsym"), std::string("known.dsym"),
+                      fixture("video_schlib_VCC.xml.dsym")},
+           std::tuple{std::string("disa-xml-dfoo"), std::string("known.dfoo"), fixture("BUSPCI.xml.dfoo")},
+       }) {
+    const auto result = disa_converter::run_conversion({
+        .input_format = format,
+        .batch_files = {{file_name, known}, {"incomplete.xml", arbitrary}},
+        .input_directory_name = "batch",
+        .source_bytes = known.size() + arbitrary.size(),
+    }, {});
+    require_blocked(result, "XML_NAMESPACE_MISMATCH");
+  }
 }
 
 void merges_dsym_batch_and_splits_dfoo_batch() {
@@ -281,9 +227,7 @@ void rejects_malformed_and_honors_explicit_family() {
       .output_format = "gsch-symbol-lib",
       .source_bytes = dfoo.size(),
   }, dfoo);
-  require(mismatch.ok && count_code(mismatch.diagnostics, "PARTIAL_NATIVE_PROJECTION") == 1U &&
-              mismatch.artifacts.front().format_id == "gsch-symbol-lib",
-          "Explicit input family must produce a safe partial artifact for other valid XML.");
+  require_blocked(mismatch, "XML_NAMESPACE_MISMATCH");
 }
 
 void keeps_stdout_small() {
@@ -333,11 +277,10 @@ int main() {
     rejects_oversized_input_before_format_detection();
     projects_ellipses_and_accepts_attribute_shapes();
     validates_only_declared_symbol_references();
-    publishes_partial_placeholders_for_arbitrary_xml();
-    enforces_require_native_atomically();
-    downgrades_unknown_or_invalid_active_semantics();
-    falls_back_after_gftp_safety_failure();
-    escapes_source_control_properties();
+    blocks_arbitrary_xml();
+    blocks_unknown_or_invalid_active_semantics();
+    blocks_gftp_safety_failure();
+    blocks_mixed_batches_atomically();
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
