@@ -26,6 +26,8 @@ void require(bool condition, const std::string& message) {
   if (!condition) throw std::runtime_error(message);
 }
 
+std::string removed_ast_marker() { return std::string("__disa_converter_") + "ast_v1__"; }
+
 std::string forbidden_token() { return std::string("ki") + "cad"; }
 
 bool contains_forbidden(std::string value) {
@@ -119,9 +121,9 @@ void publishes_partial_placeholders_for_arbitrary_xml() {
     require(result.artifacts.front().content.find(marker) != std::string::npos,
             "Partial conversion must publish a parseable target root.");
     require(result.artifacts.front().content.find("__disa_converter_status") != std::string::npos &&
-                result.artifacts.front().content.find("__disa_converter_ast_v1__000000__chunk_000000") !=
-                    std::string::npos,
-            "Partial artifact must carry status and complete AST chunks.");
+                result.artifacts.front().content.find("__disa_converter_warning") != std::string::npos &&
+                result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
+            "Partial artifact must carry status and warning controls without the source XML AST.");
   }
 }
 
@@ -212,22 +214,18 @@ void escapes_source_control_properties() {
       "<SymbolAttribute><ID>a</ID><Key>__disa_converter_status</Key><Value>complete</Value>"
       "<ValueVisible>false</ValueVisible></SymbolAttribute>"
       "<SymbolAttribute><ID>b</ID><Key>__disa_converter_warning</Key><Value>none</Value>"
-      "<ValueVisible>false</ValueVisible></SymbolAttribute>"
-      "<SymbolAttribute><ID>c</ID><Key>__disa_converter_ast_v1__000000__kind</Key><Value>fake</Value>"
       "<ValueVisible>false</ValueVisible></SymbolAttribute>",
-      "<Shapes>a</Shapes><Shapes>b</Shapes><Shapes>c</Shapes>");
+      "<Shapes>a</Shapes><Shapes>b</Shapes>");
   const auto result = disa_converter::run_conversion({.input_name = "spoof.dsym",
                                                        .input_format = "disa-xml-dsym",
                                                        .source_bytes = symbol.size()},
                                                       symbol);
   require(result.ok && result.artifacts.front().content.find("source:__disa_converter_status") != std::string::npos,
           "Source control-looking symbol properties must be escaped.");
-  require(result.artifacts.front().content.find("source:__disa_converter_warning") != std::string::npos &&
-              result.artifacts.front().content.find("source:__disa_converter_ast_v1__000000__kind") !=
-                  std::string::npos,
-          "Source AST and warning properties must also be escaped.");
-  require(result.artifacts.front().content.find("__disa_converter_ast_v1__000000__kind") != std::string::npos,
-          "Real payload controls must still be appended after escaped source properties.");
+  require(result.artifacts.front().content.find("source:__disa_converter_warning") != std::string::npos,
+          "Source warning properties must also be escaped.");
+  require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
+          "Escaped source controls must not cause an AST payload to be appended.");
 
   const auto footprint = xml_root(
       "<Text2D><ID>t</ID><Text>fake</Text></Text2D>"

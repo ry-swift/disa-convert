@@ -130,8 +130,12 @@ void advertises_current_conversion_options() {
   const auto usage = help["artifacts"][0]["content"].get<std::string>();
   require(usage.find("--require-native") != std::string::npos &&
               usage.find("disa-xml-dsym") != std::string::npos &&
-              usage.find("disa-xml-dfoo") != std::string::npos,
-          "Help output must advertise strict mode and both XML recovery formats.");
+              usage.find("disa-xml-dfoo") != std::string::npos &&
+              usage.find("gsch-symbol-lib") != std::string::npos &&
+              usage.find("gftp-footprint") != std::string::npos &&
+              usage.find("Input formats: disa-xml-dsym, disa-xml-dfoo") != std::string::npos &&
+              usage.find("Output formats: gsch-symbol-lib, gftp-footprint") != std::string::npos,
+          "Help output must advertise strict mode and the two forward routes.");
 }
 
 }  // namespace
