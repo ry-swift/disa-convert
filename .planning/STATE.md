@@ -31,6 +31,7 @@ last_updated: "2026-09-01T05:15:23Z"
 | 260831-d79 | 重构 XML DISA 完整对象树并下线 JSON 输入 | 2026-08-31 | e68f0c1 |  | [260831-d79-xml-disa-json](./quick/260831-d79-xml-disa-json/) |
 | 260831-fls | 任意安全 XML AST 内嵌 GSYM/GFTP，支持 partial/strict 与受信恢复 | 2026-08-31 | 439f8b8 |  | [260831-fls-xml-ast-gsym-gftp-partial-strict](./quick/260831-fls-xml-ast-gsym-gftp-partial-strict/) |
 | 260901-etn | 收敛为 XML DSYM→GSYM、XML DFOO→GFTP 单向转换 | 2026-09-01 | b80232c | Verified | [260901-etn-xml-dsym-gsym-dfoo-gftp](./quick/260901-etn-xml-dsym-gsym-dfoo-gftp/) |
+| 260901-j4h | 将指定目录中的 4 个 XML DSYM 严格合并为单个 GSYM | 2026-09-01 | — | Verified | [260901-j4h-4-xml-dsym-gsym](./quick/260901-j4h-4-xml-dsym-gsym/) |
 
 ### Blockers/Concerns
 
@@ -40,4 +41,4 @@ last_updated: "2026-09-01T05:15:23Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-01 - Completed quick task 260901-etn: XML DSYM/DFOO single-direction GSYM/GFTP conversion
+Last activity: 2026-09-01 - Completed quick task 260901-j4h: merged 4 XML DSYM files into one verified GSYM
