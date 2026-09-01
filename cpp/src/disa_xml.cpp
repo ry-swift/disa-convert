@@ -188,8 +188,6 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});
   if (!document->diagnostics.empty() || !document->root_index) return package;
-  package.source_ast = document;
-
   const auto root = *document->root_index;
   const auto root_namespace = attribute(document->nodes[root], "xmlns");
   if (document->nodes[root].name != "root" || root_namespace != kDisaSymbolPackageXmlNamespace) {

@@ -80,10 +80,6 @@ void preserves_complete_ordered_ast() {
               document.nodes[root.children[4]].attributes[0].value == "urn:two",
           "Stable paths and namespace redeclarations must survive parsing.");
 
-  const auto restored = disa_converter::detail::serialize_disa_xml_document(document);
-  const auto reparsed = disa_converter::detail::parse_disa_xml_document(restored);
-  require(disa_converter::detail::disa_xml_canonical_equal(document, reparsed),
-          "Rebuilt XML must be canonically AST-equivalent.");
 }
 
 void validates_encodings_before_xml_parse() {
@@ -92,11 +88,6 @@ void validates_encodings_before_xml_parse() {
     const std::string safe = "<?xml version=\"1.0\" encoding=\"" + declaration + "\"?><any><v>ok</v></any>";
     const auto parsed = disa_converter::detail::parse_disa_xml_document(encoded(safe, encoding));
     require(parsed.diagnostics.empty() && parsed.encoding == encoding, "All three supported encodings must parse.");
-    const auto restored = disa_converter::detail::serialize_disa_xml_document(parsed);
-    const auto reparsed = disa_converter::detail::parse_disa_xml_document(restored);
-    require(reparsed.encoding == DisaXmlEncoding::Utf8 &&
-                disa_converter::detail::disa_xml_canonical_equal(parsed, reparsed),
-            "XML reconstruction must normalize transport encoding to UTF-8 without changing AST semantics.");
 
     for (const auto& danger : {
              std::string("<!DOCTYPE any [<!ENTITY x SYSTEM \"file:///etc/passwd\">]><any>&x;</any>"),

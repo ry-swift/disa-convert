@@ -189,8 +189,6 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});
   if (!document->diagnostics.empty() || !document->root_index) return package;
-  package.source_ast = document;
-
   const auto root = *document->root_index;
   if (document->nodes[root].name != "root" || attribute(document->nodes[root], "xmlns") != kDisaFootprintXmlNamespace) {
     warn(package, "XML_NAMESPACE_MISMATCH", "XML root or namespace is not a native DISA footprint package.",

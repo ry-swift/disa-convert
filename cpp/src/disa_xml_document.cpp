@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
-#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -219,25 +218,6 @@ std::string path_token(const DisaXmlNode& node) {
   return "node";
 }
 
-void append_to_xml(pugi::xml_node parent, const DisaXmlDocument& document, std::size_t index) {
-  const auto& source = document.nodes[index];
-  pugi::xml_node target;
-  if (source.type == DisaXmlNodeType::Element) target = parent.append_child(source.name.c_str());
-  if (source.type == DisaXmlNodeType::Declaration) target = parent.append_child(pugi::node_declaration);
-  if (source.type == DisaXmlNodeType::Text) target = parent.append_child(pugi::node_pcdata);
-  if (source.type == DisaXmlNodeType::CData) target = parent.append_child(pugi::node_cdata);
-  if (source.type == DisaXmlNodeType::Comment) target = parent.append_child(pugi::node_comment);
-  if (!target) return;
-  if (source.type == DisaXmlNodeType::Declaration) target.set_name(source.name.c_str());
-  if (source.type == DisaXmlNodeType::Text || source.type == DisaXmlNodeType::CData ||
-      source.type == DisaXmlNodeType::Comment) {
-    target.set_value(source.text.c_str());
-  }
-  for (const auto& attribute : source.attributes)
-    target.append_attribute(attribute.name.c_str()).set_value(attribute.value.c_str());
-  for (const auto child : source.children) append_to_xml(target, document, child);
-}
-
 }  // namespace
 
 DisaXmlDocument parse_disa_xml_document(std::string_view source, const DisaXmlLimits& limits) {
@@ -316,39 +296,6 @@ void rebuild_disa_xml_paths(DisaXmlDocument& document) {
     }
   };
   assign_children(0U);
-}
-
-std::string serialize_disa_xml_document(const DisaXmlDocument& document) {
-  if (document.nodes.empty() || !document.root_index || !document.diagnostics.empty()) return {};
-  pugi::xml_document rebuilt;
-  for (const auto child : document.nodes[0].children) append_to_xml(rebuilt, document, child);
-  for (auto child : rebuilt.children()) {
-    if (child.type() != pugi::node_declaration) continue;
-    auto encoding = child.attribute("encoding");
-    if (encoding) encoding.set_value("UTF-8");
-    break;
-  }
-  std::ostringstream output;
-  rebuilt.print(output, "", pugi::format_raw, pugi::encoding_utf8);
-  return output.str();
-}
-
-bool disa_xml_canonical_equal(const DisaXmlDocument& left, const DisaXmlDocument& right) {
-  if (!left.diagnostics.empty() || !right.diagnostics.empty() || left.root_index != right.root_index ||
-      left.nodes.size() != right.nodes.size()) return false;
-  for (std::size_t index = 0; index < left.nodes.size(); ++index) {
-    const auto& a = left.nodes[index];
-    const auto& b = right.nodes[index];
-    if (a.type != b.type || a.name != b.name || a.text != b.text || a.children != b.children ||
-        a.attributes.size() != b.attributes.size()) return false;
-    for (std::size_t attribute = 0; attribute < a.attributes.size(); ++attribute) {
-      if (a.attributes[attribute].name != b.attributes[attribute].name) return false;
-      if (a.type != DisaXmlNodeType::Declaration || a.attributes[attribute].name != "encoding") {
-        if (a.attributes[attribute].value != b.attributes[attribute].value) return false;
-      }
-    }
-  }
-  return true;
 }
 
 std::vector<std::size_t> disa_xml_children(const DisaXmlDocument& document, std::size_t parent,

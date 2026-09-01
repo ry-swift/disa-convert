@@ -47,8 +47,6 @@ struct DisaXmlDocument {
 };
 
 DisaXmlDocument parse_disa_xml_document(std::string_view source, const DisaXmlLimits& limits = {});
-std::string serialize_disa_xml_document(const DisaXmlDocument& document);
-bool disa_xml_canonical_equal(const DisaXmlDocument& left, const DisaXmlDocument& right);
 void rebuild_disa_xml_paths(DisaXmlDocument& document);
 
 std::vector<std::size_t> disa_xml_children(const DisaXmlDocument& document, std::size_t parent,
