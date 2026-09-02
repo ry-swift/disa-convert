@@ -46,55 +46,37 @@ JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或�
 
 ## 3. 调用示例
 
-唯一业务命令是 `convert`；另有 `--help`/`-h` 和 `--version`。路径必须作为独立参数传入并对含空格的路径加引号，不要拼接成 shell 命令字符串。
+唯一业务命令是 `convert`；另有 `--help`/`-h` 和 `--version`。带有标准后缀的文件或只含一种 DISA 文件的目录会自动识别输入、输出格式，常规调用只需 `-i` 和 `-o`。路径必须作为独立参数传入并对含空格的路径加引号，不要拼接成 shell 命令字符串。
 
 Windows 单文件 DSYM：
 
 ```powershell
-.\bin\disa-converter.exe convert `
-  --input "C:\work\video_schlib_VCC.xml.dsym" `
-  --format auto `
-  --output "C:\work\video_schlib_VCC.gsym"
+.\bin\disa-converter.exe convert -i "C:\work\video_schlib_VCC.xml.dsym" -o "C:\work\video_schlib_VCC.gsym"
 ```
 
 Windows 单文件 DFOO：
 
 ```powershell
-.\bin\disa-converter.exe convert `
-  --input "C:\work\BUSPCI.xml.dfoo" `
-  --input-format disa-xml-dfoo `
-  --format gftp-footprint `
-  --output "C:\work\BUSPCI.gftp"
+.\bin\disa-converter.exe convert -i "C:\work\BUSPCI.xml.dfoo" -o "C:\work\BUSPCI.gftp"
 ```
 
 Windows DSYM 目录会合并为一个 GSYM：
 
 ```powershell
-.\bin\disa-converter.exe convert `
-  --input "C:\work\dsym-input" `
-  --input-format disa-xml-dsym `
-  --format auto `
-  --output "C:\work\all-symbols.gsym"
+.\bin\disa-converter.exe convert -i "C:\work\dsym-input" -o "C:\work\all-symbols.gsym"
 ```
 
 DFOO 目录中每个源文件生成一个 GFTP。先创建输出目录，即使当前只有一个源文件也能明确进入目录写盘模式：
 
 ```powershell
 New-Item -ItemType Directory -Force "C:\work\gftp-output" | Out-Null
-.\bin\disa-converter.exe convert `
-  --input "C:\work\dfoo-input" `
-  --input-format disa-xml-dfoo `
-  --format auto `
-  --output "C:\work\gftp-output"
+.\bin\disa-converter.exe convert -i "C:\work\dfoo-input" -o "C:\work\gftp-output"
 ```
 
 Linux 上的调用参数不变：
 
 ```bash
-./bin/disa-converter convert \
-  --input "/data/video_schlib_VCC.xml.dsym" \
-  --format auto \
-  --output "/data/video_schlib_VCC.gsym"
+./bin/disa-converter convert -i "/data/video_schlib_VCC.xml.dsym" -o "/data/video_schlib_VCC.gsym"
 ```
 
 ## 4. 参数与输入规则

@@ -132,6 +132,8 @@ void advertises_current_conversion_options() {
   const auto help = stdout_of(disa_converter::help_result());
   const auto usage = help["artifacts"][0]["content"].get<std::string>();
   require(usage.find(std::string("--require-") + "native") == std::string::npos &&
+              usage.find("disa-converter convert -i <path> -o <path>") != std::string::npos &&
+              usage.find("Defaults: --input-format auto, --format auto") != std::string::npos &&
               usage.find("disa-xml-dsym") != std::string::npos &&
               usage.find("disa-xml-dfoo") != std::string::npos &&
               usage.find("gsch-symbol-lib") != std::string::npos &&
