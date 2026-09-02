@@ -169,6 +169,7 @@ coverage/
 playwright-report/
 test-results/
 vitest-*.json
+cpp/build-*/
 
 # 当前生产测试只保留 C++ tests；覆盖率、快照和报告仍按上方规则忽略。
 !cpp/tests/
