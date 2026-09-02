@@ -1,37 +1,164 @@
-# Windows EXE Java 调用速查
+# disa-converter PC 端使用指南
+
+`disa-converter` 是 C++20 命令行程序，只执行 XML DSYM→GSYM 和 XML DFOO→GFTP 两条前向转换。客户程序通过外部进程调用它；内部 core 不是进程内 SDK，也不承诺稳定 ABI。
+
+## 1. 准备可执行文件
+
+优先使用交付包中与目标系统和 CPU 架构匹配的程序：
+
+- Windows：`bin\disa-converter.exe`
+- UOS/银河麒麟：`bin/disa-converter`
+
+解压后先查看版本：
 
 ```powershell
-disa-converter.exe convert --input "C:\work\input.dsym" --format auto --output "C:\work\output.gsym"
+.\bin\disa-converter.exe --version
 ```
 
-## 参数
+Linux 上只是可执行文件名和执行权限不同：
 
-| 参数 | 说明 |
+```bash
+chmod +x ./bin/disa-converter
+./bin/disa-converter --version
+```
+
+需从源码构建时，需要 CMake 3.24+ 和 C++20 编译器。以下命令使用已锁定的 `nlohmann_json 3.12.0` 和 `pugixml 1.15`：
+
+```bash
+cd cpp
+cmake --preset cpp-default -DDISA_CONVERTER_CPP_FETCH_DEPS=ON
+cmake --build --preset cpp-default
+ctest --preset cpp-default
+```
+
+本机已安装上述依赖时可省略 fetch 开关。单配置构建的程序位于 `cpp/build/disa-converter`（Windows 后缀为 `.exe`）；Windows 多配置生成器通常会放在 `cpp\build\<配置>\disa-converter.exe`。
+
+## 2. 支持范围
+
+| XML 输入 | `--input-format` | 输出 | `--format` |
+| --- | --- | --- | --- |
+| `.xml.dsym` / `.dsym` | `disa-xml-dsym` | `.gsym` | `gsch-symbol-lib` |
+| `.xml.dfoo` / `.dfoo` | `disa-xml-dfoo` | `.gftp` | `gftp-footprint` |
+
+`--input-format auto` 可通过上述后缀识别 XML 输入，`--format auto` 会选择对应的唯一输出格式。普通 `.xml` 文件和 stdin 没有可用后缀，必须显式传入 `--input-format disa-xml-dsym` 或 `disa-xml-dfoo`。
+
+JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或其他格式路线。单个 DFOO 必须恰好可安全导出一个 Footprint，含多个 Footprint 时转换失败。
+
+## 3. 调用示例
+
+唯一业务命令是 `convert`；另有 `--help`/`-h` 和 `--version`。路径必须作为独立参数传入并对含空格的路径加引号，不要拼接成 shell 命令字符串。
+
+Windows 单文件 DSYM：
+
+```powershell
+.\bin\disa-converter.exe convert `
+  --input "C:\work\video_schlib_VCC.xml.dsym" `
+  --format auto `
+  --output "C:\work\video_schlib_VCC.gsym"
+```
+
+Windows 单文件 DFOO：
+
+```powershell
+.\bin\disa-converter.exe convert `
+  --input "C:\work\BUSPCI.xml.dfoo" `
+  --input-format disa-xml-dfoo `
+  --format gftp-footprint `
+  --output "C:\work\BUSPCI.gftp"
+```
+
+Windows DSYM 目录会合并为一个 GSYM：
+
+```powershell
+.\bin\disa-converter.exe convert `
+  --input "C:\work\dsym-input" `
+  --input-format disa-xml-dsym `
+  --format auto `
+  --output "C:\work\all-symbols.gsym"
+```
+
+DFOO 目录中每个源文件生成一个 GFTP。先创建输出目录，即使当前只有一个源文件也能明确进入目录写盘模式：
+
+```powershell
+New-Item -ItemType Directory -Force "C:\work\gftp-output" | Out-Null
+.\bin\disa-converter.exe convert `
+  --input "C:\work\dfoo-input" `
+  --input-format disa-xml-dfoo `
+  --format auto `
+  --output "C:\work\gftp-output"
+```
+
+Linux 上的调用参数不变：
+
+```bash
+./bin/disa-converter convert \
+  --input "/data/video_schlib_VCC.xml.dsym" \
+  --format auto \
+  --output "/data/video_schlib_VCC.gsym"
+```
+
+## 4. 参数与输入规则
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `--input` / `-i` | `-` | XML DSYM/DFOO 文件、目录或 stdin |
+| `--output` / `-o` | 未指定 | 目标文件、目录或 `-` |
+| `--input-format` | `auto` | `auto`、`disa-xml-dsym` 或 `disa-xml-dfoo` |
+| `--format` / `-f` | `auto` | `auto`、`gsch-symbol-lib` 或 `gftp-footprint` |
+| `--max-bytes` | `33554432` | CLI 读取上限，默认 32 MiB |
+
+不传 `--input` 等价于 `--input -`，此时必须显式指定输入格式。`--max-bytes` 限制单文件或 stdin 的读取量；目录输入同时限制每个候选文件和所选文件总量。此外，每份 XML 的解析上限是 5 MiB。
+
+目录输入按文件名稳定排序，并且：
+
+- `auto` 下只有 DSYM 或只有 DFOO 时自动选择；两个家族同时存在时返回参数错误。
+- 显式 `--input-format` 时只选择对应家族的后缀文件，其他普通文件（包括另一家族）不会被读取。
+- DSYM 目录合并为一个 GSYM；DFOO 目录每个源文件生成一个 GFTP。
+
+## 5. 文件写盘与 stdout artifact
+
+输出模式由 `--output` 决定：
+
+- 提供非 `-` 的 `--output` 时写盘。只有一个 artifact 且目标不是已存在目录时，直接写入该文件路径。
+- 有多个 artifact，或目标已是目录时，创建/使用该目录，并按每个 `artifacts[].filename` 写入。
+- 省略 `--output` 或传入 `--output -` 时不写文件；完整产物位于 stdout JSON 的 `artifacts[].content`，`outputFiles` 为空数组。
+- 写盘成功后，`artifacts[].content` 为空字符串，实际路径列在 `outputFiles`。
+
+解析、投影或导出出现 blocking 诊断时，转换在写盘前失败，批处理也不会发布部分 artifact。但 CLI 写盘是直接写入目标，不应视为所有 IO 失败下的原子发布保证；需要保护最终文件时，按第 7 节使用调用方的临时输出流程。
+
+## 6. stdout 2.0 与成功判定
+
+stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schema 在交付包 `contracts/pc-stdout.schema.json`。不要将 stderr 合并到 stdout 后再解析 JSON。
+
+| 进程退出码 | 含义 |
 | --- | --- |
-| `convert` | 唯一转换命令 |
-| `--input/-i` | XML DSYM/DFOO 文件、同类型目录或 `-`（stdin） |
-| `--output/-o` | 单文件路径；多 artifact 时为目录 |
-| `--input-format` | 默认 `auto`；可显式指定 `disa-xml-dsym` 或 `disa-xml-dfoo` |
-| `--format/-f` | 默认 `auto`；可显式指定 `gsch-symbol-lib` 或 `gftp-footprint` |
-| `--max-bytes` | CLI 读取上限默认 32 MiB；XML core 仍限制为 5 MiB |
+| `0` | 成功 |
+| `1` | 解析、投影或导出失败 |
+| `2` | 命令或参数错误 |
+| `3` | IO、路径或 CLI 读取上限错误 |
 
-## 格式
-
-| 输入 | 输出 |
-| --- | --- |
-| `.xml.dsym` / `.dsym` | `.gsym` |
-| `.xml.dfoo` / `.dfoo` | `.gftp` |
-
-`auto` 仅支持这两条前向路线，GSYM/GFTP 不能作为输入。同类型 DSYM 目录合并为一个 GSYM；同类型 DFOO 目录为每个源文件生成一个 GFTP；目录中混用类型时返回参数错误。
-
-成功 exit 0 即保证产物完整可用。未知、非法、无法安全表达的语义、单个 DFOO 中多个 Footprint 或导出失败均返回 exit 1，并保留具体 blocking 诊断；失败时既不创建也不覆盖目标，批处理中任一输入失败则整批无输出。
-
-## 成功判定
-
-同时满足以下条件才算成功：
+调用方必须同时满足：
 
 1. 进程退出码为 `0`。
-2. stdout 完整解析为唯一 schemaVersion 2.0 JSON document，且 `ok=true`、`exitCode=0`。
-3. `outputFiles` 中的目标文件存在且非空。
+2. stdout 只能完整解析为一个 JSON document，其 `schemaVersion` 为 `"2.0"`。
+3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
+4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-客户 JAR 应使用 `ProcessBuilder` 参数数组、并发读取 stdout/stderr、设置超时，并在成功后原子发布临时输出。完整标准库示例见 `examples/customer-java/ProcessBuilderExample.java`。
+`diagnostics` 提供失败类别和 blocking 诊断；不要仅通过 stderr 文本判定结果。
+
+## 7. Java 8+ 接入
+
+交付包 `docs/ProcessBuilderExample.java`（仓库路径 `examples/customer-java/ProcessBuilderExample.java`）只使用 Java 8 标准库调用外置 CLI，不需要我方 JAR 或进程内 SDK。客户程序应保留该示例的安全边界：
+
+- 用 `ProcessBuilder(List<String>)` 的参数数组调用，不拼接 shell 字符串。
+- CLI、输入和输出使用绝对路径，并检查 CLI/输入存在以及 Linux 执行权限。
+- 并发读取 stdout 和 stderr，不合并两个流；设置超时、捕获上限和超时后终止。
+- 解析唯一 stdout JSON，核对 `schemaVersion`、进程退出码、`ok` 和 `exitCode`。
+- 在最终输出的同一父目录创建临时文件；只有成功且临时文件存在、非空时才发布到最终路径。
+- 优先使用原子 move；文件系统不支持时，示例回退到替换 move，并在 `finally` 清理临时文件。
+
+示例程序接收三个绝对路径参数：`<CLI> <输入> <最终输出>`。若客户业务使用目录批处理，还需对 `outputFiles` 中所有文件逐一完成非空校验后再发布。
+
+## 8. 目标机验证边界
+
+开发机上的构建、CTest、schema 和转换验收只证明通用合同，不能替代目标机 release 证据。正式发布前必须在对应的真实 Windows 10/11、UOS V20 桌面版或银河麒麟 V10 桌面版主机上运行仓库提供的 release smoke，并确认操作系统、CPU 架构和解压后交付包均匹配。
