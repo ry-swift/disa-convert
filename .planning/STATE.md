@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: human_needed
-last_updated: "2026-09-01T07:25:03Z"
+last_updated: "2026-09-02T01:14:52Z"
 ---
 
 # Project State
@@ -33,6 +33,7 @@ last_updated: "2026-09-01T07:25:03Z"
 | 260901-etn | 收敛为 XML DSYM→GSYM、XML DFOO→GFTP 单向转换 | 2026-09-01 | b80232c | Verified | [260901-etn-xml-dsym-gsym-dfoo-gftp](./quick/260901-etn-xml-dsym-gsym-dfoo-gftp/) |
 | 260901-j4h | 将指定目录中的 4 个 XML DSYM 严格合并为单个 GSYM | 2026-09-01 | — | Verified | [260901-j4h-4-xml-dsym-gsym](./quick/260901-j4h-4-xml-dsym-gsym/) |
 | 260901-k78 | 删除完整性双模式并升级 stdout 2.0 | 2026-09-01 | 8443a65 | Verified | [260901-k78-cli-require-native-stdout-nativecomplete](./quick/260901-k78-cli-require-native-stdout-nativecomplete/) |
+| 260901-lse | 根据当前 disa-converter CLI 行为更新 PC 端使用指南 | 2026-09-02 | 0bebb02 |  | [260901-lse-disa-converter-cli-docs-pc-md](./quick/260901-lse-disa-converter-cli-docs-pc-md/) |
 
 ### Blockers/Concerns
 
@@ -42,4 +43,4 @@ last_updated: "2026-09-01T07:25:03Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-01 - Completed quick task 260901-k78: removed the completeness mode switch and upgraded stdout to 2.0
+Last activity: 2026-09-02 - Completed quick task 260901-lse: updated the PC usage guide for the current CLI contract
