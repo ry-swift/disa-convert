@@ -20,6 +20,7 @@ void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circ
 void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& polycurve,
                             const std::unordered_map<std::string, const DisaLineSegmentRecord*>& segments,
                             const std::unordered_map<std::string, const DisaArcRecord*>& arcs,
+                            const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
                             std::string owner_id, std::optional<std::string> owner_stamp, std::string layer,
                             double width, std::vector<FootprintDiagnostic>& diagnostics);
 

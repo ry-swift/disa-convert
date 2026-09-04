@@ -154,21 +154,46 @@ void blocks_unknown_or_invalid_active_semantics() {
   require_blocked(ellipse, "UNSUPPORTED_SYMBOL_ELLIPSE");
 }
 
-void blocks_gftp_safety_failure() {
-  const auto unsafe = xml_root(
-      "<Circle2D><ID>hole</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>0.5</Radius></Circle2D>"
-      "<Rectangle><ID>rect</ID><Position><X>0</X><Y>0</Y></Position><Width>1</Width><Height>1</Height>"
-      "</Rectangle><PadShape><ID>shape</ID><Shape>rect</Shape></PadShape>"
+void exports_extended_dfoo_geometry() {
+  const auto source = xml_root(
+      "<Rectangle><ID>slot</ID><Position><X>0</X><Y>0</Y></Position><Width>0.5</Width><Height>0.25</Height>"
+      "<Rotation>1.5707963267948966</Rotation></Rectangle>"
+      "<Rectangle><ID>rect</ID><Position><X>0</X><Y>0</Y></Position><Width>2</Width><Height>1</Height>"
+      "</Rectangle><Rectangle><ID>zero</ID><Width>0</Width><Height>0</Height></Rectangle>"
+      "<Rectangle><ID>outline</ID><Position><X>0</X><Y>0</Y></Position><Width>4</Width><Height>2</Height>"
+      "</Rectangle><Circle2D><ID>circle</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint>"
+      "<Radius>1</Radius></Circle2D><PadShape><ID>shape</ID><Shape>rect</Shape></PadShape>"
+      "<PadShape><ID>noPaste</ID><Shape>zero</Shape></PadShape>"
       "<PadStack><ID>stack</ID><Name>stack</Name><PadStackType>through-pin</PadStackType>"
       "<LayerPadShape><Layer>TopLayer</Layer><RegularPad>shape</RegularPad></LayerPadShape>"
-      "<Drill><HoleShape>hole</HoleShape><Plated>false</Plated></Drill></PadStack>"
+      "<LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>noPaste</RegularPad></LayerPadShape>"
+      "<Drill><HoleShape>slot</HoleShape><Plated>false</Plated></Drill></PadStack>"
       "<Pad><ID>pad</ID><Location><X>0</X><Y>0</Y></Location><PadNumber>1</PadNumber>"
-      "<PadStack>stack</PadStack></Pad><Footprint><ID>fp</ID><Name>unsafe</Name><Pad>pad</Pad></Footprint>");
+      "<PadStack>stack</PadStack></Pad><Text2D><ID>text</ID><Text>LABEL</Text><OriginPoint><X>1</X><Y>2</Y>"
+      "</OriginPoint><FontSize>1</FontSize></Text2D><FootprintText><ID>label</ID>"
+      "<Layer>ComponentBodyLayer</Layer><Text>text</Text></FootprintText>"
+      "<Polycurve2D><ID>curve</ID><Curve>outline</Curve></Polycurve2D>"
+      "<FootprintLine><ID>line</ID><Layer>PinSolderingLayer</Layer><LineWidth>0.1</LineWidth>"
+      "<Shape>curve</Shape></FootprintLine><Polygon2D><ID>polygon</ID><Outline>circle</Outline></Polygon2D>"
+      "<FootprintRegion><ID>region</ID><Layer>MultipleLayer</Layer><RegionType>Fill</RegionType>"
+      "<Shape>polygon</Shape></FootprintRegion><Footprint><ID>fp</ID><Name>extended</Name><Pad>pad</Pad>"
+      "<Shapes>label</Shapes><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
   const auto result = disa_converter::run_conversion({.input_name = "unsafe.dfoo",
                                                        .input_format = "disa-xml-dfoo",
-                                                       .source_bytes = unsafe.size()},
-                                                      unsafe);
-  require_blocked(result, "UNSUPPORTED_GFTP_DRILL_PLATING");
+                                                       .source_bytes = source.size()},
+                                                      source);
+  require(result.ok && result.artifacts.size() == 1U, "Extended DFOO geometry must convert.");
+  const auto& content = result.artifacts.front().content;
+  require(content.find("(plating 1)") != std::string::npos &&
+              content.find("(size 500000 1000000)") != std::string::npos,
+          "Rectangular unplated drill dimensions must be preserved.");
+  require(content.find("mask_past_top") == std::string::npos,
+          "Zero-sized paste geometry must be omitted.");
+  require(content.find("\"LABEL\"") != std::string::npos &&
+              content.find("\"ComponentBodyLayer\"") != std::string::npos &&
+              content.find("\"PinSolderingLayer\"") != std::string::npos &&
+              content.find("\"MultipleLayer\"") != std::string::npos,
+          "Text, rectangle/circle contours, and native graphic layers must be preserved.");
 }
 
 void maps_standard_physical_graphic_layers() {
@@ -207,7 +232,10 @@ void maps_standard_physical_graphic_layers() {
             "GFTP must preserve the physical graphic layer name: " + std::string(gftp_layer));
   }
 
-  require_blocked(convert_layer("ComponentBodyLayer"), "UNSUPPORTED_DFOO_LAYER");
+  const auto component_body = convert_layer("ComponentBodyLayer");
+  require(component_body.ok && component_body.artifacts.front().content.find("\"ComponentBodyLayer\"") !=
+                                   std::string::npos,
+          "Native DFOO graphic layers must be preserved.");
 }
 
 void blocks_mixed_batches_atomically() {
@@ -319,7 +347,7 @@ int main() {
     validates_only_declared_symbol_references();
     blocks_arbitrary_xml();
     blocks_unknown_or_invalid_active_semantics();
-    blocks_gftp_safety_failure();
+    exports_extended_dfoo_geometry();
     maps_standard_physical_graphic_layers();
     blocks_mixed_batches_atomically();
     return 0;

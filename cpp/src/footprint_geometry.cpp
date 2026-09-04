@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <array>
 #include <iomanip>
 #include <sstream>
 
@@ -34,6 +35,29 @@ Point2D arc_point(const DisaArcRecord& arc, double angle) {
 
 FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
   return {"blocking", std::move(code), std::move(message), std::move(path)};
+}
+
+void append_rectangle_lines(FootprintIR& footprint, const DisaRectangleRecord& rectangle,
+                            const std::string& owner_id, const std::optional<std::string>& owner_stamp,
+                            const std::string& layer, double width) {
+  const double cosine = std::cos(rectangle.rotation);
+  const double sine = std::sin(rectangle.rotation);
+  const auto point = [&](double x, double y) {
+    return Point2D{.x = rectangle.position.x + x * cosine - y * sine,
+                   .y = rectangle.position.y + x * sine + y * cosine};
+  };
+  const double half_width = rectangle.width / 2.0;
+  const double half_height = rectangle.height / 2.0;
+  const std::array<Point2D, 4> corners{point(-half_width, -half_height), point(half_width, -half_height),
+                                       point(half_width, half_height), point(-half_width, half_height)};
+  for (std::size_t index = 0; index < corners.size(); ++index) {
+    footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index),
+                               .source_stamp = derived_stamp(owner_stamp, std::to_string(index)),
+                               .start = corners[index],
+                               .end = corners[(index + 1U) % corners.size()],
+                               .layer = layer,
+                               .width = width});
+  }
 }
 
 }  // namespace
@@ -80,6 +104,7 @@ void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circ
 void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& polycurve,
                             const std::unordered_map<std::string, const DisaLineSegmentRecord*>& segments,
                             const std::unordered_map<std::string, const DisaArcRecord*>& arcs,
+                            const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
                             std::string owner_id, std::optional<std::string> owner_stamp, std::string layer,
                             double width, std::vector<FootprintDiagnostic>& diagnostics) {
   for (std::size_t index = 0; index < polycurve.curves.size(); ++index) {
@@ -94,9 +119,12 @@ void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& p
                                  .width = width});
     } else if (const auto arc = arcs.find(reference); arc != arcs.end()) {
       append_arc_segments(footprint, *arc->second, owner_id + "-" + std::to_string(index), stamp, layer, width);
+    } else if (const auto rectangle = rectangles.find(reference); rectangle != rectangles.end()) {
+      append_rectangle_lines(footprint, *rectangle->second, owner_id + "-" + std::to_string(index), stamp,
+                             layer, width);
     } else {
       diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                     "DFOO Polycurve2D references a missing LineSegment2D or Arc2D: " + reference,
+                                     "DFOO Polycurve2D references a missing supported curve geometry: " + reference,
                                      "$.Polycurve2D." + polycurve.id + ".Curve"));
     }
   }

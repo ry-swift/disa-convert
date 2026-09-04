@@ -31,7 +31,7 @@ bool one_of(std::string_view value, std::initializer_list<std::string_view> valu
 bool supported(std::string_view type) {
   return one_of(type, {"Footprint", "Pad", "PadStack", "PadShape", "Rectangle", "Circle2D", "Arc2D",
                        "LineSegment2D", "Polycurve2D", "Polygon2D", "Text2D", "FootprintAttribute",
-                       "FootprintLine", "FootprintRegion"});
+                       "FootprintText", "FootprintLine", "FootprintRegion"});
 }
 
 std::string node_text(const DisaXmlDocument& document, std::size_t node) {
@@ -95,21 +95,23 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   std::vector<Reference> result;
   if (object.type == "Footprint") {
     append_refs(document, object.node, "Pad", {"Pad"}, result);
-    append_refs(document, object.node, "Shapes", {"FootprintLine", "FootprintRegion", "FootprintAttribute"}, result);
+    append_refs(document, object.node, "Shapes",
+                {"FootprintLine", "FootprintRegion", "FootprintAttribute", "FootprintText"}, result);
   } else if (object.type == "Pad") append_refs(document, object.node, "PadStack", {"PadStack"}, result);
   else if (object.type == "PadStack") {
     append_nested_refs(document, object.node, "LayerPadShape", "RegularPad", {"PadShape"}, result);
-    append_nested_refs(document, object.node, "Drill", "HoleShape", {"Circle2D"}, result);
+    append_nested_refs(document, object.node, "Drill", "HoleShape", {"Circle2D", "Rectangle"}, result);
   } else if (object.type == "PadShape") append_refs(document, object.node, "Shape", {"Rectangle", "Circle2D"}, result);
   else if (object.type == "FootprintLine")
     append_refs(document, object.node, "Shape", {"Polycurve2D", "Circle2D", "Arc2D"}, result);
   else if (object.type == "FootprintRegion") append_refs(document, object.node, "Shape", {"Polygon2D"}, result);
-  else if (object.type == "FootprintAttribute") append_refs(document, object.node, "Text", {"Text2D"}, result);
+  else if (object.type == "FootprintAttribute" || object.type == "FootprintText")
+    append_refs(document, object.node, "Text", {"Text2D"}, result);
   else if (object.type == "Polygon2D") {
-    append_refs(document, object.node, "Outline", {"Polycurve2D"}, result);
-    append_refs(document, object.node, "Hole", {"Polycurve2D"}, result);
+    append_refs(document, object.node, "Outline", {"Polycurve2D", "Circle2D"}, result);
+    append_refs(document, object.node, "Hole", {"Polycurve2D", "Circle2D"}, result);
   } else if (object.type == "Polycurve2D")
-    append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D"}, result);
+    append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D", "Rectangle"}, result);
   return result;
 }
 
@@ -272,13 +274,16 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
         .at = {.x = origin.x, .y = origin.y,
                .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / kPi},
         .font_size = detail::disa_xml_number(*document, node, "FontSize").value_or(1.0)});
-    } else if (object.type == "FootprintAttribute") records.attributes.push_back(
+    } else if (object.type == "FootprintAttribute" || object.type == "FootprintText") records.attributes.push_back(
         {.id = id, .uuid = uuid(*document, node),
-         .key = detail::disa_xml_text(*document, node, "Key").value_or(""),
-         .value = detail::disa_xml_text(*document, node, "Value").value_or(""),
+         .key = object.type == "FootprintAttribute"
+                    ? detail::disa_xml_text(*document, node, "Key").value_or("") : "",
+         .value = object.type == "FootprintAttribute"
+                      ? detail::disa_xml_text(*document, node, "Value").value_or("") : "",
          .layer = detail::disa_xml_text(*document, node, "Layer").value_or(""),
          .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
-         .value_visible = detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true)});
+         .value_visible = object.type == "FootprintText" ||
+                          detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true)});
     else if (object.type == "FootprintLine") records.lines.push_back(
         {.id = id, .uuid = uuid(*document, node),
          .layer = detail::disa_xml_text(*document, node, "Layer").value_or(""),

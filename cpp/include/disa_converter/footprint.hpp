@@ -54,7 +54,7 @@ struct FootprintPadStackIR {
   std::string type;
   Point2D size;
   std::string shape = "rect";
-  std::optional<double> drill_diameter;
+  std::optional<Point2D> drill_size;
   bool drill_plated = true;
   std::vector<std::string> layers;
   std::vector<FootprintPadStackLayerIR> layer_shapes;
@@ -69,7 +69,7 @@ struct FootprintPadIR {
   Placement2D at;
   Point2D size;
   std::string shape = "rect";
-  std::optional<double> drill_diameter;
+  std::optional<Point2D> drill_size;
   std::vector<std::string> layers;
 };
 

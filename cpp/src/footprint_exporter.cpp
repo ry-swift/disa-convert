@@ -10,18 +10,6 @@ FootprintDiagnostic blocking(std::string code, std::string message) {
   return {"blocking", std::move(code), std::move(message), "export"};
 }
 
-bool has_unplated_drill(const FootprintPackageIR& package) {
-  for (const auto& footprint : package.footprints) {
-    for (const auto& stack : footprint.pad_stacks) {
-      if (!stack.drill_plated || stack.type == "np_thru_hole") return true;
-    }
-    for (const auto& pad : footprint.pads) {
-      if (pad.type == "np_thru_hole") return true;
-    }
-  }
-  return false;
-}
-
 bool has_unsupported_padstack(const FootprintPackageIR& package) {
   const auto supported_shape = [](std::string_view shape) {
     return shape.empty() || shape == "rect" || shape == "circle" || shape == "square" || shape == "oval";
@@ -51,9 +39,10 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
         if (!supported_layer(layer.layer) || !supported_shape(layer.shape) || !positive_size(layer.size)) return true;
       }
       if (stack.layer_shapes.empty() && (stack.layers.empty() || !positive_size(stack.size))) return true;
-      const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole";
-      if ((stack.drill_diameter && *stack.drill_diameter <= 0.0) ||
-          (requires_drill && !stack.drill_diameter) || (stack.drill_diameter && !has_copper(stack))) return true;
+      const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole" ||
+                                  stack.type == "np_thru_hole";
+      if ((stack.drill_size && !positive_size(*stack.drill_size)) ||
+          (requires_drill && !stack.drill_size) || (stack.drill_size && !has_copper(stack))) return true;
     }
     for (const auto& pad : footprint.pads) {
       if (!supported_shape(pad.shape) ||
@@ -63,8 +52,9 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
         return !pad.pad_stack.empty() && (item.name == pad.pad_stack || item.id == pad.pad_stack);
       });
       if (stack == footprint.pad_stacks.end() && (pad.layers.empty() || !positive_size(pad.size))) return true;
-      const auto drill = stack == footprint.pad_stacks.end() ? pad.drill_diameter : stack->drill_diameter;
-      if ((drill && *drill <= 0.0) || (pad.type == "thru_hole" && !drill)) return true;
+      const auto drill = stack == footprint.pad_stacks.end() ? pad.drill_size : stack->drill_size;
+      if ((drill && !positive_size(*drill)) ||
+          ((pad.type == "thru_hole" || pad.type == "np_thru_hole") && !drill)) return true;
       if (drill && !(stack == footprint.pad_stacks.end()
                          ? positive_size(pad.size) && std::any_of(pad.layers.begin(), pad.layers.end(), copper_layer)
                          : has_copper(*stack))) return true;
@@ -79,11 +69,6 @@ GftpExportResult export_gftp(const FootprintPackageIR& package, bool trailing_ne
   GftpExportResult result;
   if (package.footprints.empty()) {
     result.diagnostics.push_back(blocking("EMPTY_FOOTPRINT_PACKAGE", "Footprint export requires one footprint."));
-    return result;
-  }
-  if (has_unplated_drill(package)) {
-    result.diagnostics.push_back(
-        blocking("UNSUPPORTED_GFTP_DRILL_PLATING", "GFTP does not have a verified mapping for unplated drills."));
     return result;
   }
   if (has_unsupported_padstack(package)) {

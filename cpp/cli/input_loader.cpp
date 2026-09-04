@@ -1,4 +1,5 @@
 #include "input_loader.hpp"
+#include "path_utf8.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -59,10 +60,10 @@ LoadedInput read_stdin_bounded(std::size_t max_bytes) {
 LoadedInput read_regular_file_bounded(const std::filesystem::path& path, std::size_t max_bytes) {
   std::error_code error;
   const auto size = std::filesystem::file_size(path, error);
-  if (error) return failure("Unable to read input file size: " + path.string());
-  if (size > max_bytes) return failure("Input file exceeds --max-bytes limit: " + path.string());
+  if (error) return failure("Unable to read input file size: " + path_to_utf8(path));
+  if (size > max_bytes) return failure("Input file exceeds --max-bytes limit: " + path_to_utf8(path));
   std::ifstream stream(path, std::ios::binary);
-  if (!stream) return failure("Unable to open input file: " + path.string());
+  if (!stream) return failure("Unable to open input file: " + path_to_utf8(path));
   std::ostringstream buffer;
   buffer << stream.rdbuf();
   LoadedInput input;
@@ -77,7 +78,7 @@ DirectoryListing directory_file_names(const std::filesystem::path& path) {
   std::error_code error;
   std::filesystem::directory_iterator iterator(path, error);
   if (error) {
-    listing.message = "Unable to enumerate input directory: " + path.string() + ": " + error.message();
+    listing.message = "Unable to enumerate input directory: " + path_to_utf8(path) + ": " + error.message();
     return listing;
   }
   const std::filesystem::directory_iterator end;
@@ -91,15 +92,15 @@ DirectoryListing directory_file_names(const std::filesystem::path& path) {
                           std::to_string(kDisaDirectoryMaxFiles) + " files.";
         return listing;
       }
-      listing.names.push_back(iterator->path().filename().string());
+      listing.names.push_back(path_to_utf8(iterator->path().filename()));
     } else if (entry_error) {
-      listing.message = "Unable to inspect directory entry: " + iterator->path().string() + ": " +
+      listing.message = "Unable to inspect directory entry: " + path_to_utf8(iterator->path()) + ": " +
                         entry_error.message();
       return listing;
     }
     iterator.increment(error);
     if (error) {
-      listing.message = "Unable to enumerate input directory: " + path.string() + ": " + error.message();
+      listing.message = "Unable to enumerate input directory: " + path_to_utf8(path) + ": " + error.message();
       return listing;
     }
   }
@@ -182,12 +183,12 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
   LoadedInput input;
   input.ok = true;
   input.batch_format = *format;
-  input.directory_name = path.filename().string().empty() ? "disa-batch" : path.filename().string();
+  input.directory_name = path_to_utf8(path.filename()).empty() ? "disa-batch" : path_to_utf8(path.filename());
   for (const auto& name : listing.names) {
     // 每个 DISA 文件先受单文件上限约束，再计入目录总量；两层限制分别覆盖单个异常大文件和大量
     // 小文件累积耗尽内存这两类输入风险。
     if (!matches_xml_family(name, selected->long_extension, selected->short_extension)) continue;
-    auto file = read_regular_file_bounded(path / name, options.max_bytes);
+    auto file = read_regular_file_bounded(path / path_from_utf8(name), options.max_bytes);
     if (!file.ok) return file;
     if (file.source_bytes > options.max_bytes - input.source_bytes) {
       return failure("Input exceeds " + std::to_string(options.max_bytes) + " bytes: " +
@@ -203,14 +204,14 @@ LoadedInput read_disa_directory_bounded(const std::filesystem::path& path, const
 
 LoadedInput load_input_bounded(const InputLoadOptions& options) {
   if (options.input == "-") return read_stdin_bounded(options.max_bytes);
-  const std::filesystem::path path(options.input);
+  const auto path = path_from_utf8(options.input);
   std::error_code error;
   if (!std::filesystem::exists(path, error)) {
-    if (error) return failure("Unable to inspect input path: " + path.string() + ": " + error.message());
-    return failure("Input file does not exist: " + path.string());
+    if (error) return failure("Unable to inspect input path: " + path_to_utf8(path) + ": " + error.message());
+    return failure("Input file does not exist: " + path_to_utf8(path));
   }
   if (std::filesystem::is_directory(path, error)) return read_disa_directory_bounded(path, options);
-  if (error) return failure("Unable to inspect input path: " + path.string() + ": " + error.message());
+  if (error) return failure("Unable to inspect input path: " + path_to_utf8(path) + ": " + error.message());
   return read_regular_file_bounded(path, options.max_bytes);
 }
 

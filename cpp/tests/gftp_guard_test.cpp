@@ -22,7 +22,7 @@ disa_converter::FootprintPackageIR package_with_stack(bool plated, std::string s
       .type = plated ? "through-pin" : "np_thru_hole",
       .size = {1.5, 1.5},
       .shape = std::move(shape),
-      .drill_diameter = 0.8,
+      .drill_size = disa_converter::Point2D{0.8, 0.8},
       .drill_plated = plated,
       .layers = {"*.Cu", "*.Mask"},
   });
@@ -33,7 +33,7 @@ disa_converter::FootprintPackageIR package_with_stack(bool plated, std::string s
       .type = plated ? "thru_hole" : "np_thru_hole",
       .size = {1.5, 1.5},
       .shape = "rect",
-      .drill_diameter = 0.8,
+      .drill_size = disa_converter::Point2D{0.8, 0.8},
       .layers = {"*.Cu", "*.Mask"},
   });
   return {.footprints = {std::move(footprint)}};
@@ -45,8 +45,8 @@ void exports_valid_stack_and_blocks_unsafe_stacks() {
           "Expected valid through stack export.");
 
   const auto unplated = disa_converter::export_gftp(package_with_stack(false));
-  require(!unplated.ok && unplated.diagnostics.front().code == "UNSUPPORTED_GFTP_DRILL_PLATING",
-          "Expected unplated drill guard.");
+  require(unplated.ok && unplated.content.find("(plating 1)") != std::string::npos,
+          "Expected unplated drill export.");
 
   const auto unsupported = disa_converter::export_gftp(package_with_stack(true, "custom"));
   require(!unsupported.ok && unsupported.diagnostics.front().code == "UNSUPPORTED_GFTP_PADSTACK",
