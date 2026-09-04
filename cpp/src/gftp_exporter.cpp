@@ -39,6 +39,7 @@ std::string gftp_layer_name(std::string_view layer) {
   if (layer == "F.Fab") return "Assembly_Top";
   if (layer == "B.Fab") return "Assembly_Bottom";
   if (layer == "Dwgs.User") return "DocumentLayer";
+  if (layer == "Edge.Cuts") return "BoardOutlineLayer";
   if (layer == "*.Cu") return "InnerLayer";
   return std::string(layer);
 }

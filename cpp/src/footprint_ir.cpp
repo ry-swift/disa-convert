@@ -63,7 +63,7 @@ std::optional<std::vector<std::string>> gftp_layers_from_disa(const DisaPadStack
   return layers.empty() ? std::nullopt : std::optional<std::vector<std::string>>(layers);
 }
 
-std::string gftp_pad_layer_from_disa(std::string_view layer) {
+std::string physical_layer_from_disa(std::string_view layer) {
   if (layer == "TopLayer") return "F.Cu";
   if (layer == "TopSolderMaskLayer") return "F.Mask";
   if (layer == "TopPasteMaskLayer") return "F.Paste";
@@ -71,11 +71,13 @@ std::string gftp_pad_layer_from_disa(std::string_view layer) {
   if (layer == "BottomSolderMaskLayer") return "B.Mask";
   if (layer == "BottomPasteMaskLayer") return "B.Paste";
   if (layer == "InnerLayer") return "*.Cu";
+  if (layer == "BoardOutlineLayer") return "Edge.Cuts";
   return {};
 }
 
 std::string map_graphic_layer(std::string_view layer, std::vector<FootprintDiagnostic>& diagnostics,
                               std::string path) {
+  if (const auto physical_layer = physical_layer_from_disa(layer); !physical_layer.empty()) return physical_layer;
   if (layer == "TopSilkscreenLayer") return "F.SilkS";
   if (layer == "TopAssemblyLayer") return "F.Fab";
   if (layer == "BottomSilkscreenLayer") return "B.SilkS";
@@ -229,7 +231,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         }
         const auto layer_projection = project_pad_shape(*pad_shape->second, rectangles, circles, diagnostics);
         if (!layer_projection) continue;
-        const auto layer = gftp_pad_layer_from_disa(layer_shape.layer);
+        const auto layer = physical_layer_from_disa(layer_shape.layer);
         if (layer.empty()) continue;
         layer_shapes.push_back({.layer = layer,
                                 .size = layer_projection->size,

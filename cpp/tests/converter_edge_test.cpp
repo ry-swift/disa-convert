@@ -171,6 +171,45 @@ void blocks_gftp_safety_failure() {
   require_blocked(result, "UNSUPPORTED_GFTP_DRILL_PLATING");
 }
 
+void maps_standard_physical_graphic_layers() {
+  const auto convert_layer = [](std::string_view layer) {
+    const auto source = xml_root(
+        "<LineSegment2D><ID>segment</ID><StartPoint><X>0</X><Y>0</Y></StartPoint>"
+        "<EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>"
+        "<Polycurve2D><ID>curve</ID><Curve>segment</Curve></Polycurve2D>"
+        "<Polygon2D><ID>polygon</ID><Outline>curve</Outline></Polygon2D>"
+        "<FootprintLine><ID>line</ID><Layer>" + std::string(layer) +
+        "</Layer><LineWidth>0.1</LineWidth><Shape>curve</Shape></FootprintLine>"
+        "<FootprintRegion><ID>region</ID><Layer>" + std::string(layer) +
+        "</Layer><RegionType>Fill</RegionType><Shape>polygon</Shape></FootprintRegion>"
+        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
+    return disa_converter::run_conversion({.input_name = "layer-map.dfoo",
+                                           .input_format = "disa-xml-dfoo",
+                                           .source_bytes = source.size()},
+                                          source);
+  };
+
+  for (const auto& [disa_layer, gftp_layer] : {
+           std::pair{std::string_view("TopLayer"), std::string_view("TopLayer")},
+           std::pair{std::string_view("BottomLayer"), std::string_view("BottomLayer")},
+           std::pair{std::string_view("TopSolderMaskLayer"), std::string_view("TopSolderMaskLayer")},
+           std::pair{std::string_view("BottomSolderMaskLayer"), std::string_view("BottomSolderMaskLayer")},
+           std::pair{std::string_view("TopPasteMaskLayer"), std::string_view("TopPasteMaskLayer")},
+           std::pair{std::string_view("BottomPasteMaskLayer"), std::string_view("BottomPasteMaskLayer")},
+           std::pair{std::string_view("InnerLayer"), std::string_view("InnerLayer")},
+           std::pair{std::string_view("BoardOutlineLayer"), std::string_view("BoardOutlineLayer")},
+       }) {
+    const auto result = convert_layer(disa_layer);
+    require(result.ok && result.artifacts.size() == 1U,
+            "Standard DFOO physical graphic layer must convert: " + std::string(disa_layer));
+    require(result.artifacts.front().content.find("(layer \"" + std::string(gftp_layer) + "\")") !=
+                std::string::npos,
+            "GFTP must preserve the physical graphic layer name: " + std::string(gftp_layer));
+  }
+
+  require_blocked(convert_layer("ComponentBodyLayer"), "UNSUPPORTED_DFOO_LAYER");
+}
+
 void blocks_mixed_batches_atomically() {
   const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown/></customer:anything>";
   for (const auto& [format, file_name, known] : {
@@ -281,6 +320,7 @@ int main() {
     blocks_arbitrary_xml();
     blocks_unknown_or_invalid_active_semantics();
     blocks_gftp_safety_failure();
+    maps_standard_physical_graphic_layers();
     blocks_mixed_batches_atomically();
     return 0;
   } catch (const std::exception& error) {
