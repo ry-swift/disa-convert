@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: human_needed
-last_updated: "2026-09-15T02:45:20Z"
+last_updated: "2026-09-15T03:18:09Z"
 ---
 
 # Project State
@@ -35,6 +35,7 @@ last_updated: "2026-09-15T02:45:20Z"
 | 260901-k78 | 删除完整性双模式并升级 stdout 2.0 | 2026-09-01 | 8443a65 | Verified | [260901-k78-cli-require-native-stdout-nativecomplete](./quick/260901-k78-cli-require-native-stdout-nativecomplete/) |
 | 260901-lse | 根据当前 disa-converter CLI 行为更新 PC 端使用指南 | 2026-09-02 | 0bebb02 |  | [260901-lse-disa-converter-cli-docs-pc-md](./quick/260901-lse-disa-converter-cli-docs-pc-md/) |
 | 260915-eo2 | 交付 4 页精简 Word 设计说明，含架构和两张转换流程图 | 2026-09-15 | 本地交付 | 文档已验收；样本脚本状态断言不符，转换补验通过 | [260915-eo2-disa-converter-word-4-5](./quick/260915-eo2-disa-converter-word-4-5/) |
+| 260915-ffl | 内部 C++ 团队源码图解：六图、真实调用实验与阅读路线 | 2026-09-15 | 13ff8c6 | 图示与示例已验收；19 项测试和样本补验通过，历史状态断言仍不符 | [260915-ffl-c](./quick/260915-ffl-c/) |
 
 ### Blockers/Concerns
 
@@ -44,4 +45,4 @@ last_updated: "2026-09-15T02:45:20Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-15 - 完成 quick task 260915-eo2：交付精简设计说明 Word，4 页 3 图，逐页验收通过；构建和 19 项 CTest 通过，真实样本转换补验通过，原脚本因 sys.dsym 已跟踪而触发历史断言。
+Last activity: 2026-09-15 - 完成 quick task 260915-ffl：交付内部 C++ 源码图解，六图逐一渲染、内存示例编译运行通过；fresh 构建、19 项 CTest、前向 smoke、14 DSYM 与 BUSPCI 补验通过；原样本脚本仍因 sys.dsym 已跟踪而触发历史断言。
