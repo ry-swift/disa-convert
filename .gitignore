@@ -98,11 +98,12 @@ node_modules/
 .eslintcache
 .stylelintcache
 
-# 当前只允许 PC 交付文档入库；其它文档草稿默认留在本地。
+# PC 使用指南与内部 C++ 图解入库；其它文档草稿默认留在本地。
 docs/
 !docs/
 docs/*
 !docs/pc端使用指南.md
+!docs/C++项目图解.md
 
 # GSD 交付证据准入；其它 .planning 草稿继续忽略。
 !.planning/

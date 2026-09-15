@@ -1,5 +1,7 @@
 # disa-converter PC 端使用指南
 
+内部 C++ 开发者请先阅读 [C++ 项目图解](C++项目图解.md)，了解模块职责、数据流与源码阅读顺序。本页说明现有 CLI 的操作与进程调用合同。
+
 `disa-converter` 是 C++20 命令行程序，只执行 XML DSYM→GSYM 和 XML DFOO→GFTP 两条前向转换。客户程序通过外部进程调用它；内部 core 不是进程内 SDK，也不承诺稳定 ABI。
 
 ## 1. 准备可执行文件
@@ -128,18 +130,18 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 `diagnostics` 提供失败类别和 blocking 诊断；不要仅通过 stderr 文本判定结果。
 
-## 7. Java 8+ 接入
+## 7. 调用方的进程处理流程
 
-交付包 `docs/ProcessBuilderExample.java`（仓库路径 `examples/customer-java/ProcessBuilderExample.java`）只使用 Java 8 标准库调用外置 CLI，不需要我方 JAR 或进程内 SDK。客户程序应保留该示例的安全边界：
+客户程序调用外置 CLI 时，按以下顺序处理。当前仓库没有附带独立 Java 示例文件：
 
-- 用 `ProcessBuilder(List<String>)` 的参数数组调用，不拼接 shell 字符串。
-- CLI、输入和输出使用绝对路径，并检查 CLI/输入存在以及 Linux 执行权限。
-- 并发读取 stdout 和 stderr，不合并两个流；设置超时、捕获上限和超时后终止。
-- 解析唯一 stdout JSON，核对 `schemaVersion`、进程退出码、`ok` 和 `exitCode`。
-- 在最终输出的同一父目录创建临时文件；只有成功且临时文件存在、非空时才发布到最终路径。
-- 优先使用原子 move；文件系统不支持时，示例回退到替换 move，并在 `finally` 清理临时文件。
+1. 检查 CLI、输入的绝对路径和执行权限，准备最终输出同一父目录下的临时输出位置。
+2. 用参数数组启动进程，将临时位置作为 `--output`；不拼接 shell 字符串。
+3. 并发读取 stdout 和 stderr，不合并两个流；设置超时和捕获上限，超限后终止并回收进程。
+4. 按第 6 节校验唯一 JSON、版本、退出码和产物。进程崩溃、输出截断或 JSON 无效均按失败处理。
+5. 校验成功后才将临时产物发布到最终路径，优先使用文件系统支持的原子替换；不支持时，由调用方明确替换失败的恢复策略。
+6. 在成功或失败路径上均清理本次创建的临时文件。
 
-示例程序接收三个绝对路径参数：`<CLI> <输入> <最终输出>`。若客户业务使用目录批处理，还需对 `outputFiles` 中所有文件逐一完成非空校验后再发布。
+目录批处理先创建独立临时输出目录，逐一校验 `outputFiles` 中的所有文件再发布；多个文件逐个移动不等于整批原子发布。
 
 ## 8. 目标机验证边界
 
