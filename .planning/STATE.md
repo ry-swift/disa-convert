@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: human_needed
-last_updated: "2026-09-02T01:14:52Z"
+last_updated: "2026-09-15T02:45:20Z"
 ---
 
 # Project State
@@ -34,6 +34,7 @@ last_updated: "2026-09-02T01:14:52Z"
 | 260901-j4h | 将指定目录中的 4 个 XML DSYM 严格合并为单个 GSYM | 2026-09-01 | — | Verified | [260901-j4h-4-xml-dsym-gsym](./quick/260901-j4h-4-xml-dsym-gsym/) |
 | 260901-k78 | 删除完整性双模式并升级 stdout 2.0 | 2026-09-01 | 8443a65 | Verified | [260901-k78-cli-require-native-stdout-nativecomplete](./quick/260901-k78-cli-require-native-stdout-nativecomplete/) |
 | 260901-lse | 根据当前 disa-converter CLI 行为更新 PC 端使用指南 | 2026-09-02 | 0bebb02 |  | [260901-lse-disa-converter-cli-docs-pc-md](./quick/260901-lse-disa-converter-cli-docs-pc-md/) |
+| 260915-eo2 | 交付 4 页精简 Word 设计说明，含架构和两张转换流程图 | 2026-09-15 | 本地交付 | 文档已验收；样本脚本状态断言不符，转换补验通过 | [260915-eo2-disa-converter-word-4-5](./quick/260915-eo2-disa-converter-word-4-5/) |
 
 ### Blockers/Concerns
 
@@ -43,4 +44,4 @@ last_updated: "2026-09-02T01:14:52Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-02 - Completed quick task 260901-lse: updated the PC usage guide for the current CLI contract
+Last activity: 2026-09-15 - 完成 quick task 260915-eo2：交付精简设计说明 Word，4 页 3 图，逐页验收通过；构建和 19 项 CTest 通过，真实样本转换补验通过，原脚本因 sys.dsym 已跟踪而触发历史断言。
