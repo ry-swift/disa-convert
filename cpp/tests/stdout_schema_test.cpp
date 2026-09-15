@@ -103,10 +103,17 @@ void accepts_real_result_shapes(const Json& stdout_schema) {
                                                         .source_bytes = xml.size()}, xml);
   const auto incomplete = disa_converter::run_conversion({.input_name = "unknown.dsym",
                                                            .input_format = "disa-xml-dsym"}, "<Future/>");
+  const std::string ellipse_xml =
+      "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
+      "<Ellipse2D><ID>e</ID><RadiusX>1</RadiusX><RadiusY>2</RadiusY></Ellipse2D>"
+      "<SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape><Symbol><ID>s</ID></Symbol></root>";
+  const auto approximated = disa_converter::run_conversion({.input_name = "ellipse.dsym"}, ellipse_xml);
+  require(approximated.ok && approximated.diagnostics.size() == 1U &&
+          approximated.diagnostics.front().severity == "warning", "Ellipse must succeed with a warning.");
   const auto error = disa_converter::argument_error_result("bad");
   const auto help = disa_converter::help_result();
   const auto version = disa_converter::version_result();
-  for (const auto* result : {&success, &incomplete, &error, &help, &version}) {
+  for (const auto* result : {&success, &incomplete, &approximated, &error, &help, &version}) {
     require(validates(stdout_of(*result), stdout_schema), "A real CLI result must satisfy the checked-in schema.");
     require(result->schema_version == "2.0", "Every CLI result must use schemaVersion 2.0.");
   }

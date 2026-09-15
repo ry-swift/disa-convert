@@ -1,6 +1,7 @@
 #include "disa_converter/disa.hpp"
 #include "disa_symbol_common.hpp"
 #include "disa_symbol_defaults.hpp"
+#include "disa_symbol_ellipse.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -130,12 +131,9 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     graphic.center = found->second->center;
     graphic.radius = found->second->radius;
   } else if (const auto found = maps.ellipses.find(source.shape); found != maps.ellipses.end()) {
-    if (std::abs(found->second->radius_x - found->second->radius_y) > 1e-9) {
-      if (diagnostics) diagnostics->push_back(detail::disa_blocking("UNSUPPORTED_SYMBOL_ELLIPSE",
-          "GSYM cannot represent a non-circular DISA Ellipse2D without loss.", path));
-      return std::nullopt;
-    }
-    graphic.kind = "circle"; graphic.center = found->second->center; graphic.radius = found->second->radius_x;
+    auto projected = detail::ellipse_graphic(*found->second, diagnostics, path);
+    if (!projected) return std::nullopt;
+    graphic = std::move(*projected);
   } else if (const auto found = maps.line_segments.find(source.shape); found != maps.line_segments.end()) {
     graphic.kind = "polyline";
     graphic.points = {found->second->start, found->second->end};
@@ -322,6 +320,15 @@ void append_synthesized_subpart(SymbolIR& symbol, const DisaSubPartRecord& sourc
     symbol.units.push_back(std::move(pins_unit));
   }
 }
+// 校验和投影必须使用相同的缺省子部件，避免无 SubPart 时跳过错误诊断而丢图形。
+std::vector<DisaSubPartRecord> symbol_subparts(const DisaSymbolRecord& symbol, const DisaSymbolPackage& package) {
+  if (!symbol.subparts.empty()) return symbol.subparts;
+  DisaSubPartRecord fallback{.name = "1"};
+  for (const auto& shape : package.symbol_shapes) fallback.shapes.push_back(shape.id);
+  for (const auto& text : package.symbol_texts) fallback.shapes.push_back(text.id);
+  for (const auto& pin : package.pins) fallback.shapes.push_back(pin.id);
+  return {std::move(fallback)};
+}
 }  // namespace
 bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package) {
   return std::any_of(package.diagnostics.begin(), package.diagnostics.end(),
@@ -339,8 +346,9 @@ void validate_disa_symbol_package(DisaSymbolPackage& package) {
   }
   for (std::size_t symbol_index = 0; symbol_index < package.symbols.size(); ++symbol_index) {
     const auto& symbol = package.symbols[symbol_index];
-    for (std::size_t subpart_index = 0; subpart_index < symbol.subparts.size(); ++subpart_index) {
-      const auto& subpart = symbol.subparts[subpart_index];
+    const auto subparts = symbol_subparts(symbol, package);
+    for (std::size_t subpart_index = 0; subpart_index < subparts.size(); ++subpart_index) {
+      const auto& subpart = subparts[subpart_index];
       for (std::size_t shape_index = 0; shape_index < subpart.shapes.size(); ++shape_index) {
         const auto& shape_ref = subpart.shapes[shape_index];
         if (maps.pins.find(shape_ref) != maps.pins.end() || maps.attributes.find(shape_ref) != maps.attributes.end()) continue;
@@ -376,15 +384,7 @@ SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
       if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) continue;
       symbol.properties.push_back(property_from_attribute(symbol.id, attribute, maps));
     }
-    std::vector<DisaSubPartRecord> subparts = source_symbol.subparts;
-    if (subparts.empty()) {
-      DisaSubPartRecord fallback{.name = "1"};
-      for (const auto& shape : package.symbol_shapes) fallback.shapes.push_back(shape.id);
-      for (const auto& text : package.symbol_texts) fallback.shapes.push_back(text.id);
-      for (const auto& pin : package.pins) fallback.shapes.push_back(pin.id);
-      subparts.push_back(std::move(fallback));
-    }
-    for (const auto& source_subpart : subparts) {
+    for (const auto& source_subpart : symbol_subparts(source_symbol, package)) {
       if (!is_bare_disa_subpart_name(source_subpart.name) &&
           is_explicit_unit_name(symbol.name, source_subpart.name)) {
         append_explicit_subpart(symbol, source_subpart, maps);

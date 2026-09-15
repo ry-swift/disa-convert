@@ -104,6 +104,7 @@ struct DisaSymbolEllipseRecord {
   Point2D center;
   double radius_x = 0.0;
   double radius_y = 0.0;
+  Point2D axis_x{1.0, 0.0};
 };
 
 struct DisaSymbolArcRecord {

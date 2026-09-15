@@ -73,8 +73,9 @@ void projects_ellipses_and_accepts_attribute_shapes() {
       "<RadiusY>4</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>",
       "<Shapes>sh</Shapes>");
   const auto package = disa_converter::parse_disa_symbol_package_xml(unequal);
-  require(count_code(package.diagnostics, "UNSUPPORTED_SYMBOL_ELLIPSE") == 1U,
-          "Non-circular ellipse must be rejected explicitly.");
+  require(!disa_converter::has_blocking_disa_diagnostic(package) &&
+          count_code(package.diagnostics, "SYMBOL_ELLIPSE_APPROXIMATED") == 1U,
+          "Non-circular ellipse must convert with an approximation warning.");
 }
 
 void validates_only_declared_symbol_references() {
@@ -151,7 +152,9 @@ void blocks_unknown_or_invalid_active_semantics() {
                                                         .input_format = "disa-xml-dsym",
                                                         .source_bytes = unequal.size()},
                                                        unequal);
-  require_blocked(ellipse, "UNSUPPORTED_SYMBOL_ELLIPSE");
+  require(ellipse.ok && ellipse.exit_code == 0 && ellipse.artifacts.size() == 1U &&
+          count_code(ellipse.diagnostics, "SYMBOL_ELLIPSE_APPROXIMATED") == 1U,
+          "Non-circular ellipse must produce a complete artifact with a warning.");
 }
 
 void exports_extended_dfoo_geometry() {

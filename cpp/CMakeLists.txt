@@ -73,6 +73,7 @@ add_library(disa_converter_core STATIC
   src/disa_xml_document.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
+  src/disa_symbol_ellipse.cpp
   src/gsym_exporter.cpp
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
@@ -124,6 +125,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   endfunction()
   disa_converter_add_test(disa_converter_contract_tests tests/conversion_contract_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
+  disa_converter_add_test(disa_converter_ellipse_tests tests/symbol_ellipse_test.cpp)
   add_executable(disa_converter_stdout_schema_tests tests/stdout_schema_test.cpp)
   target_link_libraries(disa_converter_stdout_schema_tests
     PRIVATE DisaConverter::Core nlohmann_json::nlohmann_json)

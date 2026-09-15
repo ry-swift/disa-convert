@@ -154,7 +154,7 @@ bool valid_scalars(const DisaXmlDocument& document, const Object& object, DisaSy
     ok &= valid_number(document, node, "Radius", package) && valid_point(document, node, "CenterPoint", package);
   } else if (object.type == "Ellipse2D") {
     ok &= valid_number(document, node, "RadiusX", package) && valid_number(document, node, "RadiusY", package);
-    ok &= valid_point(document, node, "CenterPoint", package);
+    ok &= valid_point(document, node, "CenterPoint", package) && valid_point(document, node, "AxisX", package);
   } else if (object.type == "Arc2D") {
     ok &= valid_number(document, node, "Radius", package) && valid_number(document, node, "StartAngle", package) &&
           valid_number(document, node, "EndAngle", package) && valid_point(document, node, "CenterPoint", package);
@@ -277,7 +277,9 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     else if (object.type == "Ellipse2D") package.ellipses.push_back(
         {.id = id, .center = point(*document, node, "CenterPoint"),
          .radius_x = detail::disa_xml_number(*document, node, "RadiusX").value_or(0.0),
-         .radius_y = detail::disa_xml_number(*document, node, "RadiusY").value_or(0.0)});
+         .radius_y = detail::disa_xml_number(*document, node, "RadiusY").value_or(0.0),
+         .axis_x = detail::disa_xml_children(*document, node, "AxisX").empty()
+                       ? Point2D{1.0, 0.0} : point(*document, node, "AxisX")});
     else if (object.type == "Arc2D") package.arcs.push_back(
         {.id = id, .center = point(*document, node, "CenterPoint"),
          .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0),
