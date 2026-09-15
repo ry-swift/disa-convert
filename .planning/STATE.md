@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: human_needed
-last_updated: "2026-09-15T03:18:09Z"
+last_updated: "2026-09-15T09:09:55Z"
 ---
 
 # Project State
@@ -36,8 +36,11 @@ last_updated: "2026-09-15T03:18:09Z"
 | 260901-lse | 根据当前 disa-converter CLI 行为更新 PC 端使用指南 | 2026-09-02 | 0bebb02 |  | [260901-lse-disa-converter-cli-docs-pc-md](./quick/260901-lse-disa-converter-cli-docs-pc-md/) |
 | 260915-eo2 | 交付 4 页精简 Word 设计说明，含架构和两张转换流程图 | 2026-09-15 | 本地交付 | 文档已验收；样本脚本状态断言不符，转换补验通过 | [260915-eo2-disa-converter-word-4-5](./quick/260915-eo2-disa-converter-word-4-5/) |
 | 260915-ffl | 内部 C++ 团队源码图解：六图、真实调用实验与阅读路线 | 2026-09-15 | 13ff8c6 | 图示与示例已验收；19 项测试和样本补验通过，历史状态断言仍不符 | [260915-ffl-c](./quick/260915-ffl-c/) |
+| 260915-nms | 兼容 DSYM 非圆形椭圆，误差不超过 0.001 mm | 2026-09-15 | b1e163b | 20 项 CTest、TT、14 DSYM/BUSPCI 补验通过；目标端显示待验 | [260915-nms-dsym-ellipse-compat](./quick/260915-nms-dsym-ellipse-compat/) |
 
 ### Blockers/Concerns
+
+- 2026-09-15 椭圆兼容：Windows CTest 20/20、真实 TT 和样本补验通过；GCC 16 严格构建有既有聚合初始化警告，仅本地豁免该警告。原样本脚本仍含 sys.dsym 必须未跟踪的过时断言。
 
 - 目标 PC 软件仍需实测导入 GSYM/GFTP 后的原生对象、属性和制造语义。
 - Windows、UOS、银河麒麟不能用 macOS 开发证据代替真实目标机验证。
@@ -45,4 +48,4 @@ last_updated: "2026-09-15T03:18:09Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-15 - 完成 quick task 260915-ffl：交付内部 C++ 源码图解，六图逐一渲染、内存示例编译运行通过；fresh 构建、19 项 CTest、前向 smoke、14 DSYM 与 BUSPCI 补验通过；原样本脚本仍因 sys.dsym 已跟踪而触发历史断言。
+Last activity: 2026-09-15 - 完成 quick task 260915-nms：非圆形椭圆兼容及 Windows 测试包；TT 76 段，最大采样误差 0.000905 mm，其余内容对照一致；20 项 CTest、前向 smoke 和真实样本补验通过。原始严格编译警告及 sys.dsym 历史断言已记录，目标软件显示待验。
