@@ -34,7 +34,7 @@ bool contains_forbidden_name(std::string text) {
 }
 
 void converts_dsym_to_gsym_without_forbidden_fields() {
-  const std::string fixture = "video_schlib_VCC.xml.dsym";
+  const std::string fixture = "cpp/tests/fixtures/standard-symbol.dsym";
   const auto source = read_fixture(fixture);
   const auto result = disa_converter::run_conversion({
       .input_name = fixture,
@@ -46,7 +46,7 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
   require(result.artifacts.size() == 1U, "Expected one GSYM artifact.");
   require(result.metrics.symbol_count == 1U, "Known DSYM symbol count must remain stable.");
   require(result.artifacts.front().format_id == "gsch-symbol-lib", "Expected GSYM format id.");
-  require(result.artifacts.front().filename == "video_schlib_VCC.gsym", "Expected GSYM filename.");
+  require(result.artifacts.front().filename == "standard-symbol.gsym", "Expected GSYM filename.");
   require(result.artifacts.front().content.find("(gsch_symbol_lib") != std::string::npos,
           "Expected GSYM root node.");
   require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
@@ -55,7 +55,7 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
 }
 
 void converts_dfoo_to_gftp_without_forbidden_fields() {
-  const std::string fixture = "BUSPCI.xml.dfoo";
+  const std::string fixture = "cpp/tests/fixtures/standard-smd.dfoo";
   const auto source = read_fixture(fixture);
   const auto result = disa_converter::run_conversion({
       .input_name = fixture,
@@ -65,11 +65,11 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
   }, source);
   require(result.ok, "Expected DFOO conversion success: " + fixture);
   require(result.artifacts.size() == 1U, "Expected one GFTP artifact.");
-  require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 120U &&
-              result.metrics.graphic_count == 10U,
+  require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 1U &&
+              result.metrics.graphic_count == 1U,
           "Known DFOO native object counts must remain stable.");
   require(result.artifacts.front().format_id == "gftp-footprint", "Expected GFTP format id.");
-  require(result.artifacts.front().filename == "BUSPCI.gftp", "Expected GFTP filename.");
+  require(result.artifacts.front().filename == "standard-smd.gftp", "Expected GFTP filename.");
   require(result.artifacts.front().content.find("(footprint") != std::string::npos,
           "Expected GFTP root node.");
   require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
@@ -78,7 +78,7 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
 }
 
 void blocks_cross_kind_output() {
-  const auto source = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto source = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
   const auto result = disa_converter::run_conversion({
       .input_name = "video_schlib_VCC.xml.dsym",
       .input_format = "disa-xml-dsym",
@@ -106,12 +106,12 @@ void rejects_retired_json_inputs() {
 }
 
 void strips_long_and_short_xml_suffixes() {
-  const auto dsym = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto dsym = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
   const auto symbol = disa_converter::run_conversion({.input_name = "sys.dsym", .input_format = "disa-xml-dsym",
                                                        .source_bytes = dsym.size()}, dsym);
   require(symbol.ok && symbol.artifacts.front().filename == "sys.gsym", "Short DSYM suffix must be stripped.");
 
-  const auto dfoo = read_fixture("BUSPCI.xml.dfoo");
+  const auto dfoo = read_fixture("cpp/tests/fixtures/standard-smd.dfoo");
   const auto footprint = disa_converter::run_conversion({.input_name = "short.dfoo",
                                                           .input_format = "disa-xml-dfoo",
                                                           .source_bytes = dfoo.size()}, dfoo);
@@ -159,7 +159,7 @@ void rejects_native_inputs() {
 }
 
 void reports_stdout_schema_2_metrics() {
-  const auto source = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto source = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
   const auto result = disa_converter::run_conversion(
       {.input_name = "video_schlib_VCC.xml.dsym", .source_bytes = source.size()}, source);
   const auto json = disa_converter::result_to_json(result);
@@ -170,7 +170,7 @@ void reports_stdout_schema_2_metrics() {
 }
 
 void blocks_multi_footprint_projection() {
-  auto source = read_fixture("BUSPCI.xml.dfoo");
+  auto source = read_fixture("cpp/tests/fixtures/standard-smd.dfoo");
   const auto closing_root = source.find("</root>");
   require(closing_root != std::string::npos, "Expected DFOO root terminator.");
   source.insert(closing_root, "<Footprint><ID>second</ID><Name>second</Name></Footprint>");
@@ -185,7 +185,7 @@ void blocks_multi_footprint_projection() {
 }
 
 void resolves_suffixes_and_rejects_ambiguous_or_illegal_routes() {
-  const auto xml = read_fixture("video_schlib_VCC.xml.dsym");
+  const auto xml = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
   require(disa_converter::run_conversion({.input_name = "UPPER.XML.DSYM", .source_bytes = xml.size()}, xml).ok,
           "XML family suffix detection must be case-insensitive.");
   for (const auto& name : {std::string("ambiguous.xml"), std::string("-")}) {

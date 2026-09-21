@@ -140,8 +140,13 @@ SExprNode pin(const PinIR& value) {
   append(items, placement(value.at));
   if (value.length) items.push_back(list({symbol("length"), number(*value.length)}));
   if (value.hidden == true) items.push_back(symbol("hide"));
-  if (value.name) items.push_back(pin_text("name", value.name, value.name_effects));
-  if (value.number) items.push_back(pin_text("number", value.number, value.number_effects));
+  auto name_effects = value.name_effects;
+  auto number_effects = value.number_effects;
+  // 显式标签位置以独立文本表达，电气名称仍保留在引脚上；隐藏自动标签避免重叠。
+  if (value.name_at) { if (!name_effects) name_effects = TextEffects{}; name_effects->hidden = true; }
+  if (value.number_at) { if (!number_effects) number_effects = TextEffects{}; number_effects->hidden = true; }
+  if (value.name) items.push_back(pin_text("name", value.name, name_effects));
+  if (value.number) items.push_back(pin_text("number", value.number, number_effects));
   return list(std::move(items));
 }
 
@@ -149,6 +154,18 @@ SExprNode unit(const SymbolUnitIR& value) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   for (const auto& entry : value.graphics) items.push_back(graphic(entry));
   for (const auto& entry : value.pins) items.push_back(pin(entry));
+  for (const auto& entry : value.pins) {
+    if (entry.hidden == true) continue;
+    const auto label = [&](const std::optional<std::string>& text, const std::optional<Placement2D>& at,
+                           const std::optional<TextEffects>& text_effects) {
+      if (!text || !at || (text_effects && text_effects->hidden == true)) return;
+      SymbolGraphic g;
+      g.kind = "text"; g.value = text; g.at = at; g.effects = text_effects;
+      items.push_back(graphic({.kind = "text", .graphic = std::move(g)}));
+    };
+    label(entry.name, entry.name_at, entry.name_effects);
+    label(entry.number, entry.number_at, entry.number_effects);
+  }
   return list(std::move(items));
 }
 

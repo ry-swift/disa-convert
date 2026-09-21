@@ -246,9 +246,6 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
     }
   }
   if (stack.drill_size) {
-    add_missing_layer("F.Cu");
-    add_missing_layer("*.Cu");
-    add_missing_layer("B.Cu");
     std::stable_sort(layer_shapes.begin(), layer_shapes.end(), [](const auto& left, const auto& right) {
       const auto rank = [](std::string_view layer) {
         if (layer == "F.Cu") return 0;

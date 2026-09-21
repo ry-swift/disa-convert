@@ -71,9 +71,14 @@ add_library(disa_converter_core STATIC
   src/disa_symbol_common.cpp
   src/disa_symbol_defaults.cpp
   src/disa_xml_document.cpp
+  src/disa_xml_namespace.cpp
+  src/disa_standard.cpp
+  src/disa_reference_graph.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
+  src/disa_symbol_geometry.cpp
   src/disa_symbol_ellipse.cpp
+  src/disa_geometry.cpp
   src/gsym_exporter.cpp
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
@@ -126,6 +131,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_contract_tests tests/conversion_contract_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
   disa_converter_add_test(disa_converter_ellipse_tests tests/symbol_ellipse_test.cpp)
+  disa_converter_add_test(disa_converter_standard_tests tests/standard_rules_test.cpp)
   add_executable(disa_converter_stdout_schema_tests tests/stdout_schema_test.cpp)
   target_link_libraries(disa_converter_stdout_schema_tests
     PRIVATE DisaConverter::Core nlohmann_json::nlohmann_json)
@@ -159,15 +165,15 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
     endfunction()
     disa_converter_add_conversion_smoke(
       disa_converter_xml_dsym_to_gsym
-      "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym"
       gsch-symbol-lib "${CMAKE_CURRENT_BINARY_DIR}/smoke-xml.gsym")
     disa_converter_add_conversion_smoke(
       disa_converter_xml_dfoo_to_gftp
-      "${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-smd.dfoo"
       gftp-footprint "${CMAKE_CURRENT_BINARY_DIR}/smoke-xml.gftp")
     add_test(NAME disa_converter_stdin_dsym
       COMMAND "${CMAKE_COMMAND}"
-              -DDISA_CONVERTER_STDIN_FILE="${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+              -DDISA_CONVERTER_STDIN_FILE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym"
               -DDISA_CONVERTER_EXPECTED_EXIT=0
               -DDISA_CONVERTER_EXPECTED_STDOUT=gsch-symbol-lib
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
@@ -176,9 +182,9 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
     set(DISA_CONVERTER_BATCH_DIR "${CMAKE_CURRENT_BINARY_DIR}/dsym-batch")
     file(REMOVE_RECURSE "${DISA_CONVERTER_BATCH_DIR}")
     file(MAKE_DIRECTORY "${DISA_CONVERTER_BATCH_DIR}")
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym"
                    "${DISA_CONVERTER_BATCH_DIR}/a.xml.dsym" COPYONLY)
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym"
                    "${DISA_CONVERTER_BATCH_DIR}/b.dsym" COPYONLY)
     file(WRITE "${DISA_CONVERTER_BATCH_DIR}/ignored.json.dsym" "{}")
     disa_converter_add_conversion_smoke(
@@ -189,9 +195,9 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
     set(DISA_CONVERTER_DFOO_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/dfoo-batch-output")
     file(REMOVE_RECURSE "${DISA_CONVERTER_DFOO_BATCH_DIR}" "${DISA_CONVERTER_DFOO_OUTPUT_DIR}")
     file(MAKE_DIRECTORY "${DISA_CONVERTER_DFOO_BATCH_DIR}" "${DISA_CONVERTER_DFOO_OUTPUT_DIR}")
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-smd.dfoo"
                    "${DISA_CONVERTER_DFOO_BATCH_DIR}/a.xml.dfoo" COPYONLY)
-    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../BUSPCI.xml.dfoo"
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-smd.dfoo"
                    "${DISA_CONVERTER_DFOO_BATCH_DIR}/b.dfoo" COPYONLY)
     file(WRITE "${DISA_CONVERTER_DFOO_BATCH_DIR}/ignored.json.dfoo" "{}")
     add_test(NAME disa_converter_dfoo_directory
@@ -209,7 +215,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_IO_ERROR
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
               $<TARGET_FILE:disa-converter> convert
-              --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym" --max-bytes 1)
+              --input "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym" --max-bytes 1)
 
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/retired.json.dsym" "{}")
     foreach(DISA_CONVERTER_JSON_FORMAT IN ITEMS disa-json-dsym disa-json-dfoo)
@@ -219,7 +225,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
                 -DDISA_CONVERTER_EXPECTED_STDOUT=JSON.DISA.input.is.no.longer.supported
                 -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
                 $<TARGET_FILE:disa-converter> convert
-                --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+                --input "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym"
                 --input-format ${DISA_CONVERTER_JSON_FORMAT})
     endforeach()
     add_test(NAME disa_converter_reject_auto_json
@@ -244,7 +250,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
               -DDISA_CONVERTER_EXPECTED_EXIT=2
               -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR.*Unknown.option
               -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
-              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/../video_schlib_VCC.xml.dsym"
+              $<TARGET_FILE:disa-converter> convert --input "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/standard-symbol.dsym"
               ${DISA_CONVERTER_RETIRED_OPTION})
     add_test(NAME disa_converter_version COMMAND disa-converter --version)
     set_tests_properties(disa_converter_version PROPERTIES PASS_REGULAR_EXPRESSION "disa-converter")

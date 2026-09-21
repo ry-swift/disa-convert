@@ -53,13 +53,13 @@ JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或�
 Windows 单文件 DSYM：
 
 ```powershell
-.\bin\disa-converter.exe convert -i "C:\work\video_schlib_VCC.xml.dsym" -o "C:\work\video_schlib_VCC.gsym"
+.\bin\disa-converter.exe convert -i "C:\work\standard-symbol.dsym" -o "C:\work\standard-symbol.gsym"
 ```
 
 Windows 单文件 DFOO：
 
 ```powershell
-.\bin\disa-converter.exe convert -i "C:\work\BUSPCI.xml.dfoo" -o "C:\work\BUSPCI.gftp"
+.\bin\disa-converter.exe convert -i "C:\work\standard-smd.dfoo" -o "C:\work\standard-smd.gftp"
 ```
 
 Windows DSYM 目录会合并为一个 GSYM：
@@ -78,7 +78,7 @@ New-Item -ItemType Directory -Force "C:\work\gftp-output" | Out-Null
 Linux 上的调用参数不变：
 
 ```bash
-./bin/disa-converter convert -i "/data/video_schlib_VCC.xml.dsym" -o "/data/video_schlib_VCC.gsym"
+./bin/disa-converter convert -i "/data/standard-symbol.dsym" -o "/data/standard-symbol.gsym"
 ```
 
 ## 4. 参数与输入规则
@@ -146,3 +146,11 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 ## 8. 目标机验证边界
 
 开发机上的构建、CTest、schema 和转换验收只证明通用合同，不能替代目标机 release 证据。正式发布前必须在对应的真实 Windows 10/11、UOS V20 桌面版或银河麒麟 V10 桌面版主机上运行仓库提供的 release smoke，并确认操作系统、CPU 架构和解压后交付包均匹配。
+
+## 2026-09-21 标准覆盖与兼容变化
+
+依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。支持范围、逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。识别字段不代表能够转换：未确认目标表达的内容明确阻断，不能通过删除源字段绕过检查。
+
+本次不改变 CLI 参数、stdout 2.0 和退出码。此前会丢弃的 Depth、Purpose、容差、颜色等未映射内容，以及组合焊盘、热焊/隔离、多孔和 Fill/Keepout/Keepin，现在可能使整个输入失败。原始 14 个 DSYM 因 Depth/Purpose 等阻断；原始 BUSPCI 因 BlindBuriedVia 无已证实目标表达阻断，均保留为失败不写盘回归样本。不能将这次验收理解为这些文件转换成功。
+
+上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。生成文本已做自动验证；目标编辑器实际导入仍需验证。

@@ -118,6 +118,11 @@ void circle_and_style() {
     const auto style = "<LineWidth>0.254</LineWidth><LineStyle>Dash</LineStyle><LineVisible>" +
                        std::string(visible ? "true" : "false") + "</LineVisible><FillStyle>Solid</FillStyle>";
     const auto result = convert(source_xml(0.889, 1.016, {}, {}, false, style));
+    if (!visible) {
+      require(!result.ok && result.artifacts.empty(), "Hidden stroke must not become a zero-width visible stroke");
+      diagnostic(result, "TARGET_SEMANTICS_UNCONFIRMED", "blocking");
+      continue;
+    }
     (void)output_points(result);
     const auto styled = parse_s_expr_document(result.artifacts.front().content);
     const auto* graphic = find(styled.expressions.front(), "polyline");

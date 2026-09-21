@@ -2,6 +2,7 @@
 
 #include "disa_symbol_common.hpp"
 #include "disa_xml_document.hpp"
+#include "disa_standard.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -29,14 +30,8 @@ struct Reference {
   std::vector<std::string_view> allowed;
 };
 
-bool one_of(std::string_view value, std::initializer_list<std::string_view> values) {
-  return std::find(values.begin(), values.end(), value) != values.end();
-}
-
 bool supported(std::string_view type) {
-  return one_of(type, {"Symbol", "Pin", "SymbolAttribute", "FontDefinition", "Text2D", "SymbolText",
-                       "SymbolShape", "LineSegment2D", "Polycurve2D", "Circle2D", "Ellipse2D", "Arc2D",
-                       "Rectangle"});
+  return detail::standard_object_supported(type, false);
 }
 
 std::string node_text(const DisaXmlDocument& document, std::size_t node) {
@@ -101,68 +96,10 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   else if (object.type == "SymbolText") append_refs(document, object.node, "Text", {"Text2D"}, result);
   else if (object.type == "SymbolShape")
     append_refs(document, object.node, "Shape",
-                {"Rectangle", "Circle2D", "Ellipse2D", "LineSegment2D", "Polycurve2D", "Arc2D"}, result);
+                {"Rectangle", "Circle2D", "Ellipse2D", "LineSegment2D", "Polycurve2D", "Arc2D", "BezierCurve2D"}, result);
   else if (object.type == "Polycurve2D")
-    append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D"}, result);
+    append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D", "BezierCurve2D"}, result);
   return result;
-}
-
-bool valid_number(const DisaXmlDocument& document, std::size_t node, std::string_view field,
-                  DisaSymbolPackage& package) {
-  const auto text = detail::disa_xml_text(document, node, field);
-  if (!text) return true;
-  const auto value = detail::disa_xml_number(document, node, field);
-  if (value && std::isfinite(*value)) return true;
-  block(package, "INVALID_DISA_NUMBER", "DISA numeric field is invalid.",
-       document.nodes[detail::disa_xml_children(document, node, field).front()].path);
-  return false;
-}
-
-bool valid_bool(const DisaXmlDocument& document, std::size_t node, std::string_view field,
-                DisaSymbolPackage& package) {
-  const auto text = detail::disa_xml_text(document, node, field);
-  if (!text || detail::disa_xml_bool(document, node, field)) return true;
-  block(package, "INVALID_DISA_BOOLEAN", "DISA boolean field is invalid.",
-       document.nodes[detail::disa_xml_children(document, node, field).front()].path);
-  return false;
-}
-
-bool valid_point(const DisaXmlDocument& document, std::size_t node, std::string_view field,
-                 DisaSymbolPackage& package) {
-  const auto groups = detail::disa_xml_children(document, node, field);
-  return groups.empty() || (valid_number(document, groups.front(), "X", package) &&
-                            valid_number(document, groups.front(), "Y", package));
-}
-
-bool valid_scalars(const DisaXmlDocument& document, const Object& object, DisaSymbolPackage& package) {
-  const auto node = object.node;
-  bool ok = true;
-  if (object.type == "Pin") {
-    ok &= valid_number(document, node, "PinLength", package) && valid_number(document, node, "Rotation", package);
-    ok &= valid_bool(document, node, "PinVisible", package) && valid_point(document, node, "Location", package);
-  } else if (object.type == "FontDefinition") {
-    ok &= valid_number(document, node, "Weight", package) && valid_bool(document, node, "Italic", package);
-  } else if (object.type == "Text2D") {
-    ok &= valid_number(document, node, "FontSize", package) && valid_number(document, node, "Rotation", package);
-    ok &= valid_point(document, node, "OriginPoint", package);
-  } else if (object.type == "SymbolAttribute") ok &= valid_bool(document, node, "ValueVisible", package);
-  else if (object.type == "SymbolShape") {
-    ok &= valid_number(document, node, "LineWidth", package) && valid_bool(document, node, "LineVisible", package);
-  } else if (object.type == "LineSegment2D") {
-    ok &= valid_point(document, node, "StartPoint", package) && valid_point(document, node, "EndPoint", package);
-  } else if (object.type == "Circle2D") {
-    ok &= valid_number(document, node, "Radius", package) && valid_point(document, node, "CenterPoint", package);
-  } else if (object.type == "Ellipse2D") {
-    ok &= valid_number(document, node, "RadiusX", package) && valid_number(document, node, "RadiusY", package);
-    ok &= valid_point(document, node, "CenterPoint", package) && valid_point(document, node, "AxisX", package);
-  } else if (object.type == "Arc2D") {
-    ok &= valid_number(document, node, "Radius", package) && valid_number(document, node, "StartAngle", package) &&
-          valid_number(document, node, "EndAngle", package) && valid_point(document, node, "CenterPoint", package);
-  } else if (object.type == "Rectangle") {
-    ok &= valid_number(document, node, "Width", package) && valid_number(document, node, "Height", package) &&
-          valid_number(document, node, "Rotation", package) && valid_point(document, node, "Position", package);
-  }
-  return ok;
 }
 
 }  // namespace
@@ -171,6 +108,7 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   DisaSymbolPackage package{.format_id = "disa-xml-dsym"};
   auto document = std::make_shared<DisaXmlDocument>(detail::parse_disa_xml_document(
       source, {.max_bytes = detail::kMaxDisaSymbolPackageBytes}));
+  if (document->diagnostics.empty()) detail::normalize_disa_namespace(*document);
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});
   if (!document->diagnostics.empty() || !document->root_index) return package;
@@ -183,6 +121,8 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   }
 
   std::vector<Object> objects;
+  for (const auto& d : detail::validate_standard_cycles(*document, "Symbol"))
+    package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
   std::unordered_map<std::string, std::size_t> ids;
   std::unordered_set<std::size_t> duplicate_objects;
   for (const auto node : document->nodes[root].children) {
@@ -211,8 +151,12 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
       active.insert(index);
       pending.push_back(index);
       if (detail::disa_xml_children(*document, objects[index].node, "SubPart").empty()) {
-        for (std::size_t other = 0; other < objects.size(); ++other)
+        for (std::size_t other = 0; other < objects.size(); ++other) {
           if (supported(objects[other].type) && active.insert(other).second) pending.push_back(other);
+          else if (!supported(objects[other].type))
+            block(package, "UNSUPPORTED_DISA_OBJECT_TYPE", "隐式子部件包含未支持对象: " + objects[other].type,
+                  document->nodes[objects[other].node].path);
+        }
       }
     }
   }
@@ -242,7 +186,9 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
     if (!supported(object.type) || object.id.empty() || duplicate_objects.contains(index)) continue;
-    if (active.contains(index) && !valid_scalars(*document, object, package)) continue;
+    if (!active.contains(index)) continue;
+    for (const auto& d : detail::validate_standard_object(*document, object.node, false))
+      package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
     const auto node = object.node;
     const auto& id = object.id;
     if (object.type == "SymbolAttribute") package.attributes.push_back({
@@ -271,6 +217,13 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
         {.id = id, .start = point(*document, node, "StartPoint"), .end = point(*document, node, "EndPoint")});
     else if (object.type == "Polycurve2D") package.polycurves.push_back(
         {.id = id, .curves = child_texts(*document, node, "Curve")});
+    else if (object.type == "BezierCurve2D") {
+      DisaSymbolBezierRecord curve{.id = id};
+      for (const auto control : detail::disa_xml_children(*document, node, "ControlPoint"))
+        curve.points.push_back({detail::disa_xml_number(*document, control, "X").value_or(0),
+                                detail::disa_xml_number(*document, control, "Y").value_or(0)});
+      package.beziers.push_back(std::move(curve));
+    }
     else if (object.type == "Circle2D") package.circles.push_back(
         {.id = id, .center = point(*document, node, "CenterPoint"),
          .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0)});
@@ -290,7 +243,10 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
          .line_width = detail::disa_xml_number(*document, node, "LineWidth"),
          .line_style = detail::disa_xml_text(*document, node, "LineStyle"),
          .fill_style = detail::disa_xml_text(*document, node, "FillStyle"),
-         .line_visible = detail::disa_xml_bool(*document, node, "LineVisible")});
+         .line_visible = detail::disa_xml_bool(*document, node, "LineVisible"),
+         .fill_visible = detail::disa_xml_bool(*document, node, "FillVisible"),
+         .line_color = detail::disa_color(*document, node, "LineColor"),
+         .fill_color = detail::disa_color(*document, node, "FillColor")});
     else if (object.type == "Pin") {
       const auto location = point(*document, node, "Location");
       package.pins.push_back({.id = id,

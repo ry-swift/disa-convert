@@ -1,6 +1,7 @@
 #pragma once
 
 #include "disa_converter/symbol.hpp"
+#include "disa_converter/disa.hpp"
 
 #include <optional>
 #include <string>
@@ -101,11 +102,20 @@ struct FootprintPackageIR {
 struct DisaLayerPadShapeRecord {
   std::string layer;
   std::string regular_pad;
+  std::string thermal_pad;
+  std::string anti_pad;
 };
 
+struct DisaDrillFigureRecord {
+  std::string type, characters;
+  double width = 0, height = 0;
+};
 struct DisaDrillRecord {
   std::string hole_shape;
   bool plated = true;
+  std::vector<Point2D> positions;
+  std::optional<Point2D> hole_tolerance;
+  std::optional<DisaDrillFigureRecord> figure;
 };
 
 struct DisaPadStackRecord {
@@ -166,6 +176,7 @@ struct DisaFootprintRegionRecord {
   std::string layer;
   std::string region_type;
   std::string shape;
+  std::vector<std::string> prohibited_options;
 };
 
 struct DisaTextRecord {
@@ -174,6 +185,7 @@ struct DisaTextRecord {
   std::string text;
   Placement2D at;
   double font_size = 1.0;
+  std::string font_definition;
 };
 
 struct DisaFootprintAttributeRecord {
@@ -225,6 +237,7 @@ struct DisaFootprintRecordSet {
   std::vector<DisaTextRecord> texts;
   std::vector<DisaFootprintAttributeRecord> attributes;
   std::vector<DisaFootprintLineRecord> lines;
+  std::vector<DisaFontDefinitionRecord> fonts;
 };
 
 struct DisaFootprintPackage {

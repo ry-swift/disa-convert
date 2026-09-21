@@ -1,5 +1,6 @@
 #include "disa_converter/footprint.hpp"
 #include "footprint_geometry.hpp"
+#include "disa_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +12,6 @@ constexpr double kPi = 3.14159265358979323846;
 using detail::append_arc_segments;
 using detail::append_circle_segments;
 using detail::append_polycurve_lines;
-using detail::derived_stamp;
 using detail::stamp_or_stable_uuid;
 FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
   return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
@@ -26,7 +26,7 @@ std::unordered_map<std::string, const Record*> by_id(const std::vector<Record>& 
 
 std::optional<std::vector<std::string>> gftp_layers_from_disa(
     const std::vector<FootprintPadStackLayerIR>& shapes, std::vector<FootprintDiagnostic>& diagnostics,
-    std::string path, bool through_hole) {
+    std::string path) {
   std::vector<std::string> layers;
   bool has_copper = false;
   for (const auto& shape : shapes) {
@@ -35,17 +35,8 @@ std::optional<std::vector<std::string>> gftp_layers_from_disa(
   }
   if (!has_copper)
     diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE", "DFOO PadStack has no positive copper shape.", path));
-  if (through_hole && has_copper) layers.push_back("*.Cu");
   std::sort(layers.begin(), layers.end());
   layers.erase(std::unique(layers.begin(), layers.end()), layers.end());
-  if (std::find(layers.begin(), layers.end(), "*.Cu") != layers.end()) {
-    layers.erase(std::remove(layers.begin(), layers.end(), "F.Cu"), layers.end());
-    layers.erase(std::remove(layers.begin(), layers.end(), "B.Cu"), layers.end());
-  }
-  if (through_hole) {
-    layers.erase(std::remove(layers.begin(), layers.end(), "F.Paste"), layers.end());
-    layers.erase(std::remove(layers.begin(), layers.end(), "B.Paste"), layers.end());
-  }
   return !has_copper || layers.empty() ? std::nullopt : std::optional<std::vector<std::string>>(layers);
 }
 
@@ -90,14 +81,21 @@ std::optional<PadShapeProjection> project_pad_shape(
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
     std::vector<FootprintDiagnostic>& diagnostics) {
   if (shape.shapes.size() != 1U) {
-    diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                   "DFOO PadShape must reference exactly one supported geometry.",
+    diagnostics.push_back(blocking(shape.shapes.empty() ? "MISSING_OBJECT_REFERENCE" : "TARGET_SEMANTICS_UNCONFIRMED",
+                                   "DFOO PadShape 缺少形状或组合形状尚无已证实的 GFTP 表达。",
                                    "$.PadShape." + shape.id));
     return std::nullopt;
   }
   const auto& shape_ref = shape.shapes.front();
   if (const auto rect = rectangles.find(shape_ref); rect != rectangles.end()) {
-    return PadShapeProjection{.offset = rect->second->position,
+    if (rect->second->rotation != 0) {
+      diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "层焊盘独立旋转尚无已证实的目标表达",
+                                     "$.PadShape." + shape.id));
+      return std::nullopt;
+    }
+    // 第11部分矩形以左上角为 Position，目标焊盘形状以中心为偏移。
+    return PadShapeProjection{.offset = detail::rotate_translate({rect->second->width / 2, -rect->second->height / 2},
+                                                                 rect->second->position, 0),
                               .size = {.x = rect->second->width, .y = rect->second->height},
                               .rotation = rect->second->rotation,
                               .shape = "rect"};
@@ -121,31 +119,29 @@ std::optional<Point2D> drill_size_from_stack(
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
     std::vector<FootprintDiagnostic>& diagnostics) {
   if (!stack.drill) return std::nullopt;
+  const auto& drill = *stack.drill;
+  if (drill.positions.size() > 1 || (!drill.positions.empty() &&
+      (drill.positions.front().x != 0 || drill.positions.front().y != 0)) ||
+      (drill.hole_tolerance && (drill.hole_tolerance->x != 0 || drill.hole_tolerance->y != 0)) || drill.figure) {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+        "孔阵列、偏移孔、孔公差或钻孔符号尚无已证实的 GFTP 表达", "$.PadStack." + stack.id + ".Drill"));
+    return std::nullopt;
+  }
   if (const auto circle = circles.find(stack.drill->hole_shape); circle != circles.end()) {
+    if (circle->second->center.x != 0 || circle->second->center.y != 0) {
+      diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "偏移孔不可丢弃孔中心",
+                                     "$.PadStack." + stack.id + ".Drill.HoleShape"));
+      return std::nullopt;
+    }
     const double diameter = circle->second->radius * 2.0;
     return Point2D{.x = diameter, .y = diameter};
   }
-  if (const auto rectangle = rectangles.find(stack.drill->hole_shape); rectangle != rectangles.end()) {
-    constexpr double kTolerance = 1e-6;
-    if (std::abs(rectangle->second->position.x) > kTolerance ||
-        std::abs(rectangle->second->position.y) > kTolerance) {
-      diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE", "Offset rectangular drills are unsupported.",
-                                     "$.PadStack." + stack.id + ".Drill.HoleShape"));
-      return std::nullopt;
-    }
-    double rotation = std::fmod(rectangle->second->rotation, kPi);
-    if (rotation < 0.0) rotation += kPi;
-    const bool quarter_turn = std::abs(rotation - kPi / 2.0) <= kTolerance;
-    if (!quarter_turn && std::abs(rotation) > kTolerance) {
-      diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE", "Angled rectangular drills are unsupported.",
-                                     "$.PadStack." + stack.id + ".Drill.HoleShape"));
-      return std::nullopt;
-    }
-    // DISA 矩形孔保存的是中心到边缘的半尺寸；旋转 90 度时交换导出的槽宽和槽高。
-    Point2D size{.x = rectangle->second->width * 2.0, .y = rectangle->second->height * 2.0};
-    if (quarter_turn) std::swap(size.x, size.y);
-    return size;
+  if (rectangles.contains(stack.drill->hole_shape)) {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+        "矩形孔与目标槽孔的轮廓/偏移规则尚未证实等价", "$.PadStack." + stack.id + ".Drill.HoleShape"));
+    return std::nullopt;
   }
+
   diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
                                  "DFOO PadStack drill must reference Circle2D or Rectangle geometry.",
                                  "$.PadStack." + stack.id + ".Drill.HoleShape"));
@@ -197,7 +193,6 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
   const auto arcs = by_id(records.arcs);
   const auto segments = by_id(records.line_segments);
   const auto polycurves = by_id(records.polycurves);
-  const auto polygons = by_id(records.polygons);
   const auto regions = by_id(records.regions);
   const auto texts = by_id(records.texts);
   const auto attributes = by_id(records.attributes);
@@ -229,7 +224,22 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       std::vector<FootprintPadStackLayerIR> layer_shapes;
       std::optional<PadShapeProjection> projected_shape;
       bool projected_from_copper = false;
+      if (stack->second->pad_stack_type != "SMDPad" && stack->second->pad_stack_type != "ThroughPad") {
+        diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "焊盘栈类型尚无等价表达: " +
+            stack->second->pad_stack_type, "$.PadStack." + stack->second->id + ".PadStackType"));
+        continue;
+      }
+      if ((stack->second->pad_stack_type == "ThroughPad") != stack->second->drill.has_value()) {
+        diagnostics.push_back(blocking("INVALID_DISA_PADSTACK", "焊盘类型与钻孔声明不一致",
+                                       "$.PadStack." + stack->second->id));
+        continue;
+      }
       for (const auto& layer_shape : stack->second->layer_pad_shapes) {
+        if (!layer_shape.thermal_pad.empty() || !layer_shape.anti_pad.empty()) {
+          diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "不可丢弃热焊盘或隔离形状",
+                                         "$.PadStack." + stack->second->id + ".LayerPadShape"));
+          continue;
+        }
         const auto pad_shape = pad_shapes.find(layer_shape.regular_pad);
         if (pad_shape == pad_shapes.end()) {
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
@@ -240,7 +250,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto layer_projection = project_pad_shape(*pad_shape->second, rectangles, circles, diagnostics);
         if (!layer_projection) continue;
         const auto layer = physical_layer_from_disa(layer_shape.layer);
-        if (layer.empty()) {
+        if (layer.empty() || layer == "Edge.Cuts") {
           diagnostics.push_back(blocking("UNSUPPORTED_DFOO_LAYER", "Unsupported DFOO pad layer: " +
                                                                        layer_shape.layer,
                                          "$.PadStack." + stack->second->id));
@@ -262,8 +272,16 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       if (stack->second->drill && !drill_size) continue;
       const bool through_hole = drill_size.has_value();
       auto layers = gftp_layers_from_disa(layer_shapes, diagnostics,
-                                           "$.PadStack." + stack->second->id, through_hole);
+                                           "$.PadStack." + stack->second->id);
       if (!layers) continue;
+      const auto same_name = std::find_if(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& existing) {
+        return existing.name == pad_stack_display_name(*stack->second) && existing.id != stack->second->id;
+      });
+      if (same_name != footprint.pad_stacks.end()) {
+        diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "不同焊盘栈重名，无法唯一绑定 padstack_name",
+                                       "$.PadStack." + stack->second->id + ".Name"));
+        continue;
+      }
       append_pad_stack_if_missing(footprint, *stack->second, *projected_shape, drill_size, *layers,
                                   std::move(layer_shapes));
       std::string pad_type = "smd";
@@ -290,17 +308,23 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto layer = map_graphic_layer(line->second->layer, diagnostics, "$.FootprintLine." + line->second->id);
         if (layer.empty()) continue;
         const auto line_stamp = stamp_or_stable_uuid(line->second->uuid, footprint.name, "line", line->second->id);
+        if (segments.contains(line->second->shape) || rectangles.contains(line->second->shape)) {
+          append_polycurve_lines(footprint, {.id = line->second->id, .curves = {line->second->shape}},
+                                 segments, arcs, rectangles, line->second->id, line_stamp, layer,
+                                 line->second->width, diagnostics);
+          continue;
+        }
         if (polycurve != polycurves.end()) {
           append_polycurve_lines(footprint, *polycurve->second, segments, arcs, rectangles, line->second->id,
                                  line_stamp, layer, line->second->width, diagnostics);
           continue;
         }
         if (const auto circle = circles.find(line->second->shape); circle != circles.end()) {
-          append_circle_segments(footprint, *circle->second, line->second->id, line_stamp, layer, line->second->width);
+          append_circle_segments(footprint, *circle->second, line->second->id, line_stamp, layer, line->second->width, diagnostics);
           continue;
         }
         if (const auto arc = arcs.find(line->second->shape); arc != arcs.end()) {
-          append_arc_segments(footprint, *arc->second, line->second->id, line_stamp, layer, line->second->width);
+          append_arc_segments(footprint, *arc->second, line->second->id, line_stamp, layer, line->second->width, diagnostics);
           continue;
         }
         {
@@ -311,51 +335,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           continue;
         }
       } else if (const auto region = regions.find(shape_ref); region != regions.end()) {
-        const auto polygon = polygons.find(region->second->shape);
-        if (polygon == polygons.end()) {
-          diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                         "DFOO FootprintRegion references a missing Polygon2D: " +
-                                             region->second->shape,
-                                         "$.FootprintRegion." + region->second->id + ".Shape"));
-          continue;
-        }
-        const auto layer = map_graphic_layer(region->second->layer, diagnostics,
-                                             "$.FootprintRegion." + region->second->id);
-        if (layer.empty()) continue;
-        const auto region_stamp = stamp_or_stable_uuid(region->second->uuid, footprint.name, "region", region->second->id);
-        const auto outline = polycurves.find(polygon->second->outline);
-        const auto outline_circle = circles.find(polygon->second->outline);
-        if (outline == polycurves.end() && outline_circle == circles.end()) {
-          diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                         "DFOO Polygon2D references a missing supported outline: " +
-                                             polygon->second->outline,
-                                         "$.Polygon2D." + polygon->second->id + ".Outline"));
-          continue;
-        }
-        constexpr double kRegionOutlineWidth = 0.01;
-        if (outline != polycurves.end())
-          append_polycurve_lines(footprint, *outline->second, segments, arcs, rectangles, region->second->id,
-                                 region_stamp, layer, kRegionOutlineWidth, diagnostics);
-        else
-          append_circle_segments(footprint, *outline_circle->second, region->second->id, region_stamp, layer,
-                                 kRegionOutlineWidth);
-        for (const auto& hole_ref : polygon->second->holes) {
-          const auto hole = polycurves.find(hole_ref);
-          const auto hole_circle = circles.find(hole_ref);
-          if (hole == polycurves.end() && hole_circle == circles.end()) {
-            diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
-                                           "DFOO Polygon2D references a missing supported hole: " + hole_ref,
-                                           "$.Polygon2D." + polygon->second->id + ".Hole"));
-            continue;
-          }
-          if (hole != polycurves.end())
-            append_polycurve_lines(footprint, *hole->second, segments, arcs, rectangles,
-                                   region->second->id + "-hole", derived_stamp(region_stamp, "hole"), layer,
-                                   kRegionOutlineWidth, diagnostics);
-          else
-            append_circle_segments(footprint, *hole_circle->second, region->second->id + "-hole",
-                                   derived_stamp(region_stamp, "hole"), layer, kRegionOutlineWidth);
-        }
+        diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+            "FootprintRegion 的填充/禁布/限布语义不可替换为轮廓线",
+            "$.FootprintRegion." + region->second->id + ".RegionType"));
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
         FootprintTextIR text{.id = attr->second->text,
                              .source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text",
@@ -367,6 +349,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           text.value = text_record->second->text.empty() ? attr->second->value : text_record->second->text;
           text.at = text_record->second->at;
           text.font_size = text_record->second->font_size;
+
         }
         text.layer = map_graphic_layer(attr->second->layer, diagnostics, "$.FootprintAttribute." + attr->second->id);
         text.hidden = !attr->second->value_visible;

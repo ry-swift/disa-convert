@@ -80,6 +80,9 @@ struct DisaSymbolShapeRecord {
   std::optional<std::string> line_style;
   std::optional<std::string> fill_style;
   std::optional<bool> line_visible;
+  std::optional<bool> fill_visible;
+  std::vector<double> line_color;
+  std::vector<double> fill_color;
 };
 
 struct DisaSymbolLineSegmentRecord {
@@ -91,6 +94,11 @@ struct DisaSymbolLineSegmentRecord {
 struct DisaSymbolPolycurveRecord {
   std::string id;
   std::vector<std::string> curves;
+};
+
+struct DisaSymbolBezierRecord {
+  std::string id;
+  std::vector<Point2D> points;
 };
 
 struct DisaSymbolCircleRecord {
@@ -138,6 +146,7 @@ struct DisaSymbolPackage {
   std::vector<DisaSymbolEllipseRecord> ellipses;
   std::vector<DisaSymbolArcRecord> arcs;
   std::vector<DisaSymbolRectangleRecord> rectangles;
+  std::vector<DisaSymbolBezierRecord> beziers;
   std::vector<DisaDiagnostic> diagnostics;
 };
 

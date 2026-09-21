@@ -1,4 +1,5 @@
 #include "footprint_geometry.hpp"
+#include "disa_geometry.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -29,10 +30,6 @@ std::string stable_uuid(std::string_view seed) {
   return out.str();
 }
 
-Point2D arc_point(const DisaArcRecord& arc, double angle) {
-  return {.x = arc.center.x + arc.radius * std::cos(angle), .y = arc.center.y + arc.radius * std::sin(angle)};
-}
-
 FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
   return {"blocking", std::move(code), std::move(message), std::move(path)};
 }
@@ -40,16 +37,7 @@ FootprintDiagnostic blocking(std::string code, std::string message, std::string 
 void append_rectangle_lines(FootprintIR& footprint, const DisaRectangleRecord& rectangle,
                             const std::string& owner_id, const std::optional<std::string>& owner_stamp,
                             const std::string& layer, double width) {
-  const double cosine = std::cos(rectangle.rotation);
-  const double sine = std::sin(rectangle.rotation);
-  const auto point = [&](double x, double y) {
-    return Point2D{.x = rectangle.position.x + x * cosine - y * sine,
-                   .y = rectangle.position.y + x * sine + y * cosine};
-  };
-  const double half_width = rectangle.width / 2.0;
-  const double half_height = rectangle.height / 2.0;
-  const std::array<Point2D, 4> corners{point(-half_width, -half_height), point(half_width, -half_height),
-                                       point(half_width, half_height), point(-half_width, half_height)};
+  const auto corners = rectangle_corners(rectangle.position, rectangle.width, rectangle.height, rectangle.rotation);
   for (std::size_t index = 0; index < corners.size(); ++index) {
     footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index),
                                .source_stamp = derived_stamp(owner_stamp, std::to_string(index)),
@@ -74,31 +62,34 @@ std::optional<std::string> derived_stamp(const std::optional<std::string>& sourc
 }
 
 void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::string owner_id,
-                         std::optional<std::string> owner_stamp, std::string layer, double width) {
-  constexpr std::size_t kSegments = 16U;
-  Point2D previous = arc_point(arc, arc.start_angle);
-  const double delta = arc.end_angle - arc.start_angle;
-  for (std::size_t index = 1; index <= kSegments; ++index) {
-    const double t = static_cast<double>(index) / static_cast<double>(kSegments);
-    const Point2D next = arc_point(arc, arc.start_angle + delta * t);
-    footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index - 1U),
-                               .source_stamp = derived_stamp(owner_stamp, std::to_string(index - 1U)),
-                               .start = previous,
-                               .end = next,
-                               .layer = layer,
-                               .width = width});
-    previous = next;
+                         std::optional<std::string> owner_stamp, std::string layer, double width, std::vector<FootprintDiagnostic>& diagnostics) {
+  if (layer != "F.SilkS" && layer != "B.SilkS" && layer != "F.Fab" && layer != "B.Fab" &&
+      layer != "Dwgs.User" && layer != "ComponentOutlineLayer" && layer != "ComponentBodyLayer") {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+        "制造层曲线不能套用绘图折线近似", "$.FootprintLine." + owner_id));
+    return;
+  }
+  try {
+    const auto points = sample_arc(arc.center, arc.radius, arc.start_angle, arc.end_angle);
+    for (std::size_t index = 1; index < points.size(); ++index)
+      footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index - 1),
+        .source_stamp = derived_stamp(owner_stamp, std::to_string(index - 1)),
+        .start = points[index - 1], .end = points[index], .layer = layer, .width = width});
+    diagnostics.push_back({"warning", "FOOTPRINT_DRAWING_APPROXIMATED",
+        "非制造图形离散，轮廓误差不超过 0.001 mm", "$.FootprintLine." + owner_id});
+  } catch (const std::exception& error) {
+    diagnostics.push_back(blocking("INVALID_FOOTPRINT_GEOMETRY", error.what(), "$.FootprintLine." + owner_id));
   }
 }
 
 void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circle, std::string owner_id,
-                            std::optional<std::string> owner_stamp, std::string layer, double width) {
+                            std::optional<std::string> owner_stamp, std::string layer, double width, std::vector<FootprintDiagnostic>& diagnostics) {
   DisaArcRecord arc{.id = circle.id,
                     .center = circle.center,
                     .radius = circle.radius,
                     .start_angle = 0.0,
                     .end_angle = 2.0 * 3.14159265358979323846};
-  append_arc_segments(footprint, arc, std::move(owner_id), std::move(owner_stamp), std::move(layer), width);
+  append_arc_segments(footprint, arc, std::move(owner_id), std::move(owner_stamp), std::move(layer), width, diagnostics);
 }
 
 void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& polycurve,
@@ -107,8 +98,26 @@ void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& p
                             const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
                             std::string owner_id, std::optional<std::string> owner_stamp, std::string layer,
                             double width, std::vector<FootprintDiagnostic>& diagnostics) {
+  const auto first_line = footprint.lines.size();
+  std::optional<Point2D> previous;
+  if (polycurve.curves.empty()) {
+    diagnostics.push_back(blocking("INVALID_FOOTPRINT_GEOMETRY", "组合曲线不得为空", "$.Polycurve2D." + polycurve.id));
+    return;
+  }
   for (std::size_t index = 0; index < polycurve.curves.size(); ++index) {
     const auto& reference = polycurve.curves[index];
+    std::optional<Point2D> start, end;
+    if (const auto segment = segments.find(reference); segment != segments.end()) {
+      start = segment->second->start; end = segment->second->end;
+    } else if (const auto arc = arcs.find(reference); arc != arcs.end()) {
+      start = circle_point(arc->second->center, arc->second->radius, arc->second->start_angle);
+      end = circle_point(arc->second->center, arc->second->radius, arc->second->end_angle);
+    }
+    if (previous && start && std::hypot(previous->x - start->x, previous->y - start->y) > 1e-9) {
+      diagnostics.push_back(blocking("INVALID_FOOTPRINT_GEOMETRY", "组合曲线端点不连续", "$.Polycurve2D." + polycurve.id));
+      return;
+    }
+    previous = end;
     const auto stamp = polycurve.curves.size() == 1U ? owner_stamp : derived_stamp(owner_stamp, std::to_string(index));
     if (const auto segment = segments.find(reference); segment != segments.end()) {
       footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index),
@@ -118,7 +127,7 @@ void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& p
                                  .layer = layer,
                                  .width = width});
     } else if (const auto arc = arcs.find(reference); arc != arcs.end()) {
-      append_arc_segments(footprint, *arc->second, owner_id + "-" + std::to_string(index), stamp, layer, width);
+      append_arc_segments(footprint, *arc->second, owner_id + "-" + std::to_string(index), stamp, layer, width, diagnostics);
     } else if (const auto rectangle = rectangles.find(reference); rectangle != rectangles.end()) {
       append_rectangle_lines(footprint, *rectangle->second, owner_id + "-" + std::to_string(index), stamp,
                              layer, width);
@@ -126,6 +135,10 @@ void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& p
       diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
                                      "DFOO Polycurve2D references a missing supported curve geometry: " + reference,
                                      "$.Polycurve2D." + polycurve.id + ".Curve"));
+    }
+    if (footprint.lines.size() - first_line > kGeometryMaxSegments) {
+      diagnostics.push_back(blocking("INVALID_FOOTPRINT_GEOMETRY", "组合曲线超过 4096 段上限", "$.Polycurve2D." + polycurve.id));
+      return;
     }
   }
 }

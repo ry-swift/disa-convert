@@ -1,0 +1,8 @@
+<root xmlns="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage">
+  <LineSegment2D><ID>l</ID><StartPoint><X>0</X><Y>0</Y></StartPoint><EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>
+  <SymbolShape><ID>sh</ID><Shape>l</Shape><LineWidth>0.1</LineWidth><LineStyle>Solid</LineStyle><FillStyle>None</FillStyle></SymbolShape>
+  <SymbolAttribute><ID>name</ID><Key>Pin Name</Key><Value>IN</Value></SymbolAttribute>
+  <SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>
+  <Pin><ID>p</ID><ElectricalType>Input</ElectricalType><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>
+  <Symbol><ID>s</ID><Name>standard-symbol</Name><SubPart><Name>1</Name><Shapes>sh</Shapes><Shapes>p</Shapes></SubPart></Symbol>
+</root>

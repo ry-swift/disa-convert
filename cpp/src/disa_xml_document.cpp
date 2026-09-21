@@ -328,6 +328,7 @@ std::optional<double> disa_xml_number(const DisaXmlDocument& document, std::size
   try {
     std::size_t parsed = 0;
     const auto value = std::stod(*text, &parsed);
+    while (parsed < text->size() && std::isspace(static_cast<unsigned char>((*text)[parsed]))) ++parsed;
     return parsed == text->size() ? std::optional<double>(value) : std::nullopt;
   } catch (const std::exception&) {
     return std::nullopt;
@@ -336,8 +337,8 @@ std::optional<double> disa_xml_number(const DisaXmlDocument& document, std::size
 
 std::optional<bool> disa_xml_bool(const DisaXmlDocument& document, std::size_t parent, std::string_view name) {
   const auto text = disa_xml_text(document, parent, name);
-  if (text == "true") return true;
-  if (text == "false") return false;
+  if (text == "true" || text == "1") return true;
+  if (text == "false" || text == "0") return false;
   return std::nullopt;
 }
 

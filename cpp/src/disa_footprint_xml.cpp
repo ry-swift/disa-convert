@@ -1,6 +1,7 @@
 #include "disa_converter/footprint.hpp"
 
 #include "disa_xml_document.hpp"
+#include "disa_standard.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,14 +25,8 @@ using detail::DisaXmlDocument;
 struct Object { std::string type; std::size_t node = 0U; std::string id; };
 struct Reference { std::size_t field = 0U; std::vector<std::string_view> allowed; };
 
-bool one_of(std::string_view value, std::initializer_list<std::string_view> values) {
-  return std::find(values.begin(), values.end(), value) != values.end();
-}
-
 bool supported(std::string_view type) {
-  return one_of(type, {"Footprint", "Pad", "PadStack", "PadShape", "Rectangle", "Circle2D", "Arc2D",
-                       "LineSegment2D", "Polycurve2D", "Polygon2D", "Text2D", "FootprintAttribute",
-                       "FootprintText", "FootprintLine", "FootprintRegion"});
+  return detail::standard_object_supported(type, true);
 }
 
 std::string node_text(const DisaXmlDocument& document, std::size_t node) {
@@ -100,13 +95,16 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   } else if (object.type == "Pad") append_refs(document, object.node, "PadStack", {"PadStack"}, result);
   else if (object.type == "PadStack") {
     append_nested_refs(document, object.node, "LayerPadShape", "RegularPad", {"PadShape"}, result);
+    append_nested_refs(document, object.node, "LayerPadShape", "ThermalPad", {"PadShape"}, result);
+    append_nested_refs(document, object.node, "LayerPadShape", "AntiPad", {"PadShape"}, result);
     append_nested_refs(document, object.node, "Drill", "HoleShape", {"Circle2D", "Rectangle"}, result);
   } else if (object.type == "PadShape") append_refs(document, object.node, "Shape", {"Rectangle", "Circle2D"}, result);
   else if (object.type == "FootprintLine")
-    append_refs(document, object.node, "Shape", {"Polycurve2D", "Circle2D", "Arc2D"}, result);
+    append_refs(document, object.node, "Shape", {"Polycurve2D", "Circle2D", "Arc2D", "LineSegment2D", "Rectangle"}, result);
   else if (object.type == "FootprintRegion") append_refs(document, object.node, "Shape", {"Polygon2D"}, result);
   else if (object.type == "FootprintAttribute" || object.type == "FootprintText")
     append_refs(document, object.node, "Text", {"Text2D"}, result);
+  else if (object.type == "Text2D") append_refs(document, object.node, "FontDefinition", {"FontDefinition"}, result);
   else if (object.type == "Polygon2D") {
     append_refs(document, object.node, "Outline", {"Polycurve2D", "Circle2D"}, result);
     append_refs(document, object.node, "Hole", {"Polycurve2D", "Circle2D"}, result);
@@ -115,65 +113,13 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   return result;
 }
 
-bool valid_number(const DisaXmlDocument& document, std::size_t node, std::string_view field,
-                  DisaFootprintPackage& package) {
-  const auto text = detail::disa_xml_text(document, node, field);
-  if (!text) return true;
-  const auto value = detail::disa_xml_number(document, node, field);
-  if (value && std::isfinite(*value)) return true;
-  block(package, "INVALID_DISA_NUMBER", "DFOO numeric field is invalid.",
-       document.nodes[detail::disa_xml_children(document, node, field).front()].path);
-  return false;
-}
-
-bool valid_bool(const DisaXmlDocument& document, std::size_t node, std::string_view field,
-                DisaFootprintPackage& package) {
-  const auto text = detail::disa_xml_text(document, node, field);
-  if (!text || detail::disa_xml_bool(document, node, field)) return true;
-  block(package, "INVALID_DISA_BOOLEAN", "DFOO boolean field is invalid.",
-       document.nodes[detail::disa_xml_children(document, node, field).front()].path);
-  return false;
-}
-
-bool valid_point(const DisaXmlDocument& document, std::size_t node, std::string_view field,
-                 DisaFootprintPackage& package) {
-  const auto groups = detail::disa_xml_children(document, node, field);
-  return groups.empty() || (valid_number(document, groups.front(), "X", package) &&
-                            valid_number(document, groups.front(), "Y", package));
-}
-
-bool valid_scalars(const DisaXmlDocument& document, const Object& object, DisaFootprintPackage& package) {
-  const auto node = object.node;
-  bool ok = true;
-  if (object.type == "Pad")
-    ok &= valid_number(document, node, "Rotation", package) && valid_point(document, node, "Location", package);
-  else if (object.type == "PadStack") {
-    for (const auto drill : detail::disa_xml_children(document, node, "Drill"))
-      ok &= valid_bool(document, drill, "Plated", package);
-  } else if (object.type == "Rectangle") {
-    ok &= valid_number(document, node, "Width", package) && valid_number(document, node, "Height", package) &&
-          valid_number(document, node, "Rotation", package) && valid_point(document, node, "Position", package);
-  } else if (object.type == "Circle2D")
-    ok &= valid_number(document, node, "Radius", package) && valid_point(document, node, "CenterPoint", package);
-  else if (object.type == "Arc2D")
-    ok &= valid_number(document, node, "Radius", package) && valid_number(document, node, "StartAngle", package) &&
-          valid_number(document, node, "EndAngle", package) && valid_point(document, node, "CenterPoint", package);
-  else if (object.type == "LineSegment2D")
-    ok &= valid_point(document, node, "StartPoint", package) && valid_point(document, node, "EndPoint", package);
-  else if (object.type == "Text2D")
-    ok &= valid_number(document, node, "Rotation", package) && valid_number(document, node, "FontSize", package) &&
-          valid_point(document, node, "OriginPoint", package);
-  else if (object.type == "FootprintAttribute") ok &= valid_bool(document, node, "ValueVisible", package);
-  else if (object.type == "FootprintLine") ok &= valid_number(document, node, "LineWidth", package);
-  return ok;
-}
-
 }  // namespace
 
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   DisaFootprintPackage package{.format_id = "disa-xml-dfoo"};
   auto document = std::make_shared<DisaXmlDocument>(
       detail::parse_disa_xml_document(source, {.max_bytes = kMaxDisaBytes}));
+  if (document->diagnostics.empty()) detail::normalize_disa_namespace(*document);
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});
   if (!document->diagnostics.empty() || !document->root_index) return package;
@@ -185,6 +131,8 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   }
 
   std::vector<Object> objects;
+  for (const auto& d : detail::validate_standard_cycles(*document, "Footprint"))
+    package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
   std::unordered_map<std::string, std::size_t> ids;
   std::unordered_set<std::size_t> duplicate_objects;
   for (const auto node : document->nodes[root].children) {
@@ -241,7 +189,9 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
     if (!supported(object.type) || object.id.empty() || duplicate_objects.contains(index)) continue;
-    if (active.contains(index) && !valid_scalars(*document, object, package)) continue;
+    if (!active.contains(index)) continue;
+    for (const auto& d : detail::validate_standard_object(*document, object.node, true))
+      package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
     const auto node = object.node;
     const auto& id = object.id;
     if (object.type == "Footprint") records.footprints.push_back(
@@ -273,7 +223,13 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
         .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
         .at = {.x = origin.x, .y = origin.y,
                .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / kPi},
-        .font_size = detail::disa_xml_number(*document, node, "FontSize").value_or(1.0)});
+        .font_size = detail::disa_xml_number(*document, node, "FontSize").value_or(1.0),
+        .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or("")});
+    } else if (object.type == "FontDefinition") {
+      records.fonts.push_back({.id = id, .align = detail::disa_xml_text(*document, node, "Align").value_or(""),
+        .font_family = detail::disa_xml_text(*document, node, "FontFamily").value_or(""),
+        .italic = detail::disa_xml_bool(*document, node, "Italic"),
+        .weight = detail::disa_xml_number(*document, node, "Weight")});
     } else if (object.type == "FootprintAttribute" || object.type == "FootprintText") records.attributes.push_back(
         {.id = id, .uuid = uuid(*document, node),
          .key = object.type == "FootprintAttribute"
@@ -293,7 +249,8 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
         {.id = id, .uuid = uuid(*document, node),
          .layer = detail::disa_xml_text(*document, node, "Layer").value_or(""),
          .region_type = detail::disa_xml_text(*document, node, "RegionType").value_or(""),
-         .shape = detail::disa_xml_text(*document, node, "Shape").value_or("")});
+         .shape = detail::disa_xml_text(*document, node, "Shape").value_or(""),
+         .prohibited_options = child_texts(*document, node, "ProhibitedOption")});
     else if (object.type == "Pad") records.pads.push_back(
         {.id = id, .uuid = uuid(*document, node), .location = point(*document, node, "Location"),
          .number = detail::disa_xml_text(*document, node, "PadNumber").value_or(""),
@@ -304,16 +261,35 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
                                .pad_stack_type = detail::disa_xml_text(*document, node, "PadStackType").value_or("")};
       for (const auto layer : detail::disa_xml_children(*document, node, "LayerPadShape"))
         stack.layer_pad_shapes.push_back({.layer = detail::disa_xml_text(*document, layer, "Layer").value_or(""),
-          .regular_pad = detail::disa_xml_text(*document, layer, "RegularPad").value_or("")});
+          .regular_pad = detail::disa_xml_text(*document, layer, "RegularPad").value_or(""),
+          .thermal_pad = detail::disa_xml_text(*document, layer, "ThermalPad").value_or(""),
+          .anti_pad = detail::disa_xml_text(*document, layer, "AntiPad").value_or("")});
       const auto drills = detail::disa_xml_children(*document, node, "Drill");
-      if (!drills.empty()) stack.drill = DisaDrillRecord{
+      if (!drills.empty()) {
+        stack.drill = DisaDrillRecord{
           .hole_shape = detail::disa_xml_text(*document, drills.front(), "HoleShape").value_or(""),
           .plated = detail::disa_xml_bool(*document, drills.front(), "Plated").value_or(true)};
+        for (const auto pos : detail::disa_xml_children(*document, drills.front(), "DrillArray"))
+          stack.drill->positions.push_back({detail::disa_xml_number(*document, pos, "X").value_or(0),
+                                            detail::disa_xml_number(*document, pos, "Y").value_or(0)});
+        if (!detail::disa_xml_children(*document, drills.front(), "HoleTolerance").empty())
+          stack.drill->hole_tolerance = point(*document, drills.front(), "HoleTolerance");
+        const auto figures = detail::disa_xml_children(*document, drills.front(), "DrillFigure");
+        if (!figures.empty()) stack.drill->figure = DisaDrillFigureRecord{
+          .type = detail::disa_xml_text(*document, figures.front(), "DrillFigureType").value_or(""),
+          .characters = detail::disa_xml_text(*document, figures.front(), "Characters").value_or(""),
+          .width = detail::disa_xml_number(*document, figures.front(), "Width").value_or(0),
+          .height = detail::disa_xml_number(*document, figures.front(), "Height").value_or(0)};
+      }
       records.pad_stacks.push_back(std::move(stack));
     } else if (object.type == "PadShape") records.pad_shapes.push_back(
         {.id = id, .shapes = child_texts(*document, node, "Shape")});
   }
-  package.ir = footprint_package_from_disa_records(records, package.diagnostics);
+  if (has_blocking_footprint_diagnostic(package)) return package;
+  try { package.ir = footprint_package_from_disa_records(records, package.diagnostics); }
+  catch (const std::exception& error) {
+    block(package, "INVALID_FOOTPRINT_GEOMETRY", error.what(), document->nodes[root].path);
+  }
   if (has_blocking_footprint_diagnostic(package)) package.ir.footprints.clear();
   return package;
 }

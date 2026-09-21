@@ -1,0 +1,24 @@
+#pragma once
+
+#include "disa_xml_document.hpp"
+#include <span>
+
+namespace disa_converter::detail {
+struct SchemaField {
+  std::string_view owner, name, type;
+  unsigned maximum;  // 0 表示无界；必选项由正文与兼容合同决定。
+};
+struct SchemaEnum { std::string_view name, values; };
+struct SchemaRoot { int part; std::string_view name; };
+std::span<const SchemaField> standard_fields();
+std::span<const SchemaRoot> standard_roots();
+std::span<const SchemaEnum> standard_enums();
+std::string_view standard_field_policy(std::string_view owner, std::string_view field);
+bool standard_object_supported(std::string_view type, bool footprint);
+std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& document,
+                                                      std::size_t node, bool footprint);
+// 按 URI 归一化前缀，不接受同名但属于其它命名空间的元素。
+void normalize_disa_namespace(DisaXmlDocument& document);
+std::vector<double> disa_color(const DisaXmlDocument& document, std::size_t node, std::string_view field);
+std::vector<DisaXmlDiagnostic> validate_standard_cycles(const DisaXmlDocument& document, std::string_view root_type);
+}  // namespace disa_converter::detail

@@ -33,7 +33,10 @@ def snapshot_digest(items: list[tuple[str, int, int, str]]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, int] | None = None) -> None:
+def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, int] | None = None,
+            blocking_code: str | None = None) -> None:
+    if blocking_code:
+        output.write_bytes(b"KEEP-EXISTING-ARTIFACT")
     completed = subprocess.run(
         [str(cli), "convert", "--input", str(source), "--format", "auto", "--output", str(output)],
         capture_output=True,
@@ -41,6 +44,26 @@ def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, i
         encoding="utf-8",
         check=False,
     )
+    if blocking_code:
+        document = json.loads(completed.stdout)
+        if (completed.returncode != 1 or document.get("ok") is not False or
+                document.get("schemaVersion") != "2.0" or document.get("outputFiles") or
+                not any(d.get("code") == blocking_code and d.get("severity") == "blocking"
+                        for d in document.get("diagnostics", []))):
+            raise AssertionError(f"{source}: expected explicit standard-semantic rejection")
+        if blocking_code == "TARGET_SEMANTICS_UNCONFIRMED" and not any(
+                ".Depth[" in d.get("message", "") or ".Purpose[" in d.get("message", "")
+                for d in document.get("diagnostics", [])):
+            raise AssertionError(f"{source}: expected audited depth/purpose gap")
+        if output.read_bytes() != b"KEEP-EXISTING-ARTIFACT":
+            raise AssertionError(f"{source}: failure overwrote an existing artifact")
+        # 第二次调用同时覆盖“不得创建新文件”。
+        output.unlink()
+        again = subprocess.run([str(cli), "convert", "--input", str(source), "--output", str(output)],
+                               capture_output=True, check=False)
+        if again.returncode != 1 or output.exists():
+            raise AssertionError(f"{source}: failure created an artifact")
+        return
     if completed.returncode != 0:
         raise AssertionError(f"{source}: exit {completed.returncode}: {completed.stderr.strip()}")
     document = json.loads(completed.stdout)
@@ -70,6 +93,10 @@ def main() -> None:
     protected_root = args.protected_gsym_root.resolve()
     dfoo = args.dfoo.resolve()
     protected_existed = protected_root.exists()
+    sys_path = repo / "sys.dsym"
+    sys_before = sha256(sys_path) if sys_path.is_file() else None
+    sys_status_before = subprocess.run(["git", "status", "--short", "--", "sys.dsym"], cwd=repo,
+        capture_output=True, text=True, check=True).stdout
     if not cli.is_file() or not dsym_root.is_dir() or not dfoo.is_file():
         raise SystemExit("CLI or corpus path is missing")
     if protected_existed and not protected_root.is_dir():
@@ -87,10 +114,14 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="disa-forward-corpus-") as directory:
             output_root = Path(directory)
             ordered = sorted(dsym_files, key=lambda path: path.relative_to(dsym_root).as_posix())
+            convert(cli, repo / "cpp/tests/fixtures/standard-symbol.dsym", output_root / "standard.gsym")
+            convert(cli, repo / "cpp/tests/fixtures/standard-smd.dfoo", output_root / "standard.gftp",
+                    {"footprintCount": 1, "padCount": 1, "graphicCount": 1})
             for index, source in enumerate(ordered):
-                convert(cli, source, output_root / f"{index:02d}.gsym")
+                convert(cli, source, output_root / f"{index:02d}.gsym",
+                        blocking_code="TARGET_SEMANTICS_UNCONFIRMED")
             convert(cli, dfoo, output_root / "BUSPCI.gftp",
-                    {"footprintCount": 1, "padCount": 120, "graphicCount": 10})
+                    blocking_code="UNSUPPORTED_DFOO_PADSTACK_TYPE")
     except BaseException as error:
         failure = error
     finally:
@@ -110,12 +141,12 @@ def main() -> None:
         ["git", "status", "--short", "--", "sys.dsym"], cwd=repo,
         capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout.splitlines()
-    if status != ["?? sys.dsym"]:
+    if status != sys_status_before.splitlines() or (sha256(sys_path) if sys_path.is_file() else None) != sys_before:
         raise AssertionError(f"unexpected sys.dsym status: {status}")
 
     protected_state = f"present:{snapshot_digest(protected_before)}" if protected_existed else "absent"
-    print(f"verified=14 dsymSnapshot={snapshot_digest(dsym_before)} "
-          f"protectedSnapshot={protected_state} BUSPCI=1/120/10 sys.dsym=untracked")
+    print(f"standardConverted=2 historicalBlocked=14+BUSPCI dsymSnapshot={snapshot_digest(dsym_before)} "
+          f"protectedSnapshot={protected_state} sys.dsym=unchanged")
 
 
 if __name__ == "__main__":

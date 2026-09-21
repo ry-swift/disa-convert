@@ -2,6 +2,7 @@
 #include "disa_converter/sexpr.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace disa_converter {
 namespace {
@@ -14,7 +15,14 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
   const auto supported_shape = [](std::string_view shape) {
     return shape.empty() || shape == "rect" || shape == "circle" || shape == "square" || shape == "oval";
   };
-  const auto positive_size = [](const Point2D& size) { return size.x > 0.0 && size.y > 0.0; };
+  // gpadstack 以百万分之一毫米整数序列化，避免舍入成零或整数转换溢出。
+  const auto raw_point = [](const Point2D& point) {
+    return std::isfinite(point.x) && std::isfinite(point.y) &&
+           std::abs(point.x) <= 1e9 && std::abs(point.y) <= 1e9;
+  };
+  const auto positive_size = [&](const Point2D& size) {
+    return raw_point(size) && size.x >= 0.000001 && size.y >= 0.000001;
+  };
   const auto copper_layer = [](std::string_view layer) {
     return layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu";
   };
@@ -36,7 +44,8 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
       if (!supported_shape(stack.shape)) return true;
       for (const auto& layer : stack.layers) if (!supported_layer(layer)) return true;
       for (const auto& layer : stack.layer_shapes) {
-        if (!supported_layer(layer.layer) || !supported_shape(layer.shape) || !positive_size(layer.size)) return true;
+        if (!supported_layer(layer.layer) || !supported_shape(layer.shape) || !positive_size(layer.size) ||
+            !raw_point(layer.offset)) return true;
       }
       if (stack.layer_shapes.empty() && (stack.layers.empty() || !positive_size(stack.size))) return true;
       const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole" ||

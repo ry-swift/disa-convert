@@ -98,7 +98,7 @@ Json stdout_of(const disa_converter::CliResult& result) {
 }
 
 void accepts_real_result_shapes(const Json& stdout_schema) {
-  const auto xml = fixture("video_schlib_VCC.xml.dsym");
+  const auto xml = fixture("cpp/tests/fixtures/standard-symbol.dsym");
   const auto success = disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
                                                         .source_bytes = xml.size()}, xml);
   const auto incomplete = disa_converter::run_conversion({.input_name = "unknown.dsym",
@@ -120,7 +120,7 @@ void accepts_real_result_shapes(const Json& stdout_schema) {
 }
 
 void rejects_contract_mutations(const Json& stdout_schema) {
-  const auto xml = fixture("video_schlib_VCC.xml.dsym");
+  const auto xml = fixture("cpp/tests/fixtures/standard-symbol.dsym");
   auto result = stdout_of(disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
                                                            .source_bytes = xml.size()}, xml));
   const auto retired_metric = std::string("native") + "Complete";

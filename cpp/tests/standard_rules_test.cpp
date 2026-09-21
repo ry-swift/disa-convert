@@ -1,0 +1,226 @@
+#include "disa_converter/converter.hpp"
+#include "disa_converter/disa.hpp"
+#include "disa_converter/footprint.hpp"
+#include "disa_converter/sexpr.hpp"
+#include "../src/disa_standard.hpp"
+#include "../src/disa_geometry.hpp"
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+
+namespace {
+using namespace disa_converter;
+void require(bool value, const std::string& message) { if (!value) throw std::runtime_error(message); }
+std::string compact(const std::string& text, bool ignore_stamps = false) {
+  std::function<std::string(const SExprNode&)> flatten = [&](const auto& node) -> std::string {
+    if (node.is_atom()) return node.atom_type == SExprAtomType::String ? "\"" + node.value + "\"" : node.value;
+    if (ignore_stamps && !node.items.empty() && node.items.front().value == "tstamp") return "";
+    std::string out = "(";
+    for (const auto& item : node.items) { if (out.size() > 1) out += ' '; out += flatten(item); }
+    return out + ')';
+  };
+  return flatten(parse_s_expr_document(text).expressions.front());
+}
+std::string root(const std::string& body) { return "<root xmlns=\"" + std::string(kDisaSymbolPackageXmlNamespace) + "\">" + body + "</root>"; }
+std::string field(const std::string& name, const std::string& text) { return "<" + name + ">" + text + "</" + name + ">"; }
+std::string point(const std::string& name, double x, double y) { return field(name, field("X", std::to_string(x)) + field("Y", std::to_string(y))); }
+std::string symbol(const std::string& objects, const std::string& shape = "sh") {
+  return root(objects + "<Symbol><ID>s</ID><Name>test</Name><SubPart><Name>1</Name>" + field("Shapes", shape) + "</SubPart></Symbol>");
+}
+CliResult convert(const std::string& source, bool footprint = false) {
+  return run_conversion({.input_name = footprint ? "test.dfoo" : "test.dsym",
+    .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym", .source_bytes = source.size()}, source);
+}
+bool has(const CliResult& result, const std::string& code) {
+  return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });
+}
+void blocked(const CliResult& result, const std::string& code) {
+  require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && has(result, code), "必须阻断: " + code);
+}
+std::string read(const std::string& path) {
+  std::ifstream file(std::string(DISA_CONVERTER_FIXTURE_ROOT) + "/" + path);
+  require(bool(file), "找不到夹具: " + path);
+  return {std::istreambuf_iterator<char>(file), {}};
+}
+void replace(std::string& source, const std::string& a, const std::string& b) {
+  const auto where = source.find(a); require(where != source.npos, "缺少替换位置: " + a); source.replace(where, a.size(), b);
+}
+
+void coverage_and_unknown_fields() {
+  require(detail::standard_fields().size() == 211 && detail::standard_roots().size() == 45 &&
+          detail::standard_enums().size() == 13,
+          "标准基线变化时须更新覆盖审查和测试");
+  std::size_t blocked_fields = 0;
+  for (const auto& f : detail::standard_fields()) {
+    const auto policy = detail::standard_field_policy(f.owner, f.name);
+    require(policy == "mapped" || policy == "neutral-only" || policy == "blocked", "字段没有处置规则");
+    if (policy != "blocked") continue;
+    auto doc = detail::parse_disa_xml_document(root(field(std::string(f.owner), "<ID>a</ID>" + field(std::string(f.name), "1"))));
+    auto node = detail::disa_xml_children(doc, *doc.root_index, f.owner).front();
+    const auto diagnostics = detail::validate_standard_object(doc, node, false);
+    require(std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) {
+      return d.code == "TARGET_SEMANTICS_UNCONFIRMED";
+    }), "未支持标准字段必须有阻断: " + std::string(f.owner) + "." + std::string(f.name));
+    ++blocked_fields;
+  }
+  require(blocked_fields > 30, "不得把识别清单误报为全部支持");
+  const auto source = symbol("<Circle2D><ID>c</ID><Radius>1</Radius><FutureFlag>true</FutureFlag></Circle2D>"
+                              "<SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>");
+  blocked(convert(source), "UNSUPPORTED_DISA_FIELD");
+  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>invented</ElectricalType></Pin>")), "INVALID_DISA_ENUM");
+  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>Ground</ElectricalType></Pin>")), "TARGET_SEMANTICS_UNCONFIRMED");
+  blocked(convert(symbol("<Polycurve2D><ID>c</ID><Curve>c</Curve></Polycurve2D><SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>")), "CYCLIC_DISA_REFERENCE");
+  for (const auto& enumeration : detail::standard_enums()) {
+    const auto definitions = detail::standard_fields();
+    const auto f = std::find_if(definitions.begin(), definitions.end(), [&](const auto& value) { return value.type == enumeration.name; });
+    require(f != definitions.end(), "枚举必须有字段使用");
+    auto values = std::string(enumeration.values) + "|not_a_standard_value";
+    std::size_t begin = 0;
+    while (begin < values.size()) {
+      const auto end = values.find('|', begin);
+      const auto value = values.substr(begin, end == values.npos ? end : end - begin);
+      auto doc = detail::parse_disa_xml_document(root(field(std::string(f->owner), "<ID>a</ID>" + field(std::string(f->name), value))));
+      const auto node = detail::disa_xml_children(doc, *doc.root_index, f->owner).front();
+      const auto diagnostics = detail::validate_standard_object(doc, node, false);
+      const bool invalid = std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) { return d.code == "INVALID_DISA_ENUM"; });
+      require(invalid == (value == "not_a_standard_value"), "标准枚举校验错误: " + value);
+      if (end == values.npos) break;
+      begin = end + 1;
+    }
+  }
+}
+
+void geometry_and_invariance() {
+  const auto shape = "<SymbolShape><ID>sh</ID><Shape>r</Shape></SymbolShape>";
+  const auto rectangle = "<Rectangle><ID>r</ID>" + point("Position", 2, 3) + "<Width>4</Width><Height>2</Height><Rotation>1.5707963267948966</Rotation></Rectangle>";
+  auto source = symbol(rectangle + shape);
+  auto package = parse_disa_symbol_package_xml(source);
+  require(!has_blocking_disa_diagnostic(package), "旋转矩形应可转换");
+  const auto lib = to_symbol_library_ir(package);
+  const auto& g = lib.symbols.front().units.front().graphics.front().graphic;
+  require(g.kind == "polyline" && g.points.size() == 5 && std::abs(g.points[1].x - 2) < 1e-9 && std::abs(g.points[1].y - 7) < 1e-9,
+          "矩形必须绕 Position 旋转");
+  const auto baseline = convert(source).artifacts.front().content;
+  require(convert(symbol(shape + rectangle)).artifacts.front().content == baseline, "对象顺序不可改变语义");
+  replace(source, "<ID>r</ID>", "<ID>renamed</ID>"); replace(source, "<Shape>r</Shape>", "<Shape>renamed</Shape>");
+  require(convert(source).artifacts.front().content == baseline, "ID 改名不可改变几何");
+  std::string prefixed;
+  for (std::size_t i = 0; i < source.size(); ++i) {
+    prefixed += source[i];
+    if (source[i] == '<') {
+      if (i + 1 < source.size() && source[i + 1] == '/') prefixed += source[++i];
+      prefixed += "d:";
+    }
+  }
+  replace(prefixed, "xmlns=", "xmlns:d=");
+  require(convert(prefixed).ok && convert(prefixed).artifacts.front().content == baseline, "命名空间前缀应等价");
+  replace(prefixed, "http://disa.org.cn", "http://wrong.invalid"); blocked(convert(prefixed), "XML_NAMESPACE_MISMATCH");
+  const auto line = "<LineSegment2D><ID>l</ID>" + point("StartPoint", 0, 0) + point("EndPoint", 1, 0) + "</LineSegment2D>";
+  const auto arc = "<Arc2D><ID>a</ID>" + point("CenterPoint", 1, 1) + "<Radius>1</Radius><StartAngle>-1.5707963267948966</StartAngle><EndAngle>0</EndAngle></Arc2D>";
+  const auto mixed = symbol(line + arc + "<Polycurve2D><ID>r</ID><Curve>l</Curve><Curve>a</Curve></Polycurve2D>" + shape);
+  auto result = convert(mixed);
+  require(result.ok && has(result, "SYMBOL_CURVE_APPROXIMATED"), "混合曲线须有误差诊断");
+  auto disconnected = mixed; replace(disconnected, "<EndPoint><X>1.000000", "<EndPoint><X>2.000000");
+  blocked(convert(disconnected), "INVALID_SYMBOL_GEOMETRY");
+  for (double radius : {0.01, 1.0, 100.0}) {
+    const auto pts = detail::sample_arc({}, radius, 0, 3.141592653589793);
+    for (std::size_t i = 1; i < pts.size(); ++i) {
+      const auto midpoint = Point2D{(pts[i - 1].x + pts[i].x) / 2, (pts[i - 1].y + pts[i].y) / 2};
+      require(radius - std::hypot(midpoint.x, midpoint.y) < 0.000901, "圆弧误差越界");
+    }
+  }
+  const std::array<Point2D, 3> controls{{{0, 0}, {1, 2}, {2, 0}}};
+  const auto curve = detail::sample_bezier(controls);
+  require(curve.size() > 2 && curve.front().x == 0 && curve.back().x == 2, "非三次贝塞尔应有界离散");
+  for (unsigned i = 0; i <= 1000; ++i) {
+    const auto t = static_cast<double>(i) / 1000;
+    Point2D p{2 * t, 4 * t * (1 - t)};
+    double distance = 100;
+    for (std::size_t j = 1; j < curve.size(); ++j) {
+      const auto a = curve[j - 1], b = curve[j];
+      const auto dx = b.x - a.x, dy = b.y - a.y;
+      const auto factor = std::clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy), 0.0, 1.0);
+      distance = std::min(distance, std::hypot(p.x - a.x - factor * dx, p.y - a.y - factor * dy));
+    }
+    require(distance < 0.000901, "贝塞尔轮廓误差越界");
+  }
+}
+
+void pin_text_and_property_ownership() {
+  for (const auto& [source, target] : {std::pair{"Line", "line"}, {"Dot", "inverted"}, {"Clock", "clock"},
+      {"DotClock", "inverted_clock"}, {"ClockLow", "clock_low"}, {"InputLow", "input_low"},
+      {"OutputLow", "output_low"}, {"FallingEdgeClock", "edge_clock_high"}}) {
+    const auto result = convert(symbol("<SymbolAttribute><ID>name</ID><Key>Pin Name</Key><Value>N</Value></SymbolAttribute>"
+        "<SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>"
+        "<Pin><ID>sh</ID><PinName>name</PinName><PinNumber>number</PinNumber><ElectricalType>Input</ElectricalType>" + field("PinShape", source) + "</Pin>"));
+    require(result.ok && compact(result.artifacts.front().content).find(std::string("(pin input ") + target) != std::string::npos,
+            "引脚样式必须逐一映射");
+  }
+  const auto source = root("<FontDefinition><ID>font</ID><Align>TopRight</Align></FontDefinition>"
+      "<Text2D><ID>text</ID><FontDefinition>font</FontDefinition><FontSize>1</FontSize>" + point("OriginPoint", 4, 5) + "<Text>LABEL</Text></Text2D>"
+      "<SymbolAttribute><ID>name</ID><Key>Pin Name</Key><Value>LABEL</Value><Text>text</Text></SymbolAttribute>"
+      "<SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>"
+      "<Pin><ID>p</ID><PinName>name</PinName><PinNumber>number</PinNumber><ElectricalType>Input</ElectricalType></Pin>"
+      "<SymbolAttribute><ID>a</ID><Key>OwnerA</Key><Value>A</Value></SymbolAttribute>"
+      "<SymbolAttribute><ID>b</ID><Key>OwnerB</Key><Value>B</Value></SymbolAttribute>"
+      "<Symbol><ID>s1</ID><Name>A</Name><SubPart><Name>1</Name><Shapes>a</Shapes><Shapes>p</Shapes></SubPart>"
+      "<SubPart><Name>2</Name><Shapes>p</Shapes></SubPart></Symbol>"
+      "<Symbol><ID>s2</ID><Name>B</Name><SubPart><Name>1</Name><Shapes>b</Shapes></SubPart></Symbol>");
+  auto package = parse_disa_symbol_package_xml(source);
+  require(!has_blocking_disa_diagnostic(package), "多符号样例应成功");
+  auto lib = to_symbol_library_ir(package);
+  require(lib.symbols[0].units[0].name != lib.symbols[0].units[1].name, "多部件必须有不同的目标单元名");
+  for (const auto& property : lib.symbols[0].properties) require(property.key != "OwnerB", "属性不可跨符号泄漏");
+  const auto out = compact(serialize_gsym(lib));
+  require(out.find("(text \"LABEL\" (at 4 5 0)") != out.npos && out.find("(justify right top)") != out.npos,
+          "显式引脚标签位置和对齐不能丢弃");
+}
+
+void footprint_semantics() {
+  auto source = read("cpp/tests/fixtures/standard-smd.dfoo");
+  const auto success = convert(source, true);
+  require(success.ok && success.metrics.pad_count == 1 && success.metrics.graphic_count == 1, "标准 SMD 基线");
+  require(success.artifacts.front().content.find("(at 3 -4 0)") != std::string::npos, "焊盘位置/Y 翻转错误");
+  auto renamed = source; replace(renamed, "<ID>r</ID>", "<ID>renamed</ID>");
+  replace(renamed, "<Shape>r</Shape>", "<Shape>renamed</Shape>");
+  auto same = convert(renamed, true);
+  require(same.ok && compact(same.artifacts.front().content, true) == compact(success.artifacts.front().content, true),
+          "DFOO 引用 ID 改名不能改变制造语义");
+  auto huge = source; replace(huge, "<Width>2</Width>", "<Width>1e308</Width>");
+  require(!convert(huge, true).ok, "超出目标数值范围必须拒绝");
+  auto extra = source; replace(extra, "<RegularPad>shape</RegularPad>", "<RegularPad>shape</RegularPad><AntiPad>shape</AntiPad>");
+  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  extra = source; replace(extra, "<Shape>r</Shape>", "<Shape>r</Shape><Shape>r</Shape>");
+  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  for (const auto type : {"Fill", "Keepout", "Keepin"}) {
+    extra = source;
+    replace(extra, "<Shapes>line</Shapes>", "<Shapes>line</Shapes><Shapes>region</Shapes>");
+    replace(extra, "</root>", "<Polygon2D><ID>polygon</ID><Outline>curve</Outline></Polygon2D><FootprintRegion><ID>region</ID><Layer>TopLayer</Layer>" +
+      field("RegionType", type) + "<ProhibitedOption>Pad</ProhibitedOption><Shape>polygon</Shape></FootprintRegion></root>");
+    blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  }
+  extra = source; replace(extra, "SMDPad", "ThroughPad");
+  replace(extra, "</PadStack>", "<Drill><HoleShape>hole</HoleShape><Plated>true</Plated>" + point("DrillArray", 0, 0) + "</Drill></PadStack>");
+  replace(extra, "</root>", "<Circle2D><ID>hole</ID>" + point("CenterPoint", 0, 0) + "<Radius>0.2</Radius></Circle2D></root>");
+  auto through = convert(extra, true);
+  require(through.ok && through.artifacts.front().content.find("END LAYER") == std::string::npos &&
+          through.artifacts.front().content.find("DEFAULT INTERNAL") == std::string::npos, "有孔不代表可以补造铜层");
+  const auto single_hole = extra;
+  replace(extra, "</Drill>", point("DrillArray", 1, 0) + "</Drill>"); blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  extra = single_hole; replace(extra, "</Drill>", point("HoleTolerance", 0.01, 0.01) + "</Drill>");
+  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  extra = source; replace(extra, "<Rotation>0</Rotation>", "<Rotation>1</Rotation>");
+  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  extra = single_hole; replace(extra, point("DrillArray", 0, 0), point("DrillArray", 1, 0));
+  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  blocked(convert(read("BUSPCI.xml.dfoo"), true), "UNSUPPORTED_DFOO_PADSTACK_TYPE");
+}
+}  // namespace
+int main() {
+  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); }
+  catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
+}

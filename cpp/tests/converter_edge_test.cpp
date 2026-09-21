@@ -180,23 +180,14 @@ void exports_extended_dfoo_geometry() {
       "<Shape>curve</Shape></FootprintLine><Polygon2D><ID>polygon</ID><Outline>circle</Outline></Polygon2D>"
       "<FootprintRegion><ID>region</ID><Layer>MultipleLayer</Layer><RegionType>Fill</RegionType>"
       "<Shape>polygon</Shape></FootprintRegion><Footprint><ID>fp</ID><Name>extended</Name><Pad>pad</Pad>"
-      "<Shapes>label</Shapes><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
+      "<Shapes>label</Shapes><Shapes>line</Shapes></Footprint>");
   const auto result = disa_converter::run_conversion({.input_name = "unsafe.dfoo",
                                                        .input_format = "disa-xml-dfoo",
                                                        .source_bytes = source.size()},
                                                       source);
-  require(result.ok && result.artifacts.size() == 1U, "Extended DFOO geometry must convert.");
-  const auto& content = result.artifacts.front().content;
-  require(content.find("(plating 1)") != std::string::npos &&
-              content.find("(size 500000 1000000)") != std::string::npos,
-          "Rectangular unplated drill dimensions must be preserved.");
-  require(content.find("mask_past_top") == std::string::npos,
-          "Zero-sized paste geometry must be omitted.");
-  require(content.find("\"LABEL\"") != std::string::npos &&
-              content.find("\"ComponentBodyLayer\"") != std::string::npos &&
-              content.find("\"PinSolderingLayer\"") != std::string::npos &&
-              content.find("\"MultipleLayer\"") != std::string::npos,
-          "Text, rectangle/circle contours, and native graphic layers must be preserved.");
+  require_blocked(result, "INVALID_DISA_ENUM");
+  // 此旧样本含非标准 through-pin、零尺寸和填充区域，不再作为成功样例。
+
 }
 
 void maps_standard_physical_graphic_layers() {
@@ -210,7 +201,7 @@ void maps_standard_physical_graphic_layers() {
         "</Layer><LineWidth>0.1</LineWidth><Shape>curve</Shape></FootprintLine>"
         "<FootprintRegion><ID>region</ID><Layer>" + std::string(layer) +
         "</Layer><RegionType>Fill</RegionType><Shape>polygon</Shape></FootprintRegion>"
-        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
+        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes></Footprint>");
     return disa_converter::run_conversion({.input_name = "layer-map.dfoo",
                                            .input_format = "disa-xml-dfoo",
                                            .source_bytes = source.size()},
@@ -245,8 +236,8 @@ void blocks_mixed_batches_atomically() {
   const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown/></customer:anything>";
   for (const auto& [format, file_name, known] : {
            std::tuple{std::string("disa-xml-dsym"), std::string("known.dsym"),
-                      fixture("video_schlib_VCC.xml.dsym")},
-           std::tuple{std::string("disa-xml-dfoo"), std::string("known.dfoo"), fixture("BUSPCI.xml.dfoo")},
+                      fixture("cpp/tests/fixtures/standard-symbol.dsym")},
+           std::tuple{std::string("disa-xml-dfoo"), std::string("known.dfoo"), fixture("cpp/tests/fixtures/standard-smd.dfoo")},
        }) {
     const auto result = disa_converter::run_conversion({
         .input_format = format,
@@ -259,7 +250,7 @@ void blocks_mixed_batches_atomically() {
 }
 
 void merges_dsym_batch_and_splits_dfoo_batch() {
-  const auto dsym = fixture("video_schlib_VCC.xml.dsym");
+  const auto dsym = fixture("cpp/tests/fixtures/standard-symbol.dsym");
   const auto symbols = disa_converter::run_conversion({
       .input_format = "disa-xml-dsym",
       .output_format = "auto",
@@ -271,7 +262,7 @@ void merges_dsym_batch_and_splits_dfoo_batch() {
   require(symbols.artifacts.size() == 1U && symbols.artifacts.front().filename == "symbols.gsym",
           "Expected one directory-named GSYM.");
 
-  const auto dfoo = fixture("BUSPCI.xml.dfoo");
+  const auto dfoo = fixture("cpp/tests/fixtures/standard-smd.dfoo");
   const auto footprints = disa_converter::run_conversion({
       .input_format = "disa-xml-dfoo",
       .output_format = "auto",
@@ -291,7 +282,7 @@ void rejects_malformed_and_honors_explicit_family() {
   require(!malformed.ok && malformed.exit_code == 1 && malformed.artifacts.empty(),
           "Malformed input must fail without artifacts.");
 
-  const auto dfoo = fixture("BUSPCI.xml.dfoo");
+  const auto dfoo = fixture("cpp/tests/fixtures/standard-smd.dfoo");
   const auto mismatch = disa_converter::run_conversion({
       .input_name = "BUSPCI.xml.dfoo",
       .input_format = "disa-xml-dsym",
@@ -302,7 +293,7 @@ void rejects_malformed_and_honors_explicit_family() {
 }
 
 void keeps_stdout_small() {
-  const auto source = fixture("video_schlib_VCC.xml.dsym");
+  const auto source = fixture("cpp/tests/fixtures/standard-symbol.dsym");
   const auto result = disa_converter::run_conversion({
       .input_name = "video_schlib_VCC.xml.dsym",
       .input_format = "disa-xml-dsym",
@@ -318,9 +309,9 @@ void keeps_stdout_small() {
 void detects_xml_kind_from_suffix() {
   const std::string source =
       "<?xml version=\"1.0\"?><root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
-      "<Footprint source=\"test\"><ID>f1</ID><Name>minimal</Name></Footprint></root>";
+      "<Footprint><ID>f1</ID><Name>minimal</Name></Footprint></root>";
   const auto result = disa_converter::run_conversion({
-      .input_name = "minimal.xml.dfoo",
+      .input_name = "minimal.XML.DFOO",
       .input_format = "auto",
       .output_format = "auto",
       .source_bytes = source.size(),

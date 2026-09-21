@@ -74,8 +74,16 @@ forward_known() {
 
 dsym_output="$smoke_tmp/known.gsym"
 dfoo_output="$smoke_tmp/BUSPCI.gftp"
-forward_known dsym "$repo_root/video_schlib_VCC.xml.dsym" "$dsym_output"
-forward_known dfoo "$repo_root/BUSPCI.xml.dfoo" "$dfoo_output"
+forward_known dsym "$repo_root/cpp/tests/fixtures/standard-symbol.dsym" "$dsym_output"
+forward_known dfoo "$repo_root/cpp/tests/fixtures/standard-smd.dfoo" "$dfoo_output"
+
+# 真实历史输入仍纳入验收，验证已知语义缺口不会被伪装成成功。
+run_cli legacy-dsym 1 convert --input "$repo_root/video_schlib_VCC.xml.dsym" --output "$smoke_tmp/legacy.gsym"
+assert_result legacy-dsym TARGET_SEMANTICS_UNCONFIRMED
+[[ ! -e "$smoke_tmp/legacy.gsym" ]] || fail "legacy DSYM created incomplete output"
+run_cli legacy-dfoo 1 convert --input "$repo_root/BUSPCI.xml.dfoo" --output "$smoke_tmp/legacy.gftp"
+assert_result legacy-dfoo UNSUPPORTED_DFOO_PADSTACK_TYPE
+[[ ! -e "$smoke_tmp/legacy.gftp" ]] || fail "legacy DFOO created incomplete output"
 
 python3 - "$smoke_tmp/dfoo.stdout.json" <<'PY'
 import json
@@ -83,8 +91,8 @@ import sys
 
 with open(sys.argv[1], encoding="utf-8") as stream:
     metrics = json.load(stream)["metrics"]
-if (metrics["footprintCount"], metrics["padCount"], metrics["graphicCount"]) != (1, 120, 10):
-    raise SystemExit("BUSPCI metrics mismatch")
+if (metrics["footprintCount"], metrics["padCount"], metrics["graphicCount"]) != (1, 1, 1):
+    raise SystemExit("standard SMD metrics mismatch")
 PY
 
 for native in gsym gftp; do
