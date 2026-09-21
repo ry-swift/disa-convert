@@ -113,6 +113,40 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   return result;
 }
 
+// 只有全部活动引用都来自锡膏层 RegularPad 的矩形才允许零尺寸占位。
+// 共用几何若同时用于铜层、孔或图形，仍必须严格验证正尺寸。
+std::unordered_set<std::size_t> empty_paste_rectangles(const DisaXmlDocument& doc,
+    const std::vector<Object>& objects, const std::unordered_map<std::string, std::size_t>& ids,
+    const std::unordered_set<std::size_t>& active) {
+  std::unordered_map<std::size_t, bool> usage;
+  const auto mark = [&](const std::string& id, bool paste) {
+    const auto found = ids.find(id);
+    if (found == ids.end() || objects[found->second].type != "Rectangle") return;
+    const auto node = objects[found->second].node;
+    auto [it, inserted] = usage.emplace(node, paste);
+    if (!inserted) it->second = it->second && paste;
+  };
+  for (const auto index : active) {
+    const auto& object = objects[index];
+    if (object.type != "PadShape")
+      for (const auto& ref : references(doc, object)) mark(node_text(doc, ref.field), false);
+    if (object.type != "PadStack") continue;
+    for (const auto layer : detail::disa_xml_children(doc, object.node, "LayerPadShape")) {
+      const auto name = detail::disa_xml_text(doc, layer, "Layer").value_or("");
+      for (const auto field : {"RegularPad", "ThermalPad", "AntiPad"}) {
+        const auto found = ids.find(detail::disa_xml_text(doc, layer, field).value_or(""));
+        if (found == ids.end() || objects[found->second].type != "PadShape") continue;
+        const bool paste = std::string_view(field) == "RegularPad" &&
+                           (name == "TopPasteMaskLayer" || name == "BottomPasteMaskLayer");
+        for (const auto& id : child_texts(doc, objects[found->second].node, "Shape")) mark(id, paste);
+      }
+    }
+  }
+  std::unordered_set<std::size_t> result;
+  for (const auto& [node, paste] : usage) if (paste) result.insert(node);
+  return result;
+}
+
 }  // namespace
 
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
@@ -185,12 +219,14 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
     }
   }
 
+  const auto paste_rectangles = empty_paste_rectangles(*document, objects, ids, active);
   DisaFootprintRecordSet records;
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
     if (!supported(object.type) || object.id.empty() || duplicate_objects.contains(index)) continue;
     if (!active.contains(index)) continue;
-    for (const auto& d : detail::validate_standard_object(*document, object.node, true))
+    for (const auto& d : detail::validate_standard_object(*document, object.node, true,
+                                                         paste_rectangles.contains(object.node)))
       package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
     const auto node = object.node;
     const auto& id = object.id;

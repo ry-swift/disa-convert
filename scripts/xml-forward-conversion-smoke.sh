@@ -77,13 +77,9 @@ dfoo_output="$smoke_tmp/BUSPCI.gftp"
 forward_known dsym "$repo_root/cpp/tests/fixtures/standard-symbol.dsym" "$dsym_output"
 forward_known dfoo "$repo_root/cpp/tests/fixtures/standard-smd.dfoo" "$dfoo_output"
 
-# 真实历史输入仍纳入验收，验证已知语义缺口不会被伪装成成功。
-run_cli legacy-dsym 1 convert --input "$repo_root/video_schlib_VCC.xml.dsym" --output "$smoke_tmp/legacy.gsym"
-assert_result legacy-dsym TARGET_SEMANTICS_UNCONFIRMED
-[[ ! -e "$smoke_tmp/legacy.gsym" ]] || fail "legacy DSYM created incomplete output"
-run_cli legacy-dfoo 1 convert --input "$repo_root/BUSPCI.xml.dfoo" --output "$smoke_tmp/legacy.gftp"
-assert_result legacy-dfoo UNSUPPORTED_DFOO_PADSTACK_TYPE
-[[ ! -e "$smoke_tmp/legacy.gftp" ]] || fail "legacy DFOO created incomplete output"
+# 真实历史输入必须成功；默认处理和近似由 stdout warning 披露。
+forward_known legacy-dsym "$repo_root/video_schlib_VCC.xml.dsym" "$smoke_tmp/legacy.gsym"
+forward_known legacy-dfoo "$repo_root/BUSPCI.xml.dfoo" "$smoke_tmp/legacy.gftp"
 
 python3 - "$smoke_tmp/dfoo.stdout.json" <<'PY'
 import json

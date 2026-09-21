@@ -57,7 +57,7 @@ void coverage_and_unknown_fields() {
   std::size_t blocked_fields = 0;
   for (const auto& f : detail::standard_fields()) {
     const auto policy = detail::standard_field_policy(f.owner, f.name);
-    require(policy == "mapped" || policy == "neutral-only" || policy == "blocked", "字段没有处置规则");
+    require(policy == "mapped" || policy == "neutral-only" || policy == "legacy-warning" || policy == "blocked", "字段没有处置规则");
     if (policy != "blocked") continue;
     auto doc = detail::parse_disa_xml_document(root(field(std::string(f.owner), "<ID>a</ID>" + field(std::string(f.name), "1"))));
     auto node = detail::disa_xml_children(doc, *doc.root_index, f.owner).front();
@@ -201,7 +201,8 @@ void footprint_semantics() {
     replace(extra, "<Shapes>line</Shapes>", "<Shapes>line</Shapes><Shapes>region</Shapes>");
     replace(extra, "</root>", "<Polygon2D><ID>polygon</ID><Outline>curve</Outline></Polygon2D><FootprintRegion><ID>region</ID><Layer>TopLayer</Layer>" +
       field("RegionType", type) + "<ProhibitedOption>Pad</ProhibitedOption><Shape>polygon</Shape></FootprintRegion></root>");
-    blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+    const auto region = convert(extra, true);
+    require(region.ok && has(region, "DFOO_REGION_OUTLINE_ONLY"), "历史区域须保留轮廓并说明语义边界");
   }
   extra = source; replace(extra, "SMDPad", "ThroughPad");
   replace(extra, "</PadStack>", "<Drill><HoleShape>hole</HoleShape><Plated>true</Plated>" + point("DrillArray", 0, 0) + "</Drill></PadStack>");
@@ -217,10 +218,42 @@ void footprint_semantics() {
   blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
   extra = single_hole; replace(extra, point("DrillArray", 0, 0), point("DrillArray", 1, 0));
   blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
-  blocked(convert(read("BUSPCI.xml.dfoo"), true), "UNSUPPORTED_DFOO_PADSTACK_TYPE");
+  const auto bus = convert(read("BUSPCI.xml.dfoo"), true);
+  require(bus.ok && bus.metrics.pad_count == 120 && bus.metrics.graphic_count == 10 &&
+          has(bus, "DISA_LEGACY_COMPATIBILITY"), "BUSPCI 必须恢复 120 个焊盘和 10 个图形");
+  extra = single_hole; replace(extra, "ThroughPad", "BlindBuriedVia");
+  replace(extra, point("DrillArray", 0, 0), point("DrillArray", 0.0005, 0));
+  const auto tiny = convert(extra, true);
+  require(tiny.ok && has(tiny, "DFOO_DRILL_OFFSET_APPROXIMATED"), "历史微小偏移须有界告警");
+  replace(extra, point("DrillArray", 0.0005, 0), point("DrillArray", 0.0011, 0));
+  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+}
+
+void legacy_fields_and_zero_paste_boundary() {
+  auto source = read("cpp/tests/fixtures/standard-symbol.dsym");
+  replace(source, "</Symbol>", "<Purpose/><IsHomogeneous>false</IsHomogeneous><Tolerance>"
+      "<IsZero>true</IsZero><LimitsValue>1e-8</LimitsValue><ToleranceType>DistanceTolerance</ToleranceType></Tolerance></Symbol>");
+  const auto symbol_result = convert(source);
+  require(symbol_result.ok && has(symbol_result, "DISA_LEGACY_COMPATIBILITY"), "历史空用途、公差应告警而非阻断");
+  replace(source, "1e-8", "nan"); blocked(convert(source), "INVALID_DISA_NUMBER");
+  source = read("cpp/tests/fixtures/standard-smd.dfoo");
+  replace(source, "</PadStack>", "<LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>empty</RegularPad></LayerPadShape></PadStack>");
+  replace(source, "</root>", "<Rectangle><ID>zero</ID><Width>0</Width><Height>0</Height></Rectangle>"
+      "<PadShape><ID>empty</ID><Shape>zero</Shape></PadShape></root>");
+  const auto paste = convert(source, true);
+  require(paste.ok && has(paste, "DFOO_EMPTY_PASTE_OMITTED") &&
+          paste.artifacts.front().content.find("mask_past_top") == std::string::npos, "零锡膏不生成几何");
+  auto bad = source; replace(bad, "TopPasteMaskLayer", "BottomLayer");
+  blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
+  bad = source; replace(bad, "<Width>0</Width>", "<Width>-1</Width>");
+  blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
+  bad = source; replace(bad, "</PadStack>", "<Drill><HoleShape>zero</HoleShape></Drill></PadStack>");
+  blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
+  bad = source; replace(bad, "<RegularPad>shape</RegularPad>", "<RegularPad>empty</RegularPad>");
+  blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
 }
 }  // namespace
 int main() {
-  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); }
+  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

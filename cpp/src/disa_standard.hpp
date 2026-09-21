@@ -16,7 +16,8 @@ std::span<const SchemaEnum> standard_enums();
 std::string_view standard_field_policy(std::string_view owner, std::string_view field);
 bool standard_object_supported(std::string_view type, bool footprint);
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& document,
-                                                      std::size_t node, bool footprint);
+                                                      std::size_t node, bool footprint,
+                                                      bool empty_paste_rectangle = false);
 // 按 URI 归一化前缀，不接受同名但属于其它命名空间的元素。
 void normalize_disa_namespace(DisaXmlDocument& document);
 std::vector<double> disa_color(const DisaXmlDocument& document, std::size_t node, std::string_view field);

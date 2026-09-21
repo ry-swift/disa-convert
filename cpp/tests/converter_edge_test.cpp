@@ -180,14 +180,21 @@ void exports_extended_dfoo_geometry() {
       "<Shape>curve</Shape></FootprintLine><Polygon2D><ID>polygon</ID><Outline>circle</Outline></Polygon2D>"
       "<FootprintRegion><ID>region</ID><Layer>MultipleLayer</Layer><RegionType>Fill</RegionType>"
       "<Shape>polygon</Shape></FootprintRegion><Footprint><ID>fp</ID><Name>extended</Name><Pad>pad</Pad>"
-      "<Shapes>label</Shapes><Shapes>line</Shapes></Footprint>");
+      "<Shapes>label</Shapes><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
   const auto result = disa_converter::run_conversion({.input_name = "unsafe.dfoo",
                                                        .input_format = "disa-xml-dfoo",
                                                        .source_bytes = source.size()},
                                                       source);
-  require_blocked(result, "INVALID_DISA_ENUM");
-  // 此旧样本含非标准 through-pin、零尺寸和填充区域，不再作为成功样例。
-
+  require(result.ok && result.artifacts.size() == 1U, "历史矩形孔、零锡膏及区域必须转换");
+  const auto& content = result.artifacts.front().content;
+  require(content.find("(plating 1)") != content.npos && content.find("(size 500000 1000000)") != content.npos,
+          "矩形非镀孔的直角旋转与尺寸必须保留");
+  require(content.find("mask_past_top") == content.npos, "零锡膏不得输出");
+  require(content.find("\"LABEL\"") != content.npos && content.find("\"ComponentBodyLayer\"") != content.npos &&
+          content.find("\"PinSolderingLayer\"") != content.npos && content.find("\"MultipleLayer\"") != content.npos,
+          "文字和历史图形层必须保留");
+  require(count_code(result.diagnostics, "DFOO_RECTANGULAR_DRILL_APPROXIMATED") > 0 &&
+          count_code(result.diagnostics, "DFOO_REGION_OUTLINE_ONLY") > 0, "历史近似必须告警");
 }
 
 void maps_standard_physical_graphic_layers() {
@@ -201,7 +208,7 @@ void maps_standard_physical_graphic_layers() {
         "</Layer><LineWidth>0.1</LineWidth><Shape>curve</Shape></FootprintLine>"
         "<FootprintRegion><ID>region</ID><Layer>" + std::string(layer) +
         "</Layer><RegionType>Fill</RegionType><Shape>polygon</Shape></FootprintRegion>"
-        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes></Footprint>");
+        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
     return disa_converter::run_conversion({.input_name = "layer-map.dfoo",
                                            .input_format = "disa-xml-dfoo",
                                            .source_bytes = source.size()},

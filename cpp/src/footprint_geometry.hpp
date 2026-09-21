@@ -13,6 +13,13 @@ std::string stamp_or_stable_uuid(const std::optional<std::string>& uuid, std::st
                                  std::string_view kind, std::string_view id);
 std::optional<std::string> derived_stamp(const std::optional<std::string>& source_stamp,
                                          std::string_view suffix);
+void append_region_lines(FootprintIR& footprint, const DisaFootprintRegionRecord& region,
+                         const DisaFootprintRecordSet& records, const std::string& layer,
+                         std::vector<FootprintDiagnostic>& diagnostics);
+std::optional<Point2D> drill_size_from_stack(const DisaPadStackRecord& stack,
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
+    std::vector<FootprintDiagnostic>& diagnostics);
 void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::string owner_id,
                          std::optional<std::string> owner_stamp, std::string layer, double width, std::vector<FootprintDiagnostic>& diagnostics);
 void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circle, std::string owner_id,

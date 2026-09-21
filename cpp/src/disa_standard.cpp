@@ -49,6 +49,16 @@ constexpr Fields neutral[] = {
     {"SymbolAttribute", "KeyVisible"}, {"FootprintAttribute", "KeyVisible"},
     {"Rectangle", "ChamferX|ChamferY"},
 };
+// 历史转换合同已接受这些字段；未映射内容必须告警，不能误作格式错误。
+constexpr Fields legacy[] = {
+    {"Symbol", "IsHomogeneous|Purpose|Tolerance"}, {"Footprint", "Purpose|Tolerance"},
+    {"SymbolAttribute", "Depth|FillColor"}, {"SymbolText", "Depth|FillColor"},
+    {"SymbolShape", "Depth|FillLineWidth"}, {"Pin", "Depth|PinColor"},
+    {"FootprintAttribute", "Depth"}, {"FootprintText", "Depth"},
+    {"FootprintLine", "Depth"}, {"FootprintRegion", "Depth"},
+    {"PadShape", "Tolerance"}, {"PadStack", "Tolerance"},
+    {"ZeroDomain", "IsZero|LimitsValue|ToleranceType"},
+};
 bool listed(std::span<const Fields> rules, std::string_view owner, std::string_view field) {
   return std::any_of(rules.begin(), rules.end(), [&](const auto& r) {
     return owner == r.owner && member(r.names, field);
@@ -74,6 +84,7 @@ std::vector<double> disa_color(const DisaXmlDocument& doc, std::size_t node, std
 std::string_view standard_field_policy(std::string_view owner, std::string_view field) {
   if (field == "ID" || listed(mapped, owner, field)) return "mapped";
   if (listed(neutral, owner, field)) return "neutral-only";
+  if (listed(legacy, owner, field)) return "legacy-warning";
   return "blocked";
 }
 bool standard_object_supported(std::string_view type, bool footprint) {
@@ -83,11 +94,15 @@ bool standard_object_supported(std::string_view type, bool footprint) {
 }
 
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& doc,
-                                                      std::size_t node, bool footprint) {
+                                                      std::size_t node, bool footprint, bool empty_paste_rectangle) {
   std::vector<DisaXmlDiagnostic> out;
   const auto id = disa_xml_text(doc, node, "ID").value_or("?");
   const auto emit = [&](std::string code, std::string message, std::size_t at) {
     out.push_back({"blocking", std::move(code),
+                   "对象 " + id + ": " + message, doc.nodes[at].path});
+  };
+  const auto warn = [&](std::string message, std::size_t at) {
+    out.push_back({"warning", "DISA_LEGACY_COMPATIBILITY",
                    "对象 " + id + ": " + message, doc.nodes[at].path});
   };
   std::function<void(std::size_t, std::string_view)> check = [&](std::size_t parent, std::string_view owner) {
@@ -113,25 +128,30 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
           value += doc.nodes[text].text;
       const auto enumeration = std::find_if(std::begin(kStandardEnums), std::end(kStandardEnums),
           [&](const auto& e) { return e.name == field->type; });
-      if (enumeration != std::end(kStandardEnums) && !member(enumeration->values, value))
-        emit("INVALID_DISA_ENUM", "枚举值不在标准定义中: " + name + "=" + value, child);
+      if (enumeration != std::end(kStandardEnums) && !member(enumeration->values, value)) {
+        if ((name == "Purpose" && value.empty()) ||
+            (owner == "PadStack" && name == "PadStackType" && member("through-pin|smd", value)))
+          warn("沿用历史空用途或焊盘类型别名: " + name + "=" + value, child);
+        else emit("INVALID_DISA_ENUM", "枚举值不在标准定义中: " + name + "=" + value, child);
+      }
       if (field->type == "RGBA" && disa_color(doc, parent, name).empty())
         emit("INVALID_DISA_COLOR", "颜色必须为八位 RGBA 十六进制值", child);
       if ((name == "FillStyle" && value != "None" && value != "Solid") ||
           (name == "LineStyle" && value == "Phantom"))
-        emit("TARGET_SEMANTICS_UNCONFIRMED", "填充或线型尚无等价表达: " + value, child);
+        warn("填充或线型沿用历史默认样式: " + value, child);
       if (name == "LineVisible" && disa_xml_bool(doc, parent, name) == false)
-        emit("TARGET_SEMANTICS_UNCONFIRMED", "隐藏轮廓不能用零线宽替代，目标表达尚未证实", child);
+        warn("隐藏轮廓沿用历史零线宽表达，不保证读取端隐藏", child);
       if (owner == "FontDefinition" && name == "Weight") {
         const auto weight = disa_xml_number(doc, parent, name);
         if (weight != 0.0 && weight != 400.0 && weight != 700.0)
-          emit("TARGET_SEMANTICS_UNCONFIRMED", "目标常规/粗体不能精确表示此字重", child);
+          warn("字重沿用历史常规/粗体近似", child);
       }
       if (member("xs:double|xs:float|xs:integer|xs:int|xs:positiveInteger", field->type)) {
         const auto number = disa_xml_number(doc, parent, name);
         if (!number || !std::isfinite(*number)) emit("INVALID_DISA_NUMBER", "数值必须有限: " + name, child);
         else if ((member("Radius|RadiusX|RadiusY|Height|FontSize", name) ||
-                  (owner == "Rectangle" && name == "Width")) && *number <= 0)
+                  (owner == "Rectangle" && name == "Width")) && *number <= 0 &&
+                 !(empty_paste_rectangle && owner == "Rectangle" && member("Width|Height", name) && *number == 0))
           emit(owner == "Ellipse2D" ? "INVALID_SYMBOL_ELLIPSE" : "INVALID_DISA_GEOMETRY", "尺寸必须大于零: " + name, child);
         else if (member("LineWidth|PinLength", name) && *number < 0)
           emit("INVALID_DISA_GEOMETRY", "尺寸不得为负: " + name, child);
@@ -146,22 +166,25 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
           emit("UNSUPPORTED_DISA_FIELD", "标量字段包含未声明子节点", nested);
       const auto policy = standard_field_policy(owner, name);
       if (policy == "blocked") emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
+      else if (policy == "legacy-warning") warn("历史兼容字段未映射: " + name, child);
       else if (policy == "neutral-only") {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false
                                                      : disa_xml_number(doc, parent, name) == 0.0;
-        if (!zero) emit("TARGET_SEMANTICS_UNCONFIRMED", "非默认值尚无等价目标表达: " + name, child);
+        if (!zero) warn("沿用历史默认值，未映射: " + name, child);
       }
       if (footprint && ((owner == "FontDefinition" &&
           ((name == "Align" && value != "Center") || (name == "FontFamily" && !value.empty()) ||
            (name == "Italic" && disa_xml_bool(doc, parent, name) == true) ||
            (name == "Weight" && disa_xml_number(doc, parent, name) != 0.0))) ||
           (owner == "FootprintAttribute" && name == "ValueVisible" && disa_xml_bool(doc, parent, name) == false)))
-        emit("TARGET_SEMANTICS_UNCONFIRMED", "GFTP 字体/可见性扩展未在现有读取端证实: " + name, child);
+        warn("GFTP 沿用历史字体/可见性默认表达: " + name, child);
     }
     if (member("Position2D|Direction2D|Vector2Dd", owner) && (counts["X"] != 1 || counts["Y"] != 1))
       emit("INVALID_DISA_GEOMETRY", "二维数值必须同时给出 X 和 Y", parent);
   };
   check(node, doc.nodes[node].name);
+  if (footprint && doc.nodes[node].name == "Rectangle")
+    warn("封装矩形沿用历史中心/焊盘偏移约定", node);
   if (!footprint && doc.nodes[node].name == "Pin") {
     const auto type = disa_xml_text(doc, node, "ElectricalType").value_or("Power");
     if (type == "Ground" || type == "Terminator")
@@ -170,7 +193,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
   if (footprint && doc.nodes[node].name == "PadStack") {
     const auto type = disa_xml_text(doc, node, "PadStackType").value_or("");
     if (type != "SMDPad" && type != "ThroughPad")
-      emit("UNSUPPORTED_DFOO_PADSTACK_TYPE", "焊盘栈类型尚无等价目标表达: " + type, node);
+      warn("焊盘栈沿用历史孔和层几何推导，不保留类型语义: " + type, node);
   }
   return out;
 }

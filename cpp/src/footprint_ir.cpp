@@ -1,6 +1,5 @@
 #include "disa_converter/footprint.hpp"
 #include "footprint_geometry.hpp"
-#include "disa_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -12,6 +11,7 @@ constexpr double kPi = 3.14159265358979323846;
 using detail::append_arc_segments;
 using detail::append_circle_segments;
 using detail::append_polycurve_lines;
+using detail::drill_size_from_stack;
 using detail::stamp_or_stable_uuid;
 FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
   return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
@@ -93,9 +93,8 @@ std::optional<PadShapeProjection> project_pad_shape(
                                      "$.PadShape." + shape.id));
       return std::nullopt;
     }
-    // 第11部分矩形以左上角为 Position，目标焊盘形状以中心为偏移。
-    return PadShapeProjection{.offset = detail::rotate_translate({rect->second->width / 2, -rect->second->height / 2},
-                                                                 rect->second->position, 0),
+    // 保持历史 DFOO 焊盘中心偏移约定；符号矩形仍使用独立的左上角几何规则。
+    return PadShapeProjection{.offset = rect->second->position,
                               .size = {.x = rect->second->width, .y = rect->second->height},
                               .rotation = rect->second->rotation,
                               .shape = "rect"};
@@ -110,41 +109,6 @@ std::optional<PadShapeProjection> project_pad_shape(
   diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
                                  "DFOO pad shape must reference Rectangle or Circle2D geometry.",
                                  "$.PadShape." + shape.id));
-  return std::nullopt;
-}
-
-std::optional<Point2D> drill_size_from_stack(
-    const DisaPadStackRecord& stack,
-    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
-    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
-    std::vector<FootprintDiagnostic>& diagnostics) {
-  if (!stack.drill) return std::nullopt;
-  const auto& drill = *stack.drill;
-  if (drill.positions.size() > 1 || (!drill.positions.empty() &&
-      (drill.positions.front().x != 0 || drill.positions.front().y != 0)) ||
-      (drill.hole_tolerance && (drill.hole_tolerance->x != 0 || drill.hole_tolerance->y != 0)) || drill.figure) {
-    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-        "孔阵列、偏移孔、孔公差或钻孔符号尚无已证实的 GFTP 表达", "$.PadStack." + stack.id + ".Drill"));
-    return std::nullopt;
-  }
-  if (const auto circle = circles.find(stack.drill->hole_shape); circle != circles.end()) {
-    if (circle->second->center.x != 0 || circle->second->center.y != 0) {
-      diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "偏移孔不可丢弃孔中心",
-                                     "$.PadStack." + stack.id + ".Drill.HoleShape"));
-      return std::nullopt;
-    }
-    const double diameter = circle->second->radius * 2.0;
-    return Point2D{.x = diameter, .y = diameter};
-  }
-  if (rectangles.contains(stack.drill->hole_shape)) {
-    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-        "矩形孔与目标槽孔的轮廓/偏移规则尚未证实等价", "$.PadStack." + stack.id + ".Drill.HoleShape"));
-    return std::nullopt;
-  }
-
-  diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
-                                 "DFOO PadStack drill must reference Circle2D or Rectangle geometry.",
-                                 "$.PadStack." + stack.id + ".Drill.HoleShape"));
   return std::nullopt;
 }
 
@@ -224,12 +188,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       std::vector<FootprintPadStackLayerIR> layer_shapes;
       std::optional<PadShapeProjection> projected_shape;
       bool projected_from_copper = false;
-      if (stack->second->pad_stack_type != "SMDPad" && stack->second->pad_stack_type != "ThroughPad") {
-        diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "焊盘栈类型尚无等价表达: " +
-            stack->second->pad_stack_type, "$.PadStack." + stack->second->id + ".PadStackType"));
-        continue;
-      }
-      if ((stack->second->pad_stack_type == "ThroughPad") != stack->second->drill.has_value()) {
+      if ((stack->second->pad_stack_type == "SMDPad" && stack->second->drill) ||
+          (stack->second->pad_stack_type == "ThroughPad" && !stack->second->drill)) {
         diagnostics.push_back(blocking("INVALID_DISA_PADSTACK", "焊盘类型与钻孔声明不一致",
                                        "$.PadStack." + stack->second->id));
         continue;
@@ -256,7 +216,15 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                                          "$.PadStack." + stack->second->id));
           continue;
         }
-        if (layer_projection->size.x <= 0.0 || layer_projection->size.y <= 0.0) continue;
+        if (layer_projection->size.x <= 0.0 || layer_projection->size.y <= 0.0) {
+          if ((layer == "F.Paste" || layer == "B.Paste") &&
+              layer_projection->size.x >= 0 && layer_projection->size.y >= 0)
+            diagnostics.push_back({"warning", "DFOO_EMPTY_PASTE_OMITTED", "省略零面积锡膏占位形状",
+                                   "$.PadShape." + pad_shape->second->id});
+          else diagnostics.push_back(blocking("INVALID_DISA_GEOMETRY", "焊盘尺寸必须大于零",
+                                               "$.PadShape." + pad_shape->second->id));
+          continue;
+        }
         layer_shapes.push_back({.layer = layer,
                                 .size = layer_projection->size,
                                 .offset = layer_projection->offset,
@@ -274,6 +242,13 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       auto layers = gftp_layers_from_disa(layer_shapes, diagnostics,
                                            "$.PadStack." + stack->second->id);
       if (!layers) continue;
+      if (through_hole && stack->second->pad_stack_type != "ThroughPad") {
+        // 历史类型由孔推导成通孔，目标端继承各铜层；标准 ThroughPad 保持显式层。
+        for (const auto layer : {"F.Cu", "*.Cu", "B.Cu"})
+          if (std::find(layers->begin(), layers->end(), layer) == layers->end()) layers->push_back(layer);
+        diagnostics.push_back({"warning", "DFOO_LEGACY_THROUGH_LAYERS",
+            "历史焊盘按通孔继承顶层、内层和底层铜形状", "$.PadStack." + stack->second->id});
+      }
       const auto same_name = std::find_if(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& existing) {
         return existing.name == pad_stack_display_name(*stack->second) && existing.id != stack->second->id;
       });
@@ -335,9 +310,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           continue;
         }
       } else if (const auto region = regions.find(shape_ref); region != regions.end()) {
-        diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-            "FootprintRegion 的填充/禁布/限布语义不可替换为轮廓线",
-            "$.FootprintRegion." + region->second->id + ".RegionType"));
+        const auto layer = map_graphic_layer(region->second->layer, diagnostics,
+                                             "$.FootprintRegion." + region->second->id);
+        if (!layer.empty()) detail::append_region_lines(footprint, *region->second, records, layer, diagnostics);
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
         FootprintTextIR text{.id = attr->second->text,
                              .source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text",

@@ -128,7 +128,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
 4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-`diagnostics` 提供失败类别和 blocking 诊断；不要仅通过 stderr 文本判定结果。
+成功表示完成既有兼容转换，不承诺逐字段无损。`diagnostics` 同时提供 warning 和 blocking 诊断：warning 说明默认处理、近似或未映射内容，调用方应展示或留存；blocking 阻止转换。不要仅通过 stderr 文本判定结果。
 
 ## 7. 调用方的进程处理流程
 
@@ -149,8 +149,8 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 ## 2026-09-21 标准覆盖与兼容变化
 
-依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。支持范围、逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。识别字段不代表能够转换：未确认目标表达的内容明确阻断，不能通过删除源字段绕过检查。
+依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。支持范围、逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。标准检查保留历史兼容处理；非法 XML、非有限数值、断链、重复 ID、未知对象和输出安全检查仍生效。
 
-本次不改变 CLI 参数、stdout 2.0 和退出码。此前会丢弃的 Depth、Purpose、容差、颜色等未映射内容，以及组合焊盘、热焊/隔离、多孔和 Fill/Keepout/Keepin，现在可能使整个输入失败。原始 14 个 DSYM 因 Depth/Purpose 等阻断；原始 BUSPCI 因 BlindBuriedVia 无已证实目标表达阻断，均保留为失败不写盘回归样本。不能将这次验收理解为这些文件转换成功。
+本次不改变 CLI 参数、stdout 2.0 和退出码。以 `da1110d` 为兼容基线，恢复 Depth、Purpose、公差、字体、颜色及空 Purpose 等历史处理；区域仅保留轮廓，矩形孔沿用半尺寸槽孔近似，历史焊盘类型按孔和层推导，均有 warning。零尺寸仅兼容锡膏占位，铜焊盘和钻孔仍须正尺寸。组合焊盘、热焊/隔离、多孔等仍失败。原始 14 个 DSYM、BUSPCI 及 video 递归目录作为成功回归样本，源文件保持不变。
 
 上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。生成文本已做自动验证；目标编辑器实际导入仍需验证。
