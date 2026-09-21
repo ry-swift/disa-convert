@@ -252,6 +252,68 @@ void legacy_fields_and_zero_paste_boundary() {
   bad = source; replace(bad, "<RegularPad>shape</RegularPad>", "<RegularPad>empty</RegularPad>");
   blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
 }
+void empty_rectangle_chamfers() {
+  const auto rectangle = "<Rectangle><ID>r</ID>" + point("Position", 0, 0) +
+      "<Width>2</Width><Height>1</Height></Rectangle>";
+  const auto check_object = [&](const std::string& fields, const std::string& expected = "") {
+    auto source = rectangle;
+    replace(source, "</Rectangle>", fields + "</Rectangle>");
+    const auto doc = detail::parse_disa_xml_document(root(source));
+    const auto node = detail::disa_xml_children(doc, *doc.root_index, "Rectangle").front();
+    const auto diagnostics = detail::validate_standard_object(doc, node, false);
+    const auto found = std::any_of(diagnostics.begin(), diagnostics.end(), [&](const auto& d) {
+      return d.severity == "blocking" && (expected.empty() || d.code == expected);
+    });
+    require(found == !expected.empty(), "对象校验不应放宽倒角以外的规则: " + expected);
+  };
+  for (const bool footprint : {false, true}) {
+    const auto source = footprint ? read("cpp/tests/fixtures/standard-smd.dfoo") :
+        symbol(rectangle + "<SymbolShape><ID>sh</ID><Shape>r</Shape></SymbolShape>");
+    const auto baseline = convert(source, footprint);
+    require(baseline.ok, "缺省倒角必须可转换");
+    const auto with_fields = [&](const std::string& fields) {
+      auto variant = source;
+      replace(variant, "</Rectangle>", fields + "</Rectangle>");
+      return convert(variant, footprint);
+    };
+    for (const auto& fields : {
+        std::string("<ChamferX/><ChamferY/>"),
+        std::string("<ChamferX></ChamferX><ChamferY></ChamferY>"),
+        std::string("<ChamferX> \t\r\n</ChamferX><ChamferY><![CDATA[ \t\n]]></ChamferY>"),
+        std::string("<ChamferX>0</ChamferX><ChamferY>0</ChamferY>")}) {
+      const auto result = with_fields(fields);
+      require(result.ok && result.artifacts.size() == 1 &&
+          compact(result.artifacts.front().content) == compact(baseline.artifacts.front().content),
+          "空白、缺省和零倒角必须产生一致输出");
+      const auto warnings = std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+        return d.severity == "warning" && d.code == "DISA_LEGACY_COMPATIBILITY" &&
+            d.message.find("空倒角") != std::string::npos;
+      });
+      require(warnings == (fields.find(">0<") == fields.npos ? 2 : 0), "空倒角必须逐字段告警且不重复");
+      check_object(fields);
+    }
+    for (const auto* name : {"ChamferX", "ChamferY"}) {
+      for (const auto* value : {"bad", "1oops", "NaN", "INF", "-INF", "1e309"}) {
+        const auto fields = field(name, value);
+        blocked(with_fields(fields), "INVALID_DISA_NUMBER");
+        check_object(fields, "INVALID_DISA_NUMBER");
+      }
+      const auto duplicate = field(name, "") + field(name, "0");
+      blocked(with_fields(duplicate), "INVALID_DISA_CARDINALITY");
+      check_object(duplicate, "INVALID_DISA_CARDINALITY");
+      const auto nested = field(name, "<Value/>");
+      blocked(with_fields(nested), "INVALID_DISA_SCALAR");
+      check_object(nested, "UNSUPPORTED_DISA_FIELD");
+      const auto nonzero = with_fields(field(name, "0.29"));
+      require(nonzero.ok && has(nonzero, "DISA_LEGACY_COMPATIBILITY"), "非零倒角保留既有兼容行为");
+    }
+    auto empty_width = source;
+    replace(empty_width, "<Width>2</Width>", "<Width/>");
+    blocked(convert(empty_width, footprint), "INVALID_DISA_NUMBER");
+    check_object("<Rotation/>", "INVALID_DISA_NUMBER");
+  }
+}
+
 void fill_and_visibility() {
   const auto circle = "<Circle2D><ID>c</ID><Radius>1</Radius></Circle2D>";
   const auto styled = [&](const std::string& style, const std::string& line = "true") {
@@ -293,6 +355,6 @@ void fill_and_visibility() {
 }
 }  // namespace
 int main() {
-  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); fill_and_visibility(); }
+  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); empty_rectangle_chamfers(); fill_and_visibility(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

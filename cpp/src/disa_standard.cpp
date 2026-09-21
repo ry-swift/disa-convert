@@ -69,6 +69,11 @@ bool listed(std::span<const Fields> rules, std::string_view owner, std::string_v
 std::span<const SchemaField> standard_fields() { return kStandardFields; }
 std::span<const SchemaRoot> standard_roots() { return kStandardRoots; }
 std::span<const SchemaEnum> standard_enums() { return kStandardEnums; }
+bool is_empty_rectangle_chamfer(std::string_view owner, std::string_view field, std::string_view value) {
+  // 标准倒角尺寸可省略且默认 0；历史空标签只在这两个字段上按未指定兼容。
+  return owner == "Rectangle" && member("ChamferX|ChamferY", field) &&
+      value.find_first_not_of(" \t\r\n") == value.npos;
+}
 std::vector<double> disa_color(const DisaXmlDocument& doc, std::size_t node, std::string_view field) {
   const auto text = disa_xml_text(doc, node, field);
   if (!text || text->size() != 8) return {};
@@ -146,7 +151,9 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         if (weight != 0.0 && weight != 400.0 && weight != 700.0)
           warn("字重沿用历史常规/粗体近似", child);
       }
-      if (member("xs:double|xs:float|xs:integer|xs:int|xs:positiveInteger", field->type)) {
+      const bool empty_chamfer = is_empty_rectangle_chamfer(owner, name, value);
+      if (empty_chamfer) warn("空倒角按未指定处理，采用默认值 0: " + name, child);
+      else if (member("xs:double|xs:float|xs:integer|xs:int|xs:positiveInteger", field->type)) {
         const auto number = disa_xml_number(doc, parent, name);
         if (!number || !std::isfinite(*number)) emit("INVALID_DISA_NUMBER", "数值必须有限: " + name, child);
         else if ((member("Radius|RadiusX|RadiusY|Height|FontSize", name) ||
@@ -167,7 +174,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       const auto policy = standard_field_policy(owner, name);
       if (policy == "blocked") emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
       else if (policy == "legacy-warning") warn("历史兼容字段未映射: " + name, child);
-      else if (policy == "neutral-only") {
+      else if (policy == "neutral-only" && !empty_chamfer) {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false
                                                      : disa_xml_number(doc, parent, name) == 0.0;
         if (!zero) warn("沿用历史默认值，未映射: " + name, child);

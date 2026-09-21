@@ -183,6 +183,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
         continue;
       }
       if (member("xs:double|xs:float", f->type)) {
+        if (is_empty_rectangle_chamfer(owner, f->name, value)) continue;
         double number = 0;
         auto input = std::string_view(value);
         if (input.starts_with('+')) input.remove_prefix(1);
