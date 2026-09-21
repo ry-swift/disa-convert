@@ -18,6 +18,7 @@
 #include <iostream>
 #include <limits>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -164,6 +165,16 @@ disa_converter::CliResult write_artifacts(disa_converter::CliResult result, cons
   for (const auto& artifact : result.artifacts) {
     (void)disa_converter_cli::safe_artifact_filename(artifact.filename);
   }
+#ifdef _WIN32
+  // Windows 的文件名比较包含 Unicode 大小写；必须在第一份产物写入之前统一检查。
+  const auto less = [](const std::wstring& a, const std::wstring& b) {
+    return CompareStringOrdinal(a.data(), static_cast<int>(a.size()), b.data(), static_cast<int>(b.size()), TRUE) == CSTR_LESS_THAN;
+  };
+  std::set<std::wstring, decltype(less)> names(less);
+  for (const auto& artifact : result.artifacts)
+    if (!names.insert(disa_converter_cli::path_from_utf8(artifact.filename).native()).second)
+      throw std::runtime_error("Output filename collision: " + artifact.filename);
+#endif
 
   const auto output_path = disa_converter_cli::path_from_utf8(*options.output);
   std::error_code error;

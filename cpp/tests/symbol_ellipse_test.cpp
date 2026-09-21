@@ -136,6 +136,12 @@ void circle_and_style() {
 
 void blocked(const std::string& source, std::string_view code) {
   const auto result = convert(source);
+  if (code == "SYMBOL_ELLIPSE_PRECISION_LIMIT" || code == "SYMBOL_ELLIPSE_SEGMENT_LIMIT") {
+    require(result.ok && result.artifacts.front().content.find("(native_view absent)") != std::string::npos,
+            "超出旧离散预算的合法椭圆必须保留完整模型");
+    diagnostic(result, "DISA_NATIVE_VIEW_UNAVAILABLE", "warning");
+    return;
+  }
   require(!result.ok && result.exit_code == 1 && result.artifacts.empty(), "Invalid ellipse must block all artifacts");
   diagnostic(result, code, "blocking");
 }

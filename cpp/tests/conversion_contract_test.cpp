@@ -50,7 +50,7 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
   require(result.artifacts.front().content.find("(gsch_symbol_lib") != std::string::npos,
           "Expected GSYM root node.");
   require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
-          "GSYM must not embed the source XML AST.");
+          "GSYM 不得重新引入已退役的 XML AST 协议标记。");
   require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GSYM.");
 }
 
@@ -73,7 +73,7 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
   require(result.artifacts.front().content.find("(footprint") != std::string::npos,
           "Expected GFTP root node.");
   require(result.artifacts.front().content.find(removed_ast_marker()) == std::string::npos,
-          "GFTP must not embed the source XML AST.");
+          "GFTP 不得重新引入已退役的 XML AST 协议标记。");
   require(!contains_forbidden_name(result.artifacts.front().content), "Forbidden field leaked into GFTP.");
 }
 
@@ -169,19 +169,18 @@ void reports_stdout_schema_2_metrics() {
           "stdout metrics must not expose the retired completeness field.");
 }
 
-void blocks_multi_footprint_projection() {
+void splits_multi_footprint_projection() {
   auto source = read_fixture("cpp/tests/fixtures/standard-smd.dfoo");
   const auto closing_root = source.find("</root>");
   require(closing_root != std::string::npos, "Expected DFOO root terminator.");
   source.insert(closing_root, "<Footprint><ID>second</ID><Name>second</Name></Footprint>");
   const auto result = disa_converter::run_conversion({.input_name = "multi.dfoo", .input_format = "disa-xml-dfoo",
                                                        .source_bytes = source.size()}, source);
-  const auto diagnostic = std::find_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& item) {
-    return item.code == "MULTIPLE_FOOTPRINTS_UNSUPPORTED";
-  });
-  require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && diagnostic != result.diagnostics.end() &&
-              diagnostic->category == "projector" && diagnostic->severity == "blocking",
-          "A source containing multiple footprints must fail with its specific blocking diagnostic.");
+  require(result.ok && result.artifacts.size() == 2 && result.metrics.footprint_count == 2,
+          "多个封装必须按源顺序拆分，且每份携带完整模型");
+  for (const auto& artifact : result.artifacts)
+    require(artifact.filename.find("__fp_") != std::string::npos &&
+        artifact.content.find("(disa_semantics") != std::string::npos, "缺少多封装命名或完整模型");
 }
 
 void resolves_suffixes_and_rejects_ambiguous_or_illegal_routes() {
@@ -221,7 +220,7 @@ int main() {
     exposes_only_the_two_forward_routes();
     rejects_native_inputs();
     reports_stdout_schema_2_metrics();
-    blocks_multi_footprint_projection();
+    splits_multi_footprint_projection();
     resolves_suffixes_and_rejects_ambiguous_or_illegal_routes();
     return 0;
   } catch (const std::exception& error) {

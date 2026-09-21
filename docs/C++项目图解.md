@@ -119,7 +119,7 @@ flowchart LR
 
 1. [disa_footprint_xml.cpp](../cpp/src/disa_footprint_xml.cpp) 的 `parse_disa_footprint_package_xml()` 收集 `DisaFootprintRecordSet`，包含封装、焊盘、焊盘栈和几何记录。
 2. 该函数调用 [footprint_ir.cpp](../cpp/src/footprint_ir.cpp) 的 `footprint_package_from_disa_records()`，解析 ID 引用及层和形状映射，得到 `package.ir`。`FootprintIR` 中的 `pads` 是焊盘实例，`pad_stacks` 是其层和形状定义，`lines` 是线图形，`attributes` 是带文字位置的属性，见 [footprint.hpp](../cpp/include/disa_converter/footprint.hpp)。
-3. 调度器限制一个输入文件恰好得到一个封装，再调用 [footprint_exporter.cpp](../cpp/src/footprint_exporter.cpp) 的 `export_gftp()`；它检查焊盘可表达性、调用 [gftp_exporter.cpp](../cpp/src/gftp_exporter.cpp) 的 `serialize_gftp()`，并回读检查生成文本语法。
+3. 调度器先保存完整文档，再按源顺序拆分各个封装；`export_gftp()` 只生成单封装兼容视图。每个 GFTP 都携带完整源对象图及当前封装 ID；旧投影失败时仍可输出完整模型与文件外壳。
 
 例如标准最小封装的焊盘位置、编号和焊盘栈引用分别落到 `FootprintPadIR.at`、`number`、`pad_stack`。坐标和层名的目标表达在映射/导出层处理；如 `gftp_y()` 在输出时翻转 Y 坐标，不应仅凭输出符号变化就修改 XML 解析器。
 
@@ -231,14 +231,14 @@ flowchart LR
     C --> D["合并 symbols"]
     D --> E["一个 GSYM 产物"]
     B --> F["DFOO：逐文件转换"]
-    F --> G["每文件一个 GFTP<br/>整批成功后返回"]
+    F --> G["每封装一个 GFTP<br/>含完整源模型<br/>整批成功后返回"]
 ```
 
-理解点：GSYM 表示库，允许合并多个符号；GFTP 表示单个封装，因此每个 DFOO 单独导出。批次中有阻断诊断时，两条路线都不返回可发布的部分产物。
+理解点：GSYM 表示库，允许合并多个源文档；GFTP 表示当前封装，通过 focus 选择完整源模型中的对象。批次中有输入阻断诊断时，两条路线都不返回可发布的部分产物。
 
 目录枚举、过滤和格式确定在 [input_loader.cpp](../cpp/cli/input_loader.cpp)，合并策略在 [converter.cpp](../cpp/src/converter.cpp)。`run_conversion()` 不扫描目录；直接构造批处理请求时，调用者要填 `batch_files` 并明确 `input_format`，不能保留 `auto`。`output_format` 仍可为 `auto`。
 
-DSYM 批次按传入顺序追加符号，不做跨文件去重；DFOO 同样按条目顺序处理，单文件解析出多个封装会报 `MULTIPLE_FOOTPRINTS_UNSUPPORTED`。文件名安全与目录读取限制属于 CLI 层，不能把直接调用 Core 等同于走完这些保护。
+DSYM 批次按传入顺序追加文档，ID 作用域隔离，不做跨文件去重；DFOO 按条目和封装源顺序处理，多封装命名为 `<源名>__fp_<从1开始序号>.gftp`。输出名称冲突在写盘前失败；文件名安全与目录读取限制属于 CLI 层。
 
 ## 7. 出错后，什么能信，什么不能发布？
 
@@ -291,7 +291,7 @@ flowchart TD
 
 ### 9.1 来源与计数口径
 
-依据 [DISA 已发布标准](https://ims.disa.org.cn/details_shed?id=621756731948548096) 中第11部分基础数据、第22部分符号数据模型、第23部分封装数据模型（2025版）。第22/23部分第7章完整 XSD 的合并结果为 **211 个对象-字段定义、13 组枚举、45 个根类型声明（22部分21个、23部分24个）**；继承字段按所属类型展开，两个部分共有类型合并。第11部分用于几何和单位解释；这不是第11部分所有基础类型的完整转换器。
+依据 [DISA 已发布标准](https://ims.disa.org.cn/details_shed?id=621756731948548096) 中第11部分基础数据、第22部分符号数据模型、第23部分封装数据模型（2025版）。第22部分 §6.1、第23部分 §7.1 的完整 XSD 合并结果为 **211 个对象-字段定义、13 组枚举、45 个根类型声明（22部分21个、23部分24个）**；继承字段按所属类型展开，两个部分共有类型合并。第11部分用于几何和单位解释；输入范围仍仅 XML DSYM/DFOO。
 
 [生成清单](../cpp/src/disa_standard_schema.inc) 保存字段类型、最大次数、枚举全部取值和根类型；[提取脚本](../scripts/extract-disa-standard-schema.py) 从已核验标准 PDF 的文本提取完整 schema，默认拒绝字段定义冲突。它仅用于维护时生成静态清单，无运行时规则文件、全量 XSD 校验或新依赖。
 
@@ -299,15 +299,15 @@ flowchart TD
 
 | 证据 | 差异与决策 |
 |---|---|
-| 第22部分 §4.2.1 与第7章 Symbol | IsHomogeneous 在正文为可选、XSD 为必选；未强制补齐。出现该字段时按历史行为转换并告警未映射 |
+| 第22部分 §4.2.1 与 §6.1 Symbol | IsHomogeneous 在正文为可选、XSD 为必选；未强制补齐。权威模型保留字段是否存在及显式值 |
 | 第23部分 §4.2.2.1 与第7章 PadShape | 正文 Shape 最小次数为0，XSD为1；不以整个 XSD 门禁取代语义检查，实际使用的空焊盘形状仍阻断 |
-| 第22/23部分第7章及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，前缀可替换，不改写为2025 |
+| 第22部分 §6.1、第23部分 §7.1及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，权威模型保留原始前缀与声明 |
 | 第11部分 §4.4、§4.6.2.4.5 | 长度使用毫米，角度使用弧度；符号矩形按标准左上角 Position 旋转。封装矩形保留历史中心/焊盘偏移约定，矩形孔保留历史半尺寸约定并告警 |
 | 旧客户样本与正式枚举 | 标准枚举不改写；显式兼容空 Purpose 及 through-pin/smd 焊盘类型别名并告警。BlindBuriedVia 等已识别历史类型按孔和层几何推导，不声称类型语义等价；其它非法枚举仍阻断 |
 
 ### 9.2 语义处置与实现追踪
 
-E＝精确语义映射（受目标既有数字序列化精度限制）；A＝有界绘图近似；L＝历史兼容并告警；B＝阻断。表中条件之外不能推断为 E。成功表示完成既有兼容转换，不承诺逐字段无损；L 可能丢失制造或外观语义，调用方需留存告警并复核。
+本节和9.3的 E/A/L/B **只描述旧兼容视图**：E＝旧节点映射；A＝有界绘图近似；L＝历史兼容并告警；B＝旧视图不可生成。权威模型不使用这些映射规则，所有字段、原始数值、属性、对象顺序、引用和未引用对象都由第10节协议完整保留。旧视图不可用时 `native_view absent`；输入非法与安全/资源错误仍为转换阻断。
 
 | 标准能力/条款 | 处置 | 解析 → 内部记录/IR → 输出 | 验证 |
 |---|---|---|---|
@@ -328,7 +328,7 @@ E＝精确语义映射（受目标既有数字序列化精度限制）；A＝有
 
 ### 9.3 逐字段清单
 
-下表完整列出211项。**进入映射检查不等于已支持**：最终 E/A/L/B 必须结合9.2的对象、路线和取值条件；例如 ThermalPad 被解析记录，但有效引用必阻断。默认兼容列在非 false/0 时告警。未直接映射列中，Symbol 的 IsHomogeneous/Purpose/Tolerance、Footprint 的 Purpose/Tolerance、受支持对象的 Depth、文本/属性 FillColor、PinColor、FillLineWidth、PadShape/PadStack 的 Tolerance 及 ZeroDomain 字段按历史行为告警，其余阻断。ID仅用于内部引用与现有标识策略。抽象基础类型不是额外根输入路线。
+下表完整列出211项，列中的映射/默认/未映射处置仅用于兼容视图，权威模型全部保留。ThermalPad 等合法能力不再使转换失败。抽象基础类型通过具体类型继承，不是额外根输入路线。
 
 | 类型 | 进入映射检查的字段 | 默认兼容（非默认告警） | 未直接映射（处置见上文） |
 |---|---|---|---|
@@ -377,7 +377,7 @@ E＝精确语义映射（受目标既有数字序列化精度限制）；A＝有
 | `Vector2Dd` | `X`、`Y` | — | — |
 | `ZeroDomain` | — | — | `IsZero`、`LimitsValue`、`ToleranceType` |
 
-枚举完整取值见生成清单的 `kStandardEnums`；历史别名见9.1。Layer并非上述13组枚举之一，由既有层名映射显式判断。非白名单字段使用 `UNSUPPORTED_DISA_FIELD`，非法枚举/数值使用 `INVALID_DISA_ENUM`/`INVALID_DISA_NUMBER`；历史字段默认处理使用 `DISA_LEGACY_COMPATIBILITY` warning，无历史兼容处理的未支持语义使用 `TARGET_SEMANTICS_UNCONFIRMED` 或对象专用不支持诊断。诊断包含源对象ID及字段路径；CLI保留既有字段，不另写旁路文件。
+枚举完整取值见 `kStandardEnums`；历史别名见9.1。Layer 是字符串，权威模型保留自定义层。非法枚举/数值使用 `INVALID_DISA_ENUM`/`INVALID_DISA_NUMBER` 阻断。未知字段或属性使用 `DISA_EXTENSION_PRESERVED`；旧投影的 unsupported/target 诊断被包裹在 `DISA_NATIVE_VIEW_UNAVAILABLE` 中，并省略该源文档的整份兼容视图。禁止把旧投影的部分结果误当作完整视图，不写旁路文件。
 
 ### 9.4 可重复验收与已知边界
 
@@ -394,4 +394,67 @@ python scripts/verify-forward-corpus.py --cli <fresh-build-dir>/disa-converter -
 
 **兼容回归要求：原14份 DSYM、BUSPCI、video 全部113份DSYM和943份DFOO成功转换，并保留兼容告警。** 递归验收保留相对路径、逐文件 stdout/产物哈希/诊断及目录批处理结果，比较历史符号名称、引脚、焊盘与焊盘栈关键几何；报告与产物仅写临时目录。smoke 继续检查非法输入不覆盖、不创建输出；脚本核对输入哈希、保护目录和sys.dsym状态不变，不清洗客户源文件。
 
-尚未完成的是读取端表达能力确认与实际编辑器导入验收；本次不声称所有标准能力可转换或逐字段无损。仅恢复已明确列出的历史兼容行为。输入中未被根对象引用的库对象不参与产物转换；活动引用内的未知字段必阻断。保留既有缺省值兼容，不强制全部XSD minOccurs；除仅用于锡膏的零尺寸占位外，无效几何和断链仍失败。整批转换通过后才进入现有写盘阶段；不扩大为对所有IO故障的事务回滚保证。
+独立验收使用 `scripts/verify_disa_semantics.py` 的 Expat 与独立 S-expression 读取器，与源 XML 按结构逐项比较；不依赖生产 XML 树或序列化函数。`scripts/test-disa-semantics.py` 覆盖211字段（含基类继承）、13组枚举的所有值及非法值、45根声明、5类篡改、命名空间/扩展/CDATA、孤立库对象、目录作用域、多封装及展开后的大小/深度边界。真实回归同时核对完整模型和既有关键几何。测试是有限样本，完整保留能力来自通用树编码，而非样本分支。
+
+保留既有缺省值兼容，不强制全部 XSD minOccurs；标准正文和 XSD 不一致时不补造字段。安全、断链、重复 ID、已声明字段类型/最大次数仍校验；未知扩展只保证结构和数据保留，不推断其应用含义。整批转换通过后才进入写盘；不承诺所有 IO 故障下的事务回滚。实际编辑器适配另行进行。
+
+## 10. 完整语义读取协议 v1
+
+成功合同：**完整模型可按协议读取，所有源语义得到保留**。GSYM 根 `gsch_symbol_lib`、GFTP 根 `footprint`、后缀、CLI 和 stdout 2.0 不变，在根中增加唯一的 `disa_semantics`。示例（兼容节点省略）：
+
+```lisp
+(gsch_symbol_lib
+  (version 20211014)
+  (disa_semantics
+    (version 1) (authority full)
+    (units (length mm) (angle rad)) (coordinates disa-2025)
+    (document (scope 1) (source "part.dsym") (kind dsym)
+      (standard "T/DISA 4001.22-2025") (native_view absent) (focus "s")
+      (model
+        (element "root"
+          (attributes ("xmlns" "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage"))
+          (children
+            (element "Symbol" (attributes) (children
+              (element "ID" (attributes) (children (text "s")))
+              (element "Name" (attributes) (children (text "R")))))))))))
+```
+
+### 10.1 结构与作用域
+
+| 节点 | 必须遵守的规则 |
+| --- | --- |
+| `disa_semantics` | 每份文件恰好一个；仅支持 `version 1`、`authority full`；未知协议版本必须拒绝语义消费 |
+| `document` | 每份源文件一个，按输入顺序排列；`scope` 从1连续编号，仅在当前输出文件内有效；`source` 是源文件名，不是定位外部数据的路径 |
+| `kind` / `standard` | `dsym` / `T/DISA 4001.22-2025` 或 `dfoo` / `T/DISA 4001.23-2025`；这是解释基线，源内的版本字段仍原样保留 |
+| `native_view` | `legacy` 表示旧兼容视图可用（可能近似）；`absent` 表示仅有完整模型和文件外壳；诊断说明原因 |
+| `focus` | DSYM 列出本源文档所有 Symbol ID；GFTP 恰好一个当前 Footprint ID。其它封装、共享库对象仍留在 model，不能按 focus 裁剪 |
+| `model` | 恰好一个源 XML 根 element。所有对象、未引用库对象及扩展都保留；源文件之间不合并 ID，不用名称代替 ID |
+| `element` | `(element "限定名" (attributes ("限定属性名" "值") ...) (children ...))`；属性及子节点按原始顺序保存，重复字段不合并 |
+| `text` | `(text "值")`；保留原始数值文本、空白及实体解码后的内容，不经过浮点数或舍入；CDATA 和相邻文本合并；注释、XML声明不属于模型语义 |
+
+缺省字段是没有该 element；空字段是存在 element 且 children 为空；显式 `0`、`false`、空白等仍是 text，不互相替代。不承诺字节级 XML 复原。字符串使用 UTF-8，转义为 `\"`、`\\`、`\n`、`\r`、`\t`，其余 ASCII 控制字节使用 `\xHH`；合法 XML 字符限制仍适用。
+
+名称保留 XML 前缀；读取器用当前及祖先 `xmlns`/`xmlns:prefix` 解析展开名称。默认命名空间只作用于元素，不作用于无前缀属性；`xml` 前缀按 XML 固定 URI 处理。ID 与 IDREF 根据字段类型识别，解析时按 XML 空白折叠规则取值，但模型 text 不改写；引用只能指向同一个 document 中的对象。未知扩展的引用含义由扩展定义，读取器不能猜测或默默丢弃。
+
+### 10.2 单位、坐标与消费顺序
+
+1. 先检查版本和 authority，按 document 建立 ID 索引，解析引用和 focus。重复 ID、断链、错误作用域或未知协议必须报告错误。
+2. 标准长度为 mm、角度为 rad；`coordinates disa-2025` 表示 model 保留 DISA 原坐标、方向、旋转与镜像参数。模型中不执行 Y 翻转、不转整数制造单位、不展开曲线或重定位矩形。字段的局部坐标/变换顺序由对应 DISA 类型解释，不能套用旁边兼容节点的单位或位置。
+3. 读取器识别完整模型后只从模型构造对象，禁止再用兼容节点创建第二份对象、覆盖模型值或填入旧投影缺省值。GSYM 目录中同名符号亦按 `(scope, ID)` 区分。
+4. 保留未知 element/属性/text，列出未知语义路径并将相关应用能力标为未支持。转换 warning 为 `DISA_EXTENSION_PRESERVED`，独立读取器返回 `unknownSemantics`；结构核对成功不表示应用已理解扩展。旧编辑器不理解本协议时最多使用兼容视图，不能声称完整使用。
+5. 附件 BLOB 按值保留；源内若仅保存外部 URI，则保留 URI，不自动访问或下载附件。读取器展示、执行或访问附件需要其自己的安全策略。
+
+### 10.3 预算与验证
+
+源 XML 沿用每份 5 MiB、128 层及节点/属性预算，目录读取沿用 CLI 总量限制。完整输出按结构展开后设置每文件及每次转换总量 256 MiB、S-expression 288 层；生产回读 token 和 atom 预算由受限输出字节数确定，不套用外部 S-expression 原来的5 MiB/128层默认限制。超限阻断，不能截断模型。多封装复制完整源图的字节数计入总量；这是显式资源边界。
+
+`symbolCount` / `footprintCount` 统计当前导出对象；旧 `padCount` / `graphicCount` 仍统计已生成的兼容视图，视图缺失时为0，不可用这些指标判定模型中是否存在焊盘或图形。
+
+```bash
+python scripts/verify_disa_semantics.py part.gsym part.dsym
+python scripts/verify_disa_semantics.py merged.gsym a.dsym b.dsym
+python scripts/verify_disa_semantics.py multi__fp_2.gftp multi.dfoo
+python scripts/test-disa-semantics.py <fresh-build-dir>/disa-converter
+```
+
+回读器比较元素、属性、全部文本、顺序和引用值，检查协议元数据及 focus；主动删字段、篡改数值/属性/引用或改变顺序均失败。它只做本地独立验收，不向 CLI 增加 GSYM/GFTP 输入、反向 XML 或旁路文件。

@@ -18,6 +18,7 @@ void require(bool value, const std::string& message) { if (!value) throw std::ru
 std::string compact(const std::string& text, bool ignore_stamps = false) {
   std::function<std::string(const SExprNode&)> flatten = [&](const auto& node) -> std::string {
     if (node.is_atom()) return node.atom_type == SExprAtomType::String ? "\"" + node.value + "\"" : node.value;
+    if (!node.items.empty() && node.items.front().value == "disa_semantics") return "";
     if (ignore_stamps && !node.items.empty() && node.items.front().value == "tstamp") return "";
     std::string out = "(";
     for (const auto& item : node.items) { if (out.size() > 1) out += ' '; out += flatten(item); }
@@ -39,6 +40,12 @@ bool has(const CliResult& result, const std::string& code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });
 }
 void blocked(const CliResult& result, const std::string& code) {
+  if (code == "TARGET_SEMANTICS_UNCONFIRMED" || code == "UNSUPPORTED_DISA_FIELD") {
+    require(result.ok && result.artifacts.size() == 1 && has(result, "DISA_NATIVE_VIEW_UNAVAILABLE") &&
+        result.artifacts.front().content.find("(disa_semantics") != std::string::npos,
+        "合法能力必须保留完整模型: " + code);
+    return;
+  }
   require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && has(result, code), "必须阻断: " + code);
 }
 std::string read(const std::string& path) {
@@ -105,9 +112,9 @@ void geometry_and_invariance() {
   require(g.kind == "polyline" && g.points.size() == 5 && std::abs(g.points[1].x - 2) < 1e-9 && std::abs(g.points[1].y - 7) < 1e-9,
           "矩形必须绕 Position 旋转");
   const auto baseline = convert(source).artifacts.front().content;
-  require(convert(symbol(shape + rectangle)).artifacts.front().content == baseline, "对象顺序不可改变语义");
+  require(compact(convert(symbol(shape + rectangle)).artifacts.front().content) == compact(baseline), "对象顺序不可改变兼容几何");
   replace(source, "<ID>r</ID>", "<ID>renamed</ID>"); replace(source, "<Shape>r</Shape>", "<Shape>renamed</Shape>");
-  require(convert(source).artifacts.front().content == baseline, "ID 改名不可改变几何");
+  require(compact(convert(source).artifacts.front().content) == compact(baseline), "ID 改名不可改变几何");
   std::string prefixed;
   for (std::size_t i = 0; i < source.size(); ++i) {
     prefixed += source[i];
@@ -117,7 +124,7 @@ void geometry_and_invariance() {
     }
   }
   replace(prefixed, "xmlns=", "xmlns:d=");
-  require(convert(prefixed).ok && convert(prefixed).artifacts.front().content == baseline, "命名空间前缀应等价");
+  require(convert(prefixed).ok && compact(convert(prefixed).artifacts.front().content) == compact(baseline), "命名空间前缀应等价");
   replace(prefixed, "http://disa.org.cn", "http://wrong.invalid"); blocked(convert(prefixed), "XML_NAMESPACE_MISMATCH");
   const auto line = "<LineSegment2D><ID>l</ID>" + point("StartPoint", 0, 0) + point("EndPoint", 1, 0) + "</LineSegment2D>";
   const auto arc = "<Arc2D><ID>a</ID>" + point("CenterPoint", 1, 1) + "<Radius>1</Radius><StartAngle>-1.5707963267948966</StartAngle><EndAngle>0</EndAngle></Arc2D>";
@@ -125,7 +132,7 @@ void geometry_and_invariance() {
   auto result = convert(mixed);
   require(result.ok && has(result, "SYMBOL_CURVE_APPROXIMATED"), "混合曲线须有误差诊断");
   auto disconnected = mixed; replace(disconnected, "<EndPoint><X>1.000000", "<EndPoint><X>2.000000");
-  blocked(convert(disconnected), "INVALID_SYMBOL_GEOMETRY");
+  require(has_blocking_disa_diagnostic(parse_disa_symbol_package_xml(disconnected)), "兼容曲线仍须连续");
   for (double radius : {0.01, 1.0, 100.0}) {
     const auto pts = detail::sample_arc({}, radius, 0, 3.141592653589793);
     for (std::size_t i = 1; i < pts.size(); ++i) {
@@ -191,7 +198,7 @@ void footprint_semantics() {
   require(same.ok && compact(same.artifacts.front().content, true) == compact(success.artifacts.front().content, true),
           "DFOO 引用 ID 改名不能改变制造语义");
   auto huge = source; replace(huge, "<Width>2</Width>", "<Width>1e308</Width>");
-  require(!convert(huge, true).ok, "超出目标数值范围必须拒绝");
+  require(convert(huge, true).ok && has(convert(huge, true), "DISA_NATIVE_VIEW_UNAVAILABLE"), "完整数值不受兼容视图精度限制");
   auto extra = source; replace(extra, "<RegularPad>shape</RegularPad>", "<RegularPad>shape</RegularPad><AntiPad>shape</AntiPad>");
   blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
   extra = source; replace(extra, "<Shape>r</Shape>", "<Shape>r</Shape><Shape>r</Shape>");

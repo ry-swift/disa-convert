@@ -1,4 +1,4 @@
-// 由 scripts/extract-disa-standard-schema.py 从 DISA 4001.22/23—2025 第7章生成。
+// 由 scripts/extract-disa-standard-schema.py 从 DISA 4001.22—2025 §6.1 / 23—2025 §7.1 生成。
 // 仅字段/枚举清单；正文与 XSD 的必选项差异不作为运行时硬门禁。
 constexpr SchemaField kStandardFields[] = {
     {"Arc2D", "CenterPoint", "Position2D", 1},

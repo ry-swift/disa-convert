@@ -44,7 +44,7 @@ ctest --preset cpp-default
 
 `--input-format auto` 可通过上述后缀识别 XML 输入，`--format auto` 会选择对应的唯一输出格式。普通 `.xml` 文件和 stdin 没有可用后缀，必须显式传入 `--input-format disa-xml-dsym` 或 `disa-xml-dfoo`。
 
-JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或其他格式路线。单个 DFOO 必须恰好可安全导出一个 Footprint，含多个 Footprint 时转换失败。
+JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或其他格式路线。单个 DFOO 多个 Footprint 按源顺序拆成 `<源名>__fp_1.gftp`、`<源名>__fp_2.gftp` 等，每份含完整源模型与当前封装 ID。
 
 ## 3. 调用示例
 
@@ -128,7 +128,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
 4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-成功表示完成既有兼容转换，不承诺逐字段无损。`diagnostics` 同时提供 warning 和 blocking 诊断：warning 说明默认处理、近似或未映射内容，调用方应展示或留存；blocking 阻止转换。不要仅通过 stderr 文本判定结果。
+成功表示完整模型可按 `disa_semantics` v1 协议读取，所有源语义得到保留。`diagnostics` 中 warning 说明兼容视图的默认处理、近似、缺失或未知扩展；blocking 阻止转换。调用方应留存诊断，不要仅通过 stderr 判定结果。支持协议的读取器必须以完整模型为准，禁止再从兼容节点重复生成对象，详见 [读取协议](C++项目图解.md#10-完整语义读取协议-v1)。
 
 ## 7. 调用方的进程处理流程
 
@@ -149,8 +149,8 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 ## 2026-09-21 标准覆盖与兼容变化
 
-依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。支持范围、逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。标准检查保留历史兼容处理；非法 XML、非有限数值、断链、重复 ID、未知对象和输出安全检查仍生效。
+依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。非法 XML、非有限数值、断链、重复 ID、输入安全及资源检查仍生效；未知扩展保留并报告。
 
-本次不改变 CLI 参数、stdout 2.0 和退出码。以 `da1110d` 为兼容基线，恢复 Depth、Purpose、公差、字体、颜色及空 Purpose 等历史处理；区域仅保留轮廓，矩形孔沿用半尺寸槽孔近似，历史焊盘类型按孔和层推导，均有 warning。零尺寸仅兼容锡膏占位，铜焊盘和钻孔仍须正尺寸。组合焊盘、热焊/隔离、多孔等仍失败。原始 14 个 DSYM、BUSPCI 及 video 递归目录作为成功回归样本，源文件保持不变。
+CLI 参数、stdout 2.0 和退出码不变。完整模型保留所有对象及字段，包括未引用对象、Ground、组合焊盘、热焊/隔离、多孔、公差、区域规则和附件。旧节点保留既有投影及告警；无法投影时生成文件外壳、完整模型及 `DISA_NATIVE_VIEW_UNAVAILABLE`，并标记 `native_view absent`。读取端不能把区域轮廓当作完整的禁布/限布规则。
 
-上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。生成文本已做自动验证；目标编辑器实际导入仍需验证。
+上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`。可运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 独立核对模型，未知语义以 `unknownSemantics` 返回。编辑器须适配新读取协议；旧编辑器无需升级即可完整使用，不属于本次验收承诺。

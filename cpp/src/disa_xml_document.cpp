@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <charconv>
 #include <exception>
 #include <functional>
 #include <string>
@@ -43,6 +44,11 @@ void append_utf8(std::string& out, char32_t value) {
   }
 }
 
+bool xml_character(char32_t value) {
+  return value == 9 || value == 10 || value == 13 || (value >= 0x20 && value <= 0xd7ff) ||
+      (value >= 0xe000 && value <= 0xfffd) || (value >= 0x10000 && value <= 0x10ffff);
+}
+
 bool validate_utf8(std::string_view source) {
   for (std::size_t offset = 0; offset < source.size();) {
     const auto first = static_cast<unsigned char>(source[offset]);
@@ -71,7 +77,7 @@ bool validate_utf8(std::string_view source) {
     }
     if ((length == 2U && value < 0x80U) || (length == 3U && value < 0x800U) ||
         (length == 4U && value < 0x10000U) || (value >= 0xd800U && value <= 0xdfffU) ||
-        value > 0x10ffffU) {
+        !xml_character(value)) {
       return false;
     }
     offset += length;
@@ -124,6 +130,7 @@ bool decode_source(std::string_view raw, DisaXmlEncoding& encoding, std::string&
     } else if (first >= 0xdc00U && first <= 0xdfffU) {
       return false;
     }
+    if (!xml_character(value)) return false;
     append_utf8(utf8, value);
   }
   return true;
@@ -172,6 +179,20 @@ bool has_unsafe_construct(std::string_view source) {
       offset = end + 2U;
     } else if (source.substr(offset).starts_with("<!")) {
       return true;
+    } else if (source[offset] == '&') {
+      // pugixml 保留未知实体原文；DISA 不允许 DTD，因此这里只允许 XML 内建实体和合法字符引用。
+      const auto end = source.find(';', offset + 1);
+      if (end == source.npos) return true;
+      auto entity = source.substr(offset + 1, end - offset - 1);
+      if (entity.starts_with('#')) {
+        entity.remove_prefix(1);
+        const bool hex = entity.starts_with('x');
+        if (hex) entity.remove_prefix(1);
+        unsigned value = 0;
+        const auto parsed = std::from_chars(entity.data(), entity.data() + entity.size(), value, hex ? 16 : 10);
+        if (parsed.ec != std::errc{} || parsed.ptr != entity.data() + entity.size() || !xml_character(value)) return true;
+      } else if (entity != "amp" && entity != "lt" && entity != "gt" && entity != "apos" && entity != "quot") return true;
+      offset = end + 1;
     } else {
       ++offset;
     }
@@ -237,7 +258,8 @@ DisaXmlDocument parse_disa_xml_document(std::string_view source, const DisaXmlLi
   }
 
   pugi::xml_document parsed_document;
-  const unsigned flags = pugi::parse_default | pugi::parse_declaration | pugi::parse_comments | pugi::parse_ws_pcdata;
+  const unsigned flags = pugi::parse_default | pugi::parse_declaration | pugi::parse_comments |
+      pugi::parse_ws_pcdata | pugi::parse_fragment;
   const auto parsed = parsed_document.load_buffer(utf8.data(), utf8.size(), flags, pugi::encoding_utf8);
   if (!parsed) {
     result.diagnostics.push_back(blocking("XML_MALFORMED", std::string("XML parse failed: ") + parsed.description()));
@@ -258,6 +280,12 @@ DisaXmlDocument parse_disa_xml_document(std::string_view source, const DisaXmlLi
       return result;
     }
     if (current.node.parent() == parsed_document && current.node.type() == pugi::node_element) ++roots;
+    if (current.node.parent() == parsed_document &&
+        (current.node.type() == pugi::node_cdata || (current.node.type() == pugi::node_pcdata &&
+         std::string_view(current.node.value()).find_first_not_of(" \t\r\n") != std::string_view::npos))) {
+      result.diagnostics.push_back(blocking("XML_MALFORMED", "XML root must not have text siblings."));
+      return result;
+    }
     for (const auto attribute : current.node.attributes()) {
       (void)attribute;
       if (++attributes > limits.max_attributes) {

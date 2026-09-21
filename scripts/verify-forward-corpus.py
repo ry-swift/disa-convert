@@ -7,8 +7,11 @@ import json
 import re
 import subprocess
 import tempfile
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+sys.dont_write_bytecode = True
+from verify_disa_semantics import verify
 
 
 REMOVED_MARKER = ("__disa_converter_" + "ast_v1__").encode()
@@ -58,6 +61,7 @@ def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, i
         raise AssertionError(f"{source}: metrics mismatch: {metrics}")
     if not output.is_file() or output.stat().st_size == 0 or REMOVED_MARKER in output.read_bytes():
         raise AssertionError(f"{source}: output missing, empty, or contains removed AST data")
+    verify(output, [source])
     return document
 
 
@@ -156,6 +160,11 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
                   doc["metrics"][metric] == len(sources) and all(p.stat().st_size > 0 for p in outputs))
             for path in outputs:
                 read_tree(path)
+                if extension == ".dsym":
+                    verify(path, sorted(sources, key=lambda p: p.name))
+                else:
+                    matched = [s for s in sources if re.sub(r"(?i)(\.xml)?\.dfoo$", ".gftp", s.name) == path.name]
+                    verify(path, matched)
             batches.append({"directory": relative.as_posix(), "family": family, "files": len(sources), "ok": ok})
     finally:
         after = snapshot(root, [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".dsym", ".dfoo")])

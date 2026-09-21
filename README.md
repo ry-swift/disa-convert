@@ -17,7 +17,7 @@
 
 `auto` 只解析以上两条前向路线；GSYM/GFTP 不能作为输入。普通 `.xml` 与 stdin 必须显式指定 `disa-xml-dsym` 或 `disa-xml-dfoo`，JSON 仍不支持。
 
-成功代表完成既有兼容转换，不承诺逐字段无损；默认处理、近似和未映射内容通过 warning 说明。未知对象、非法值、未支持且无历史兼容处理的语义、单个 DFOO 中多个 Footprint 或导出失败均返回 exit 1，且不创建或覆盖输出。
+成功表示：完整模型可按 `disa_semantics` v1 协议读取，所有源语义得到保留。完整对象图是权威数据，既有节点仅为兼容视图；近似、默认处理及视图缺失通过 warning 说明。非法 XML、非法值、断链、重复 ID、安全和资源限制仍阻断，失败不进入写盘。
 
 ## 构建
 
@@ -40,12 +40,12 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
   --output standard-smd.gftp
 ```
 
-同类型 DSYM 目录合并为一个 GSYM；同类型 DFOO 目录为每个源文件生成一个 GFTP。stdout 始终输出唯一 schemaVersion 2.0 JSON document；退出码为 `0` 成功、`1` 解析或导出失败、`2` 参数错误、`3` IO/路径/大小限制错误。
+同类型 DSYM 目录合并为一个 GSYM，源文件作用域隔离；DFOO 按封装输出，单文件多封装命名为 `<源名>__fp_<序号>.gftp`。每份 GFTP 含完整源对象图和当前封装 ID。stdout 始终输出唯一 schemaVersion 2.0 JSON document；退出码为 `0` 成功、`1` 解析或导出失败、`2` 参数错误、`3` IO/路径/大小限制错误。
 
 ## 2026-09-21 标准覆盖与兼容变化
 
-依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。支持范围、逐字段清单及复现方法见 [标准覆盖清单](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。在标准检查中保留历史兼容处理；非法 XML、非有限数值、断链、重复 ID、未知对象和输出安全检查仍生效。
+依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单见 [标准覆盖清单](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)，完整模型结构及读取规则见 [读取协议](docs/C++项目图解.md#10-完整语义读取协议-v1)。扩展对象、字段、属性和命名空间全部保留并明确报告。
 
-本次不改变 CLI 参数、stdout 2.0 和退出码。以 `da1110d` 为兼容基线，恢复 Depth、Purpose、公差、字体、颜色、历史焊盘类型、矩形孔、区域轮廓及零尺寸锡膏占位处理，并明确告警。铜焊盘和钻孔仍须正尺寸；组合焊盘、热焊/隔离和多孔等未支持语义仍失败。原始 14 个 DSYM、BUSPCI 及 video 递归目录作为成功回归样本，源文件不作清洗。
+本次不改变 CLI 参数、stdout 2.0 和退出码。Ground、组合焊盘、热焊/隔离、多孔、公差、区域规则和附件均进入完整模型；不经过旧 IR 的浮点转换或四位小数舍入。兼容视图无法生成时输出文件外壳及完整模型，并标记 `native_view absent`。原始 14 个 DSYM、BUSPCI 及 video 递归目录作为回归样本，源文件不作清洗。
 
-上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。生成文本已做自动验证；目标编辑器实际导入仍需验证。
+上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 可独立回读核对。目标编辑器须适配新协议才能使用全部语义；编辑器适配不属于本次交付。
