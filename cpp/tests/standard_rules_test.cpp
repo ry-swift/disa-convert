@@ -252,6 +252,32 @@ void legacy_fields_and_zero_paste_boundary() {
   bad = source; replace(bad, "<RegularPad>shape</RegularPad>", "<RegularPad>empty</RegularPad>");
   blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
 }
+void footprint_rectangle_origin() {
+  for (const bool rotated : {false, true}) for (const bool via_curve : {false, true})
+    for (const auto* layer : {"TopSilkscreenLayer", "TopAssemblyLayer", "DocumentLayer"}) {
+      const auto rectangle = "<Rectangle><ID>r</ID>" + point("Position", 2, 3) +
+          "<Width>4</Width><Height>2</Height>" + field("Rotation", rotated ? "1.5707963267948966" : "0") + "</Rectangle>";
+      const auto source = root(rectangle + (via_curve ? "<Polycurve2D><ID>curve</ID><Curve>r</Curve></Polycurve2D>" : "") +
+          "<FootprintLine><ID>line</ID>" + field("Shape", via_curve ? "curve" : "r") + field("Layer", layer) +
+          "<LineWidth>0.2</LineWidth></FootprintLine><Footprint><ID>fp</ID><Name>rectangle</Name><Shapes>line</Shapes></Footprint>");
+      const auto package = parse_disa_footprint_package_xml(source);
+      require(!has_blocking_footprint_diagnostic(package) && package.ir.footprints.size() == 1,
+              "直接引用和组合曲线中的矩形都必须可转换");
+      const auto& lines = package.ir.footprints.front().lines;
+      const std::vector<Point2D> expected = rotated ? std::vector<Point2D>{{2, 3}, {2, 7}, {4, 7}, {4, 3}} :
+          std::vector<Point2D>{{2, 3}, {6, 3}, {6, 1}, {2, 1}};
+      require(lines.size() == 4, "矩形必须保留四条边");
+      for (std::size_t i = 0; i < lines.size(); ++i) {
+        const auto& start = expected[i];
+        const auto& end = expected[(i + 1) % expected.size()];
+        require(std::hypot(lines[i].start.x - start.x, lines[i].start.y - start.y) < 1e-9 &&
+                std::hypot(lines[i].end.x - end.x, lines[i].end.y - end.y) < 1e-9 && lines[i].width == 0.2,
+                "轮廓必须以 Position 为左上角和旋转原点，保持闭合与线宽");
+      }
+      require(convert(source, true).ok, "修正后的矩形必须能导出 GFTP");
+    }
+}
+
 void empty_rectangle_chamfers() {
   const auto rectangle = "<Rectangle><ID>r</ID>" + point("Position", 0, 0) +
       "<Width>2</Width><Height>1</Height></Rectangle>";
@@ -355,6 +381,6 @@ void fill_and_visibility() {
 }
 }  // namespace
 int main() {
-  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); empty_rectangle_chamfers(); fill_and_visibility(); }
+  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); footprint_rectangle_origin(); empty_rectangle_chamfers(); fill_and_visibility(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

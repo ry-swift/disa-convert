@@ -302,7 +302,7 @@ flowchart TD
 | 第22部分 §4.2.1 与 §6.1 Symbol | IsHomogeneous 在正文为可选、XSD 为必选；未强制补齐。输入保留可选字段的缺省处理，并报告相应告警 |
 | 第23部分 §4.2.2.1 与第7章 PadShape | 正文 Shape 最小次数为0，XSD为1；不以整个 XSD 门禁取代语义检查，实际使用的空焊盘形状仍阻断 |
 | 第22部分 §6.1、第23部分 §7.1及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，等价前缀不影响解析 |
-| 第11部分 §4.4、§4.6.2.4.5 | 长度使用毫米，角度使用弧度；符号矩形按标准左上角 Position 旋转。封装矩形保留历史中心/焊盘偏移约定，矩形孔保留历史半尺寸约定并告警 |
+| 第11部分 §4.4、§4.6.2.4.5 | 长度使用毫米，角度使用弧度；符号和封装图形矩形均按标准左上角 Position 旋转。焊盘矩形仍保留历史偏移约定，矩形孔保留历史半尺寸约定并告警 |
 | 旧客户样本与正式枚举 | 标准枚举不改写；显式兼容空 Purpose 及 through-pin/smd 焊盘类型别名并告警。BlindBuriedVia 等已识别历史类型按孔和层几何推导，不声称类型语义等价；其它非法枚举仍阻断 |
 
 ### 9.2 语义处置与实现追踪
@@ -319,7 +319,7 @@ flowchart TD
 | 22 §4.2.8 Pin | E：Input/Output/Bidirectional/ThreeState/Passive/OpenCollector/OpenEmitter/Power/Undefined及8种图形样式；L：PinColor、Depth；B：Ground/Terminator、附件等 | `DisaPinRecord` → `PinIR` → 原 `pin` 与显式标签 `text` | 8样式逐一输出检查；Undefined不根据名称猜成未连接 |
 | 23 §4.2.2.1/2 PadShape/LayerPadShape | E：单一矩形或圆，逐层 RegularPad；L：矩形历史偏移、零尺寸锡膏占位省略；B：非正铜焊盘/孔、复合形状、热焊/隔离、层形状独立旋转、无铜层 | `DisaFootprintRecordSet`保留三类形状引用 → `footprint_ir.cpp` → 既有 `gpadstack` | 单形状尺寸/位置；零锡膏共享到铜层或钻孔仍拒绝；复合、AntiPad、旋转阻断 |
 | 23 §4.2.2.3/4/5 Drill/PadStack | E：SMDPad无孔、ThroughPad单个居中圆孔（含镀孔标记）；L：历史类型及通孔层推导、居中直角矩形孔转槽孔；BlindBuriedVia单孔偏移仅在0.001 mm内归零；B：多孔、更大偏移、非零孔公差、钻孔符号、异ID栈重名 | 保留DrillArray/HoleTolerance/DrillFigure → `FootprintPadStackIR` → `padstack_name`/原单位 | 槽孔宽高与直角交换、偏移上限、多孔/容差阻断；标准ThroughPad不补铜层 |
-| 23 §4.1.2.3 FootprintLine | E：线段；A：绘图层圆弧和圆；L：制造层曲线、历史中心矩形、不连续组合图形逐段保留 | `footprint_geometry.cpp`复用共用几何 → `FootprintLineIR` → 原 `fp_line` | 层映射和共享圆弧误差检查 |
+| 23 §4.1.2.3 FootprintLine | E：线段、按左上角 Position 旋转的矩形；A：绘图层圆弧和圆；L：制造层曲线、不连续组合图形逐段保留 | `footprint_geometry.cpp`复用共用几何 → `FootprintLineIR` → 原 `fp_line` | 直接引用/组合曲线矩形坐标、层映射和共享圆弧误差检查 |
 | 23 §4.1.2.4/5 FootprintText/FootprintAttribute | E：键值、位置、原字体尺寸及原层；L：未映射字体、隐藏与其它历史外观字段 | 现有文本记录 → `FootprintAttributeIR` → 原属性/文本语法 | 原输出合同及历史字段告警检查 |
 | 23 §4.1.2.6 FootprintRegion | L：Fill/Keepout/Keepin沿用历史轮廓投影，不保留填充、禁布、限布及ProhibitedOption语义 | 区域记录 → `footprint_geometry.cpp` → 原 `fp_line` | 三种区域成功并含 DFOO_REGION_OUTLINE_ONLY 告警 |
 | 未实现根类型及附件 | B：DSYM Polygon2D、Donut、NGON、EllipticArc2D、Stroke、FontSubsetting、SymbolAttachment；DFOO另含BezierCurve2D、Ellipse2D、FootprintImage等 | 根对象登记/引用检查后阻断；封装Polygon2D仅支持历史区域轮廓投影 | 未支持字段检查和原转换合同测试 |

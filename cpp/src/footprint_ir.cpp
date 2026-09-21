@@ -93,7 +93,9 @@ std::optional<PadShapeProjection> project_pad_shape(
                                      "$.PadShape." + shape.id));
       return std::nullopt;
     }
-    // 保持历史 DFOO 焊盘中心偏移约定；符号矩形仍使用独立的左上角几何规则。
+    // 保持历史 DFOO 焊盘中心偏移约定；图形矩形使用独立的左上角几何规则。
+    diagnostics.push_back({"warning", "DISA_LEGACY_COMPATIBILITY", "矩形焊盘沿用历史偏移约定",
+                           "$.PadShape." + shape.id});
     return PadShapeProjection{.offset = rect->second->position,
                               .size = {.x = rect->second->width, .y = rect->second->height},
                               .rotation = rect->second->rotation,

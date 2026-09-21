@@ -190,8 +190,6 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       emit("INVALID_DISA_GEOMETRY", "二维数值必须同时给出 X 和 Y", parent);
   };
   check(node, doc.nodes[node].name);
-  if (footprint && doc.nodes[node].name == "Rectangle")
-    warn("封装矩形沿用历史中心/焊盘偏移约定", node);
   if (!footprint && doc.nodes[node].name == "Pin") {
     const auto type = disa_xml_text(doc, node, "ElectricalType").value_or("Power");
     if (type == "Ground" || type == "Terminator")

@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <array>
 #include <iomanip>
 #include <sstream>
 
@@ -38,13 +37,8 @@ FootprintDiagnostic blocking(std::string code, std::string message, std::string 
 void append_rectangle_lines(FootprintIR& footprint, const DisaRectangleRecord& rectangle,
                             const std::string& owner_id, const std::optional<std::string>& owner_stamp,
                             const std::string& layer, double width) {
-  // 历史封装图形以 Position 为中心；保留其坐标约定，符号矩形仍使用标准左上角。
-  const auto half_x = rectangle.width / 2, half_y = rectangle.height / 2;
-  const std::array<Point2D, 4> corners{
-      rotate_translate({-half_x, -half_y}, rectangle.position, rectangle.rotation),
-      rotate_translate({half_x, -half_y}, rectangle.position, rectangle.rotation),
-      rotate_translate({half_x, half_y}, rectangle.position, rectangle.rotation),
-      rotate_translate({-half_x, half_y}, rectangle.position, rectangle.rotation)};
+  // 图形矩形的 Position 是左上角及旋转原点；焊盘偏移由独立投影路径处理。
+  const auto corners = rectangle_corners(rectangle.position, rectangle.width, rectangle.height, rectangle.rotation);
   for (std::size_t index = 0; index < corners.size(); ++index) {
     footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index),
                                .source_stamp = derived_stamp(owner_stamp, std::to_string(index)),
