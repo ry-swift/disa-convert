@@ -132,8 +132,7 @@ void blocks_unknown_or_invalid_active_semantics() {
                                                         .input_format = "disa-xml-dsym",
                                                         .source_bytes = reachable.size()},
                                                        reachable);
-  require(unknown.ok && unknown.artifacts.front().content.find("(element \"Future\"") != std::string::npos &&
-      count_code(unknown.diagnostics, "DISA_EXTENSION_PRESERVED") == 1U, "扩展语义须保留并明确报告");
+  require_blocked(unknown, "DISA_EXTENSION_UNSUPPORTED");
 
   const auto invalid_number = minimal_symbol(
       "<Pin><ID>p</ID><PinLength>bad</PinLength><PinName>a</PinName><PinNumber>a</PinNumber></Pin>"

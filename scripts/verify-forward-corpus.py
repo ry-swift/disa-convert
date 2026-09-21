@@ -11,7 +11,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 sys.dont_write_bytecode = True
-from verify_disa_semantics import verify
+from verify_disa_semantics import children, read_tree, verify
 
 
 REMOVED_MARKER = ("__disa_converter_" + "ast_v1__").encode()
@@ -65,32 +65,6 @@ def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, i
     return document
 
 
-def read_tree(path: Path) -> list:
-    # 只用于验证已生成的 S 表达式；避免依靠非空文件判定转换成功。
-    stack: list[list] = [[]]
-    for match in re.finditer(r'\s+|"(?:\\.|[^"\\])*"|[()]|[^\s()"]+', path.read_text(encoding="utf-8")):
-        token = match.group()
-        if token.isspace():
-            continue
-        if token == "(":
-            node: list = []
-            stack[-1].append(node)
-            stack.append(node)
-        elif token == ")":
-            if len(stack) == 1:
-                raise AssertionError(f"unbalanced output: {path}")
-            stack.pop()
-        else:
-            stack[-1].append(json.loads(token) if token.startswith('"') else token)
-    if len(stack) != 1 or len(stack[0]) != 1 or not isinstance(stack[0][0], list):
-        raise AssertionError(f"invalid output root: {path}")
-    return stack[0][0]
-
-
-def children(node: list, key: str) -> list[list]:
-    return [part for part in node if isinstance(part, list) and part and part[0] == key]
-
-
 def geometry_signature(tree: list) -> dict:
     def fields(node: list, keys: tuple[str, ...]) -> list:
         return [children(node, key) for key in keys]
@@ -113,7 +87,7 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
     if not files:
         raise AssertionError("recursive corpus is empty")
     before = snapshot(root, files)
-    output_root = Path(tempfile.mkdtemp(prefix="disa-video-verified-"))
+    output_root = Path(tempfile.mkdtemp(prefix="disa-native-verified-"))
     records, batches = [], []
     groups: dict[tuple[Path, str], list[Path]] = defaultdict(list)
     try:
@@ -121,7 +95,8 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
             relative = source.relative_to(root)
             suffix = ".gsym" if source.suffix.lower() == ".dsym" else ".gftp"
             output = output_root / "single" / (str(relative) + suffix)
-            item = {"source": relative.as_posix(), "output": str(output), "ok": False}
+            item = {"source": relative.as_posix(), "sourceSha256": sha256(source), "output": str(output), "ok": False,
+                    "officialImport": "pending", "officialBaseline": None, "targetEditor": "pending-user", "visualVerified": False}
             try:
                 doc = convert(cli, source, output)
                 tree = read_tree(output)
@@ -170,7 +145,8 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
         after = snapshot(root, [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".dsym", ".dfoo")])
         summary = {"cli": str(cli), "cliSha256": sha256(cli), "sourceRoot": str(root), "outputRoot": str(output_root),
                    "total": len(files), "success": sum(r["ok"] for r in records), "sourceUnchanged": before == after,
-                   "batches": batches, "baseline": str(baseline) if baseline else None}
+                   "batches": batches, "baseline": str(baseline) if baseline else None,
+                   "officialImported": 0, "visualVerified": False}
         for name, content in (("summary.json", summary), ("results.json", records), ("source-manifest.json", before)):
             (output_root / name).write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(summary, ensure_ascii=False), flush=True)

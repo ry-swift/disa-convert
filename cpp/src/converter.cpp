@@ -23,25 +23,15 @@ Diagnostic diagnostic_from(const D& diagnostic) {
   return {diagnostic.severity, diagnostic.code, std::move(message), "compatibility"};
 }
 
-std::string source_name(std::string_view path) {
-  return std::string(path.substr(path.find_last_of("/\\") == path.npos ? 0 : path.find_last_of("/\\") + 1));
-}
-
 void unavailable(CliResult& result, std::string_view reason) {
-  result.diagnostics.push_back({"warning", "DISA_NATIVE_VIEW_UNAVAILABLE",
-      "完整语义已保留；兼容视图不可用，需要扩展读取器: " + std::string(reason), "compatibility"});
+  result.diagnostics.push_back({"blocking", "DISA_NATIVE_VIEW_UNAVAILABLE",
+      "无法生成有效目标图形，转换未写盘: " + std::string(reason), "export"});
 }
 
 template <typename D>
-bool compatibility_view(const std::vector<D>& diagnostics, CliResult& result) {
-  // 输入合法性已由独立入口校验；旧 parser 的阻断只表示不能生成整份兼容视图。
-  const auto blocked = std::find_if(diagnostics.begin(), diagnostics.end(), [](const auto& d) { return d.severity == "blocking"; });
-  if (blocked != diagnostics.end()) {
-    unavailable(result, blocked->code + " " + blocked->message);
-    return false;
-  }
+bool collect_diagnostics(const std::vector<D>& diagnostics, CliResult& result) {
   for (const auto& d : diagnostics) result.diagnostics.push_back(diagnostic_from(d));
-  return true;
+  return std::none_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) { return d.severity == "blocking"; });
 }
 
 bool has_blocking(const std::vector<Diagnostic>& diagnostics);
@@ -76,29 +66,28 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
 
   SymbolLibraryIR library;
-  std::vector<std::string> documents;
   auto parse_one = [&](std::string_view content, std::string_view file_name) {
     const auto full = detail::read_semantic_document(content, false);
     if (!valid_document(full, result, file_name)) return;
-    bool view = false;
     try {
       const auto package = parse_disa_symbol_package_xml(content);
-      if (compatibility_view(package.diagnostics, result)) {
+      if (collect_diagnostics(package.diagnostics, result)) {
         auto parsed = to_symbol_library_ir(package);
+        if (parsed.symbols.size() != full.roots.size()) {
+          unavailable(result, "目标符号数量与源根对象不一致");
+          return;
+        }
+        result.metrics.symbol_count += parsed.symbols.size();
         library.symbols.insert(library.symbols.end(), std::make_move_iterator(parsed.symbols.begin()),
                                std::make_move_iterator(parsed.symbols.end()));
-        view = true;
       }
     } catch (const std::bad_alloc&) { throw; }
       catch (const std::exception& error) { unavailable(result, error.what()); }
-    result.metrics.symbol_count += full.roots.size();
-    documents.push_back(detail::semantic_document_text(full, documents.size() + 1,
-        source_name(file_name.empty() ? request.input_name : file_name), view ? "legacy" : "absent"));
   };
 
   if (request.batch_files.empty()) parse_one(source, {});
   else for (const auto& file : request.batch_files) parse_one(file.source, file.file_name);
-  if (has_blocking(result.diagnostics) || documents.empty()) {
+  if (has_blocking(result.diagnostics) || library.symbols.empty()) {
     if (result.diagnostics.empty()) {
       result.diagnostics.push_back({"blocking", "EMPTY_SYMBOL_LIBRARY", "DISA input contains no symbols.", "parser"});
     }
@@ -106,18 +95,8 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   }
   std::string content;
   try {
-    std::string native;
-    try { native = serialize_gsym(library); }
-    catch (const std::bad_alloc&) { throw; }
-    catch (const std::exception& error) {
-      unavailable(result, error.what());
-      native = serialize_gsym({});
-      for (auto& document : documents) {
-        const auto position = document.find("(native_view legacy)");
-        if (position != document.npos) document.replace(position, 20, "(native_view absent)");
-      }
-    }
-    content = detail::attach_semantics(std::move(native), documents);
+    content = serialize_gsym(library);
+    (void)parse_s_expr_document(content, detail::conversion_read_limits(content.size()));
   } catch (const std::exception& error) {
     result.diagnostics.push_back({"blocking", "GENERATED_GSYM_INVALID", error.what(), "export"});
     return result;
@@ -147,35 +126,30 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
     bool projected = false;
     try {
       package = parse_disa_footprint_package_xml(content);
-      projected = compatibility_view(package.diagnostics, result);
+      projected = collect_diagnostics(package.diagnostics, result);
     } catch (const std::bad_alloc&) { throw; }
       catch (const std::exception& error) { unavailable(result, error.what()); }
     const std::string base = default_artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
+    if (!projected) return;
     for (std::size_t index = 0; index < full.roots.size(); ++index) {
       const auto& root = full.roots[index];
-      bool view = false;
-      std::string native = "(footprint " + detail::semantic_quote(root.name) + " (version 20260410) (generator gpcbeditor))";
-      if (projected) {
-        const auto found = std::find_if(package.ir.footprints.begin(), package.ir.footprints.end(),
-                                       [&](const auto& f) { return f.id == root.id; });
-        if (found != package.ir.footprints.end()) {
-          FootprintPackageIR one{{*found}};
-          try {
-            const auto exported = export_gftp(one);
-            view = exported.ok;
-            if (view) { native = exported.content; fill_footprint_metrics(result.metrics, one); }
-            else if (compatibility_view(exported.diagnostics, result)) unavailable(result, "兼容封装导出失败");
-          } catch (const std::bad_alloc&) { throw; }
-            catch (const std::exception& error) { unavailable(result, error.what()); }
-        } else {
-          unavailable(result, "兼容模型缺少当前封装");
-        }
+      std::string output;
+      const auto found = std::find_if(package.ir.footprints.begin(), package.ir.footprints.end(),
+                                     [&](const auto& f) { return f.id == root.id; });
+      if (found == package.ir.footprints.end()) {
+        unavailable(result, "目标模型缺少当前封装");
+        return;
       }
-      if (!view) ++result.metrics.footprint_count;
-      const auto document = detail::semantic_document_text(full, 1,
-          source_name(file_name.empty() ? request.input_name : file_name), view ? "legacy" : "absent", root.id);
-      auto output = detail::attach_semantics(std::move(native), {document});
-      if (output.size() > detail::kSemanticOutputLimit - output_bytes)
+      FootprintPackageIR one{{*found}};
+      const auto exported = export_gftp(one);
+      if (!collect_diagnostics(exported.diagnostics, result)) return;
+      if (!exported.ok) {
+        unavailable(result, "封装导出失败");
+        return;
+      }
+      output = exported.content;
+      fill_footprint_metrics(result.metrics, one);
+      if (output.size() > detail::kConversionOutputLimit - output_bytes)
         throw std::length_error("单次转换输出总量超过 256 MiB 上限");
       output_bytes += output.size();
       const auto suffix = full.roots.size() > 1 ? "__fp_" + std::to_string(index + 1) : "";
@@ -258,7 +232,7 @@ CliResult run_conversion(const ConversionRequest& request, std::string_view sour
                                           : convert_footprint(request, source, input_format, output_format);
   } catch (const std::exception& error) {
     CliResult result;
-    result.diagnostics.push_back({"blocking", "SEMANTIC_OUTPUT_FAILED", error.what(), "export"});
+    result.diagnostics.push_back({"blocking", "CONVERSION_OUTPUT_FAILED", error.what(), "export"});
     return result;
   }
 }

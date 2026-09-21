@@ -76,23 +76,34 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
   }
   if (approximated && diagnostics) diagnostics->push_back({"warning", "SYMBOL_CURVE_APPROXIMATED",
       "曲线转换为折线，总轮廓误差不超过 0.001 mm，最多 4096 段", path});
+  // 官方源样式导入在 LineVisible=false 与不透明颜色冲突时仍显示轮廓。
+  const bool opaque_line = source.line_color.size() == 4 && source.line_color[3] > 0;
+  const auto line_visible = opaque_line ? std::optional<bool>(true) : source.line_visible;
+  if (source.line_visible == false && opaque_line && diagnostics)
+    diagnostics->push_back({"warning", "SYMBOL_LINE_VISIBILITY_CONFLICT",
+        "LineVisible=false 与非透明线色冲突，按官方导入保留轮廓", path});
   if (source.line_width || source.line_style || source.line_visible || !source.line_color.empty()) {
     StrokeStyle stroke;
-    stroke.width = source.line_visible == false ? std::optional<double>(0) : source.line_width;
+    stroke.width = line_visible == false ? std::optional<double>(0) : source.line_width;
     if (source.line_style) {
       const auto& style = *source.line_style;
       stroke.type = style == "Solid" ? "solid" : style == "Dash" ? "dash" : style == "Dot" ? "dot" : "dash_dot";
     }
-    stroke.visible = source.line_visible;
+    stroke.visible = line_visible;
     stroke.color = source.line_color;
     graphic.stroke = std::move(stroke);
   }
   if (source.fill_style || !source.fill_color.empty() || source.fill_visible) {
     FillStyle fill;
-    fill.type = source.fill_visible == false || source.fill_style == "None" ? "none" : "outline";
-    fill.color = source.fill_color;
+    const bool transparent = source.fill_color.size() == 4 && source.fill_color[3] == 0;
+    fill.type = source.fill_visible == false || source.fill_style == "None" || transparent ? "none" : "outline";
+    if (fill.type != "none") fill.color = source.fill_color;
     graphic.fill = std::move(fill);
-  }
+  } else graphic.fill = FillStyle{.type = "none", .color = {}};
+  // 隐藏图形仍先走几何校验；零线宽在部分读取器中会回退为默认可见线宽。
+  const bool line_hidden = line_visible == false || (source.line_color.size() == 4 && source.line_color[3] == 0);
+  const bool fill_hidden = !graphic.fill || graphic.fill->type == "none";
+  if (line_hidden && fill_hidden) return std::nullopt;
   return graphic;
 }
 }  // namespace disa_converter::detail

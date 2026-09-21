@@ -128,7 +128,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
 4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-成功表示完整模型可按 `disa_semantics` v1 协议读取，所有源语义得到保留。`diagnostics` 中 warning 说明兼容视图的默认处理、近似、缺失或未知扩展；blocking 阻止转换。调用方应留存诊断，不要仅通过 stderr 判定结果。支持协议的读取器必须以完整模型为准，禁止再从兼容节点重复生成对象，详见 [读取协议](C++项目图解.md#10-完整语义读取协议-v1)。
+成功表示目标节点已生成。`diagnostics` 中 warning 说明已知默认处理或有界近似；blocking 阻止转换。调用方应留存诊断，不要仅通过 stderr 判定结果。输出不再包含 `disa_semantics`，无需实现该扩展读取协议；具体显示仍需目标编辑器验收，详见 [兼容输出合同](C++项目图解.md#10-兼容输出合同与验收)。
 
 ## 7. 调用方的进程处理流程
 
@@ -149,8 +149,10 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 ## 2026-09-21 标准覆盖与兼容变化
 
-依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。非法 XML、非有限数值、断链、重复 ID、输入安全及资源检查仍生效；未知扩展保留并报告。
+依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。非法 XML、非有限数值、断链、重复 ID、输入安全及资源检查仍生效；未知扩展不能等价表达时阻断。
 
-CLI 参数、stdout 2.0 和退出码不变。完整模型保留所有对象及字段，包括未引用对象、Ground、组合焊盘、热焊/隔离、多孔、公差、区域规则和附件。旧节点保留既有投影及告警；无法投影时生成文件外壳、完整模型及 `DISA_NATIVE_VIEW_UNAVAILABLE`，并标记 `native_view absent`。读取端不能把区域轮廓当作完整的禁布/限布规则。
+CLI 参数、stdout 2.0 和退出码分类不变。两类输出只包含目标格式节点；无法生成目标图形时返回失败，不写入空壳。关闭或全透明填充使用不带颜色的 `type none`；完全不可见图形在校验后省略，正常实心填充保留。读取端仍需留意警告，不能把区域轮廓当作完整的禁布/限布规则。
 
-上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`。可运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 独立核对模型，未知语义以 `unknownSemantics` 返回。编辑器须适配新读取协议；旧编辑器无需升级即可完整使用，不属于本次验收承诺。
+当 `LineVisible=false` 与非透明线色冲突时，按官方源样式导入的实测行为保留轮廓，并报告 `SYMBOL_LINE_VISIBILITY_CONFLICT`。这项通用兼容规则已由用户确认，不依赖器件名称。
+
+上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`。可运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 独立核对目标语法、对象和端子数量。所有指定样本需在嘉立创官方网站导入原始 DISA 建立基准，GSYM/GFTP 的目标端解析和显示由调用方验收；CLI 返回成功不等于视觉一致。

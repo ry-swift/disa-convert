@@ -140,7 +140,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
           (name == "LineStyle" && value == "Phantom"))
         warn("填充或线型沿用历史默认样式: " + value, child);
       if (name == "LineVisible" && disa_xml_bool(doc, parent, name) == false)
-        warn("隐藏轮廓沿用历史零线宽表达，不保证读取端隐藏", child);
+        warn("轮廓可见性按线色与填充共同映射，目标读取端仍须核验", child);
       if (owner == "FontDefinition" && name == "Weight") {
         const auto weight = disa_xml_number(doc, parent, name);
         if (weight != 0.0 && weight != 400.0 && weight != 700.0)

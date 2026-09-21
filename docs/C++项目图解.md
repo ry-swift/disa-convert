@@ -119,7 +119,7 @@ flowchart LR
 
 1. [disa_footprint_xml.cpp](../cpp/src/disa_footprint_xml.cpp) 的 `parse_disa_footprint_package_xml()` 收集 `DisaFootprintRecordSet`，包含封装、焊盘、焊盘栈和几何记录。
 2. 该函数调用 [footprint_ir.cpp](../cpp/src/footprint_ir.cpp) 的 `footprint_package_from_disa_records()`，解析 ID 引用及层和形状映射，得到 `package.ir`。`FootprintIR` 中的 `pads` 是焊盘实例，`pad_stacks` 是其层和形状定义，`lines` 是线图形，`attributes` 是带文字位置的属性，见 [footprint.hpp](../cpp/include/disa_converter/footprint.hpp)。
-3. 调度器先保存完整文档，再按源顺序拆分各个封装；`export_gftp()` 只生成单封装兼容视图。每个 GFTP 都携带完整源对象图及当前封装 ID；旧投影失败时仍可输出完整模型与文件外壳。
+3. 调度器先校验完整文档，再按源顺序拆分各个封装；`export_gftp()` 生成单封装目标节点。目标转换失败时返回阻断诊断，禁止输出文件外壳。
 
 例如标准最小封装的焊盘位置、编号和焊盘栈引用分别落到 `FootprintPadIR.at`、`number`、`pad_stack`。坐标和层名的目标表达在映射/导出层处理；如 `gftp_y()` 在输出时翻转 Y 坐标，不应仅凭输出符号变化就修改 XML 解析器。
 
@@ -231,10 +231,10 @@ flowchart LR
     C --> D["合并 symbols"]
     D --> E["一个 GSYM 产物"]
     B --> F["DFOO：逐文件转换"]
-    F --> G["每封装一个 GFTP<br/>含完整源模型<br/>整批成功后返回"]
+    F --> G["每封装一个 GFTP<br/>整批转换成功后返回"]
 ```
 
-理解点：GSYM 表示库，允许合并多个源文档；GFTP 表示当前封装，通过 focus 选择完整源模型中的对象。批次中有输入阻断诊断时，两条路线都不返回可发布的部分产物。
+理解点：GSYM 表示库，允许合并多个源文档；GFTP 只包含当前封装的目标节点。批次中有输入阻断诊断时，两条路线都不返回可发布的部分产物。
 
 目录枚举、过滤和格式确定在 [input_loader.cpp](../cpp/cli/input_loader.cpp)，合并策略在 [converter.cpp](../cpp/src/converter.cpp)。`run_conversion()` 不扫描目录；直接构造批处理请求时，调用者要填 `batch_files` 并明确 `input_format`，不能保留 `auto`。`output_format` 仍可为 `auto`。
 
@@ -299,22 +299,22 @@ flowchart TD
 
 | 证据 | 差异与决策 |
 |---|---|
-| 第22部分 §4.2.1 与 §6.1 Symbol | IsHomogeneous 在正文为可选、XSD 为必选；未强制补齐。权威模型保留字段是否存在及显式值 |
+| 第22部分 §4.2.1 与 §6.1 Symbol | IsHomogeneous 在正文为可选、XSD 为必选；未强制补齐。输入保留可选字段的缺省处理，并报告相应告警 |
 | 第23部分 §4.2.2.1 与第7章 PadShape | 正文 Shape 最小次数为0，XSD为1；不以整个 XSD 门禁取代语义检查，实际使用的空焊盘形状仍阻断 |
-| 第22部分 §6.1、第23部分 §7.1及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，权威模型保留原始前缀与声明 |
+| 第22部分 §6.1、第23部分 §7.1及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，等价前缀不影响解析 |
 | 第11部分 §4.4、§4.6.2.4.5 | 长度使用毫米，角度使用弧度；符号矩形按标准左上角 Position 旋转。封装矩形保留历史中心/焊盘偏移约定，矩形孔保留历史半尺寸约定并告警 |
 | 旧客户样本与正式枚举 | 标准枚举不改写；显式兼容空 Purpose 及 through-pin/smd 焊盘类型别名并告警。BlindBuriedVia 等已识别历史类型按孔和层几何推导，不声称类型语义等价；其它非法枚举仍阻断 |
 
 ### 9.2 语义处置与实现追踪
 
-本节和9.3的 E/A/L/B **只描述旧兼容视图**：E＝旧节点映射；A＝有界绘图近似；L＝历史兼容并告警；B＝旧视图不可生成。权威模型不使用这些映射规则，所有字段、原始数值、属性、对象顺序、引用和未引用对象都由第10节协议完整保留。旧视图不可用时 `native_view absent`；输入非法与安全/资源错误仍为转换阻断。
+本节和9.3的 E/A/L/B 描述目标转换能力：E＝已映射；A＝有界绘图近似；L＝历史兼容并告警；B＝无法生成等价目标节点，转换阻断。字段清单是识别和校验基线，不代表全部格式能力已实现；没有自定义完整模型作为兜底。
 
 | 标准能力/条款 | 处置 | 解析 → 内部记录/IR → 输出 | 验证 |
 |---|---|---|---|
 | ID、引用、枚举、数值；22/23第7章 | E：命名空间、枚举、有限数值、最大次数、引用目标类型与断链检查；B：未知字段、引用循环、非法值 | `disa_standard.cpp`、`disa_xml_namespace.cpp`、`disa_reference_graph.cpp` → 两个 parser → 原诊断字段 | `standard_rules_test.cpp`、`disa_xml_document_test.cpp` |
 | 22 §4.2.1/2 Symbol/SubPart | E：名称、引用归属、多个单元；L：Purpose、Depth、Tolerance、IsHomogeneous；B：Mode | `disa_xml.cpp` → `DisaSymbolPackage` → `disa_symbol_package.cpp` → `SymbolIR`/GSYM | 属性隔离、历史字段、单元名称及等价输入测试 |
 | 22 §4.2.4 与11 §4.6 几何 | E：线、圆、圆弧、矩形（含旋转）、独立三次贝塞尔；A：非圆椭圆、其他阶贝塞尔、混合圆弧/贝塞尔轮廓；B：不连续/退化/超预算 | `disa_xml.cpp` → `disa_symbol_geometry.cpp`、`disa_geometry.cpp`、`disa_symbol_ellipse.cpp` → `SymbolGraphic`/GSYM | 旋转坐标、端点、曲线误差和资源上限 |
-| 22 §4.2.4 图形风格 | E：Solid/Dash/Dot/DotDash、RGBA、None/Solid填充、FillVisible；L：Phantom、斜线/网格填充、LineVisible=false、非默认Mirror | 同上 → `StrokeStyle`/`FillStyle` → 原输出语法 | 字段/枚举矩阵、椭圆风格测试；隐藏线宽置零时告警读取端可能仍显示 |
+| 22 §4.2.4 图形风格 | E：Solid/Dash/Dot/DotDash、RGBA、None/Solid填充、FillVisible；L：Phantom、斜线/网格填充、LineVisible=false、非默认Mirror | 同上 → `StrokeStyle`/`FillStyle` → 原输出语法 | 字段/枚举矩阵、椭圆风格测试；非透明线色冲突保留轮廓并告警，完全不可见图形省略 |
 | 22 §4.2.5/6 文本与属性 | E：文字、键值、位置、对齐、可见性、字体、常规/粗体；L：未映射颜色、非默认装饰/间距/宽度、其他字重 | `DisaSymbolTextRecord`/属性 → `TextEffects`/`PropertyIR` → GSYM | 显式引脚标签位置、TopRight对齐、跨符号属性隔离 |
 | 22 §4.2.8 Pin | E：Input/Output/Bidirectional/ThreeState/Passive/OpenCollector/OpenEmitter/Power/Undefined及8种图形样式；L：PinColor、Depth；B：Ground/Terminator、附件等 | `DisaPinRecord` → `PinIR` → 原 `pin` 与显式标签 `text` | 8样式逐一输出检查；Undefined不根据名称猜成未连接 |
 | 23 §4.2.2.1/2 PadShape/LayerPadShape | E：单一矩形或圆，逐层 RegularPad；L：矩形历史偏移、零尺寸锡膏占位省略；B：非正铜焊盘/孔、复合形状、热焊/隔离、层形状独立旋转、无铜层 | `DisaFootprintRecordSet`保留三类形状引用 → `footprint_ir.cpp` → 既有 `gpadstack` | 单形状尺寸/位置；零锡膏共享到铜层或钻孔仍拒绝；复合、AntiPad、旋转阻断 |
@@ -328,7 +328,7 @@ flowchart TD
 
 ### 9.3 逐字段清单
 
-下表完整列出211项，列中的映射/默认/未映射处置仅用于兼容视图，权威模型全部保留。ThermalPad 等合法能力不再使转换失败。抽象基础类型通过具体类型继承，不是额外根输入路线。
+下表列出211项及映射、默认、未映射处置。ThermalPad 等尚无等价表达的能力仍会使转换失败。抽象基础类型通过具体类型继承，不是额外根输入路线。
 
 | 类型 | 进入映射检查的字段 | 默认兼容（非默认告警） | 未直接映射（处置见上文） |
 |---|---|---|---|
@@ -377,7 +377,7 @@ flowchart TD
 | `Vector2Dd` | `X`、`Y` | — | — |
 | `ZeroDomain` | — | — | `IsZero`、`LimitsValue`、`ToleranceType` |
 
-枚举完整取值见 `kStandardEnums`；历史别名见9.1。Layer 是字符串，权威模型保留自定义层。非法枚举/数值使用 `INVALID_DISA_ENUM`/`INVALID_DISA_NUMBER` 阻断。未知字段或属性使用 `DISA_EXTENSION_PRESERVED`；旧投影的 unsupported/target 诊断被包裹在 `DISA_NATIVE_VIEW_UNAVAILABLE` 中，并省略该源文档的整份兼容视图。禁止把旧投影的部分结果误当作完整视图，不写旁路文件。
+枚举完整取值见 `kStandardEnums`；历史别名见9.1。非法枚举/数值使用 `INVALID_DISA_ENUM`/`INVALID_DISA_NUMBER` 阻断。未知字段或属性使用 `DISA_EXTENSION_UNSUPPORTED`，目标映射的 unsupported/target 诊断保留原始错误码并阻止写盘。不写旁路文件，也不输出空壳兜底。
 
 ### 9.4 可重复验收与已知边界
 
@@ -394,67 +394,28 @@ python scripts/verify-forward-corpus.py --cli <fresh-build-dir>/disa-converter -
 
 **兼容回归要求：原14份 DSYM、BUSPCI、video 全部113份DSYM和943份DFOO成功转换，并保留兼容告警。** 递归验收保留相对路径、逐文件 stdout/产物哈希/诊断及目录批处理结果，比较历史符号名称、引脚、焊盘与焊盘栈关键几何；报告与产物仅写临时目录。smoke 继续检查非法输入不覆盖、不创建输出；脚本核对输入哈希、保护目录和sys.dsym状态不变，不清洗客户源文件。
 
-独立验收使用 `scripts/verify_disa_semantics.py` 的 Expat 与独立 S-expression 读取器，与源 XML 按结构逐项比较；不依赖生产 XML 树或序列化函数。`scripts/test-disa-semantics.py` 覆盖211字段（含基类继承）、13组枚举的所有值及非法值、45根声明、5类篡改、命名空间/扩展/CDATA、孤立库对象、目录作用域、多封装及展开后的大小/深度边界。真实回归同时核对完整模型和既有关键几何。测试是有限样本，完整保留能力来自通用树编码，而非样本分支。
+独立验收使用 `scripts/verify_disa_semantics.py` 的标准库 XML 和 S-expression 读取器，核对目标语法、无扩展、填充编码、对象及端子数量。C++ 标准规则测试继续检查211字段处置、13组枚举及45根声明的识别基线；CLI 回归验证4类篡改、多封装、目录作用域、失败不写盘及文件名冲突。回读不能证明编辑器显示一致。
 
-保留既有缺省值兼容，不强制全部 XSD minOccurs；标准正文和 XSD 不一致时不补造字段。安全、断链、重复 ID、已声明字段类型/最大次数仍校验；未知扩展只保证结构和数据保留，不推断其应用含义。整批转换通过后才进入写盘；不承诺所有 IO 故障下的事务回滚。实际编辑器适配另行进行。
+保留既有缺省值兼容，不强制全部 XSD minOccurs；标准正文和 XSD 不一致时不补造字段。安全、断链、重复 ID、已声明字段类型/最大次数仍校验；未知扩展不能保证目标表达时阻断，不推断其应用含义。整批转换通过后才进入写盘；不承诺所有 IO 故障下的事务回滚。实际编辑器解析和显示另行验收。
 
-## 10. 完整语义读取协议 v1
+## 10. 兼容输出合同与验收
 
-成功合同：**完整模型可按协议读取，所有源语义得到保留**。GSYM 根 `gsch_symbol_lib`、GFTP 根 `footprint`、后缀、CLI 和 stdout 2.0 不变，在根中增加唯一的 `disa_semantics`。示例（兼容节点省略）：
+GSYM 根为 `gsch_symbol_lib`，GFTP 根为 `footprint`。输出不再包含 `disa_semantics`，不新增模式、文件格式或旁路文件；CLI 参数、stdout 2.0、退出码分类和多封装命名不变。
 
-```lisp
-(gsch_symbol_lib
-  (version 20211014)
-  (disa_semantics
-    (version 1) (authority full)
-    (units (length mm) (angle rad)) (coordinates disa-2025)
-    (document (scope 1) (source "part.dsym") (kind dsym)
-      (standard "T/DISA 4001.22-2025") (native_view absent) (focus "s")
-      (model
-        (element "root"
-          (attributes ("xmlns" "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage"))
-          (children
-            (element "Symbol" (attributes) (children
-              (element "ID" (attributes) (children (text "s")))
-              (element "Name" (attributes) (children (text "R")))))))))))
-```
+- 成功代表有效目标节点已生成；默认处理或近似见 warning。无法生成图形时返回失败，禁止“只剩外壳仍成功”。
+- XML 的单位、对象引用及输入安全校验保留。全部源文档先校验再生成产物，存在阻断时不进入写盘；不承诺所有 IO 故障下的整批事务回滚。
+- 关闭填充、None 样式或零透明度均输出 `(fill (type none))`，不附加颜色。线条与填充均不可见的图形在校验后不导出；正常实心填充保留。
+- `LineVisible=false` 与非透明线色冲突时，按2026-09-21官方电阻源样式导入实测及用户确认保留轮廓，输出 `SYMBOL_LINE_VISIBILITY_CONFLICT`；全透明轮廓不适用此规则。
+- 每份输入仍受 5 MiB 和 XML 深度/节点上限约束；目标总量受 256 MiB 上限约束，目标语法回读保留深度及单字段限制。
 
-### 10.1 结构与作用域
-
-| 节点 | 必须遵守的规则 |
-| --- | --- |
-| `disa_semantics` | 每份文件恰好一个；仅支持 `version 1`、`authority full`；未知协议版本必须拒绝语义消费 |
-| `document` | 每份源文件一个，按输入顺序排列；`scope` 从1连续编号，仅在当前输出文件内有效；`source` 是源文件名，不是定位外部数据的路径 |
-| `kind` / `standard` | `dsym` / `T/DISA 4001.22-2025` 或 `dfoo` / `T/DISA 4001.23-2025`；这是解释基线，源内的版本字段仍原样保留 |
-| `native_view` | `legacy` 表示旧兼容视图可用（可能近似）；`absent` 表示仅有完整模型和文件外壳；诊断说明原因 |
-| `focus` | DSYM 列出本源文档所有 Symbol ID；GFTP 恰好一个当前 Footprint ID。其它封装、共享库对象仍留在 model，不能按 focus 裁剪 |
-| `model` | 恰好一个源 XML 根 element。所有对象、未引用库对象及扩展都保留；源文件之间不合并 ID，不用名称代替 ID |
-| `element` | `(element "限定名" (attributes ("限定属性名" "值") ...) (children ...))`；属性及子节点按原始顺序保存，重复字段不合并 |
-| `text` | `(text "值")`；保留原始数值文本、空白及实体解码后的内容，不经过浮点数或舍入；CDATA 和相邻文本合并；注释、XML声明不属于模型语义 |
-
-缺省字段是没有该 element；空字段是存在 element 且 children 为空；显式 `0`、`false`、空白等仍是 text，不互相替代。不承诺字节级 XML 复原。字符串使用 UTF-8，转义为 `\"`、`\\`、`\n`、`\r`、`\t`，其余 ASCII 控制字节使用 `\xHH`；合法 XML 字符限制仍适用。
-
-名称保留 XML 前缀；读取器用当前及祖先 `xmlns`/`xmlns:prefix` 解析展开名称。默认命名空间只作用于元素，不作用于无前缀属性；`xml` 前缀按 XML 固定 URI 处理。ID 与 IDREF 根据字段类型识别，解析时按 XML 空白折叠规则取值，但模型 text 不改写；引用只能指向同一个 document 中的对象。未知扩展的引用含义由扩展定义，读取器不能猜测或默默丢弃。
-
-### 10.2 单位、坐标与消费顺序
-
-1. 先检查版本和 authority，按 document 建立 ID 索引，解析引用和 focus。重复 ID、断链、错误作用域或未知协议必须报告错误。
-2. 标准长度为 mm、角度为 rad；`coordinates disa-2025` 表示 model 保留 DISA 原坐标、方向、旋转与镜像参数。模型中不执行 Y 翻转、不转整数制造单位、不展开曲线或重定位矩形。字段的局部坐标/变换顺序由对应 DISA 类型解释，不能套用旁边兼容节点的单位或位置。
-3. 读取器识别完整模型后只从模型构造对象，禁止再用兼容节点创建第二份对象、覆盖模型值或填入旧投影缺省值。GSYM 目录中同名符号亦按 `(scope, ID)` 区分。
-4. 保留未知 element/属性/text，列出未知语义路径并将相关应用能力标为未支持。转换 warning 为 `DISA_EXTENSION_PRESERVED`，独立读取器返回 `unknownSemantics`；结构核对成功不表示应用已理解扩展。旧编辑器不理解本协议时最多使用兼容视图，不能声称完整使用。
-5. 附件 BLOB 按值保留；源内若仅保存外部 URI，则保留 URI，不自动访问或下载附件。读取器展示、执行或访问附件需要其自己的安全策略。
-
-### 10.3 预算与验证
-
-源 XML 沿用每份 5 MiB、128 层及节点/属性预算，目录读取沿用 CLI 总量限制。完整输出按结构展开后设置每文件及每次转换总量 256 MiB、S-expression 288 层；生产回读 token 和 atom 预算由受限输出字节数确定，不套用外部 S-expression 原来的5 MiB/128层默认限制。超限阻断，不能截断模型。多封装复制完整源图的字节数计入总量；这是显式资源边界。
-
-`symbolCount` / `footprintCount` 统计当前导出对象；旧 `padCount` / `graphicCount` 仍统计已生成的兼容视图，视图缺失时为0，不可用这些指标判定模型中是否存在焊盘或图形。
+独立核对命令：
 
 ```bash
 python scripts/verify_disa_semantics.py part.gsym part.dsym
 python scripts/verify_disa_semantics.py merged.gsym a.dsym b.dsym
 python scripts/verify_disa_semantics.py multi__fp_2.gftp multi.dfoo
-python scripts/test-disa-semantics.py <fresh-build-dir>/disa-converter
 ```
 
-回读器比较元素、属性、全部文本、顺序和引用值，检查协议元数据及 focus；主动删字段、篡改数值/属性/引用或改变顺序均失败。它只做本地独立验收，不向 CLI 增加 GSYM/GFTP 输入、反向 XML 或旁路文件。
+该工具不再比对源 XML 的完整模型，不提供反向转换。它验证语法、扩展缺失、填充编码、对象名称以及引脚/焊盘数量和编号。验收报告明确 `visualVerified=false`。
+
+视觉基准必须在嘉立创官方网站直接导入原始 DSYM/DFOO，选择“提取库文件”和“使用源文件样式”，逐项记录实际结果。GSYM/GFTP 需在目标编辑器中打开并对照；本地转换成功、S-expression 合法和官网菜单可用均不能替代这项验收。源文件、历史产物和 `sys.dsym` 不得修改，批量证据与输出写入独立临时目录。

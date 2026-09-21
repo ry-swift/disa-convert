@@ -177,10 +177,10 @@ void splits_multi_footprint_projection() {
   const auto result = disa_converter::run_conversion({.input_name = "multi.dfoo", .input_format = "disa-xml-dfoo",
                                                        .source_bytes = source.size()}, source);
   require(result.ok && result.artifacts.size() == 2 && result.metrics.footprint_count == 2,
-          "多个封装必须按源顺序拆分，且每份携带完整模型");
+          "多个封装必须按源顺序拆分");
   for (const auto& artifact : result.artifacts)
     require(artifact.filename.find("__fp_") != std::string::npos &&
-        artifact.content.find("(disa_semantics") != std::string::npos, "缺少多封装命名或完整模型");
+        artifact.content.find("(disa_semantics") == std::string::npos, "多封装命名错误或出现自定义扩展");
 }
 
 void resolves_suffixes_and_rejects_ambiguous_or_illegal_routes() {

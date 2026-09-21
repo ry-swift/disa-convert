@@ -6,7 +6,7 @@
 
 namespace disa_converter::detail {
 inline constexpr std::string_view kSemanticNamespace = "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage";
-inline constexpr std::size_t kSemanticOutputLimit = 256U * 1024U * 1024U;
+inline constexpr std::size_t kConversionOutputLimit = 256U * 1024U * 1024U;
 struct SemanticRoot { std::string id, name; };
 struct SemanticDocument {
   DisaXmlDocument xml;
@@ -16,10 +16,9 @@ struct SemanticDocument {
 };
 
 SemanticDocument read_semantic_document(std::string_view source, bool footprint);
-std::string semantic_document_text(const SemanticDocument& document, std::size_t scope,
-                                  std::string_view source_name, std::string_view view,
-                                  std::string_view focus = {});
-std::string attach_semantics(std::string native, const std::vector<std::string>& documents);
-SExprParseLimits semantic_read_limits(std::size_t bytes);
-std::string semantic_quote(std::string_view text);
+inline SExprParseLimits conversion_read_limits(std::size_t bytes) {
+  if (bytes > kConversionOutputLimit) throw std::length_error("目标输出超过 256 MiB 上限");
+  // 合并目录可以超过单个源文件的大小；深度和单字段限制仍使用原有安全边界。
+  return {.max_input_bytes = bytes, .max_tokens = bytes};
+}
 }  // namespace disa_converter::detail

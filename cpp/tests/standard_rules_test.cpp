@@ -18,7 +18,6 @@ void require(bool value, const std::string& message) { if (!value) throw std::ru
 std::string compact(const std::string& text, bool ignore_stamps = false) {
   std::function<std::string(const SExprNode&)> flatten = [&](const auto& node) -> std::string {
     if (node.is_atom()) return node.atom_type == SExprAtomType::String ? "\"" + node.value + "\"" : node.value;
-    if (!node.items.empty() && node.items.front().value == "disa_semantics") return "";
     if (ignore_stamps && !node.items.empty() && node.items.front().value == "tstamp") return "";
     std::string out = "(";
     for (const auto& item : node.items) { if (out.size() > 1) out += ' '; out += flatten(item); }
@@ -40,12 +39,6 @@ bool has(const CliResult& result, const std::string& code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });
 }
 void blocked(const CliResult& result, const std::string& code) {
-  if (code == "TARGET_SEMANTICS_UNCONFIRMED" || code == "UNSUPPORTED_DISA_FIELD") {
-    require(result.ok && result.artifacts.size() == 1 && has(result, "DISA_NATIVE_VIEW_UNAVAILABLE") &&
-        result.artifacts.front().content.find("(disa_semantics") != std::string::npos,
-        "合法能力必须保留完整模型: " + code);
-    return;
-  }
   require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && has(result, code), "必须阻断: " + code);
 }
 std::string read(const std::string& path) {
@@ -77,7 +70,7 @@ void coverage_and_unknown_fields() {
   require(blocked_fields > 30, "不得把识别清单误报为全部支持");
   const auto source = symbol("<Circle2D><ID>c</ID><Radius>1</Radius><FutureFlag>true</FutureFlag></Circle2D>"
                               "<SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>");
-  blocked(convert(source), "UNSUPPORTED_DISA_FIELD");
+  blocked(convert(source), "DISA_EXTENSION_UNSUPPORTED");
   blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>invented</ElectricalType></Pin>")), "INVALID_DISA_ENUM");
   blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>Ground</ElectricalType></Pin>")), "TARGET_SEMANTICS_UNCONFIRMED");
   blocked(convert(symbol("<Polycurve2D><ID>c</ID><Curve>c</Curve></Polycurve2D><SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>")), "CYCLIC_DISA_REFERENCE");
@@ -198,7 +191,7 @@ void footprint_semantics() {
   require(same.ok && compact(same.artifacts.front().content, true) == compact(success.artifacts.front().content, true),
           "DFOO 引用 ID 改名不能改变制造语义");
   auto huge = source; replace(huge, "<Width>2</Width>", "<Width>1e308</Width>");
-  require(convert(huge, true).ok && has(convert(huge, true), "DISA_NATIVE_VIEW_UNAVAILABLE"), "完整数值不受兼容视图精度限制");
+  require(!convert(huge, true).ok && convert(huge, true).artifacts.empty(), "超出目标精度时不得输出空壳");
   auto extra = source; replace(extra, "<RegularPad>shape</RegularPad>", "<RegularPad>shape</RegularPad><AntiPad>shape</AntiPad>");
   blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
   extra = source; replace(extra, "<Shape>r</Shape>", "<Shape>r</Shape><Shape>r</Shape>");
@@ -259,8 +252,47 @@ void legacy_fields_and_zero_paste_boundary() {
   bad = source; replace(bad, "<RegularPad>shape</RegularPad>", "<RegularPad>empty</RegularPad>");
   blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
 }
+void fill_and_visibility() {
+  const auto circle = "<Circle2D><ID>c</ID><Radius>1</Radius></Circle2D>";
+  const auto styled = [&](const std::string& style, const std::string& line = "true") {
+    return symbol(std::string(circle) + "<SymbolShape><ID>sh</ID><Shape>c</Shape><LineVisible>" + line +
+                  "</LineVisible><FillColor>112233FF</FillColor><FillStyle>Solid</FillStyle>" + style + "</SymbolShape>");
+  };
+  for (const auto& source : {styled("<FillVisible>false</FillVisible>"),
+      symbol(std::string(circle) + "<SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>"),
+      symbol(std::string(circle) + "<SymbolShape><ID>sh</ID><Shape>c</Shape><FillStyle>None</FillStyle>"
+             "<FillColor>112233FF</FillColor></SymbolShape>")}) {
+    const auto result = convert(source);
+    require(result.ok, "无填充样例须成功");
+    const auto out = compact(result.artifacts.front().content);
+    require(out.find("(fill (type none))") != out.npos && out.find("(fill (type none) (color") == out.npos,
+            "关闭填充时不得导出颜色");
+  }
+  auto transparent = styled("<FillVisible>true</FillVisible>");
+  replace(transparent, "112233FF", "11223300");
+  require(compact(convert(transparent).artifacts.front().content).find("(fill (type none))") != std::string::npos,
+          "透明填充应为无填充");
+  const auto solid = compact(convert(styled("<FillVisible>true</FillVisible>")).artifacts.front().content);
+  require(solid.find("(fill (type outline) (color 17 34 51 1))") != solid.npos, "显式实心填充必须保留");
+  const auto hidden_source = styled("<FillVisible>false</FillVisible>", "false");
+  const auto hidden = convert(hidden_source);
+  require(hidden.ok && compact(hidden.artifacts.front().content).find("(circle") == std::string::npos,
+          "完全不可见的图形不得生成可见轮廓");
+  auto conflict = hidden_source;
+  replace(conflict, "</SymbolShape>", "<LineColor>A00000FF</LineColor></SymbolShape>");
+  const auto official = convert(conflict);
+  require(official.ok && has(official, "SYMBOL_LINE_VISIBILITY_CONFLICT") &&
+          compact(official.artifacts.front().content).find("(circle") != std::string::npos,
+          "不透明线色冲突时按官方导入保留无填充轮廓");
+  replace(conflict, "A00000FF", "A0000000");
+  require(compact(convert(conflict).artifacts.front().content).find("(circle") == std::string::npos,
+          "全透明轮廓与不可见填充不得输出图形");
+  auto invalid = hidden_source;
+  replace(invalid, "<Radius>1</Radius>", "<Radius>-1</Radius>");
+  blocked(convert(invalid), "INVALID_DISA_GEOMETRY");
+}
 }  // namespace
 int main() {
-  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); }
+  try { coverage_and_unknown_fields(); geometry_and_invariance(); pin_text_and_property_ownership(); footprint_semantics(); legacy_fields_and_zero_paste_boundary(); fill_and_visibility(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

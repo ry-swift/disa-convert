@@ -17,7 +17,7 @@
 
 `auto` 只解析以上两条前向路线；GSYM/GFTP 不能作为输入。普通 `.xml` 与 stdin 必须显式指定 `disa-xml-dsym` 或 `disa-xml-dfoo`，JSON 仍不支持。
 
-成功表示：完整模型可按 `disa_semantics` v1 协议读取，所有源语义得到保留。完整对象图是权威数据，既有节点仅为兼容视图；近似、默认处理及视图缺失通过 warning 说明。非法 XML、非法值、断链、重复 ID、安全和资源限制仍阻断，失败不进入写盘。
+成功表示：已生成目标格式的有效节点。输出不携带自定义完整语义块；已知默认处理和有界近似通过 warning 说明，不能表达的图形返回失败，禁止以空壳替代。非法 XML、非法值、断链、重复 ID、安全和资源限制仍阻断，失败不进入写盘。
 
 ## 构建
 
@@ -40,12 +40,14 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
   --output standard-smd.gftp
 ```
 
-同类型 DSYM 目录合并为一个 GSYM，源文件作用域隔离；DFOO 按封装输出，单文件多封装命名为 `<源名>__fp_<序号>.gftp`。每份 GFTP 含完整源对象图和当前封装 ID。stdout 始终输出唯一 schemaVersion 2.0 JSON document；退出码为 `0` 成功、`1` 解析或导出失败、`2` 参数错误、`3` IO/路径/大小限制错误。
+同类型 DSYM 目录合并为一个 GSYM，源文件作用域隔离；DFOO 按封装输出，单文件多封装命名为 `<源名>__fp_<序号>.gftp`。每份 GFTP 只包含当前封装的目标节点。stdout 始终输出唯一 schemaVersion 2.0 JSON document；退出码为 `0` 成功、`1` 解析或导出失败、`2` 参数错误、`3` IO/路径/大小限制错误。
 
 ## 2026-09-21 标准覆盖与兼容变化
 
-依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单见 [标准覆盖清单](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)，完整模型结构及读取规则见 [读取协议](docs/C++项目图解.md#10-完整语义读取协议-v1)。扩展对象、字段、属性和命名空间全部保留并明确报告。
+依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单见 [标准覆盖清单](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)，目标输出及验收边界见 [兼容输出合同](docs/C++项目图解.md#10-兼容输出合同与验收)。未知扩展无法保证等价表达时明确阻断。
 
-本次不改变 CLI 参数、stdout 2.0 和退出码。Ground、组合焊盘、热焊/隔离、多孔、公差、区域规则和附件均进入完整模型；不经过旧 IR 的浮点转换或四位小数舍入。兼容视图无法生成时输出文件外壳及完整模型，并标记 `native_view absent`。原始 14 个 DSYM、BUSPCI 及 video 递归目录作为回归样本，源文件不作清洗。
+本次不改变 CLI 参数、stdout 2.0 和退出码分类。GSYM/GFTP 不再追加 `disa_semantics`。关闭或全透明填充输出 `type none`，且不附带颜色；完全不可见的图形校验后省略。原始 14 个 DSYM、BUSPCI、tiny_tapeout 和 video 递归目录作为回归样本，源文件不作清洗。
 
-上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 可独立回读核对。目标编辑器须适配新协议才能使用全部语义；编辑器适配不属于本次交付。
+2026-09-21 官方源样式导入实测：`LineVisible=false` 与非透明线色冲突时仍保留轮廓。按用户确认沿用此规则，并报告 `SYMBOL_LINE_VISIBILITY_CONFLICT`；线色全透明且无填充时仍省略图形。
+
+上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 可独立核对目标语法、对象和端子数量；该检查不能替代嘉立创原始 DISA 导入与目标编辑器的视觉对照。

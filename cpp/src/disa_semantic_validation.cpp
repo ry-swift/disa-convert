@@ -56,7 +56,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
   for (const auto& d : result.xml.diagnostics)
     result.diagnostics.push_back({d.severity, d.code, d.message + " (" + d.path + ")", "parser"});
   if (!result.diagnostics.empty() || !result.xml.root_index) return result;
-  // 权威文档不变；校验副本只解析命名空间，不使用旧投影的字段白名单。
+  // 校验副本解析命名空间；标准合法性与目标格式能否表达分别检查。
   auto doc = result.xml;
   std::vector<bool> standard(doc.nodes.size());
   bool extension = false;
@@ -227,7 +227,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
       }
     }
   }
-  // 检查整个已声明引用图，包括未被根对象引用的库对象，避免把断链藏入权威模型。
+  // 检查整个已声明引用图，包括未被根对象引用的库对象，避免遗漏断链。
   std::unordered_map<std::size_t, unsigned> colors;
   struct Frame { std::size_t node, next; };
   for (auto object : objects) {
@@ -242,8 +242,8 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
       if (!colors[target]) { colors[target] = 1; stack.push_back({target, 0}); }
     }
   }
-  if (extension) result.diagnostics.push_back({"warning", "DISA_EXTENSION_PRESERVED",
-      "扩展对象、字段或属性已结构化保留；读取端须识别其语义，不得静默忽略", "parser"});
+  if (extension) result.diagnostics.push_back({"blocking", "DISA_EXTENSION_UNSUPPORTED",
+      "目标格式未定义这些扩展对象、字段或属性的表达，不能保证转换正确", "parser"});
   return result;
 }
 }  // namespace disa_converter::detail

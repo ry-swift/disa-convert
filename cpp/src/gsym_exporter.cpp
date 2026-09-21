@@ -58,6 +58,8 @@ std::optional<SExprNode> stroke(const std::optional<StrokeStyle>& value) {
 
 std::optional<SExprNode> fill(const std::optional<FillStyle>& value) {
   if (!value || (!value->type && value->color.empty())) return std::nullopt;
+  if (value->type == "none" || (value->color.size() == 4 && value->color[3] == 0))
+    return list({symbol("fill"), list({symbol("type"), symbol("none")})});
   std::vector<SExprNode> items{symbol("fill")};
   if (value->type) items.push_back(list({symbol("type"), symbol(*value->type)}));
   if (!value->color.empty()) {

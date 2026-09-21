@@ -73,7 +73,6 @@ add_library(disa_converter_core STATIC
   src/disa_xml_document.cpp
   src/disa_xml_namespace.cpp
   src/disa_standard.cpp
-  src/disa_semantics.cpp
   src/disa_semantic_validation.cpp
   src/disa_reference_graph.cpp
   src/disa_xml.cpp
@@ -155,7 +154,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
-      add_test(NAME disa_converter_semantic_readback
+      add_test(NAME disa_converter_native_readback
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-disa-semantics.py" $<TARGET_FILE:disa-converter>)
     endif()
     set(DISA_CONVERTER_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
