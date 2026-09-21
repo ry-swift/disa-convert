@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: human_needed
-last_updated: "2026-09-15T09:09:55Z"
+last_updated: "2026-09-21"
 ---
 
 # Project State
@@ -11,7 +11,8 @@ last_updated: "2026-09-15T09:09:55Z"
 
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
 - 成功 exit 0 即保证产物完整；未知、非法、无法安全表达的语义、多个 Footprint 或导出失败均以具体 blocking 诊断在写盘前原子失败。
-- macOS ARM64 fresh warnings-as-errors、19/19 CTest、stdout 2.0、前向 smoke、14 个真实 DSYM 与 BUSPCI 1/120/10 已通过；输入与未跟踪 `sys.dsym` 未变化，`../0831-gsym` 前后均不存在。当前环境无 JDK，Java 门禁未验证。
+- 2026-09-21：Windows fresh Release build、21/21 CTest、stdout 2.0、前向 smoke、禁用词和 diff 检查通过。标准最小输入2份成功；原14 DSYM因Depth/Purpose等阻断，BUSPCI因BlindBuriedVia阻断，均验证失败不创建/覆盖输出。源文件、保护目录与sys.dsym未改动。
+- DISA 4001.11/22/23—2025 标准覆盖清单见 docs/C++项目图解.md 第9节；211项字段、13组枚举、45个根声明均有处理边界，不宣称全部可转换。
 
 ## Public Contract
 
@@ -37,10 +38,11 @@ last_updated: "2026-09-15T09:09:55Z"
 | 260915-eo2 | 交付 4 页精简 Word 设计说明，含架构和两张转换流程图 | 2026-09-15 | 本地交付 | 文档已验收；样本脚本状态断言不符，转换补验通过 | [260915-eo2-disa-converter-word-4-5](./quick/260915-eo2-disa-converter-word-4-5/) |
 | 260915-ffl | 内部 C++ 团队源码图解：六图、真实调用实验与阅读路线 | 2026-09-15 | 13ff8c6 | 图示与示例已验收；19 项测试和样本补验通过，历史状态断言仍不符 | [260915-ffl-c](./quick/260915-ffl-c/) |
 | 260915-nms | 兼容 DSYM 非圆形椭圆，误差不超过 0.001 mm | 2026-09-15 | b1e163b | 20 项 CTest、TT、14 DSYM/BUSPCI 补验通过；目标端显示待验 | [260915-nms-dsym-ellipse-compat](./quick/260915-nms-dsym-ellipse-compat/) |
+| 260921-fgv | DISA 2025 标准覆盖、共用几何与明确语义阻断 | 2026-09-21 | e617f29 | 21项CTest、smoke通过；历史14+BUSPCI拒绝且不写盘；目标导入待验 | [260921-fgv-disa-2025](./quick/260921-fgv-disa-2025/) |
 
 ### Blockers/Concerns
 
-- 2026-09-15 椭圆兼容：Windows CTest 20/20、真实 TT 和样本补验通过；GCC 16 严格构建有既有聚合初始化警告，仅本地豁免该警告。原样本脚本仍含 sys.dsym 必须未跟踪的过时断言。
+- 2026-09-21 标准改造收紧了历史成功范围，原14 DSYM/BUSPCI现在明确阻断，不能沿用此前的成功率。GCC 16 既有聚合初始化警告仍仅本地豁免；sys.dsym过时断言已改为前后状态/哈希不变。
 
 - 目标 PC 软件仍需实测导入 GSYM/GFTP 后的原生对象、属性和制造语义。
 - Windows、UOS、银河麒麟不能用 macOS 开发证据代替真实目标机验证。
@@ -48,4 +50,4 @@ last_updated: "2026-09-15T09:09:55Z"
 
 ## Session Continuity
 
-Last activity: 2026-09-15 - 完成 quick task 260915-nms：非圆形椭圆兼容及 Windows 测试包；TT 76 段，最大采样误差 0.000905 mm，其余内容对照一致；20 项 CTest、前向 smoke 和真实样本补验通过。原始严格编译警告及 sys.dsym 历史断言已记录，目标软件显示待验。
+Last activity: 2026-09-21 - 完成 quick task 260921-fgv，代码提交 e617f29：标准覆盖、共用几何、制造语义阻断与21项测试通过；目标编辑器导入和未支持表达继续待验。
