@@ -1,7 +1,7 @@
 ---
 gsd_state_version: 1.0
 milestone: disa-converter
-status: human_needed
+status: ready
 last_updated: "2026-09-21"
 ---
 
@@ -10,9 +10,9 @@ last_updated: "2026-09-21"
 ## Current Position
 
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
-- 成功 exit 0 即保证产物完整；未知、非法、无法安全表达的语义、多个 Footprint 或导出失败均以具体 blocking 诊断在写盘前原子失败。
-- 2026-09-21：Windows fresh Release build、21/21 CTest、stdout 2.0、前向 smoke、禁用词和 diff 检查通过。标准最小输入2份成功；原14 DSYM因Depth/Purpose等阻断，BUSPCI因BlindBuriedVia阻断，均验证失败不创建/覆盖输出。源文件、保护目录与sys.dsym未改动。
-- DISA 4001.11/22/23—2025 标准覆盖清单见 docs/C++项目图解.md 第9节；211项字段、13组枚举、45个根声明均有处理边界，不宣称全部可转换。
+- 成功 exit 0 表示完整模型可按 disa_semantics v1 协议读取，所有源语义得到保留；完整图为权威，旧节点仅作兼容视图。输入非法、安全/资源超限仍阻断，未知扩展保留并报告。多 Footprint 按源顺序拆分，每份含完整源模型和当前 ID。
+- 2026-09-21：Windows fresh Release build、22/22 CTest、stdout 2.0、前向 smoke、禁用词与 diff 检查通过。原14 DSYM/BUSPCI、113 DSYM+943 DFOO及10组目录批处理全部成功并独立回读一致；1056份历史关键几何/数量一致，客户源文件和sys.dsym未改动。
+- 标准211字段、13组枚举、45根声明与读取协议见 docs/C++项目图解.md 第9/10节。独立读取器不复用生产 XML 树或编码器；176个CLI用例、5类篡改、命名空间/组合能力/大小/深度/文件名冲突通过。编辑器适配在本次交付范围之外。
 
 ## Public Contract
 
@@ -21,7 +21,7 @@ last_updated: "2026-09-21"
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
 - stdout: schemaVersion 2.0 JSON
-- Completeness: exit 0 即完整，失败不创建或覆盖输出
+- Completeness: exit 0 表示权威完整模型可读取；兼容视图可近似或缺失，输入转换失败不进入写盘
 - Exit codes: 0/1/2/3
 
 ### Quick Tasks Completed
@@ -39,15 +39,16 @@ last_updated: "2026-09-21"
 | 260915-ffl | 内部 C++ 团队源码图解：六图、真实调用实验与阅读路线 | 2026-09-15 | 13ff8c6 | 图示与示例已验收；19 项测试和样本补验通过，历史状态断言仍不符 | [260915-ffl-c](./quick/260915-ffl-c/) |
 | 260915-nms | 兼容 DSYM 非圆形椭圆，误差不超过 0.001 mm | 2026-09-15 | b1e163b | 20 项 CTest、TT、14 DSYM/BUSPCI 补验通过；目标端显示待验 | [260915-nms-dsym-ellipse-compat](./quick/260915-nms-dsym-ellipse-compat/) |
 | 260921-fgv | DISA 2025 标准覆盖、共用几何与明确语义阻断 | 2026-09-21 | e617f29 | 21项CTest、smoke通过；历史14+BUSPCI拒绝且不写盘；目标导入待验 | [260921-fgv-disa-2025](./quick/260921-fgv-disa-2025/) |
+| 260921-l6k | DISA 完整对象图、兼容视图及独立回读验收 | 2026-09-21 | fa2a082 | Verified：22项CTest、211/13/45覆盖、14+BUSPCI、1056文件与10组目录完整回读 | [260921-l6k-disa-s-expression](./quick/260921-l6k-disa-s-expression/) |
 
 ### Blockers/Concerns
 
-- 2026-09-21 标准改造收紧了历史成功范围，原14 DSYM/BUSPCI现在明确阻断，不能沿用此前的成功率。GCC 16 既有聚合初始化警告仍仅本地豁免；sys.dsym过时断言已改为前后状态/哈希不变。
+- 最终验收记录：`C:/Users/86177/AppData/Local/Temp/disa-video-verified-8jc4h_kn/validation-report.json`。CLI SHA256：`6c495e5530c4836270407e76ebb4cbc11d1817a278fa456de1b2ae129a9d9107`。GCC16既有聚合初始化告警仅构建参数豁免，其余使用 Werror；新增生产依赖为零。
 
-- 目标 PC 软件仍需实测导入 GSYM/GFTP 后的原生对象、属性和制造语义。
+- 目标 PC 软件须实现第10节完整模型读取协议；未知扩展必须明确报告，不得从兼容节点重复生成对象。实际编辑器适配/导入另行进行，旧编辑器无需升级即可完整使用不属于本次承诺。
 - Windows、UOS、银河麒麟不能用 macOS 开发证据代替真实目标机验证。
 - 历史规划资料只用于追溯，不得重新进入活动构建或发布路径。
 
 ## Session Continuity
 
-Last activity: 2026-09-21 - 完成 quick task 260921-fgv，代码提交 e617f29：标准覆盖、共用几何、制造语义阻断与21项测试通过；目标编辑器导入和未支持表达继续待验。
+Last activity: 2026-09-21 - 完成 quick task 260921-l6k，代码提交 fa2a082：完整语义协议、模型保留、独立回读与全部要求回归通过；编辑器适配另行进行。
