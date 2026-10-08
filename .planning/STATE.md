@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: ready
-last_updated: "2026-09-21"
+last_updated: "2026-10-08"
 ---
 
 # Project State
@@ -10,7 +10,8 @@ last_updated: "2026-09-21"
 ## Current Position
 
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
-- 成功 exit 0 表示完整模型可按 disa_semantics v1 协议读取，所有源语义得到保留；完整图为权威，旧节点仅作兼容视图。输入非法、安全/资源超限仍阻断，未知扩展保留并报告。多 Footprint 按源顺序拆分，每份含完整源模型和当前 ID。
+- 当前输出为原生目标节点，不再追加 disa_semantics；输入非法、安全/资源超限仍阻断，未支持字段的阻断/告警政策沿用当前实现。多 Footprint 按源顺序拆分。
+- 2026-10-08：A/B 子件属性及引脚标签隔离修复完成；23项CTest、stdout schema、smoke、14 DSYM/BUSPCI、video 1057文件及10组目录回归通过。部件属性文本不随父属性编辑联动，Genesis 实际切换/重开未验收。
 - 2026-09-21：Windows fresh Release build、22/22 CTest、stdout 2.0、前向 smoke、禁用词与 diff 检查通过。原14 DSYM/BUSPCI、113 DSYM+943 DFOO及10组目录批处理全部成功并独立回读一致；1056份历史关键几何/数量一致，客户源文件和sys.dsym未改动。
 - 标准211字段、13组枚举、45根声明与读取协议见 docs/C++项目图解.md 第9/10节。独立读取器不复用生产 XML 树或编码器；176个CLI用例、5类篡改、命名空间/组合能力/大小/深度/文件名冲突通过。编辑器适配在本次交付范围之外。
 
@@ -21,7 +22,7 @@ last_updated: "2026-09-21"
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
 - stdout: schemaVersion 2.0 JSON
-- Completeness: exit 0 表示权威完整模型可读取；兼容视图可近似或缺失，输入转换失败不进入写盘
+- Completeness: exit 0 表示目标转换成功；已知兼容投影损失通过告警说明，输入转换失败不进入写盘
 - Exit codes: 0/1/2/3
 
 ### Quick Tasks Completed
@@ -40,6 +41,7 @@ last_updated: "2026-09-21"
 | 260915-nms | 兼容 DSYM 非圆形椭圆，误差不超过 0.001 mm | 2026-09-15 | b1e163b | 20 项 CTest、TT、14 DSYM/BUSPCI 补验通过；目标端显示待验 | [260915-nms-dsym-ellipse-compat](./quick/260915-nms-dsym-ellipse-compat/) |
 | 260921-fgv | DISA 2025 标准覆盖、共用几何与明确语义阻断 | 2026-09-21 | e617f29 | 21项CTest、smoke通过；历史14+BUSPCI拒绝且不写盘；目标导入待验 | [260921-fgv-disa-2025](./quick/260921-fgv-disa-2025/) |
 | 260921-l6k | DISA 完整对象图、兼容视图及独立回读验收 | 2026-09-21 | fa2a082 | Verified：22项CTest、211/13/45覆盖、14+BUSPCI、1056文件与10组目录完整回读 | [260921-l6k-disa-s-expression](./quick/260921-l6k-disa-s-expression/) |
+| 261008-ofx | A/B 子件属性隔离与引脚标签重影修复 | 2026-10-08 | 8e36d7d | 23项CTest、smoke、14+BUSPCI、1057文件通过；Genesis待验 | [261008-ofx-subpart-isolation](./quick/261008-ofx-subpart-isolation/) |
 
 ### Blockers/Concerns
 
@@ -51,4 +53,4 @@ last_updated: "2026-09-21"
 
 ## Session Continuity
 
-Last activity: 2026-09-21 - 完成 quick task 260921-l6k，代码提交 fa2a082：完整语义协议、模型保留、独立回读与全部要求回归通过；编辑器适配另行进行。
+Last activity: 2026-10-08 - 完成 quick task 261008-ofx，代码提交 8e36d7d：A/B 归属、父属性唯一性及引脚标签显示修复，转换检查通过；Genesis 实际切换/重开未验收。
