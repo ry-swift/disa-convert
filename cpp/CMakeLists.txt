@@ -133,6 +133,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
   disa_converter_add_test(disa_converter_ellipse_tests tests/symbol_ellipse_test.cpp)
   disa_converter_add_test(disa_converter_standard_tests tests/standard_rules_test.cpp)
+  disa_converter_add_test(disa_converter_subpart_tests tests/symbol_subpart_test.cpp)
   add_executable(disa_converter_stdout_schema_tests tests/stdout_schema_test.cpp)
   target_link_libraries(disa_converter_stdout_schema_tests
     PRIVATE DisaConverter::Core nlohmann_json::nlohmann_json)

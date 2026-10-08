@@ -82,6 +82,47 @@ PropertyIR default_property(const SymbolIR& symbol, std::string key, std::string
 
 }  // namespace
 
+void project_subpart_properties(SymbolIR& symbol) {
+  for (std::size_t index = 0; index < symbol.units.size(); ++index) {
+    const auto& unit = symbol.units[index];
+    const auto prefix = "DISA.SubPart." + std::to_string(index + 1) + ".";
+    const auto preserve = [&](const std::string& key, const std::string& value) {
+      symbol.properties.push_back({.id = symbol.id + "/property:" + key, .key = key, .value = value,
+                                   .at = Placement2D{}, .hidden = true, .effects = default_effects(1.27)});
+    };
+    preserve(prefix + "Name", unit.source_name);
+    for (std::size_t attribute = 0; attribute < unit.properties.size(); ++attribute) {
+      const auto& property = unit.properties[attribute];
+      // 同名必需属性按源部件及 Shapes 顺序取首值，原始键值仍逐项保留。
+      if ((property.key == "Reference" || property.key == "Value" || property.key == "Footprint" ||
+           property.key == "Datasheet") && !has_property(symbol.properties, property.key))
+        symbol.properties.push_back(property);
+      const auto attribute_prefix = prefix + "Attribute." + std::to_string(attribute + 1) + ".";
+      preserve(attribute_prefix + "Key", property.key);
+      preserve(attribute_prefix + "Value", property.value);
+    }
+  }
+}
+
+void apply_pin_display_options(SymbolIR& symbol) {
+  const auto positioned = [&](bool names) {
+    bool any = false;
+    for (const auto& unit : symbol.units) for (const auto& pin : unit.pins) {
+      if (pin.hidden == true) continue;
+      const auto& text = names ? pin.name : pin.number;
+      const auto& at = names ? pin.name_at : pin.number_at;
+      if (!text || text->empty()) continue;
+      any = true;
+      // 标签必须完整定位，才能全局隐藏原生标签；混合位置不能输出两套文字。
+      if (!at) return false;
+    }
+    return any;
+  };
+  if (!symbol.pin_names) symbol.pin_names = PinDisplayOptions{};
+  symbol.pin_names->hidden = positioned(true);
+  symbol.pin_numbers = PinDisplayOptions{.hidden = positioned(false)};
+}
+
 void apply_required_symbol_properties(SymbolIR& symbol) {
   const auto bounds = symbol_bounds(symbol);
   const double center = bounds.has ? (bounds.left + bounds.right) / 2.0 : 0.0;
@@ -97,6 +138,15 @@ void apply_required_symbol_properties(SymbolIR& symbol) {
   if (!has_property(symbol.properties, "Datasheet"))
     required.push_back(default_property(symbol, "Datasheet", "", {}, true, 1.524));
   required.insert(required.end(), symbol.properties.begin(), symbol.properties.end());
+  // 必需属性固定占用 0～3；其余属性保持原顺序。
+  const auto rank = [](const PropertyIR& p) {
+    if (p.key == "Reference") return 0;
+    if (p.key == "Value") return 1;
+    if (p.key == "Footprint") return 2;
+    if (p.key == "Datasheet") return 3;
+    return 4;
+  };
+  std::stable_sort(required.begin(), required.end(), [&](const auto& a, const auto& b) { return rank(a) < rank(b); });
   symbol.properties = std::move(required);
 }
 

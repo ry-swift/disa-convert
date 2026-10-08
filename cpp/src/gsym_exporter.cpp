@@ -133,7 +133,7 @@ SExprNode graphic(const GraphicItemIR& item) {
 SExprNode pin_text(std::string head, const std::optional<std::string>& value,
                    const std::optional<TextEffects>& text_effects) {
   std::vector<SExprNode> items{symbol(std::move(head)), quoted(value.value_or(""))};
-  append(items, effects(text_effects));
+  append(items, effects(text_effects, false));
   return list(std::move(items));
 }
 
@@ -142,31 +142,36 @@ SExprNode pin(const PinIR& value) {
   append(items, placement(value.at));
   if (value.length) items.push_back(list({symbol("length"), number(*value.length)}));
   if (value.hidden == true) items.push_back(symbol("hide"));
-  auto name_effects = value.name_effects;
-  auto number_effects = value.number_effects;
-  // 显式标签位置以独立文本表达，电气名称仍保留在引脚上；隐藏自动标签避免重叠。
-  if (value.name_at) { if (!name_effects) name_effects = TextEffects{}; name_effects->hidden = true; }
-  if (value.number_at) { if (!number_effects) number_effects = TextEffects{}; number_effects->hidden = true; }
-  if (value.name) items.push_back(pin_text("name", value.name, name_effects));
-  if (value.number) items.push_back(pin_text("number", value.number, number_effects));
+  if (value.name) items.push_back(pin_text("name", value.name, value.name_effects));
+  if (value.number) items.push_back(pin_text("number", value.number, value.number_effects));
   return list(std::move(items));
 }
 
-SExprNode unit(const SymbolUnitIR& value) {
+SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned_numbers) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   for (const auto& entry : value.graphics) items.push_back(graphic(entry));
+  // 子单元只含图形；部件属性外观使用普通文本，键值在父级隐藏属性中保留。
+  for (const auto& entry : value.properties) {
+    SymbolGraphic text;
+    text.kind = "text"; text.value = entry.value; text.at = entry.at.value_or(Placement2D{}); text.effects = entry.effects;
+    if (entry.hidden == true) {
+      if (!text.effects) text.effects = TextEffects{};
+      text.effects->hidden = true;
+    }
+    items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
+  }
   for (const auto& entry : value.pins) items.push_back(pin(entry));
   for (const auto& entry : value.pins) {
     if (entry.hidden == true) continue;
     const auto label = [&](const std::optional<std::string>& text, const std::optional<Placement2D>& at,
                            const std::optional<TextEffects>& text_effects) {
-      if (!text || !at || (text_effects && text_effects->hidden == true)) return;
+      if (!text || text->empty() || !at || (text_effects && text_effects->hidden == true)) return;
       SymbolGraphic g;
       g.kind = "text"; g.value = text; g.at = at; g.effects = text_effects;
       items.push_back(graphic({.kind = "text", .graphic = std::move(g)}));
     };
-    label(entry.name, entry.name_at, entry.name_effects);
-    label(entry.number, entry.number_at, entry.number_effects);
+    if (positioned_names) label(entry.name, entry.name_at, entry.name_effects);
+    if (positioned_numbers) label(entry.number, entry.number_at, entry.number_effects);
   }
   return list(std::move(items));
 }
@@ -175,14 +180,17 @@ SExprNode symbol_node(const SymbolIR& value) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   if (value.pin_names) {
     std::vector<SExprNode> options{symbol("pin_names")};
-    if (value.pin_names->hidden) options.push_back(list({symbol("hide"), symbol(*value.pin_names->hidden ? "yes" : "no")}));
     if (value.pin_names->offset) options.push_back(list({symbol("offset"), number(*value.pin_names->offset)}));
+    if (value.pin_names->hidden == true) options.push_back(symbol("hide"));
     items.push_back(list(std::move(options)));
   }
+  if (value.pin_numbers && value.pin_numbers->hidden == true) items.push_back(list({symbol("pin_numbers"), symbol("hide")}));
   items.push_back(list({symbol("in_bom"), symbol("yes")}));
   items.push_back(list({symbol("on_board"), symbol("yes")}));
   for (std::size_t index = 0; index < value.properties.size(); ++index) items.push_back(property(value.properties[index], index));
-  for (const auto& entry : value.units) items.push_back(unit(entry));
+  for (const auto& entry : value.units)
+    items.push_back(unit(entry, value.pin_names && value.pin_names->hidden == true,
+                        value.pin_numbers && value.pin_numbers->hidden == true));
   return list(std::move(items));
 }
 

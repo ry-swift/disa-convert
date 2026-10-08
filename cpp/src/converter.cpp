@@ -77,6 +77,24 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
           unavailable(result, "目标符号数量与源根对象不一致");
           return;
         }
+        for (const auto& symbol : parsed.symbols) {
+          if (std::any_of(symbol.units.begin(), symbol.units.end(), [](const auto& unit) { return !unit.properties.empty(); }))
+            result.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
+                symbol.name + ": 部件属性已投影为单元文本，位号、Value 等父级属性编辑后不会自动更新该文本。", "compatibility"});
+          for (const bool names : {true, false}) {
+            const auto& display = names ? symbol.pin_names : symbol.pin_numbers;
+            if (display && display->hidden == true) continue;
+            const bool has_label = std::any_of(symbol.units.begin(), symbol.units.end(), [&](const auto& unit) {
+              return std::any_of(unit.pins.begin(), unit.pins.end(), [&](const auto& pin) {
+                const auto& text = names ? pin.name : pin.number;
+                return pin.hidden != true && text && !text->empty();
+              });
+            });
+            if (has_label) result.diagnostics.push_back({"warning", "PIN_LABEL_POSITION_APPROXIMATED",
+                symbol.name + (names ? ": 引脚名称" : ": 引脚编号") +
+                "缺少完整文本位置，统一采用原生标签；位置及逐引脚标签可见性可能近似。", "compatibility"});
+          }
+        }
         result.metrics.symbol_count += parsed.symbols.size();
         library.symbols.insert(library.symbols.end(), std::make_move_iterator(parsed.symbols.begin()),
                                std::make_move_iterator(parsed.symbols.end()));

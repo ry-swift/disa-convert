@@ -98,6 +98,8 @@ struct SymbolUnitIR {
   std::string name;
   std::vector<GraphicItemIR> graphics;
   std::vector<PinIR> pins;
+  std::string source_name;
+  std::vector<PropertyIR> properties;
 };
 
 struct SymbolIR {

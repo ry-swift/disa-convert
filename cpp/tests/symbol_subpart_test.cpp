@@ -1,0 +1,126 @@
+#include "disa_converter/converter.hpp"
+#include "disa_converter/disa.hpp"
+#include "disa_converter/sexpr.hpp"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+
+using namespace disa_converter;
+namespace {
+void require(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
+std::vector<const SExprNode*> children(const SExprNode& node, std::string_view head) {
+  std::vector<const SExprNode*> found;
+  for (const auto& item : node.items)
+    if (item.kind == SExprNodeKind::List && !item.items.empty() && item.items[0].value == head) found.push_back(&item);
+  return found;
+}
+const SExprNode& one(const SExprNode& node, std::string_view head) {
+  const auto found = children(node, head);
+  require(found.size() == 1, "目标节点必须唯一");
+  return *found.front();
+}
+bool hidden(const SExprNode& node) {
+  return std::any_of(node.items.begin(), node.items.end(), [](const auto& n) { return n.value == "hide"; });
+}
+std::size_t visible_texts(const SExprNode& unit, const std::string& value) {
+  const auto texts = children(unit, "text");
+  return std::count_if(texts.begin(), texts.end(), [&](const auto* text) {
+    const auto effects = children(*text, "effects");
+    return text->items[1].value == value && (effects.empty() || !hidden(*effects.front()));
+  });
+}
+std::string source() {
+  std::ifstream input(std::string(DISA_CONVERTER_FIXTURE_ROOT) + "/cpp/tests/fixtures/subparts.dsym");
+  return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+CliResult convert(const std::string& xml) {
+  return run_conversion({.input_name = "dual.dsym", .input_format = "disa-xml-dsym",
+                         .output_format = "gsch-symbol-lib"}, xml);
+}
+void erase_field(std::string& value, const std::string& field) {
+  const auto at = value.find(field);
+  require(at != value.npos, "夹具字段不存在");
+  value.erase(at, field.size());
+}
+void isolated_subparts() {
+  const auto package = parse_disa_symbol_package_xml(source());
+  require(!has_blocking_disa_diagnostic(package), "双部件夹具必须合法");
+  const auto library = to_symbol_library_ir(package);
+  const auto& model = library.symbols.front();
+  require(model.units.size() == 2 && model.units[0].source_name == "A" && model.units[1].source_name == "B",
+          "源部件名称与顺序必须保留");
+  require(model.units[0].properties.size() == 5 && model.units[1].properties.size() == 3,
+          "属性归属依赖引用，不能通过键名猜测");
+  const auto result = convert(source());
+  require(result.ok, "双部件转换必须成功");
+  require(std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+    return d.code == "SUBPART_ATTRIBUTE_TEXT_STATIC";
+  }), "必须告知属性联动损失");
+  const auto document = parse_s_expr_document(result.artifacts.front().content);
+  const auto& symbol = one(document.expressions.front(), "symbol");
+  require(hidden(one(symbol, "pin_names")) && hidden(one(symbol, "pin_numbers")), "原生标签须在符号级隐藏");
+  std::set<std::string> keys;
+  for (const auto* p : children(symbol, "property")) {
+    require(keys.insert(p->items[1].value).second, "父属性键必须唯一");
+    require(hidden(one(*p, "effects")), "父属性必须隐藏");
+    if (p->items[1].value == "Reference") {
+      require(p->items[2].value == "D?A", "首部件值不得按 XML 对象顺序取值或裁剪后缀");
+      require(one(*p, "id").items[1].value == "0", "Reference 必须使用固定编号");
+    }
+  }
+  require(keys.contains("DISA.SubPart.2.Attribute.1.Value"), "原始键值须保留为普通隐藏属性");
+  const auto units = children(symbol, "symbol");
+  require(units.size() == 2 && units[0]->items[1].value == "Dual_1_1" && units[1]->items[1].value == "Dual_2_1",
+          "单元必须独立可选");
+  require(one(one(*units[0], "polyline"), "pts").items[1].items[1].value == "0" &&
+          one(one(*units[1], "polyline"), "pts").items[1].items[1].value == "10", "A/B 图形必须独立归属");
+  for (const auto* u : units) {
+    require(children(*u, "property").empty() && children(*u, "pin").size() == 2, "子单元只含自己的引脚和图形");
+    require(visible_texts(*u, "SHARED") == 1, "共享引用必须分别显示一次");
+  }
+  require(visible_texts(*units[0], "D?A") == 1 && visible_texts(*units[0], "A_VALUE") == 1 &&
+          visible_texts(*units[0], "D?B") == 0 && visible_texts(*units[0], "SECRET_A") == 0 &&
+          visible_texts(*units[0], "A1") == 1 && visible_texts(*units[0], "HIDDEN_A2") == 0 &&
+          visible_texts(*units[0], "1") == 1 && visible_texts(*units[0], "2") == 1, "A 的内容和可见性必须独立");
+  require(visible_texts(*units[1], "D?B") == 1 && visible_texts(*units[1], "B_VALUE") == 1 &&
+          visible_texts(*units[1], "D?A") == 0 && visible_texts(*units[1], "B1") == 1 &&
+          visible_texts(*units[1], "11") == 0 && visible_texts(*units[1], "12") == 1, "B 名称和编号可见性必须分别处理");
+  const auto a_texts = children(*units[0], "text");
+  const auto ref = *std::find_if(a_texts.begin(), a_texts.end(), [](const auto* t) { return t->items[1].value == "D?A"; });
+  require(one(*ref, "at").items[3].value == "90" && one(one(*ref, "effects"), "justify").items[1].value == "right",
+          "部件属性角度、字体和对齐必须保留");
+}
+void legacy_positions() {
+  for (const bool names : {true, false}) {
+    auto xml = source();
+    erase_field(xml, names ? "<Text>pn1t</Text>" : "<Text>nn1t</Text>");
+    const auto result = convert(xml);
+    require(result.ok, "混合位置历史输入必须可转换");
+    require(std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+      return d.code == "PIN_LABEL_POSITION_APPROXIMATED";
+    }), "历史位置近似必须告警");
+    const auto document = parse_s_expr_document(result.artifacts.front().content);
+    const auto& symbol = one(document.expressions.front(), "symbol");
+    require(names ? !hidden(one(symbol, "pin_names")) : children(symbol, "pin_numbers").empty(),
+            "缺少一种标签的位置，只对该类使用原生显示");
+    const auto units = children(symbol, "symbol");
+    require(visible_texts(*units[0], names ? "A1" : "1") == 0 &&
+            visible_texts(*units[1], names ? "B2" : "12") == 0, "不能同时生成原生与独立标签");
+    require(visible_texts(*units[0], names ? "1" : "A1") == 1, "另一类完整标签仍保留原始位置");
+    const auto pins = children(*units[0], "pin");
+    require(one(*pins[0], "name").items[1].value == "A1" && one(*pins[0], "number").items[1].value == "1",
+            "电气名称和编号不能丢失");
+  }
+  auto xml = source();
+  for (const auto& id : {"pn1t", "pn2t", "pn3t", "pn4t", "nn1t", "nn2t", "nn3t", "nn4t"})
+    erase_field(xml, "<Text>" + std::string(id) + "</Text>");
+  require(convert(xml).ok, "完全无引脚文本位置的历史输入必须可转换");
+}
+}
+int main() {
+  try { isolated_subparts(); legacy_positions(); }
+  catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
+  return 0;
+}

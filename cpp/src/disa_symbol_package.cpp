@@ -194,8 +194,10 @@ void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, cons
     }
   }
 }
-void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps) {
-  auto unit = make_unit(symbol, source_subpart.name.empty() ? common_unit_name(symbol) : source_subpart.name);
+void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
+                             const std::string& target_name) {
+  auto unit = make_unit(symbol, target_name);
+  unit.source_name = source_subpart.name;
   for (const auto& shape_ref : source_subpart.shapes) {
     if (const auto pin = maps.pins.find(shape_ref); pin != maps.pins.end()) {
       unit.pins.push_back(pin_from_record(unit.id, *pin->second, maps));
@@ -277,35 +279,47 @@ void validate_disa_symbol_package(DisaSymbolPackage& package) {
 SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
   SymbolLibraryIR library;
   const auto maps = maps_for_package(package);
+  std::unordered_set<std::string> pin_attributes;
+  for (const auto& pin : package.pins) {
+    pin_attributes.insert(pin.name_attribute_id);
+    pin_attributes.insert(pin.number_attribute_id);
+  }
   for (const auto& source_symbol : package.symbols) {
     SymbolIR symbol;
     symbol.id = "disa:symbol:" + encode_id_component(source_symbol.id);
     symbol.name = source_symbol.name.empty() ? source_symbol.id : source_symbol.name;
     symbol.pin_names = PinDisplayOptions{.offset = 1.016};
     std::unordered_set<std::string> owned_attributes;
-    for (const auto& subpart : symbol_subparts(source_symbol, package))
+    const auto subparts = symbol_subparts(source_symbol, package);
+    for (const auto& subpart : subparts)
       for (const auto& ref : subpart.shapes) if (maps.attributes.contains(ref)) owned_attributes.insert(ref);
     for (const auto& attribute : package.attributes) {
       if (!owned_attributes.contains(attribute.id)) continue;
-      if (attribute.key == "Pin Name" || attribute.key == "Pin Number") continue;
+      if (subparts.size() > 1 || pin_attributes.contains(attribute.id)) continue;
       if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) continue;
       symbol.properties.push_back(property_from_attribute(symbol.id, attribute, maps));
     }
-    const auto subparts = symbol_subparts(source_symbol, package);
     for (std::size_t index = 0; index < subparts.size(); ++index) {
       const auto& source_subpart = subparts[index];
-      if (!is_bare_disa_subpart_name(source_subpart.name) &&
+      if (subparts.size() > 1) {
+        append_explicit_subpart(symbol, source_subpart, maps, symbol.name + "_" + std::to_string(index + 1) + "_1");
+        for (const auto& ref : source_subpart.shapes) {
+          const auto attribute = maps.attributes.find(ref);
+          if (attribute == maps.attributes.end() || pin_attributes.contains(ref)) continue;
+          if (!attribute->second->text.empty() && !maps.texts.contains(attribute->second->text)) continue;
+          symbol.units.back().properties.push_back(property_from_attribute(symbol.units.back().id, *attribute->second, maps));
+        }
+      } else if (!is_bare_disa_subpart_name(source_subpart.name) &&
           is_explicit_unit_name(symbol.name, source_subpart.name)) {
-        append_explicit_subpart(symbol, source_subpart, maps);
-      } else if (subparts.size() == 1) {
-        append_synthesized_subpart(symbol, source_subpart, maps);
+        append_explicit_subpart(symbol, source_subpart, maps, source_subpart.name);
       } else {
-        auto part = source_subpart;
-        part.name = symbol.name + "_" + std::to_string(index + 1) + "_1";
-        append_explicit_subpart(symbol, part, maps);
+        append_synthesized_subpart(symbol, source_subpart, maps);
       }
     }
+    if (subparts.size() > 1) detail::project_subpart_properties(symbol);
     apply_required_symbol_properties(symbol);
+    if (subparts.size() > 1) for (auto& property : symbol.properties) property.hidden = true;
+    detail::apply_pin_display_options(symbol);
     library.symbols.push_back(std::move(symbol));
   }
   return library;

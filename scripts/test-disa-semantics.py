@@ -68,6 +68,38 @@ def main():
                 continue
             raise AssertionError("独立回读未发现篡改")
 
+        dual = (REPO / "cpp/tests/fixtures/subparts.dsym").read_text(encoding="utf-8")
+        dual_source, dual_outputs = convert(dual)
+        dual_tree = read_tree(dual_outputs[0])
+        for mutation in range(5):
+            changed = copy.deepcopy(dual_tree)
+            parent = children(changed, "symbol")[0]
+            units = children(parent, "symbol")
+            if mutation == 0:
+                # 全库引脚数与编号不变，但 A/B 引脚被交换。
+                pa, pb = children(units[0], "pin")[0], children(units[1], "pin")[0]
+                units[0].remove(pa)
+                units[1].remove(pb)
+                units[0].append(pb)
+                units[1].append(pa)
+            elif mutation == 1:
+                units[0].append(copy.deepcopy(children(units[1], "text")[0]))
+            elif mutation == 2:
+                parent.append(copy.deepcopy(children(parent, "property")[0]))
+            elif mutation == 3:
+                next(p for p in children(parent, "property") if p[1] == "DISA.SubPart.2.Attribute.1.Value")[2] = "wrong"
+            else:
+                next(p for p in children(parent, "property") if p[1] == "Reference")[2] = "D?B"
+            tampered = work / "tampered-unit.gsym"
+            tampered.write_text(dump(changed), encoding="utf-8")
+            try:
+                verify(tampered, [dual_source])
+            except ValueError:
+                continue
+            raise AssertionError("独立回读未发现子单元篡改")
+        convert(dual.replace("<Text>pn1t</Text>", ""))
+        convert(dual.replace("<Text>nn1t</Text>", ""))
+
         for bad in [symbol.replace("<ID>p</ID>", "<ID>s</ID>"),
                     symbol.replace("<Shapes>p</Shapes>", "<Shapes>missing</Shapes>"),
                     symbol.replace("<ElectricalType>Input", "<ElectricalType>Ground"),
@@ -104,7 +136,7 @@ def main():
             target = work / "collision-output"
             completed = subprocess.run([str(cli), "convert", "--input", str(collision), "--output", str(target)], capture_output=True)
             assert completed.returncode != 0 and not target.exists(), "文件名冲突必须在写入首份输出前拒绝"
-        print(f"native contract passed: cliCases={sequence}; mutations=4; scoped batch and atomic failures verified")
+        print(f"native contract passed: cliCases={sequence}; mutations=9; per-unit ownership and atomic failures verified")
 
 
 if __name__ == "__main__":
