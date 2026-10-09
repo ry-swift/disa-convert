@@ -122,7 +122,10 @@ SExprNode graphic(const GraphicItemIR& item) {
     append(items, point("end", value.end));
   } else if (value.kind == "text") {
     items.push_back(quoted(value.value.value_or("")));
-    append(items, placement(value.at));
+    auto at = value.at;
+    // 符号图形文本使用十分之一度；父属性和引脚仍使用度。
+    if (at) at->rotation *= 10.0;
+    append(items, placement(at));
   }
   append(items, stroke(value.stroke));
   append(items, fill(value.fill));

@@ -125,7 +125,8 @@ def check_symbol_units(target, symbol, objects):
     def native_text(text):
         at = one(text, "at")
         effects = children(text, "effects")
-        return text[1], *[round(float(x), 8) for x in at[1:4]], bool(effects and "hide" in effects[0])
+        return (text[1], round(float(at[1]), 8), round(float(at[2]), 8),
+                round(float(at[3]) / 10, 8), bool(effects and "hide" in effects[0]))
 
     # 单部件的公共图形/引脚拆分保持兼容；多部件逐单元核对，交换 A/B 也必须失败。
     all_metadata = {}

@@ -71,7 +71,7 @@ def main():
         dual = (REPO / "cpp/tests/fixtures/subparts.dsym").read_text(encoding="utf-8")
         dual_source, dual_outputs = convert(dual)
         dual_tree = read_tree(dual_outputs[0])
-        for mutation in range(5):
+        for mutation in range(6):
             changed = copy.deepcopy(dual_tree)
             parent = children(changed, "symbol")[0]
             units = children(parent, "symbol")
@@ -88,8 +88,11 @@ def main():
                 parent.append(copy.deepcopy(children(parent, "property")[0]))
             elif mutation == 3:
                 next(p for p in children(parent, "property") if p[1] == "DISA.SubPart.2.Attribute.1.Value")[2] = "wrong"
-            else:
+            elif mutation == 4:
                 next(p for p in children(parent, "property") if p[1] == "Reference")[2] = "D?B"
+            else:
+                # 90 度的普通文本误写成 90 时，目标解释为 9 度。
+                one(next(t for t in children(units[0], "text") if t[1] == "D?A"), "at")[3] = "90"
             tampered = work / "tampered-unit.gsym"
             tampered.write_text(dump(changed), encoding="utf-8")
             try:
@@ -136,7 +139,7 @@ def main():
             target = work / "collision-output"
             completed = subprocess.run([str(cli), "convert", "--input", str(collision), "--output", str(target)], capture_output=True)
             assert completed.returncode != 0 and not target.exists(), "文件名冲突必须在写入首份输出前拒绝"
-        print(f"native contract passed: cliCases={sequence}; mutations=9; per-unit ownership and atomic failures verified")
+        print(f"native contract passed: cliCases={sequence}; mutations=10; per-unit ownership, text angles and atomic failures verified")
 
 
 if __name__ == "__main__":

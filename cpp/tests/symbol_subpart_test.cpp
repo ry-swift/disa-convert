@@ -6,6 +6,7 @@
 #include <iostream>
 #include <set>
 #include <stdexcept>
+#include <utility>
 
 using namespace disa_converter;
 namespace {
@@ -90,6 +91,7 @@ void isolated_subparts() {
     if (p->items[1].value == "Reference") {
       require(p->items[2].value == "D?A", "首部件值不得按 XML 对象顺序取值或裁剪后缀");
       require(one(*p, "id").items[1].value == "0", "Reference 必须使用固定编号");
+      require(one(*p, "at").items[3].value == "90", "父属性角度仍使用度");
     }
   }
   require(keys.contains("DISA.SubPart.2.Attribute.1.Value"), "原始键值须保留为普通隐藏属性");
@@ -111,8 +113,29 @@ void isolated_subparts() {
           visible_texts(*units[1], "11") == 0 && visible_texts(*units[1], "12") == 1, "B 名称和编号可见性必须分别处理");
   const auto a_texts = children(*units[0], "text");
   const auto ref = *std::find_if(a_texts.begin(), a_texts.end(), [](const auto* t) { return t->items[1].value == "D?A"; });
-  require(one(*ref, "at").items[3].value == "90" && one(one(*ref, "effects"), "justify").items[1].value == "right",
+  require(one(*ref, "at").items[3].value == "900" && one(one(*ref, "effects"), "justify").items[1].value == "right",
           "部件属性角度、字体和对齐必须保留");
+}
+void text_angles() {
+  auto library = to_symbol_library_ir(parse_disa_symbol_package_xml(source()));
+  auto& unit = library.symbols.front().units.front();
+  unit.pins.front().at->rotation = 90;
+  unit.pins.front().name_at->rotation = -90;
+  unit.pins.front().number_at->rotation = 90;
+  SymbolGraphic text;
+  text.kind = "text"; text.value = "SLANTED"; text.at = Placement2D{1, 2, 45};
+  unit.graphics.push_back({.kind = "text", .graphic = std::move(text)});
+  const auto document = parse_s_expr_document(serialize_gsym(library));
+  const auto& emitted = *children(one(document.expressions.front(), "symbol"), "symbol").front();
+  const auto texts = children(emitted, "text");
+  for (const auto& [value, angle] : {std::pair{"SLANTED", "450"}, {"A1", "-900"},
+                                    {"1", "900"}, {"A_VALUE", "0"}}) {
+    const auto found = std::find_if(texts.begin(), texts.end(), [&](const auto* t) { return t->items[1].value == value; });
+    require(found != texts.end() && one(**found, "at").items[3].value == angle,
+            "普通文本、引脚名称与编号须按十分之一度输出");
+  }
+  require(one(*children(emitted, "pin").front(), "at").items[3].value == "90", "引脚角度仍使用度");
+  require(unit.pins.front().name_at->rotation == -90, "导出不能修改 IR 中的度数");
 }
 void legacy_positions() {
   for (const bool names : {true, false}) {
@@ -173,7 +196,7 @@ void label_warning_boundaries() {
 }
 }
 int main() {
-  try { isolated_subparts(); legacy_positions(); label_warning_boundaries(); }
+  try { isolated_subparts(); text_angles(); legacy_positions(); label_warning_boundaries(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
   return 0;
 }
