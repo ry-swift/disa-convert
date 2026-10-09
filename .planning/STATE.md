@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: ready
-last_updated: "2026-10-08"
+last_updated: "2026-10-09"
 ---
 
 # Project State
@@ -11,6 +11,7 @@ last_updated: "2026-10-08"
 
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
 - 当前输出为原生目标节点，不再追加 disa_semantics；输入非法、安全/资源超限仍阻断，未支持字段的阻断/告警政策沿用当前实现。多 Footprint 按源顺序拆分。
+- 2026-10-09：符号文本角度改按十分之一度编码；23项CTest、stdout schema、smoke、14 DSYM/BUSPCI 与 A0924 回读通过。以嘉立创截图为显示基准；Genesis 青色隐藏字段显示仍需其源码排查，目标切换/重开未验收。
 - 2026-10-08：A/B 子件属性及引脚标签隔离修复完成；23项CTest、stdout schema、smoke、14 DSYM/BUSPCI、video 1057文件及10组目录回归通过。部件属性文本不随父属性编辑联动，Genesis 实际切换/重开未验收。
 - 2026-09-21：Windows fresh Release build、22/22 CTest、stdout 2.0、前向 smoke、禁用词与 diff 检查通过。原14 DSYM/BUSPCI、113 DSYM+943 DFOO及10组目录批处理全部成功并独立回读一致；1056份历史关键几何/数量一致，客户源文件和sys.dsym未改动。
 - 标准211字段、13组枚举、45根声明与读取协议见 docs/C++项目图解.md 第9/10节。独立读取器不复用生产 XML 树或编码器；176个CLI用例、5类篡改、命名空间/组合能力/大小/深度/文件名冲突通过。编辑器适配在本次交付范围之外。
@@ -42,6 +43,7 @@ last_updated: "2026-10-08"
 | 260921-fgv | DISA 2025 标准覆盖、共用几何与明确语义阻断 | 2026-09-21 | e617f29 | 21项CTest、smoke通过；历史14+BUSPCI拒绝且不写盘；目标导入待验 | [260921-fgv-disa-2025](./quick/260921-fgv-disa-2025/) |
 | 260921-l6k | DISA 完整对象图、兼容视图及独立回读验收 | 2026-09-21 | fa2a082 | Verified：22项CTest、211/13/45覆盖、14+BUSPCI、1056文件与10组目录完整回读 | [260921-l6k-disa-s-expression](./quick/260921-l6k-disa-s-expression/) |
 | 261008-ofx | A/B 子件属性隔离与引脚标签重影修复 | 2026-10-08 | 8e36d7d | 23项CTest、smoke、14+BUSPCI、1057文件通过；Genesis待验 | [261008-ofx-subpart-isolation](./quick/261008-ofx-subpart-isolation/) |
+| 261009-fzl | 修正符号文本角度单位并定位剩余重叠 | 2026-10-09 | c75a6b4 | 23项CTest、smoke、14+BUSPCI、A0924通过；Genesis隐藏字段显示待查 | [261009-fzl-symbol-text-angle](./quick/261009-fzl-symbol-text-angle/) |
 
 ### Blockers/Concerns
 
@@ -53,4 +55,4 @@ last_updated: "2026-10-08"
 
 ## Session Continuity
 
-Last activity: 2026-10-08 - 完成 quick task 261008-ofx，代码提交 8e36d7d：A/B 归属、父属性唯一性及引脚标签显示修复，转换检查通过；Genesis 实际切换/重开未验收。
+Last activity: 2026-10-09 - 完成 quick task 261009-fzl，代码提交 c75a6b4：符号文本角度编码修复，转换检查通过；待 Genesis 源码目录排查隐藏字段显示，实际切换/重开未验收。
