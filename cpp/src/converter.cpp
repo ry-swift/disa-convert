@@ -58,6 +58,18 @@ void fill_footprint_metrics(ConversionMetrics& metrics, const FootprintPackageIR
   }
 }
 
+bool has_visible_pin_label(const SymbolIR& symbol, bool names) {
+  // 普通循环避开 MSVC 14.29 在嵌套泛型 lambda 中触发的 C1001。
+  for (const auto& unit : symbol.units) {
+    for (const auto& pin : unit.pins) {
+      if (pin.hidden == true) continue;
+      const auto& text = names ? pin.name : pin.number;
+      if (text && !text->empty()) return true;
+    }
+  }
+  return false;
+}
+
 CliResult convert_symbol(const ConversionRequest& request, std::string_view source, std::string_view input_format,
                          std::string_view output_format) {
   CliResult result;
@@ -84,13 +96,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
           for (const bool names : {true, false}) {
             const auto& display = names ? symbol.pin_names : symbol.pin_numbers;
             if (display && display->hidden == true) continue;
-            const bool has_label = std::any_of(symbol.units.begin(), symbol.units.end(), [&](const auto& unit) {
-              return std::any_of(unit.pins.begin(), unit.pins.end(), [&](const auto& pin) {
-                const auto& text = names ? pin.name : pin.number;
-                return pin.hidden != true && text && !text->empty();
-              });
-            });
-            if (has_label) result.diagnostics.push_back({"warning", "PIN_LABEL_POSITION_APPROXIMATED",
+            if (has_visible_pin_label(symbol, names)) result.diagnostics.push_back({"warning", "PIN_LABEL_POSITION_APPROXIMATED",
                 symbol.name + (names ? ": 引脚名称" : ": 引脚编号") +
                 "缺少完整文本位置，统一采用原生标签；位置及逐引脚标签可见性可能近似。", "compatibility"});
           }

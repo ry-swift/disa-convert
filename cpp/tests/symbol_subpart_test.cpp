@@ -44,6 +44,27 @@ void erase_field(std::string& value, const std::string& field) {
   require(at != value.npos, "夹具字段不存在");
   value.erase(at, field.size());
 }
+void replace_field(std::string& value, const std::string& field, const std::string& replacement) {
+  const auto at = value.find(field);
+  require(at != value.npos, "夹具字段不存在");
+  value.replace(at, field.size(), replacement);
+}
+void require_label_warnings(const CliResult& result, bool names, bool numbers) {
+  std::set<std::string> actual;
+  for (const auto& diagnostic : result.diagnostics) {
+    if (diagnostic.code != "PIN_LABEL_POSITION_APPROXIMATED") continue;
+    require(diagnostic.severity == "warning" && diagnostic.category == "compatibility",
+            "标签近似诊断级别与分类必须保持不变");
+    require(actual.insert(diagnostic.message).second, "同类标签近似只能告警一次");
+  }
+  std::set<std::string> expected;
+  for (const bool is_name : {true, false}) {
+    if (!(is_name ? names : numbers)) continue;
+    expected.insert(std::string("Dual") + (is_name ? ": 引脚名称" : ": 引脚编号") +
+        "缺少完整文本位置，统一采用原生标签；位置及逐引脚标签可见性可能近似。");
+  }
+  require(actual == expected, "标签近似诊断必须准确区分名称和编号，且保留原文");
+}
 void isolated_subparts() {
   const auto package = parse_disa_symbol_package_xml(source());
   require(!has_blocking_disa_diagnostic(package), "双部件夹具必须合法");
@@ -55,6 +76,7 @@ void isolated_subparts() {
           "属性归属依赖引用，不能通过键名猜测");
   const auto result = convert(source());
   require(result.ok, "双部件转换必须成功");
+  require_label_warnings(result, false, false);
   require(std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
     return d.code == "SUBPART_ATTRIBUTE_TEXT_STATIC";
   }), "必须告知属性联动损失");
@@ -98,9 +120,7 @@ void legacy_positions() {
     erase_field(xml, names ? "<Text>pn1t</Text>" : "<Text>nn1t</Text>");
     const auto result = convert(xml);
     require(result.ok, "混合位置历史输入必须可转换");
-    require(std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
-      return d.code == "PIN_LABEL_POSITION_APPROXIMATED";
-    }), "历史位置近似必须告警");
+    require_label_warnings(result, names, !names);
     const auto document = parse_s_expr_document(result.artifacts.front().content);
     const auto& symbol = one(document.expressions.front(), "symbol");
     require(names ? !hidden(one(symbol, "pin_names")) : children(symbol, "pin_numbers").empty(),
@@ -116,11 +136,44 @@ void legacy_positions() {
   auto xml = source();
   for (const auto& id : {"pn1t", "pn2t", "pn3t", "pn4t", "nn1t", "nn2t", "nn3t", "nn4t"})
     erase_field(xml, "<Text>" + std::string(id) + "</Text>");
-  require(convert(xml).ok, "完全无引脚文本位置的历史输入必须可转换");
+  const auto result = convert(xml);
+  require(result.ok, "完全无引脚文本位置的历史输入必须可转换");
+  require_label_warnings(result, true, true);
+}
+void label_warning_boundaries() {
+  auto empty = source();
+  for (const auto& value : {"A1", "HIDDEN_A2", "B1", "B2", "1", "2", "11", "12"})
+    replace_field(empty, "<Value>" + std::string(value) + "</Value>", "<Value></Value>");
+  for (const auto& id : {"pn1t", "pn2t", "pn3t", "pn4t", "nn1t", "nn2t", "nn3t", "nn4t"})
+    erase_field(empty, "<Text>" + std::string(id) + "</Text>");
+  const auto empty_result = convert(empty);
+  require(empty_result.ok, "空标签必须可转换");
+  require_label_warnings(empty_result, false, false);
+
+  auto invisible = source();
+  for (const auto& id : {"p1", "p2", "p3", "p4"}) {
+    const auto field = "<ID>" + std::string(id) + "</ID>";
+    replace_field(invisible, field, field + "<PinVisible>false</PinVisible>");
+  }
+  erase_field(invisible, "<Text>pn4t</Text>");
+  erase_field(invisible, "<Text>nn4t</Text>");
+  const auto invisible_result = convert(invisible);
+  require(invisible_result.ok, "隐藏引脚必须可转换");
+  require_label_warnings(invisible_result, false, false);
+
+  for (const bool names : {true, false}) {
+    auto later_unit = source();
+    for (const auto& value : {"A1", "HIDDEN_A2", "1", "2"})
+      replace_field(later_unit, "<Value>" + std::string(value) + "</Value>", "<Value></Value>");
+    erase_field(later_unit, names ? "<Text>pn4t</Text>" : "<Text>nn4t</Text>");
+    const auto result = convert(later_unit);
+    require(result.ok, "仅后续部件有标签时必须可转换");
+    require_label_warnings(result, names, !names);
+  }
 }
 }
 int main() {
-  try { isolated_subparts(); legacy_positions(); }
+  try { isolated_subparts(); legacy_positions(); label_warning_boundaries(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
   return 0;
 }
