@@ -153,7 +153,7 @@ SExprNode pin(const PinIR& value) {
 SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned_numbers) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   for (const auto& entry : value.graphics) items.push_back(graphic(entry));
-  // 子单元只含图形；部件属性外观使用普通文本，键值在父级隐藏属性中保留。
+  // 子单元只含图形；部件属性按源位置输出普通文本。
   for (const auto& entry : value.properties) {
     SymbolGraphic text;
     text.kind = "text"; text.value = entry.value; text.at = entry.at.value_or(Placement2D{}); text.effects = entry.effects;

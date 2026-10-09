@@ -129,7 +129,6 @@ def check_symbol_units(target, symbol, objects):
                 round(float(at[3]) / 10, 8), bool(effects and "hide" in effects[0]))
 
     # 单部件的公共图形/引脚拆分保持兼容；多部件逐单元核对，交换 A/B 也必须失败。
-    all_metadata = {}
     canonical = {}
     for index, refs in enumerate(references):
         selected = [units[index]] if len(parts) > 1 else units
@@ -141,12 +140,8 @@ def check_symbol_units(target, symbol, objects):
             continue
         unit = selected[0]
         attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
-        expected_metadata = {f"DISA.SubPart.{index + 1}.Name": parts[index].findtext("Name", "")}
         expected_texts = []
-        for ordinal, attribute in enumerate(attributes, 1):
-            prefix = f"DISA.SubPart.{index + 1}.Attribute.{ordinal}."
-            expected_metadata[prefix + "Key"] = attribute.findtext("Key", "")
-            expected_metadata[prefix + "Value"] = attribute.findtext("Value", "")
+        for attribute in attributes:
             if attribute.findtext("Key") in required:
                 canonical.setdefault(attribute.findtext("Key"), attribute.findtext("Value", ""))
             text = objects.get(attribute.findtext("Text"))
@@ -165,13 +160,9 @@ def check_symbol_units(target, symbol, objects):
                     expected_texts.append(source_text(objects[attribute.findtext("Text")], value))
         if Counter(expected_texts) != Counter(native_text(t) for t in children(unit, "text")):
             raise ValueError("逐单元文本、位置或可见性归属错误")
-        actual_metadata = {p[1]: p[2] for p in properties if p[1] in expected_metadata}
-        if actual_metadata != expected_metadata:
-            raise ValueError("部件名称或属性原始键值丢失")
-        all_metadata.update(expected_metadata)
     if len(parts) > 1:
-        if set(keys) != set(required) | set(all_metadata):
-            raise ValueError("父级存在未归属的部件属性")
+        if set(keys) != set(required):
+            raise ValueError("多部件父级只能保留四个标准属性")
         defaults = {"Reference": "U", "Value": target[1], "Footprint": "", "Datasheet": ""}
         if any(p[2] != canonical.get(p[1], defaults[p[1]]) for p in properties if p[1] in required):
             raise ValueError("父级必需属性未按源部件顺序取首值")

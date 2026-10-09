@@ -87,7 +87,12 @@ def main():
             elif mutation == 2:
                 parent.append(copy.deepcopy(children(parent, "property")[0]))
             elif mutation == 3:
-                next(p for p in children(parent, "property") if p[1] == "DISA.SubPart.2.Attribute.1.Value")[2] = "wrong"
+                # 额外隐藏字段即使有唯一编号，也不能被重新带入原点。
+                extra = copy.deepcopy(children(parent, "property")[0])
+                extra[1] = "DISA.SubPart.2.Attribute.1.Value"
+                one(extra, "id")[1] = "4"
+                one(extra, "at")[1:] = ["0", "0", "0"]
+                parent.append(extra)
             elif mutation == 4:
                 next(p for p in children(parent, "property") if p[1] == "Reference")[2] = "D?B"
             else:

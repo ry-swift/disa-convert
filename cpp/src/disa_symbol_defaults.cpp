@@ -83,23 +83,12 @@ PropertyIR default_property(const SymbolIR& symbol, std::string key, std::string
 }  // namespace
 
 void project_subpart_properties(SymbolIR& symbol) {
-  for (std::size_t index = 0; index < symbol.units.size(); ++index) {
-    const auto& unit = symbol.units[index];
-    const auto prefix = "DISA.SubPart." + std::to_string(index + 1) + ".";
-    const auto preserve = [&](const std::string& key, const std::string& value) {
-      symbol.properties.push_back({.id = symbol.id + "/property:" + key, .key = key, .value = value,
-                                   .at = Placement2D{}, .hidden = true, .effects = default_effects(1.27)});
-    };
-    preserve(prefix + "Name", unit.source_name);
-    for (std::size_t attribute = 0; attribute < unit.properties.size(); ++attribute) {
-      const auto& property = unit.properties[attribute];
-      // 同名必需属性按源部件及 Shapes 顺序取首值，原始键值仍逐项保留。
+  for (const auto& unit : symbol.units) {
+    for (const auto& property : unit.properties) {
+      // 同名必需属性按源部件及 Shapes 顺序取首值，不生成额外隐藏字段。
       if ((property.key == "Reference" || property.key == "Value" || property.key == "Footprint" ||
            property.key == "Datasheet") && !has_property(symbol.properties, property.key))
         symbol.properties.push_back(property);
-      const auto attribute_prefix = prefix + "Attribute." + std::to_string(attribute + 1) + ".";
-      preserve(attribute_prefix + "Key", property.key);
-      preserve(attribute_prefix + "Value", property.value);
     }
   }
 }

@@ -94,7 +94,8 @@ void isolated_subparts() {
       require(one(*p, "at").items[3].value == "90", "父属性角度仍使用度");
     }
   }
-  require(keys.contains("DISA.SubPart.2.Attribute.1.Value"), "原始键值须保留为普通隐藏属性");
+  require(keys == std::set<std::string>{"Reference", "Value", "Footprint", "Datasheet"},
+          "父级只能保留四个标准属性，不能生成额外隐藏字段");
   const auto units = children(symbol, "symbol");
   require(units.size() == 2 && units[0]->items[1].value == "Dual_1_1" && units[1]->items[1].value == "Dual_2_1",
           "单元必须独立可选");
