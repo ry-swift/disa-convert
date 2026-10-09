@@ -9,6 +9,7 @@ last_updated: "2026-10-09"
 
 ## Current Position
 
+- 2026-10-09：按用户选择删除多部件 DISA.SubPart.* 额外隐藏字段与原点堆叠，只保留四个标准父属性；fresh Release、23/23 CTest、stdout schema、smoke、14 DSYM/BUSPCI 与 A0924 回读通过。A0924 仅减少 12 个额外字段，其余节点完全不变；标准隐藏父属性仍可能被 Genesis 显示，实际切换/重开未验收。
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
 - 当前输出为原生目标节点，不再追加 disa_semantics；输入非法、安全/资源超限仍阻断，未支持字段的阻断/告警政策沿用当前实现。多 Footprint 按源顺序拆分。
 - 2026-10-09：符号文本角度改按十分之一度编码；23项CTest、stdout schema、smoke、14 DSYM/BUSPCI 与 A0924 回读通过。以嘉立创截图为显示基准；Genesis 青色隐藏字段显示仍需其源码排查，目标切换/重开未验收。
@@ -44,6 +45,7 @@ last_updated: "2026-10-09"
 | 260921-l6k | DISA 完整对象图、兼容视图及独立回读验收 | 2026-09-21 | fa2a082 | Verified：22项CTest、211/13/45覆盖、14+BUSPCI、1056文件与10组目录完整回读 | [260921-l6k-disa-s-expression](./quick/260921-l6k-disa-s-expression/) |
 | 261008-ofx | A/B 子件属性隔离与引脚标签重影修复 | 2026-10-08 | 8e36d7d | 23项CTest、smoke、14+BUSPCI、1057文件通过；Genesis待验 | [261008-ofx-subpart-isolation](./quick/261008-ofx-subpart-isolation/) |
 | 261009-fzl | 修正符号文本角度单位并定位剩余重叠 | 2026-10-09 | c75a6b4 | 23项CTest、smoke、14+BUSPCI、A0924通过；Genesis隐藏字段显示待查 | [261009-fzl-symbol-text-angle](./quick/261009-fzl-symbol-text-angle/) |
+| 261009-icr | 删除多部件额外隐藏字段与原点堆叠 | 2026-10-09 | 4ba4583 | 23项CTest、smoke、14+BUSPCI、A0924通过；目标显示待验 | [261009-icr-disa-subpart](./quick/261009-icr-disa-subpart/) |
 
 ### Blockers/Concerns
 
@@ -55,4 +57,4 @@ last_updated: "2026-10-09"
 
 ## Session Continuity
 
-Last activity: 2026-10-09 - 完成 quick task 261009-fzl，代码提交 c75a6b4：符号文本角度编码修复，转换检查通过；待 Genesis 源码目录排查隐藏字段显示，实际切换/重开未验收。
+Last activity: 2026-10-09 - 完成 quick task 261009-icr，代码提交 4ba4583：删除额外隐藏字段与原点堆叠，转换及真实样本检查通过；标准父属性仍隐藏，Genesis 实际切换/重开未验收。
