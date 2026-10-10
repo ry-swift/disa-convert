@@ -87,7 +87,7 @@ void isolated_subparts() {
   std::set<std::string> keys;
   for (const auto* p : children(symbol, "property")) {
     require(keys.insert(p->items[1].value).second, "父属性键必须唯一");
-    require(hidden(one(*p, "effects")), "父属性必须隐藏");
+    require(hidden(one(*p, "effects")), "重复父属性及默认空字段必须隐藏");
     if (p->items[1].value == "Reference") {
       require(p->items[2].value == "D?A", "首部件值不得按 XML 对象顺序取值或裁剪后缀");
       require(one(*p, "id").items[1].value == "0", "Reference 必须使用固定编号");
@@ -116,6 +116,58 @@ void isolated_subparts() {
   const auto ref = *std::find_if(a_texts.begin(), a_texts.end(), [](const auto* t) { return t->items[1].value == "D?A"; });
   require(one(*ref, "at").items[3].value == "900" && one(one(*ref, "effects"), "justify").items[1].value == "right",
           "部件属性角度、字体和对齐必须保留");
+}
+void property_visibility_boundaries() {
+  for (const auto& key : {"Reference", "Value", "Footprint", "Datasheet"}) {
+    for (const auto& visibility : {"", "true", "false"}) {
+      auto xml = source();
+      std::string replacement = "<ID>refA</ID><Key>" + std::string(key) + "</Key>";
+      if (std::string(visibility) != "")
+        replacement += "<ValueVisible>" + std::string(visibility) + "</ValueVisible>";
+      replace_field(xml, "<ID>refA</ID><Key>Reference</Key>", replacement);
+      const auto library = to_symbol_library_ir(parse_disa_symbol_package_xml(xml));
+      const auto& symbol = library.symbols.front();
+      const auto& properties = symbol.units.front().properties;
+      const auto original = std::find_if(properties.begin(), properties.end(),
+          [&](const auto& p) { return p.key == key; });
+      require(original != properties.end() && (original->hidden == true) == (std::string(visibility) == "false"),
+              "父级投影不能改变部件内的源可见性");
+      const auto parent = std::find_if(symbol.properties.begin(), symbol.properties.end(),
+          [&](const auto& p) { return p.key == key; });
+      require(parent != symbol.properties.end() && parent->hidden == true && !parent->synthesized,
+              "源属性的父级重复副本必须隐藏");
+      const auto result = convert(xml);
+      require(result.ok, "各类属性的可见性输入必须可转换");
+      const auto document = parse_s_expr_document(result.artifacts.front().content);
+      const auto units = children(one(document.expressions.front(), "symbol"), "symbol");
+      require(visible_texts(*units.front(), "D?A") == (std::string(visibility) == "false" ? 0U : 1U),
+              "true 和缺省必须显示，false 必须隐藏");
+    }
+  }
+  for (int missing = 1; missing <= 3; ++missing) {
+    auto xml = source();
+    if (missing & 1) for (const auto& id : {"refA", "refB"})
+      erase_field(xml, "<Shapes>" + std::string(id) + "</Shapes>");
+    if (missing & 2) for (const auto& id : {"valueA", "valueB"})
+      erase_field(xml, "<Shapes>" + std::string(id) + "</Shapes>");
+    const auto library = to_symbol_library_ir(parse_disa_symbol_package_xml(xml));
+    for (const auto& property : library.symbols.front().properties) {
+      const bool synthesized = property.key == "Footprint" || property.key == "Datasheet" ||
+          (property.key == "Reference" && (missing & 1)) || (property.key == "Value" && (missing & 2));
+      const bool expected_hidden = !synthesized || property.key == "Footprint" || property.key == "Datasheet";
+      require(property.synthesized == synthesized && (property.hidden == true) == expected_hidden,
+              "补齐位号和 Value 必须可见，源副本和默认空字段必须隐藏");
+    }
+    const auto result = convert(xml);
+    require(result.ok, "缺少全部或部分位号和 Value 时必须可转换");
+    const auto document = parse_s_expr_document(result.artifacts.front().content);
+    for (const auto* property : children(one(document.expressions.front(), "symbol"), "property")) {
+      const auto& key = property->items[1].value;
+      const bool expected_hidden = key == "Footprint" || key == "Datasheet" ||
+          (key == "Reference" && !(missing & 1)) || (key == "Value" && !(missing & 2));
+      require(hidden(one(*property, "effects")) == expected_hidden, "导出必须保留默认属性的可见性");
+    }
+  }
 }
 void text_angles() {
   auto library = to_symbol_library_ir(parse_disa_symbol_package_xml(source()));
@@ -197,7 +249,7 @@ void label_warning_boundaries() {
 }
 }
 int main() {
-  try { isolated_subparts(); text_angles(); legacy_positions(); label_warning_boundaries(); }
+  try { isolated_subparts(); property_visibility_boundaries(); text_angles(); legacy_positions(); label_warning_boundaries(); }
   catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
   return 0;
 }

@@ -166,8 +166,11 @@ def check_symbol_units(target, symbol, objects):
         defaults = {"Reference": "U", "Value": target[1], "Footprint": "", "Datasheet": ""}
         if any(p[2] != canonical.get(p[1], defaults[p[1]]) for p in properties if p[1] in required):
             raise ValueError("父级必需属性未按源部件顺序取首值")
-    if len(parts) > 1 and any(not children(p, "effects") or "hide" not in one(p, "effects") for p in properties):
-        raise ValueError("多部件父级属性必须隐藏")
+        for p in properties:
+            effects = children(p, "effects")
+            expected_hidden = p[1] in canonical or p[1] in ("Footprint", "Datasheet")
+            if bool(effects and "hide" in one(p, "effects")) != expected_hidden:
+                raise ValueError("多部件父级属性隐藏策略与源投影或默认值不一致")
 
 
 def verify(output: Path, sources: list[Path]) -> dict:

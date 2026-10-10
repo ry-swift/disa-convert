@@ -87,8 +87,11 @@ void project_subpart_properties(SymbolIR& symbol) {
     for (const auto& property : unit.properties) {
       // 同名必需属性按源部件及 Shapes 顺序取首值，不生成额外隐藏字段。
       if ((property.key == "Reference" || property.key == "Value" || property.key == "Footprint" ||
-           property.key == "Datasheet") && !has_property(symbol.properties, property.key))
+           property.key == "Datasheet") && !has_property(symbol.properties, property.key)) {
         symbol.properties.push_back(property);
+        // 仅隐藏重复的父级副本，保留部件文本的源可见性和补齐属性的默认行为。
+        symbol.properties.back().hidden = true;
+      }
     }
   }
 }

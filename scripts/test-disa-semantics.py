@@ -71,7 +71,7 @@ def main():
         dual = (REPO / "cpp/tests/fixtures/subparts.dsym").read_text(encoding="utf-8")
         dual_source, dual_outputs = convert(dual)
         dual_tree = read_tree(dual_outputs[0])
-        for mutation in range(6):
+        for mutation in range(10):
             changed = copy.deepcopy(dual_tree)
             parent = children(changed, "symbol")[0]
             units = children(parent, "symbol")
@@ -95,9 +95,17 @@ def main():
                 parent.append(extra)
             elif mutation == 4:
                 next(p for p in children(parent, "property") if p[1] == "Reference")[2] = "D?B"
-            else:
+            elif mutation == 5:
                 # 90 度的普通文本误写成 90 时，目标解释为 9 度。
                 one(next(t for t in children(units[0], "text") if t[1] == "D?A"), "at")[3] = "90"
+            elif mutation == 6:
+                one(next(p for p in children(parent, "property") if p[1] == "Reference"), "effects").remove("hide")
+            elif mutation == 7:
+                one(next(t for t in children(units[0], "text") if t[1] == "D?A"), "effects").append("hide")
+            elif mutation == 8:
+                one(next(t for t in children(units[0], "text") if t[1] == "SECRET_A"), "effects").remove("hide")
+            else:
+                parent.remove(next(p for p in children(parent, "property") if p[1] == "Reference"))
             tampered = work / "tampered-unit.gsym"
             tampered.write_text(dump(changed), encoding="utf-8")
             try:
@@ -107,6 +115,30 @@ def main():
             raise AssertionError("独立回读未发现子单元篡改")
         convert(dual.replace("<Text>pn1t</Text>", ""))
         convert(dual.replace("<Text>nn1t</Text>", ""))
+
+        for missing in range(1, 4):
+            xml = dual
+            for bit, ids in ((1, ("refA", "refB")), (2, ("valueA", "valueB"))):
+                if missing & bit:
+                    for attribute_id in ids:
+                        xml = xml.replace(f"<Shapes>{attribute_id}</Shapes>", "")
+            default_source, default_outputs = convert(xml)
+            default_tree = read_tree(default_outputs[0])
+            for key in ("Reference", "Value", "Footprint", "Datasheet"):
+                changed = copy.deepcopy(default_tree)
+                parent = children(changed, "symbol")[0]
+                effects = one(next(p for p in children(parent, "property") if p[1] == key), "effects")
+                if "hide" in effects:
+                    effects.remove("hide")
+                else:
+                    effects.append("hide")
+                tampered = work / "tampered-default.gsym"
+                tampered.write_text(dump(changed), encoding="utf-8")
+                try:
+                    verify(tampered, [default_source])
+                except ValueError:
+                    continue
+                raise AssertionError("独立回读未发现父级副本或默认属性的可见性篡改")
 
         for bad in [symbol.replace("<ID>p</ID>", "<ID>s</ID>"),
                     symbol.replace("<Shapes>p</Shapes>", "<Shapes>missing</Shapes>"),
@@ -144,7 +176,7 @@ def main():
             target = work / "collision-output"
             completed = subprocess.run([str(cli), "convert", "--input", str(collision), "--output", str(target)], capture_output=True)
             assert completed.returncode != 0 and not target.exists(), "文件名冲突必须在写入首份输出前拒绝"
-        print(f"native contract passed: cliCases={sequence}; mutations=10; per-unit ownership, text angles and atomic failures verified")
+        print(f"native contract passed: cliCases={sequence}; mutations=26; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
 
 
 if __name__ == "__main__":
