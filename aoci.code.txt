@@ -1,0 +1,214 @@
+#AOCI-CODE-VOLUME: 1
+
+===E:/ry/disa/kicad_symbol_converter/===
+.clang-format[FC4T]: F:统一 C++20 Google 风格与缩进 | R:- | A:- | S:保持头文件原有顺序，禁用自动排序
+.clangd[FC4T]: F:为 cpp 子树配置语言服务编译数据库和严格头文件诊断 | R:code:cpp/CMakeLists.txt | A:- | S:编译数据库固定指向 cpp/build
+.gitattributes[FR5T]: F:使文本检出保持 LF，稳定 AOCI 原始字节基线 | R:code:.aoci/baseline.json | A:- | S:二进制按 Git 自动识别处理
+.gitignore[FC7S]: F:界定构建缓存、测试产物、文档与规划资产的入库边界 | R:code:AGENTS.md | A:- | S:C++ 测试源码与夹具有例外准入；本机 MCP 配置被忽略
+4xxx[TH3L]: F:保存含14529等器件的历史 GSch 符号库对照样本 | R:code:4xxx.kicad_sym | A:- | S:该格式当前不支持输入
+4xxx.kicad_sym[TH3L]: F:保存14529等器件的 KiCad 符号库历史语义对照 | R:code:4xxx | A:- | S:不得改动非交付样本
+74xGxx[TH3L]: F:保存单门逻辑器件的历史 GSch 符号库样本 | R:- | A:- | S:当前不能作为CLI输入
+AGENTS.md[SC8S]: F:约束 XML 专用转换范围、验证门禁与 AOCI 证据创作维护 | R:code:.gitignore,code:cpp/CMakeLists.txt | A:- | S:内部头不承诺SDK；sys.dsym和非交付硬件资产保持原样
+BUSPCI.json.dfoo[TH3L]: F:保存 PCI 连接器的带注释 JSON DFOO 历史样本 | R:code:BUSPCI.xml.dfoo | A:- | S:JSON输入已退役
+BUSPCI.kicad_mod[TH3L]: F:保存 BUSPCI 原生封装几何对照资产 | R:code:BUSPCI.xml.dfoo | A:- | S:不参与当前输入路由
+BUSPCI.xml.dfoo[TH6L]: F:提供 PCI 封装对象池、形状和焊盘的真实前向验收输入 | R:code:scripts/verify-forward-corpus.py | A:- | S:使用旧SymbolPackage命名空间，兼容规则以parser为准
+README.md[SB7T]: F:说明 XML 单向支持范围、转换成功边界和源码阅读入口 | R:code:docs/C++项目图解.md,code:docs/pc端使用指南.md | A:- | S:成功不携带自定义完整语义块；近似通过warning公开
+ROHS.gftp[TH3L]: F:保存含TOP与Silkscreen_Top层标注的目标封装参考样本 | R:- | A:- | S:GFTP只允许输出
+sys.dsym[TH4L]: F:保存客户XML符号对象池及几何、引脚引用样本 | R:- | A:- | S:受保护样本只读，不修改或纳入交付提交
+tlp250.kicad_sym[TH3L]: F:保存TLP250的历史KiCad符号几何和显示参考 | R:- | A:- | S:当前不能作为生产输入
+video_schlib_VCC.json.dsym[TH3S]: F:保存带注释JSON形式的VCC符号历史对照样本 | R:code:video_schlib_VCC.xml.dsym | A:- | S:JSON输入已退役，源样本保留
+video_schlib_VCC.xml.dsym[TH6S]: F:提供含线段、圆和文本属性引用的VCC真实XML前向样本 | R:code:scripts/xml-forward-conversion-smoke.sh | A:- | S:兼容告警保留，不能为通过验证清洗源文件
+
+===E:/ry/disa/kicad_symbol_converter/.planning/===
+MILESTONES.md[SW3T]: F:归档 v2.0 原理图互通与 v2.2 工具包里程碑交付记录 | R:- | A:- | S:历史功能不等于当前生产范围
+PROJECT.md[SB5T]: F:记录 2026年8月单向 C++ CLI 收缩的项目定位和进程合同 | R:code:AGENTS.md | A:- | S:文中 JSON 输入已被后续 XML 专用合同取代
+REQUIREMENTS.md[SB5T]: F:记录转换、安全和六个平台交付的需求完成状态 | R:code:.planning/STATE.md | A:- | S:JSON 与 stdout 1.0 是旧合同
+RETROSPECTIVE.md[SW3T]: F:归档 TypeScript 工具包及 Web 互通工作的复盘和维护经验 | R:- | A:- | S:记录历史架构，不决定活动构建
+ROADMAP.md[SW5T]: F:规划单向 CLI 收缩及 Windows、UOS、麒麟六平台验收 | R:code:.planning/STATE.md | A:- | S:旧四种输入描述须服从当前 XML 专用合同
+STATE.md[SW7T]: F:记录现行XML合同、近期修复、AOCI接入索引及交付证据边界 | R:code:AGENTS.md,code:cpp/cli/main.cpp | A:- | S:CTest与回读不能证明Genesis实际导入切换；当前AOCI通过stdio验证，原生工具需重开会话加载
+
+===E:/ry/disa/kicad_symbol_converter/.planning/milestones/===
+v2.0-MILESTONE-AUDIT.md[TQ3S]: F:归档原理图 Web 互通的需求、集成与端到端审计 | R:- | A:- | S:历史验证不构成当前 CLI 验收
+v2.0-REQUIREMENTS.md[SB3S]: F:归档 KiCad 原理图保真、渲染、编辑和连通性需求 | R:- | A:- | S:当前项目不交付原理图功能
+v2.0-ROADMAP.md[SW3S]: F:归档从符号互通到原理图解析、编辑和验证的阶段路线 | R:- | A:- | S:不参与当前活动构建
+v2.2-MILESTONE-AUDIT.md[TQ3S]: F:归档跨端工具包与 DISA 扩展语义回转的审计结论 | R:- | A:- | S:语义保证依赖旧 KicadSymbolIr 扩展
+v2.2-REQUIREMENTS.md[SB3T]: F:归档 SDK、方言、Web 导入与 CLI 跨端工具包需求 | R:- | A:- | S:SDK 和 Web 已退出当前交付
+v2.2-ROADMAP.md[SW3M]: F:归档 v2.2 SDK、符号方言、文本导入及 API worker 路线 | R:- | A:- | S:仅用于历史追溯
+
+===E:/ry/disa/kicad_symbol_converter/.planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/===
+23-01-SUMMARY.md[TQ3S]: F:记录 4xxx 经 DISA JSON/XML 回转的字节、规范及语义分层测试 | R:code:.planning/validation/disa-symbol-roundtrip-report.json | A:- | S:只有阻断诊断与语义差异使旧脚本失败
+23-02-SUMMARY.md[SB3T]: F:记录旧 DISA SymbolIR 扩展保留及 API 原生导出来源保护修复 | R:- | A:- | S:纯 IR 原生导出曾被 API 阻断
+23-03-SUMMARY.md[TQ3S]: F:记录旧 CLI 与 sidecar 的逐符号 DISA 输出及发布回转门禁 | R:code:.planning/validation/disa-symbol-roundtrip-report.json | A:- | S:历史逐符号输出不能当作当前合同
+23-VERIFICATION.md[TQ3T]: F:归档 4xxx 在项目扩展路径上的受支持语义回转验收 | R:code:.planning/validation/disa-symbol-roundtrip-report.json | A:- | S:不保证第三方纯 DISA 对象池无损
+
+===E:/ry/disa/kicad_symbol_converter/.planning/phases/24-cpp-architecture-and-migration-baseline/===
+24-01-PLAN.md[SW3T]: F:规划旧 C++ core、C ABI、WASM 与 TypeScript oracle 工程基线 | R:code:.planning/phases/24-cpp-architecture-and-migration-baseline/24-01-SUMMARY.md | A:- | S:ABI 与 WASM 不属当前交付
+24-01-SUMMARY.md[SV3T]: F:归档离线 CMake 基线、实验 provider 与文档 envelope 识别 | R:- | A:- | S:当时仅识别 envelope，非完整转换
+24-VERIFICATION.md[TQ3T]: F:归档旧 C++ 基线与 TypeScript oracle 的构建测试证据 | R:- | A:- | S:旧验证只覆盖 envelope
+
+===E:/ry/disa/kicad_symbol_converter/.planning/phases/29-schematic-export-matrix/===
+29-01-PLAN.md[SW3M]: F:规划旧原理图 AST、IR 与嵌入符号复用的解析实现 | R:- | A:- | S:该功能已不在生产范围
+29-01-SUMMARY.md[SB3S]: F:记录原理图来源 CST 保留与 MY-STM32 语义解析实现 | R:- | A:- | S:来源节点曾用于后续原生导出
+29-02-PLAN.md[SW3S]: F:规划旧原理图 JSON 白名单、来源保留导出与重解析校验 | R:- | A:- | S:JSON 投影明确排除 CST 内部字段
+29-02-SUMMARY.md[SB3S]: F:记录旧原理图白名单 JSON 和原生来源优先导出的实现 | R:- | A:- | S:历史功能不作为现行导出能力
+29-03-PLAN.md[SW3M]: F:规划旧原理图 CLI 路由、退出码与参数拒绝行为 | R:- | A:- | S:当时 compare-source 在读取比较文件前拒绝
+29-03-SUMMARY.md[SB3S]: F:记录原理图命令路由和解析、参数、IO 错误分域实现 | R:- | A:- | S:仅作为已退出功能的历史记录
+29-04-PLAN.md[TQ3M]: F:规划原理图 C++ 与 TypeScript oracle、KiCad 回读的联合验收 | R:- | A:- | S:旧 KiCad 回读不是当前目标编辑器验证
+29-04-SUMMARY.md[TQ3S]: F:记录 MY-STM32 原理图语义对比与 KiCad CLI 导出回读结果 | R:- | A:- | S:历史 TypeScript 仅充当迁移 oracle
+29-PATTERNS.md[SB3M]: F:整理旧原理图解析、来源导出、JSON 白名单和命令模式 | R:- | A:- | S:当前项目不恢复原理图入口
+29-RESEARCH.md[SB3L]: F:归档 C++ 原理图 AST/IR、来源保留和 CLI 合同的实施研究 | R:- | A:- | S:历史研究不是活动范围依据
+29-VALIDATION.md[TQ3T]: F:列出旧原理图 CTest、oracle 与 KiCad CLI 验证计划 | R:- | A:- | S:草稿状态不等于全部验收完成
+
+===E:/ry/disa/kicad_symbol_converter/.planning/phases/30-pc-release-gate-and-docs/===
+30-01-PLAN.md[SV3S]: F:规划原生 C++ 夹具矩阵和退出码发布门禁 | R:code:cpp/CMakeLists.txt | A:- | S:旧 Node 发布矩阵不充当原生证据
+30-01-SUMMARY.md[SV3S]: F:记录旧 C++ 冻结夹具矩阵及本地联合发布门禁 | R:code:.planning/validation/cpp-release-matrix-report.json | A:- | S:报告是当时的历史快照
+30-02-PLAN.md[SV3S]: F:规划真实 Windows x64 原生可执行文件 smoke 和操作指南 | R:- | A:- | S:非 Windows 平台必须跳过或失败关闭
+30-02-SUMMARY.md[SV3S]: F:记录 Windows smoke 脚本及真实目标机证据缺口 | R:code:.planning/validation/windows-cpp-smoke-report.json | A:- | S:脚本完成不代表 Windows 已通过
+30-03-PLAN.md[SV3T]: F:规划只以原生可执行文件为生产入口的 PC 集成与回滚说明 | R:code:docs/pc端使用指南.md | A:- | S:不以旧 Node 路径作为交付回退
+30-03-SUMMARY.md[SV3S]: F:记录 PC 原生进程合同说明及本地与 Windows 证据区分 | R:code:docs/pc端使用指南.md | A:- | S:旧入口名称已由 disa-converter 取代
+30-04-PLAN.md[SV3S]: F:规划依赖版本许可证审计与最终本地发布验证 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:缺少目标机证据须保留未完成状态
+30-04-SUMMARY.md[SV3S]: F:记录依赖候选审计、本地门禁和 Windows 待验状态 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:不把历史候选依赖当作现行启用状态
+30-PATTERNS.md[SV3T]: F:整理 CMake、CTest、紧凑报告及原生进程交付模式 | R:code:cpp/cmake/ExpectCliResult.cmake | A:- | S:旧 JS 脚本被标明已退出活动树
+30-RESEARCH.md[SV3T]: F:研究原生发布门禁、Windows 边界和 PC 文档收敛 | R:code:docs/pc端使用指南.md | A:- | S:真实目标平台证据不可相互替代
+30-UAT.md[TQ3T]: F:记录旧原生发布流程的用户验收项目与 Windows 缺口 | R:- | A:- | S:文件状态为 partial
+30-VALIDATION.md[TQ3T]: F:定义旧本地构建、Windows smoke、文档及依赖验收证据 | R:code:cpp/CMakeLists.txt | A:- | S:旧冻结格式不决定现行支持范围
+
+===E:/ry/disa/kicad_symbol_converter/.planning/phases/33-java-client-jar-integration/===
+33-01-PLAN.md[SW3S]: F:规划历史 Java 17 客户端 JAR 的进程安全与协议测试 | R:code:cpp/contracts/pc-stdout.schema.json | A:- | S:当前明确不交付我方 JAR
+33-01-SUMMARY.md[SB3T]: F:归档旧 Java shaded 客户端、临时输出发布与 Windows 待验结果 | R:- | A:- | S:历史实现已退出当前交付
+33-CONTEXT.md[SB3T]: F:保存历史 Java 客户端 API、依赖、进程及输出原子发布决定 | R:code:cpp/contracts/pc-stdout.schema.json | A:- | S:不得恢复旧 JAR 交付范围
+33-PRD.md[SB3T]: F:归档历史 Java 17 JAR 产品目标、进程合同与验收标准 | R:- | A:- | S:现行调用层由客户自有 JAR 实现
+33-VERIFICATION.md[TQ3T]: F:归档旧 Java JAR 本地验证与真实 Windows 证据缺口 | R:- | A:- | S:JAR 已退出当前交付
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260828-nli-disa-gsym-gftp/===
+260828-nli-PLAN.md[SW5T]: F:规划删除非目标模块并收缩为单向 disa-converter CLI | R:code:AGENTS.md | A:- | S:JSON 输入后续退役
+260828-nli-SUMMARY.md[SB5T]: F:记录单向 CLI 瘦身、进程合同与发布脚本同步 | R:- | A:- | S:13项测试为历史证据
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260831-d79-xml-disa-json/===
+260831-d79-PLAN.md[SW5M]: F:规划安全 XML 对象树、显式业务引用和 JSON 下线 | R:code:cpp/src/disa_xml_document.cpp | A:- | S:禁止按文本恰好等于 ID 自动建引用边
+260831-d79-SUMMARY.md[SB5T]: F:记录 XML 对象图和 XML-only 输入收敛 | R:code:cpp/src/disa_xml_document.cpp | A:- | S:JSON 样本保留但退出活动输入
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/===
+260831-fls-01-PLAN.md[SW3T]: F:规划历史安全 XML AST 分块载荷与校验 | R:- | A:- | S:载荷编码功能现已删除
+260831-fls-02-PLAN.md[SW3T]: F:规划历史 partial 投影及 AST 属性载荷 | R:- | A:- | S:partial 和载荷均已退役
+260831-fls-03-PLAN.md[SW3T]: F:规划历史四向路由、strict 和 XML 恢复 | R:- | A:- | S:GSYM与GFTP当前只允许输出
+260831-fls-04-PLAN.md[TQ3T]: F:规划旧 require-native 与 nativeComplete schema 测试 | R:- | A:- | S:这些字段已随 stdout 2.0 删除
+260831-fls-05-PLAN.md[TQ3S]: F:规划历史载荷回转 smoke 和发布文档 | R:- | A:- | S:现行交付只验证前向转换
+260831-fls-PLAN.md[SW3T]: F:组织历史 XML AST 内嵌和反向恢复的顺序计划 | R:- | A:- | S:范围已被后续收敛决定取代
+260831-fls-SUMMARY.md[SB3T]: F:记录旧 AST 载荷、partial 与恢复实现 | R:- | A:- | S:不代表当前存在反向能力
+260831-fls-VERIFICATION.md[TQ3S]: F:归档旧载荷实现证明和编辑器、目标机待验项 | R:- | A:- | S:本地 parser 不证明编辑器保留载荷
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260901-etn-xml-dsym-gsym-dfoo-gftp/===
+260901-etn-PLAN.md[SW5M]: F:规划删除 XML 载荷和反向路由，仅保留两条前向转换 | R:code:cpp/src/formats.cpp | A:- | S:历史 partial 模式后来继续删除
+260901-etn-SUMMARY.md[SB5S]: F:记录单向路线、原生输入拒绝与临时语料验收 | R:code:scripts/xml-forward-conversion-smoke.sh | A:- | S:真实样本输出只写临时目录
+260901-etn-VERIFICATION.md[TQ5S]: F:归档 XML 单向收敛与无载荷输出的验收证明 | R:code:scripts/verify-forward-corpus.py | A:- | S:对应2026年9月历史提交
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260901-j4h-4-xml-dsym-gsym/===
+260901-j4h-PLAN.md[SW3T]: F:规划四份客户 XML DSYM 合并与源摘要保护 | R:- | A:- | S:旧 require-native 命令不可复用
+260901-j4h-SUMMARY.md[TQ3T]: F:记录四符号合并及陈旧二进制造成载荷污染的修复 | R:- | A:- | S:现行行为须以 fresh 重建验证
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260901-k78-cli-require-native-stdout-nativecomplete/===
+260901-k78-PLAN.md[SW5M]: F:规划删除完整性双模式并升级 stdout 2.0 | R:code:cpp/contracts/pc-stdout.schema.json | A:- | S:整批发布前决定成功或失败
+260901-k78-SUMMARY.md[SB5S]: F:记录 blocking 门禁和 stdout 2.0 消费者同步 | R:code:cpp/src/converter.cpp | A:- | S:后来多 Footprint 支持以现行实现为准
+260901-k78-VERIFICATION.md[TQ5S]: F:归档旧参数拒绝、schema 2.0 和失败无输出的证明 | R:code:cpp/cmake/ExpectCliResult.cmake | A:- | S:历史多 Footprint 限制已有后续变更
+
+===E:/ry/disa/kicad_symbol_converter/.planning/quick/260901-lse-disa-converter-cli-docs-pc-md/===
+260901-lse-PLAN.md[SW5S]: F:规划基于源码更新 PC 进程调用和 stdout 2.0 指南 | R:code:docs/pc端使用指南.md | A:- | S:客户 Java 8调用不依赖我方SDK
+260901-lse-SUMMARY.md[SB5S]: F:记录 PC 指南与 XML 前向、stdout 2.0、客户 Java 进程合同同步 | R:code:docs/pc端使用指南.md | A:- | S:调用方负责临时输出最终发布
+
+===E:/ry/disa/kicad_symbol_converter/.planning/validation/===
+cpp-release-matrix-report.json[TQ3L]: F:保存旧 kicad-symbol-toolkit 的21例发布矩阵报告 | R:- | A:- | S:历史报告不证明当前CLI
+disa-symbol-roundtrip-report.json[TQ3S]: F:保存 4xxx 历史 DISA 回转语义报告 | R:- | A:- | S:语义零差异不等于字节相等
+performance-baseline.json[TP3S]: F:保存 Darwin ARM64 Node 实现的历史操作性能样本 | R:- | A:- | S:不是当前C++性能结果
+schematic-roundtrip-report.json[TQ3L]: F:保存 MY-STM32 历史解析和 KiCad 回读阶段报告 | R:- | A:- | S:原理图已退出生产范围
+windows-cpp-smoke-report.json[TQ3T]: F:保存旧 Windows smoke 在 Darwin 主机的跳过结果 | R:- | A:- | S:status为skipped，零阶段通过
+
+===E:/ry/disa/kicad_symbol_converter/MY-STM32/===
+MY-STM32.kicad_pcb[TH3L]: F:保存 MY-STM32 的历史 PCB 板层及板级资产 | R:- | A:- | S:非交付硬件资产不得修改
+MY-STM32.kicad_pro[FH3L]: F:保存 MY-STM32 KiCad 工程设计和板级默认配置 | R:- | A:- | S:不参与转换器生产构建
+MY-STM32.kicad_sch[TH3L]: F:保存含嵌入符号和连接对象的历史原理图样本 | R:- | A:- | S:当前不支持原理图输入
+TLP250.svg[TH3L]: F:保存 Eeschema 生成的 TLP250 符号视觉对照 | R:code:tlp250.kicad_sym | A:- | S:只作历史参考
+
+===E:/ry/disa/kicad_symbol_converter/cpp/===
+.clang-tidy[FC4T]: F:声明可选的 C++ unused、include 与静态分析检查集 | R:code:cpp/CMakeLists.txt | A:- | S:旧注释开关名以当前CMake选项为准
+CMakeLists.txt[FV8M]: F:构建 C++20 静态核心、CLI 和活动转换安全测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake | A:DisaConverter::Core,disa-converter | S:默认不启用clang-tidy；无Python时不注册独立回读测试，完整验收仍必需
+CMakePresets.json[FV5T]: F:提供离线默认与显式拉取固定依赖的构建测试预设 | R:code:cpp/CMakeLists.txt | A:cpp-default,cpp-fetch-deps | S:网络拉取只在显式fetch预设启用
+README.md[SB6T]: F:说明 C++ CLI 构建、椭圆近似及目标机交付验证 | R:code:cpp/CMakeLists.txt | A:- | S:内部core不承诺SDK或ABI；Python仅是验收依赖
+THIRD-PARTY-NOTICES.txt[SV5T]: F:保留生产 nlohmann_json 与 pugixml 的许可证声明 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:二进制交付须包含NOTICE
+
+===E:/ry/disa/kicad_symbol_converter/cpp/cli/===
+artifact_filename.cpp[ES8T]: F:校验 artifact 文件名并拒绝 Windows 设备名、路径分隔符和非法尾字符 | R:code:cpp/cli/main.cpp | A:artifact_filename_error,safe_artifact_filename | S:CON.txt等带扩展名设备名也拒绝，设备名大小写不敏感
+artifact_filename.hpp[ES6T]: F:声明按 Windows 交付规则校验输出名称的内部接口 | R:code:cpp/cli/artifact_filename.cpp | A:artifact_filename_error,safe_artifact_filename | S:所有开发平台共用Windows命名边界
+input_loader.cpp[ES8M]: F:把文件、stdin与同类型目录加载为受限内存输入 | R:code:cpp/cli/input_loader.hpp,code:cpp/cli/path_utf8.hpp | A:load_input_bounded | S:目录第一层稳定排序，限制4096普通文件与累计字节；auto混合家族拒绝，JSON后缀排除
+input_loader.hpp[ES6T]: F:声明受限输入参数、错误分类和批处理加载结果 | R:code:cpp/cli/input_loader.cpp | A:InputLoadOptions,LoadedInput,load_input_bounded | S:核心只接收已受限文本与文件列表
+main.cpp[ES9M]: F:处理 CLI 参数、受限输入、转换、名称预检、写盘和 stdout JSON | R:code:cpp/cli/input_loader.cpp,code:cpp/src/converter.cpp | A:main | S:Windows宽字符参数转UTF-8；全部文件名先查碰撞；转换失败不写盘，但逐文件IO并非事务发布
+path_utf8.hpp[CL6T]: F:在 UTF-8 文本与 filesystem 原生路径之间转换 | R:code:cpp/cli/main.cpp,code:cpp/cli/input_loader.cpp | A:path_from_utf8,path_to_utf8 | S:使用char8_t路径避免Windows窄字符代码页损失
+
+===E:/ry/disa/kicad_symbol_converter/cpp/cmake/===
+DisaConverterDependencies.cmake[FV7T]: F:发现生产 JSON/XML 依赖或显式拉取固定版本 | R:code:cpp/CMakeLists.txt | A:disa_converter_configure_production_deps | S:静态构建拒绝仅动态pugixml包；默认不联网；MSVC静态CRT一致
+ExpectCliResult.cmake[TQ6S]: F:执行 CLI 进程并检查退出码、stdout、stderr和文件存在状态 | R:code:cpp/CMakeLists.txt | A:- | S:预清理与预置文件仅用于测试指定路径
+
+===E:/ry/disa/kicad_symbol_converter/cpp/contracts/===
+pc-stdout.schema.json[FO8T]: F:冻结 PC stdout 2.0 的必选字段、诊断、指标与artifact结构 | R:code:cpp/src/core_contract.cpp | A:schemaVersion=2.0 | S:顶层及嵌套关键对象禁止额外字段，退出码仅0/1/2/3
+
+===E:/ry/disa/kicad_symbol_converter/cpp/include/disa_converter/===
+converter.hpp[AB7T]: F:声明单文件与批量转换请求及核心调用入口 | R:code:cpp/src/converter.cpp | A:ConversionRequest,run_conversion | S:无完整性双模式和反向参数
+core_contract.hpp[CO8T]: F:定义诊断、指标、artifact、批量源和 CLI 结果内部合同 | R:code:cpp/src/core_contract.cpp | A:CliResult,Diagnostic,Artifact,result_to_json | S:失败结果默认exit1；空format与kind输出null
+disa.hpp[DB7S]: F:定义 DSYM 对象记录、图形文本属性和符号解析投影接口 | R:code:cpp/src/disa_xml.cpp,code:cpp/src/disa_symbol_package.cpp | A:DisaSymbolPackage,parse_disa_symbol_package_xml,to_symbol_library_ir | S:源属性ValueVisible与部件形状顺序进入记录
+footprint.hpp[DB7M]: F:定义 DFOO对象记录、封装IR、焊盘栈和GFTP导出结果 | R:code:cpp/src/disa_footprint_xml.cpp,code:cpp/src/footprint_ir.cpp | A:DisaFootprintPackage,FootprintIR,export_gftp | S:IR可含多封装，单产物导出限制由exporter处理
+formats.hpp[FC7T]: F:声明两种只读XML与两种只写目标格式的方向合同 | R:code:cpp/src/formats.cpp | A:FormatInfo,is_allowed_conversion_route,detect_input_format | S:JSON退役诊断保持显式
+sexpr.hpp[CB7T]: F:定义受限 S-expression token、节点、来源位置和打印选项 | R:code:cpp/src/sexpr_parser.cpp,code:cpp/src/sexpr_printer.cpp | A:SExprParseLimits,parse_s_expr_document,print_s_expr_document | S:默认5MiB、深度128、百万token、单atom1MiB
+symbol.hpp[DB7S]: F:定义符号库、单元、属性、图形和引脚IR及GSYM序列化入口 | R:code:cpp/src/gsym_exporter.cpp | A:SymbolLibraryIR,SymbolIR,SymbolUnitIR,serialize_gsym | S:单元保留独立properties和source_name；synthesized区分补齐属性
+
+===E:/ry/disa/kicad_symbol_converter/cpp/src/===
+converter.cpp[AB9M]: F:编排语义校验、DSYM合并和DFOO拆分并决定整批成功 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/gsym_exporter.cpp,code:cpp/src/footprint_exporter.cpp | A:run_conversion | S:5MiB单源解析限制；DFOO按源根顺序拆分且总输出256MiB；任何blocking均不发布整批artifact
+core_contract.cpp[CO8S]: F:序列化唯一stdout JSON并生成help、version和参数IO错误 | R:code:cpp/contracts/pc-stdout.schema.json | A:result_to_json,argument_error_result,io_error_result,help_result,version_result | S:stderr由CLI独立发摘要；写盘模式保留artifact元数据但content清空
+disa_footprint_xml.cpp[DB8M]: F:读取DFOO活动对象图、验证引用并投影封装记录 | R:code:cpp/src/disa_xml_document.cpp,code:cpp/src/footprint_ir.cpp | A:parse_disa_footprint_package_xml | S:只有所有活动用途均为锡膏RegularPad的矩形允许零尺寸，铜层和孔仍严格正尺寸
+disa_geometry.cpp[KB8T]: F:实现旋转矩形、圆弧及Bezier采样与有序曲线连接 | R:code:cpp/src/disa_geometry.hpp | A:rectangle_corners,sample_arc,sample_bezier,append_connected | S:弦误差0.0009mm留舍入预算；4096段上限；组合端点须连续
+disa_geometry.hpp[KB6T]: F:声明共用几何计算及精度、分段上限 | R:code:cpp/src/disa_geometry.cpp | A:kGeometryTolerance,kGeometryMaxSegments | S:旋转输入为弧度，容差0.001mm
+disa_reference_graph.cpp[DS8T]: F:按标准IDREF声明构建对象边并检查活动根可达循环 | R:code:cpp/src/disa_standard.cpp | A:validate_standard_cycles | S:重复同名引用逐个读取；迭代DFS避免递归图深度风险
+disa_semantic_validation.cpp[DS9M]: F:独立检查整份XML标准对象、命名空间、字段值、引用和扩展 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_xml_document.cpp | A:read_semantic_document | S:含未被根引用的对象也检查断链循环；未知扩展阻断；标准合法与目标表达分开判断
+disa_semantics.hpp[CS7T]: F:声明完整语义文档和转换产物重解析的资源预算 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/converter.cpp | A:SemanticDocument,conversion_read_limits | S:输出上限256MiB，合并重解析按字节调整token预算而保留深度和atom限制
+disa_standard.cpp[DC8M]: F:按标准字段枚举和映射策略验证目标兼容语义 | R:code:cpp/src/disa_standard_schema.inc | A:standard_field_policy,validate_standard_object | S:历史未映射字段显式warning；未证实目标表达blocking；空Chamfer只限两个倒角字段
+disa_standard.hpp[DC7T]: F:声明标准字段、根、枚举、namespace和循环校验接口 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_reference_graph.cpp | A:standard_fields,standard_enums,normalize_disa_namespace | S:maximum为0表示无界，必选项不机械照搬XSD
+disa_standard_schema.inc[FC6M]: F:保存从DISA2025两份标准抽出的字段、枚举与根对象清单 | R:code:scripts/extract-disa-standard-schema.py | A:kStandardFields,kStandardEnums,kStandardRoots | S:生成数据不替代正文必选项兼容政策
+disa_symbol_common.cpp[CB6T]: F:提供blocking诊断、ASCII规范化及引脚属性引用取值 | R:code:cpp/src/disa_symbol_common.hpp | A:disa_blocking,lower_ascii,disa_attribute_value | S:缺失或空引脚属性引用产生明确blocking
+disa_symbol_common.hpp[CB6T]: F:声明符号共用诊断辅助、圆周率及输入大小常量 | R:code:cpp/src/disa_symbol_common.cpp | A:kMaxDisaSymbolPackageBytes,disa_attribute_value | S:单DSYM解析限制5MiB
+disa_symbol_defaults.cpp[DB8S]: F:投影部件必需属性、决定原生引脚标签和补齐标准父属性 | R:code:cpp/src/disa_symbol_package.cpp | A:project_subpart_properties,apply_pin_display_options,apply_required_symbol_properties | S:只隐藏重复父副本，部件保留源可见性；标签完整定位才全局隐藏原生标签；标准属性固定0至3
+disa_symbol_defaults.hpp[DB6T]: F:声明符号属性补齐和部件、引脚显示策略 | R:code:cpp/src/disa_symbol_defaults.cpp | A:apply_required_symbol_properties,project_subpart_properties,apply_pin_display_options | S:不得在补齐层覆盖源部件样式
+disa_symbol_ellipse.cpp[KB8T]: F:把等半径椭圆转圆、非等半径转有界误差闭合折线 | R:code:cpp/src/disa_symbol_geometry.cpp | A:ellipse_graphic | S:总误差不超过0.001mm含舍入；超精度预算或4096段阻断，成功近似给warning
+disa_symbol_ellipse.hpp[KB6T]: F:声明椭圆目标图形及诊断投影接口 | R:code:cpp/src/disa_symbol_ellipse.cpp | A:ellipse_graphic | S:失败返回空图形并通过诊断解释
+disa_symbol_geometry.cpp[KB8S]: F:把符号形状引用投影为原生图形并映射线色、填充和可见性 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_ellipse.cpp | A:graphic_from_symbol_shape | S:非透明线色优先于LineVisible=false且告警；全隐藏仍先验证几何，随后不导出
+disa_symbol_geometry.hpp[DB6T]: F:声明DSYM各类对象的ID映射及形状投影接口 | R:code:cpp/src/disa_symbol_geometry.cpp | A:DisaSymbolMaps,graphic_from_symbol_shape | S:映射指向包内记录，不拥有其生命周期
+disa_symbol_package.cpp[DB8M]: F:校验符号引用并把属性、引脚和图形按源部件投影到IR | R:code:cpp/src/disa_symbol_defaults.cpp,code:cpp/src/disa_symbol_geometry.cpp | A:validate_disa_symbol_package,to_symbol_library_ir | S:多部件属性只归所属单元；引脚标签属性不重复投影；缺省SubPart校验与投影使用同一集合
+disa_xml.cpp[DS8M]: F:从安全XML对象树解析活动DSYM根、声明引用与图形记录 | R:code:cpp/src/disa_xml_document.cpp,code:cpp/src/disa_symbol_package.cpp | A:parse_disa_symbol_package_xml | S:无SubPart时显式激活受支持对象；重复ID、断链、错类型和不支持对象阻断
+disa_xml_document.cpp[CS9M]: F:严格解码XML、拦截危险构造并保存有序节点和稳定路径 | R:code:cpp/src/disa_xml_document.hpp | A:parse_disa_xml_document,rebuild_disa_xml_paths | S:先限原始字节再转UTF-8扫描；DTD、非首位PI、未知实体拒绝；递归复制前检查深度节点属性上限
+disa_xml_document.hpp[CS7T]: F:定义安全XML通用对象树、编码、诊断及资源限制 | R:code:cpp/src/disa_xml_document.cpp | A:DisaXmlDocument,DisaXmlLimits,disa_xml_text | S:通用层不推断业务或引用，保留QName、混合内容和源顺序
+disa_xml_namespace.cpp[DS8T]: F:按作用域URI归一化DISA前缀并重建节点路径 | R:code:cpp/src/disa_standard.hpp | A:normalize_disa_namespace | S:同名但不同URI的元素拒绝；未声明普通XML属性阻断
+footprint_exporter.cpp[DB8T]: F:检查GFTP焊盘栈可表达性并重解析序列化产物 | R:code:cpp/src/gftp_exporter.cpp | A:export_gftp | S:整数单位转换前检查有限范围与最小尺寸；通孔须有正孔尺寸及铜形状
+footprint_geometry.cpp[KB7M]: F:映射封装曲线和区域轮廓并生成稳定来源标识 | R:code:cpp/src/disa_geometry.cpp | A:append_polycurve_lines,append_region_lines,stamp_or_stable_uuid | S:图形矩形Position是左上角旋转原点，独立于焊盘偏移约定；制造层近似需告警
+footprint_geometry.hpp[KB6T]: F:声明封装图形、区域与来源标识投影辅助函数 | R:code:cpp/src/footprint_geometry.cpp | A:append_arc_segments,append_circle_segments,append_polycurve_lines,append_region_lines | S:曲线诊断由调用者汇集
+footprint_ir.cpp[DB8M]: F:解析DFOO引用图到焊盘栈、物理层、焊盘、文字和图形IR | R:code:cpp/src/footprint_geometry.cpp | A:footprint_package_from_disa_records | S:热焊盘、隔离形状和独立层旋转不能静默丢弃；空锡膏省略；不同栈重名阻断
+formats.cpp[FC8S]: F:实现四格式能力表、输入检测、命名及两条允许路由 | R:code:cpp/include/disa_converter/formats.hpp | A:detect_input_format,is_allowed_conversion_route,default_artifact_base | S:普通XML和stdin需要显式家族；JSON内容优先拒绝；原生S-expression不作输入
+gftp_exporter.cpp[DB8M]: F:把封装IR编码为目标footprint、gpadstack、层、焊盘与文字节点 | R:code:cpp/src/sexpr_printer.cpp | A:serialize_gftp | S:翻转Y轴；gpadstack尺寸为百万分之一毫米整数；pad位置扣除主铜层偏移避免双计；仅序列化首封装
+gsym_exporter.cpp[DB8M]: F:把符号库IR编码为父属性、子单元图形和引脚目标节点 | R:code:cpp/src/sexpr_printer.cpp,code:cpp/src/disa_symbol_defaults.cpp | A:serialize_gsym | S:图形文本角度是十分之一度，父属性和引脚为度；部件属性输出静态文本；ValueVisible为true不加hide
+sexpr_parser.cpp[CB7T]: F:将受限token流组装为来源定位的通用S-expression树 | R:code:cpp/src/sexpr_tokenizer.cpp | A:parse_s_expr_document | S:安全上限由tokenizer先执行；仅用于目标语法验证，不开放原生输入
+sexpr_printer.cpp[CB7S]: F:稳定打印目标S-expression并转义文本和规范数字 | R:code:cpp/include/disa_converter/sexpr.hpp | A:print_s_expr_document,print_s_expr_node,format_s_expr_decimal | S:新数字保留四位小数；旧atom优先raw；控制字节安全转义
+sexpr_tokenizer.cpp[CS8M]: F:扫描S-expression字符串、数字与括号并执行UTF-8和资源边界 | R:code:cpp/include/disa_converter/sexpr.hpp | A:tokenize_s_expr | S:括号匹配与深度统一检查；hex转义拒绝非ASCII字节；保留raw和来源位置
+
+===E:/ry/disa/kicad_symbol_converter/cpp/third_party/===
+DEPENDENCIES.md[SV6T]: F:记录生产nlohmann_json与pugixml固定版本、用途和发布审计 | R:code:cpp/cmake/DisaConverterDependencies.cmake | A:- | S:JSON依赖保留但不恢复JSON输入，默认configure不联网
+
+===E:/ry/disa/kicad_symbol_converter/docs/===
+C++项目图解.md[SB7L]: F:以源码调用、数据流与标准覆盖图表说明内部转换架构和验收 | R:code:cpp/src/converter.cpp,code:docs/pc端使用指南.md | A:- | S:目标语法回读不等于编辑器验收；单向输出不携带语义扩展；不承诺所有IO故障事务回滚
+pc端使用指南.md[SB7S]: F:说明CLI定位、参数、输入筛选、写盘与客户进程处理合同 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:写盘artifact内容清空，stdout模式保留全文；调用方交叉核对进程退出码和JSON并负责最终发布
+
+===E:/ry/disa/kicad_symbol_converter/scripts/===
+extract-disa-standard-schema.py[XQ6T]: F:从已下载标准文本提取XSD字段枚举和根对象并生成基线 | R:code:cpp/src/disa_standard_schema.inc | A:read_schema,inventory,main | S:两份标准定义冲突直接失败，不作为运行时XML验证器
+linux-cpp-release-smoke.sh[OV7L]: F:在真实UOS或麒麟桌面主机构建、审计、验证并打包CLI | R:code:cpp/CMakeLists.txt | A:- | S:主机发行版和架构须匹配；检查ELF及禁止动态依赖；UOSx64要求客户Java进程示例验证
+test-disa-semantics.py[TQ8S]: F:用真实CLI和独立读取器验证原生输出、篡改拒绝及失败保护 | R:code:scripts/verify_disa_semantics.py | A:main | S:全部样例仅写TemporaryDirectory；覆盖部件归属、父默认属性、文本角度与Unicode文件名碰撞
+verify-forward-corpus.py[TQ8M]: F:执行14份DSYM、BUSPCI及可选递归语料前向转换和独立回读 | R:code:scripts/verify_disa_semantics.py | A:convert,verify_recursive,main | S:输入、保护目录和sys.dsym前后摘要及状态不变；输出临时目录；编辑器证据保持pending
+verify_disa_semantics.py[TQ8M]: F:独立读取目标S-expression并对照源XML验证数量、编号及部件属性显示归属 | R:code:scripts/test-disa-semantics.py | A:read_tree,xml_root,check_symbol_units,verify | S:不用生产parser；拒绝已删除语义扩展；单元不能含property；多部件父级仅四标准属性
+windows-cpp-release-smoke.ps1[OV7M]: F:在Windows目标主机构建验证CLI、依赖、压缩包及客户Java调用 | R:code:cpp/CMakeLists.txt,code:cpp/contracts/pc-stdout.schema.json | A:Invoke-Cli,Invoke-Checked | S:退出码与stdout交叉验证；x64需Java8示例实调；失败不覆盖样例输出
+windows-x86_64-cross-package.sh[OV6T]: F:交叉编译Windowsx64 EXE并审计依赖、包清单及摘要 | R:code:cpp/CMakeLists.txt | A:- | S:交叉包包含明确通知，不代替真实Windows运行验收
+xml-forward-conversion-smoke.sh[TQ8S]: F:用真实CLI验证标准和历史XML前向路线、错误退出码与无写盘失败 | R:code:cpp/contracts/pc-stdout.schema.json | A:run_cli,forward_known | S:只在临时目录生成产物并自动清理；schema必须2.0且不得出现退役完整性指标

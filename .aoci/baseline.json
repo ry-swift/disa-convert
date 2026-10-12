@@ -1,0 +1,1158 @@
+{
+  "version": 1,
+  "created_at": "2026-10-12T07:07:35Z",
+  "updated_at": "2026-10-12T07:32:14Z",
+  "files": {
+    ".clang-format": {
+      "role": "index",
+      "sha256": "7ec04e73edce07d98efa920cce81c4229c023ef4dc8525611dd7bdd7b8fe2f40",
+      "size": 324,
+      "normalized_sha256": "5e1bd10e7b05f364d188fd76d37e9dc04c335f3de9502add02bb9d33fc67d786"
+    },
+    ".clangd": {
+      "role": "index",
+      "sha256": "a8d7546a110b10acec58511b02d3f50d6388955186d989cc8ccc4f2c03c8ccbe",
+      "size": 168,
+      "normalized_sha256": "68fe1cd067c1641057b073e3c1088dcfadad0bc3da1f4eb6a0180c5ffd93e060"
+    },
+    ".gitattributes": {
+      "role": "index",
+      "sha256": "21fa16a2122e2b0360b47502c577428b645437e08e9e87ffba661f84853cb476",
+      "size": 291,
+      "normalized_sha256": "21fa16a2122e2b0360b47502c577428b645437e08e9e87ffba661f84853cb476"
+    },
+    ".gitignore": {
+      "role": "index",
+      "sha256": "c56543074e6078d43520b90309e66d8771d2d23fa139979878db509044992c9f",
+      "size": 4273,
+      "normalized_sha256": "3fc438899b97873518a85ae3eeee1b34bd8c41e237756b904aed10cdd9e22d27"
+    },
+    ".planning/MILESTONES.md": {
+      "role": "index",
+      "sha256": "1af1b9c4fc2c6e05b1dec09ee15fc28173905670d2caeb17f183eaef11b097ea",
+      "size": 3167,
+      "normalized_sha256": "49436de1b9fecd01cdb595ddfe48f8315fedf328b67d5dc9c4108a2044f399be"
+    },
+    ".planning/PROJECT.md": {
+      "role": "index",
+      "sha256": "51deed13c5889a2bb60fc6baf9f61ccada67e58d7322e4ed3aa06901ad0d41f4",
+      "size": 1572,
+      "normalized_sha256": "6fbafddfe2a2e70f6f4700c1697b8cae84ff44dccf2d90a6e6ef947bf9f61b1e"
+    },
+    ".planning/REQUIREMENTS.md": {
+      "role": "index",
+      "sha256": "1467309108ad1b42db682c9949649149ce50d4b5a759a4ec59d97ed339d255e0",
+      "size": 1094,
+      "normalized_sha256": "b02827ffc8e312c3e4dcae52927592ac511896c4a3e359adbebc0bc76591c7b1"
+    },
+    ".planning/RETROSPECTIVE.md": {
+      "role": "index",
+      "sha256": "b162fd3f58f9d624f41045eee4a496a18a057bc9ab56f6d71d1c5c2ae7d60e21",
+      "size": 4425,
+      "normalized_sha256": "c7abd66e962f22374ae0c7cbae5818a9559036e73d3e873c105c0b9913d6f68e"
+    },
+    ".planning/ROADMAP.md": {
+      "role": "index",
+      "sha256": "cc6496f9a7535c051fbe04126d5a83ecb8966b361324f82c7a03126549b19f58",
+      "size": 998,
+      "normalized_sha256": "0066457a03b985164f4eceac82c4b4d75ba9d2770594d1d7a9c19586ff49dee6"
+    },
+    ".planning/STATE.md": {
+      "role": "index",
+      "sha256": "43494a837825c3c412114d648d4670f4b623f15870d7f793c4ece9a21282729b",
+      "size": 7040,
+      "normalized_sha256": "1371bb7f901248cb14de416654efff1a1c316e46a40433c8a985192ba9514874"
+    },
+    ".planning/milestones/v2.0-MILESTONE-AUDIT.md": {
+      "role": "index",
+      "sha256": "250e370f9ac4b7998a0605a98bdbe440bf266b12084aaa5e2197c8901188cc9f",
+      "size": 5509,
+      "normalized_sha256": "3a0d55b3de38b888a5d548177abd09b3c80948085f1e1d97ac6f08009a9df399"
+    },
+    ".planning/milestones/v2.0-REQUIREMENTS.md": {
+      "role": "index",
+      "sha256": "8295a3486788e73b2882ea213ca005b0a00260350837f17abefe3b4b03fac4c5",
+      "size": 9791,
+      "normalized_sha256": "bba177cd1bddde38cd77871dae7bfaa11b60285b0fbd3bf9ab5ff93f09b8cf84"
+    },
+    ".planning/milestones/v2.0-ROADMAP.md": {
+      "role": "index",
+      "sha256": "d72c591b06986073ebc98e72b398caf763ff4f93abee630334a7b69c9ee45212",
+      "size": 11811,
+      "normalized_sha256": "27acf15cd08cb222fafbc4d14933537c887e3699d4638284a5f12275fffc7091"
+    },
+    ".planning/milestones/v2.2-MILESTONE-AUDIT.md": {
+      "role": "index",
+      "sha256": "0b8ad984f84e63c34ab1d41bd3c4c9cb918506c3ae502bd6c2bcd52dff013285",
+      "size": 7118,
+      "normalized_sha256": "676a8c9729bacd44d1c0914765b7ae931e20fe35b6418bdc7615d7cd50d278ae"
+    },
+    ".planning/milestones/v2.2-REQUIREMENTS.md": {
+      "role": "index",
+      "sha256": "7427f14749a0d1c9d3f376642a7fe62176ea0fac22c2f25281231668614de6dc",
+      "size": 6522,
+      "normalized_sha256": "f359709a643dad3f05dd1f6e088d5c3a5c372e048486d7788400483e2792dbd2"
+    },
+    ".planning/milestones/v2.2-ROADMAP.md": {
+      "role": "index",
+      "sha256": "b1c32ba68900b7f6cf6feefd317185ccc271dc710411254b0b3a118412ed83cd",
+      "size": 14341,
+      "normalized_sha256": "4fb51fe5ab24e7da7eb8bdb472a04ac50b0088b3f782a09d74a0940cc9236de0"
+    },
+    ".planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-01-SUMMARY.md": {
+      "role": "index",
+      "sha256": "62fb32d94ff25ec98bf9ce907be729ebd0b8139b31b75597aa9f189323f93a80",
+      "size": 5024,
+      "normalized_sha256": "5db3de27bd4304ba9bc07674a0f3bd3809f7746bd58e407cde0f5e4080afeec6"
+    },
+    ".planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-02-SUMMARY.md": {
+      "role": "index",
+      "sha256": "fe2291dba5283abe3a1488dfb265910bddcb7a4ca5ebb819786c8b34467db719",
+      "size": 4925,
+      "normalized_sha256": "7d314814084da1e1ac2e9c735b02d4555897732ef83c1a8048ba50d493f43735"
+    },
+    ".planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-03-SUMMARY.md": {
+      "role": "index",
+      "sha256": "4298d97d189c57032983775c464f564509d608ac9e9ab5eda0ef56929335b958",
+      "size": 5178,
+      "normalized_sha256": "7e84e2edea7d30726647c8798933ef8531a9ae62dfa70dc02d46327ae530a906"
+    },
+    ".planning/phases/23-disa-round-trip-strict-parity-for-4xxx-kicad-symbols/23-VERIFICATION.md": {
+      "role": "index",
+      "sha256": "415941e5a1fe8090563216184e8dc02f6205a4be5831fb21822dc10392a0c61c",
+      "size": 3547,
+      "normalized_sha256": "5689284eb5e066c763f8e2d35b12b0186f5cad678a624b19ecc85c409a202a5b"
+    },
+    ".planning/phases/24-cpp-architecture-and-migration-baseline/24-01-PLAN.md": {
+      "role": "index",
+      "sha256": "6bba1c87246166c637edc89b0733aba74fd15749b21b621dc11001189ee90f3e",
+      "size": 1230,
+      "normalized_sha256": "54d2f3fd894a797f857c85990ed4b39095b533d99f825f829da09d4856199829"
+    },
+    ".planning/phases/24-cpp-architecture-and-migration-baseline/24-01-SUMMARY.md": {
+      "role": "index",
+      "sha256": "86a8228e78b5a32a9dcc611a3d7a97018590de68b11298f02b2e58e848d22467",
+      "size": 1081,
+      "normalized_sha256": "479de11519b702d15504577741ac7cae07216beee732ddf7f8c806118e9f69c6"
+    },
+    ".planning/phases/24-cpp-architecture-and-migration-baseline/24-VERIFICATION.md": {
+      "role": "index",
+      "sha256": "3edce036d3bd27b2e340d949c5ad2c9789f752a1311ffdb032f0999cae6826ab",
+      "size": 899,
+      "normalized_sha256": "d4176cc64c7a16342cada43ba2fedf7457bf55d257ce0bfc17a1235c4a0d1988"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-01-PLAN.md": {
+      "role": "index",
+      "sha256": "f8c8ce5d9f6f015960a11feca987ed100704bda064007b9db3b4a347ccfa8ca0",
+      "size": 15589,
+      "normalized_sha256": "413fcf3d160bf9236c92c1a98a15b333ea014ff0e26976bbc7eb55b9c4969a22"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-01-SUMMARY.md": {
+      "role": "index",
+      "sha256": "a434570e4a477ea4e9d8bc771019589a9cfad8ac46aa5b0229288fde710fe8ce",
+      "size": 5260,
+      "normalized_sha256": "040ea6cf79f3941d6460f0c87ea1549af277558a64dcfc82092b473378d093b3"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-02-PLAN.md": {
+      "role": "index",
+      "sha256": "0e7a36dad40aa055d4606bc4590185fce30c6a68f327c91bac3e470496abcda3",
+      "size": 11427,
+      "normalized_sha256": "d758a9a56b31f364f016eae644980dc61ff64301a623d5c49e04a6af9fbaeef0"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-02-SUMMARY.md": {
+      "role": "index",
+      "sha256": "5a77e8184c4170a83f492f51206b1745ac5e1dec35bbc15b0c5b546d9151a155",
+      "size": 4596,
+      "normalized_sha256": "928af10d1733bc6d945d04961308e3e00f677a83e707295a6824d06d69496939"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-03-PLAN.md": {
+      "role": "index",
+      "sha256": "9e0a03e60ee2641372ce3a6edf6314eddc288f01de0eb1601f632bb7ea2946a4",
+      "size": 12524,
+      "normalized_sha256": "2060a33ae1236098772358f346aad39c15b251994276912b02b60201c0a727d3"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-03-SUMMARY.md": {
+      "role": "index",
+      "sha256": "4fd9e578c25f2b45a0a59845e4b46a0a64565b42ec323f75f9567088193c7947",
+      "size": 4559,
+      "normalized_sha256": "2678703941d828fb7f32bea1c547e3c5433d8fc9d2f8b89aa1600f8deb01a272"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-04-PLAN.md": {
+      "role": "index",
+      "sha256": "feab30c54c0af6f22b82749cceff252f4b92e7e066e7e47e6892a34e4778cef4",
+      "size": 12539,
+      "normalized_sha256": "f7cc925e19facd35900a46e4f85252bd03726cc2257ad48b81ccd4da790df8a1"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-04-SUMMARY.md": {
+      "role": "index",
+      "sha256": "964c9ac473685612eb9c8ad46b6047820de7b4e784a6e963f5efe4a4d41fe9e3",
+      "size": 5898,
+      "normalized_sha256": "b3340d931d7231c5eacb6a0fd472fad6d8a2f447c71cf203a5699e334c82876c"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-PATTERNS.md": {
+      "role": "index",
+      "sha256": "c009b73a19f5f9d0df62ad47dde68ab4dd9b8b334d50bce30a46f70b19a9406c",
+      "size": 10427,
+      "normalized_sha256": "edd216b4909a79e13e967f1a6cbe27d945b3a21a1014357c48b9e651ab009b50"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-RESEARCH.md": {
+      "role": "index",
+      "sha256": "4df7bbfd13f735c31922ec8994a8b55a3867bb9f1109798f8bd0f4d92523f5bf",
+      "size": 35817,
+      "normalized_sha256": "5fbcca5aa2a509689e6f9dc0056d5c5c5a926d669af210a4b6004f1fe87f21b7"
+    },
+    ".planning/phases/29-schematic-export-matrix/29-VALIDATION.md": {
+      "role": "index",
+      "sha256": "05c7ec0c9a9b06a09385e091330d47296d2530fffd045e7304ea429634bbea17",
+      "size": 6710,
+      "normalized_sha256": "167f22b32ac6c3408bcd151132dfad2069fc0d3b11855a1fa64cf3d738f65dcc"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-01-PLAN.md": {
+      "role": "index",
+      "sha256": "48a34eb8aceae01e2c3dd04560cce85cdea5cbecf9546710f43132f6ec0b96be",
+      "size": 4521,
+      "normalized_sha256": "e0f06f6d69043d39b184b4d0c548dd6dae850b97f9da9f497b2fdb84e4179b33"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-01-SUMMARY.md": {
+      "role": "index",
+      "sha256": "b9d7968d268928b1d2a26c24a3a9feaa3c61d9c00d43c79d652b776c06829556",
+      "size": 4911,
+      "normalized_sha256": "77098c4c50ecd9343e655dc360aa4256c5016fe3fa952701f8b40ef598e1b6a6"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-02-PLAN.md": {
+      "role": "index",
+      "sha256": "4e93ec84e6a540ce4793289d3a2fd28682b73314625af3cc8efabddf2729d900",
+      "size": 4365,
+      "normalized_sha256": "759c3eeebc4ea58e298ac8d6856a9fd4f1cc211754fe055857414d751123f0b1"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-02-SUMMARY.md": {
+      "role": "index",
+      "sha256": "a84d1266c9fe1b75aeb61b06f9b08b3a0c1db845cae9c9be78f509f20655f78f",
+      "size": 5429,
+      "normalized_sha256": "cb4b5fd89aafabfa883417268524eeea522c2b4ed30f5be157dceeb13fc31f07"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-03-PLAN.md": {
+      "role": "index",
+      "sha256": "58d555fa276d125aee95cf5119419e572546ae4c486778280044ea0d7683e24e",
+      "size": 3789,
+      "normalized_sha256": "b8d57d4acc67127d38088c90afd04dd13895ce1f080972dc51908c99866f9a1d"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-03-SUMMARY.md": {
+      "role": "index",
+      "sha256": "b8a3303a5aee345df39f844f93c61d3485b6e594df7d8968f3ecf41dd426e45f",
+      "size": 5117,
+      "normalized_sha256": "47d15640ca3e9832105cb9c263ebddf17d994e4109438c73982b225a261f7bd9"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-04-PLAN.md": {
+      "role": "index",
+      "sha256": "334716419b7f0a16eab09cfeeb737cb0f48a34faf9997405f0254fa7feb2cae4",
+      "size": 3820,
+      "normalized_sha256": "3ae8c120402b2511e94f201536ee6958c830808b8cd45784323c1660cd1be563"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-04-SUMMARY.md": {
+      "role": "index",
+      "sha256": "f387bbb36ed76522fa95fcc440ce7b98133311796893c348eb9092f6f0c8cdef",
+      "size": 5844,
+      "normalized_sha256": "debefe10f396225c4001b9cfd762a7745b37c765098644774a28fb3b7f964be0"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-PATTERNS.md": {
+      "role": "index",
+      "sha256": "724916f471458a34d27e47925f52c82868663fde405aa45faec4c5945ab2c7d0",
+      "size": 2616,
+      "normalized_sha256": "d1492c7e3d14fc47cedf74d2b5cdc61294ca4027de3d27cbfb8ffc522f99e95e"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-RESEARCH.md": {
+      "role": "index",
+      "sha256": "03baabe59202df33c768d4510cf86a776016c44a823cd11a76d4ea9ae7db8327",
+      "size": 4088,
+      "normalized_sha256": "733830d39ae0d5a5324727f82f7c25940ee46b061647340f0856cd51524d00bc"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-UAT.md": {
+      "role": "index",
+      "sha256": "b2437bdd4881b47a640fe8d9cf4ab7ac7846970d147d43a813234ee433110401",
+      "size": 2261,
+      "normalized_sha256": "7c8bccba91f2eab9b0fc5b81d49a777ea6fe6402e9b5a2bea079e23391ee17b5"
+    },
+    ".planning/phases/30-pc-release-gate-and-docs/30-VALIDATION.md": {
+      "role": "index",
+      "sha256": "2f630bd12f5e6aa3c0e6dd1e2ef4178dbecd801b7e8b895220ce4da88f02b78d",
+      "size": 2484,
+      "normalized_sha256": "46c4ca1445a61d87eaf90238563fae413d6ce377877c7a365af01b7bab5ecb63"
+    },
+    ".planning/phases/33-java-client-jar-integration/33-01-PLAN.md": {
+      "role": "index",
+      "sha256": "439a938c76540454bb510024cbfb9e589bd26234a94f12794919113808873de9",
+      "size": 12408,
+      "normalized_sha256": "6da7c8134ce0d69779e726f90bc34759d3b374d939f22ffb312efdea73c34cdf"
+    },
+    ".planning/phases/33-java-client-jar-integration/33-01-SUMMARY.md": {
+      "role": "index",
+      "sha256": "41a53e04554f77da5e64204ba8dac5891e8bc8ec557b338a3a1142314613355a",
+      "size": 3035,
+      "normalized_sha256": "daccea22d82e79488215d1415753b3056170d2fcdbcf795ee7cb0f1b129307e7"
+    },
+    ".planning/phases/33-java-client-jar-integration/33-CONTEXT.md": {
+      "role": "index",
+      "sha256": "a7160733b87711471a2a3944e7805abb8360b8f80b30a5fda1120fb6066578a6",
+      "size": 2975,
+      "normalized_sha256": "d227f20740a9890476c1d819db2fae04fd7fdf762f4f53a65d6c752c67aa224a"
+    },
+    ".planning/phases/33-java-client-jar-integration/33-PRD.md": {
+      "role": "index",
+      "sha256": "5309d029150d90789e49ffceff1ca064ba633e549bc7a4f94c599f9e504ae7e0",
+      "size": 2331,
+      "normalized_sha256": "11b4d33e0ec9e23fb8f302ce1fc1aeede2e08c8488d09400905bc0d320a5e5be"
+    },
+    ".planning/phases/33-java-client-jar-integration/33-VERIFICATION.md": {
+      "role": "index",
+      "sha256": "71cdc6abbc9de49bf7b980999da9e87d4c8cf50de40679003558b217fcdf65bf",
+      "size": 1023,
+      "normalized_sha256": "e46949189d05d85b922d16d6bfc791fe777339f5a47db0c18fe47c59edb8e7db"
+    },
+    ".planning/quick/260828-nli-disa-gsym-gftp/260828-nli-PLAN.md": {
+      "role": "index",
+      "sha256": "62a439a66164812e966ab8e3253ae2eab0033d10ceb613be6b5496ccf2ecbec4",
+      "size": 1931,
+      "normalized_sha256": "f61566a5ce504edd453c1ebb7626514a83d2d6d35e67bca739b29adff089e296"
+    },
+    ".planning/quick/260828-nli-disa-gsym-gftp/260828-nli-SUMMARY.md": {
+      "role": "index",
+      "sha256": "8b2331e4515162021f6c63bbd67be6bf635a9e756356342f4862c93f48f1da9d",
+      "size": 1111,
+      "normalized_sha256": "8fb76d51eae4db57e75e734d3f8b8a34be8082a2a07fef175784e5638bc7c6be"
+    },
+    ".planning/quick/260831-d79-xml-disa-json/260831-d79-PLAN.md": {
+      "role": "index",
+      "sha256": "a0d138299eca90d658ac997810e831679f13934be33a7211d02263bfd8ee305c",
+      "size": 19380,
+      "normalized_sha256": "d5573531489a8264d6f3ae6cad53acb3cf9c8ff11b9056e558f036aa62983e4b"
+    },
+    ".planning/quick/260831-d79-xml-disa-json/260831-d79-SUMMARY.md": {
+      "role": "index",
+      "sha256": "87c4f6f60167791f6958cadb9b6cb61a56d210942135d0d1f981d1ccd8b4b219",
+      "size": 3321,
+      "normalized_sha256": "781b046409185e8296ee7ffdc450fed0135e4f0f3f7d8c62e032d14e171425a3"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-01-PLAN.md": {
+      "role": "index",
+      "sha256": "add9374b7205bc485fe295ad28739e7312719dab0578985bb1af97b451123eed",
+      "size": 6074,
+      "normalized_sha256": "8fcc7083fdb5066eec44a9c8796218cbc236486e648abf7786ed00531baec8bb"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-02-PLAN.md": {
+      "role": "index",
+      "sha256": "c5d75f372ccba3a65d2cd42523256bac0f74c665e1770cda3471e270bd17ddd0",
+      "size": 6831,
+      "normalized_sha256": "9ee1658b226e3b7735a69dea8ccbb002b0100397e9a56c97e0c5f337e31ad242"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-03-PLAN.md": {
+      "role": "index",
+      "sha256": "422041523f6b5557259114f2519e77678a56687934b4bf3bb4c6b2932ad5941b",
+      "size": 6426,
+      "normalized_sha256": "e205f19875a6ea317067da33ba3533cc014809447f353ce3772403aac303b963"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-04-PLAN.md": {
+      "role": "index",
+      "sha256": "7bc0c153641774e3923b5f714bb94b12cff0c950a0f98ccd61e5e70dc3f94db5",
+      "size": 5234,
+      "normalized_sha256": "23534a75c99256fd4f978256aa982def1924fa0d13915181a8af621f1bd2b2af"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-05-PLAN.md": {
+      "role": "index",
+      "sha256": "c82147b285f7bb5798d89800a304c279b77653e557a98e4515a9a958eeb92d36",
+      "size": 9827,
+      "normalized_sha256": "f7c460ce8a24e300f8f2891e1ce4ee891506d6618bcd41f55fd054715d426036"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-PLAN.md": {
+      "role": "index",
+      "sha256": "026f954a996da8f423222c9fbe38d2285c3f206d1f9a468044e8a9ee36b0b026",
+      "size": 5288,
+      "normalized_sha256": "317a74df39593df4eb761a925fef929d77b692e0270508a3106bba40a1163f1e"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-SUMMARY.md": {
+      "role": "index",
+      "sha256": "220fed403bdf17bd9beacc235fbf1aa8939b2958a5569c46f5973eeef85e1b92",
+      "size": 2131,
+      "normalized_sha256": "7cf50e7ad433d3134aa145cb661de01b8fde4a8865fc8b8d87eb476c3185c4dd"
+    },
+    ".planning/quick/260831-fls-xml-ast-gsym-gftp-partial-strict/260831-fls-VERIFICATION.md": {
+      "role": "index",
+      "sha256": "ca31aec9aa2d3173c64450937051f3effc49d51a3aeceaef421097690ac95f18",
+      "size": 11317,
+      "normalized_sha256": "c1ac7abab0643cceaebce73cb239095eb1381b2d1bacb271a9d920c5df1cf5fd"
+    },
+    ".planning/quick/260901-etn-xml-dsym-gsym-dfoo-gftp/260901-etn-PLAN.md": {
+      "role": "index",
+      "sha256": "234a21d362fbab3225b0a62fc7cfaa8aa0d3084854543670c3e9d92a3dcc524f",
+      "size": 24170,
+      "normalized_sha256": "9b28e4c30ada87ab9407e08425d3afc4950fb662d2aa71b16156ffb5512df0ef"
+    },
+    ".planning/quick/260901-etn-xml-dsym-gsym-dfoo-gftp/260901-etn-SUMMARY.md": {
+      "role": "index",
+      "sha256": "343dff2e5b3d21aef66f6ce7c6b829c2e83ee0783221bbd4f04622b2b993df6f",
+      "size": 7750,
+      "normalized_sha256": "e89bdb202a49cec4f1ab976d7879daac12f1dbafabb70495cff8e041f901a32b"
+    },
+    ".planning/quick/260901-etn-xml-dsym-gsym-dfoo-gftp/260901-etn-VERIFICATION.md": {
+      "role": "index",
+      "sha256": "3e1a621c5b94f7287e0a78896aed040e69db9d41ff395e6b7c9caa57871cf548",
+      "size": 10659,
+      "normalized_sha256": "23b7e66c14a1f1684ea70073dc04370f5b34b699ed0345a2e204e57c71c3d63c"
+    },
+    ".planning/quick/260901-j4h-4-xml-dsym-gsym/260901-j4h-PLAN.md": {
+      "role": "index",
+      "sha256": "325d204812ee994d1f065842a2cf3022e0f03e92747cccb174cbd0ef721159e3",
+      "size": 2139,
+      "normalized_sha256": "5a67193e495256acd2576fe47440a8b90cd0adb88855d0319eaa88e8b34df628"
+    },
+    ".planning/quick/260901-j4h-4-xml-dsym-gsym/260901-j4h-SUMMARY.md": {
+      "role": "index",
+      "sha256": "5c038727cd1a218eb65d3337c17e073e5ecc12e545633af3d3ff2af772013e16",
+      "size": 1765,
+      "normalized_sha256": "6052e63adb374faaecdc82482400f651ad408397bfb414e644b99ee350940f54"
+    },
+    ".planning/quick/260901-k78-cli-require-native-stdout-nativecomplete/260901-k78-PLAN.md": {
+      "role": "index",
+      "sha256": "0b2bf07fbb33f271e029f45d2e01d9c9e24d3ec5cdc3519387ff6adb9183b459",
+      "size": 27593,
+      "normalized_sha256": "c607dafcecf1c0e487dca74c5508cba1ee926ad78064e765dcf430eaa82418b8"
+    },
+    ".planning/quick/260901-k78-cli-require-native-stdout-nativecomplete/260901-k78-SUMMARY.md": {
+      "role": "index",
+      "sha256": "082b7d582476d8614ede1637b20ff837a3217e1827428349adbbe0c7e84d9f93",
+      "size": 5822,
+      "normalized_sha256": "df3de9372e8fa537dad640a47889eefc52aed2801c78bd49bbc439b522f1a018"
+    },
+    ".planning/quick/260901-k78-cli-require-native-stdout-nativecomplete/260901-k78-VERIFICATION.md": {
+      "role": "index",
+      "sha256": "3d7ae6154a0b82fb93db4e7be184e507a90531f664ba154d2e9a5d6e15c34919",
+      "size": 10764,
+      "normalized_sha256": "ef7d7d4099b398c7cb3db4f60bcc8a265efb208e87a0eacf80fa3c3437742e3c"
+    },
+    ".planning/quick/260901-lse-disa-converter-cli-docs-pc-md/260901-lse-PLAN.md": {
+      "role": "index",
+      "sha256": "1947867960630f8e00c7d79b12703049c133460bede90748caf9830e53f36af4",
+      "size": 12441,
+      "normalized_sha256": "99fb913bb637bbadfc772808fd49643eebceed8f690b85ca127312fa008e723c"
+    },
+    ".planning/quick/260901-lse-disa-converter-cli-docs-pc-md/260901-lse-SUMMARY.md": {
+      "role": "index",
+      "sha256": "bb5ad159ae2e6b324fdc6ff967449563871f8a20ecf5b413dfb570f7f412c7b4",
+      "size": 5632,
+      "normalized_sha256": "c2364937110ef1c3ac18a30e7505d49b4d23b7456430da7c2cbcaee8b706f416"
+    },
+    ".planning/validation/cpp-release-matrix-report.json": {
+      "role": "index",
+      "sha256": "59994273c82140d3034d864835e72c9485ada31264267cc55e1dcea6878248b6",
+      "size": 16626,
+      "normalized_sha256": "9a1abf6bf495328345484d939846e9481550de28db5a8e54d846b5b6fa08667a"
+    },
+    ".planning/validation/disa-symbol-roundtrip-report.json": {
+      "role": "index",
+      "sha256": "8bfdaf9b8bae201c56895c77b17a1773b4d51dafb2fa29fd79f39f0a985cdc98",
+      "size": 2847,
+      "normalized_sha256": "1a1dd62038eb685717a015c3819ed20a09836e5da3449477e9b9aa62e9718ecc"
+    },
+    ".planning/validation/performance-baseline.json": {
+      "role": "index",
+      "sha256": "8434628de91727e1ed10cf0ecc556945da7408a4ea1d3475050f596138675022",
+      "size": 4046,
+      "normalized_sha256": "1f4a68e49066c4a05a51769c4739db1a6db268f3aa929a63f1831ed336b19075"
+    },
+    ".planning/validation/schematic-roundtrip-report.json": {
+      "role": "index",
+      "sha256": "74bab4034e74797b33faef7f7d65774e7f8aa3ec8fb01aebaf40653c2cae22fb",
+      "size": 112099,
+      "normalized_sha256": "44b065a5b77d56faf334152842a130de9e2f7058c0362f91f7da098b76724999"
+    },
+    ".planning/validation/windows-cpp-smoke-report.json": {
+      "role": "index",
+      "sha256": "59b0fc88619ce1a17438075a659b9031bb8bc2f127ebeb3bfc113fd587137321",
+      "size": 881,
+      "normalized_sha256": "41f79b8c897c60f18ea9f1beb7c82894d6d154e0b81bc68a73ad0d6182d7ca5e"
+    },
+    "4xxx": {
+      "role": "index",
+      "sha256": "0c1cbd4977f7a06e15f3e867b61b5703068032bc610599582fbb9dcb075bd834",
+      "size": 250531,
+      "normalized_sha256": "0a9cdd1e995ac5b10ddef031b174b5990b764a187208c2becd249b790d7dec5d"
+    },
+    "4xxx.kicad_sym": {
+      "role": "index",
+      "sha256": "947f37d400649f17126b06d4ef6a389cac00bf5b5f3c7835f8a40e178ec1abb5",
+      "size": 304767,
+      "normalized_sha256": "1e809c11ed32ab09874e28c5b973c5e07871c7c4822e5b9e6f15ebc601b9efb8"
+    },
+    "74xGxx": {
+      "role": "index",
+      "sha256": "db54d9888f5de8e14b1326e4a8fa67cfa6c04d027ad1c4dc9f7d92e65fff4bcb",
+      "size": 246388,
+      "normalized_sha256": "f50280e788b880028c33f57e1d3126c7d7c1d11a0864a89d7f81cc3fc8c45853"
+    },
+    "AGENTS.md": {
+      "role": "index",
+      "sha256": "62ca4fefb0182f306d0703122569386aadb57d0ef00945f1a1b67c2a71ceaac5",
+      "size": 14609,
+      "normalized_sha256": "b94a4f45a15a7d7d5eb5bc49a2aee81bbe33ff5299d6519bd52d8aaefb258468"
+    },
+    "BUSPCI.json.dfoo": {
+      "role": "index",
+      "sha256": "641163b8657e48259500ca55ac8c3ef6d9d681c4912f698cfa4e2633b3e4d189",
+      "size": 36642,
+      "normalized_sha256": "3c225ef9796bbf828ed25c5134b63a9008324ab079a2cecc3444eb655aaa0182"
+    },
+    "BUSPCI.kicad_mod": {
+      "role": "index",
+      "sha256": "a286b4fbc529d265b2a464d1de41f76347450c2130d3487c51255f23e276df32",
+      "size": 20036,
+      "normalized_sha256": "3b3b6e025c8ef0c512db5d009b42cb2e9ef097abd7aa2bc817342a7d0bcd5fd9"
+    },
+    "BUSPCI.xml.dfoo": {
+      "role": "index",
+      "sha256": "59b7702b11e5741aa298a0e29b4622502c97a1ca56fce41c3213c57136e2336b",
+      "size": 53056,
+      "normalized_sha256": "425aeedf65bfebf02f3d1a5197d37a6c81a911c6b6c8e117bb7bcec9de0b61f1"
+    },
+    "MY-STM32/MY-STM32.kicad_pcb": {
+      "role": "index",
+      "sha256": "dc31f0700292fd6a3261e1d2a4af10166d6be8c952162dcf656c28d1ba3f609d",
+      "size": 14126,
+      "normalized_sha256": "143877b6355f5b32fd0b657e14fa883198681f946543b72f28838d2b64cdc184"
+    },
+    "MY-STM32/MY-STM32.kicad_pro": {
+      "role": "index",
+      "sha256": "5962ac90311541b32b9bb78707f4a6cacb7fa90741af22416812ab79509e7b4f",
+      "size": 16431,
+      "normalized_sha256": "3b59761de04a7e59a85cb8d338545bf242f53e6ccad5ddb2492f4d7d84d64e40"
+    },
+    "MY-STM32/MY-STM32.kicad_sch": {
+      "role": "index",
+      "sha256": "227a6bf5ebbdf15257e1ba3520b600baf02550d35f866d565702ba0763d3f69d",
+      "size": 121892,
+      "normalized_sha256": "ec6843279445476e0bdd8e98f09174aeffedd1755e4a82ac02c08dc380f6744b"
+    },
+    "MY-STM32/TLP250.svg": {
+      "role": "index",
+      "sha256": "2b4078c19fa44c8c716aed5a915a290ce9b3c031ed539d7cd3b25a1e3c63a346",
+      "size": 21763,
+      "normalized_sha256": "773c79051065538487d41d5301aea160eb15e02bed5eadbdd3d3540eec70e01b"
+    },
+    "README.md": {
+      "role": "index",
+      "sha256": "830c0f3c114d1f05feeabdc24408316e634be0b91222e777494668bd826b9d17",
+      "size": 3268,
+      "normalized_sha256": "80e723607104d6dbb1d011e2ed8c06efcd715f4a54b62ec27fe4f5acc38a4696"
+    },
+    "ROHS.gftp": {
+      "role": "index",
+      "sha256": "002b82399d48ae42b0d3e851f52de99a7d4df32a10b263d9e7a6ffb4432364ae",
+      "size": 79579,
+      "normalized_sha256": "d006ae17c34b7619ee17ec9b0d0ae6e90cccd16cc325f5a3a9d5650016a033c6"
+    },
+    "aoci.code.txt": {
+      "role": "index",
+      "sha256": "96398c8246831bc1dea26a8a345c96643790df761caa3fa9df3f4d0b5995249a",
+      "size": 34639,
+      "normalized_sha256": "96398c8246831bc1dea26a8a345c96643790df761caa3fa9df3f4d0b5995249a"
+    },
+    "aoci.meta.txt": {
+      "role": "index",
+      "sha256": "fbc304fa05182547e96f1f8404c7c30ad6c366bba9589523f1019c2c1da0427c",
+      "size": 1989,
+      "normalized_sha256": "fbc304fa05182547e96f1f8404c7c30ad6c366bba9589523f1019c2c1da0427c"
+    },
+    "aoci.txt": {
+      "role": "index",
+      "sha256": "dee00791a4d51eada646d8941ceaf8c44f067f4bafc9c5e7e076f5700d43e7cf",
+      "size": 311,
+      "normalized_sha256": "dee00791a4d51eada646d8941ceaf8c44f067f4bafc9c5e7e076f5700d43e7cf"
+    },
+    "cpp/.clang-tidy": {
+      "role": "index",
+      "sha256": "4ce648e1d6340dbb413d0b33ddf2201e833344d1914448a1a9757b121cde11c1",
+      "size": 1205,
+      "normalized_sha256": "42a5a07111972ce65a9517837fd20b94cbfec7d326892eed2b1b08d868e30324"
+    },
+    "cpp/CMakeLists.txt": {
+      "role": "index",
+      "sha256": "b713736b08e93b077c11ef88aaadeeb56fc67f03f922b68eb0384ec1117fd9d1",
+      "size": 13644,
+      "normalized_sha256": "9c0740447fc5d368519a72958db0026df2536e811a5866e05dafebea48c332b5"
+    },
+    "cpp/CMakePresets.json": {
+      "role": "index",
+      "sha256": "a06f92d46292865f31e503f0420c842a10f14d61cbf57fc25c021877f015c78c",
+      "size": 1391,
+      "normalized_sha256": "057820597217ffa6dfca389d7579181b84f9f09ae534932e4ff978b16f281aba"
+    },
+    "cpp/README.md": {
+      "role": "index",
+      "sha256": "f6c3e829148b05d596392cd92ce4033b54e1e202352f6a91751d6e9aac16fc48",
+      "size": 1729,
+      "normalized_sha256": "f6c3e829148b05d596392cd92ce4033b54e1e202352f6a91751d6e9aac16fc48"
+    },
+    "cpp/THIRD-PARTY-NOTICES.txt": {
+      "role": "index",
+      "sha256": "aded017b548c30996056fc88cfb0241c795785f32ece62fb0059697c1fec2b5e",
+      "size": 2553,
+      "normalized_sha256": "0b6d4b5408674d3e985ccc072b4cb53a618aad204d2f7bcb51ab682a8430a228"
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "db7f65766cb78d4c4514db769e13adb5502308b8ed410950685953d5452f28f8",
+      "size": 66747
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "795340bb6bf7e2c655385deecc781d9efd6b908139d1a1cb90ef69ff0c81f305",
+      "size": 93948
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6be3938e32962b8d83df6ca0d7ad4dd3e5271188dca9da04bd3d60d18f829071",
+      "size": 70839
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "5f4ba6fd61c493aca420964ccfa303162691aa6c9e7ee3a5beb9509d9752cded",
+      "size": 39596
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "849054af15db09be999bf2769c989799143a3364dedb1c6cc4c84e50b1b75a12",
+      "size": 9783
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "17b4582e6fa7e9bb707e27fcee2a1ff4167c58c03befff0a618adf68591eaff1",
+      "size": 133315
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c7426479f167cbdcf349bc2097d45b964c24c4bb7cd58e7dbfec00ba2e9cfc7f",
+      "size": 319002
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "edd4c1ec82224c8665b4af6e5fea83c0aef7d3945111477c96c396392e2d2b71",
+      "size": 101456
+    },
+    "cpp/build-aoci-20261012/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/cli/artifact_filename.cpp": {
+      "role": "index",
+      "sha256": "5dda7c5de77b30859d67781a6f9853e74d54565c1f078fe3470b23594e2a2e4a",
+      "size": 2690,
+      "normalized_sha256": "e9cd14fac591941f147a1b8e1329c7f28c7488c69d9c7ac9fb5275dc65b75c92"
+    },
+    "cpp/cli/artifact_filename.hpp": {
+      "role": "index",
+      "sha256": "05ee83a6429324afe73236940f8e5cc262edddeaaf7a6747cd3869a607743f81",
+      "size": 536,
+      "normalized_sha256": "ea414cdd53abac715092179e232d31370a8ecf9631aa91501c90330fc1b19bf5"
+    },
+    "cpp/cli/input_loader.cpp": {
+      "role": "index",
+      "sha256": "6be0cc5081a069892bc6fe6819520d9c4202e088586ef240d0b59dee3c126236",
+      "size": 9124,
+      "normalized_sha256": "36b6b308d2a83d17ccba9bf9b8a5f6342e9f0d5b1c07b4d5c54b66048bf15d7b"
+    },
+    "cpp/cli/input_loader.hpp": {
+      "role": "index",
+      "sha256": "6e5cd4cfc2f9556291cb8dfbff1ac92a9c09b93c6c27a5339d188df263e84958",
+      "size": 1013,
+      "normalized_sha256": "7949e718050e2d332b379e476db2f7af6ab58a2f0ffe33b5fb273f1c814def63"
+    },
+    "cpp/cli/main.cpp": {
+      "role": "index",
+      "sha256": "cfb402cd3006e62e97d7cd2061ab5ce97ef42b3865b5029be5332515b7f00348",
+      "size": 10605,
+      "normalized_sha256": "ead5299210ca6eb3311d028a6f759f3f2ac9590eeae14b0adeea71638b05ac1e"
+    },
+    "cpp/cli/path_utf8.hpp": {
+      "role": "index",
+      "sha256": "da2fa2eb4888b89874237aafb15945327b880c89ea1ff33e928fa6d77bdaa6a7",
+      "size": 523,
+      "normalized_sha256": "da2fa2eb4888b89874237aafb15945327b880c89ea1ff33e928fa6d77bdaa6a7"
+    },
+    "cpp/cmake/DisaConverterDependencies.cmake": {
+      "role": "index",
+      "sha256": "eb971ea18e6fef73194589940613a7ea6e8032dec12d8a15b6bfd77864e78ba4",
+      "size": 2385,
+      "normalized_sha256": "a43a3658d104a948769548117a6c120946f7dc978eaf5c0b6a8ce755bcd4390c"
+    },
+    "cpp/cmake/ExpectCliResult.cmake": {
+      "role": "index",
+      "sha256": "d095256e2a295aca26d774d1cfc05cd75bd7dff8b7cc374c361949fbedbab056",
+      "size": 4254,
+      "normalized_sha256": "dbaa87a046b285bbdc4cc2646a8b673b0237160935d16a26976c00ff5bc4a163"
+    },
+    "cpp/contracts/pc-stdout.schema.json": {
+      "role": "index",
+      "sha256": "0873d67c3f11801b1f02d1fa690de9362cd0f5386ccead4fe26c38a4c67b0f4d",
+      "size": 2402,
+      "normalized_sha256": "7bb93203fbd18f4df59951ddaccabfd74b2e27380a7040af21cdebcb50754537"
+    },
+    "cpp/include/disa_converter/converter.hpp": {
+      "role": "index",
+      "sha256": "126e6d61fdeda7c999ce1027bf2dff19dab65c8f948aa3b6b3e22060edc20f2d",
+      "size": 580,
+      "normalized_sha256": "a29cb016241784be491fafb51a3916ed47cb424d7529ac7560d4c082c522e891"
+    },
+    "cpp/include/disa_converter/core_contract.hpp": {
+      "role": "index",
+      "sha256": "10b3354eed29b5fa1e0cfefa3a7dc5e3c9208915fc20f899f71eaf515f3b2081",
+      "size": 1243,
+      "normalized_sha256": "f522b00413c5c24e582ff7203f1d4626d5cb340d52a162e6019746795ea83332"
+    },
+    "cpp/include/disa_converter/disa.hpp": {
+      "role": "index",
+      "sha256": "7287201d71a1a44be4e36a54d019624c70ca13d37c27a872197c785256870991",
+      "size": 3840,
+      "normalized_sha256": "0e0d6e6c5f4df48889ae0de7a910a448bf92a32b67c60e5551b3e93d7b7d41d1"
+    },
+    "cpp/include/disa_converter/footprint.hpp": {
+      "role": "index",
+      "sha256": "f39ba0f09fdd517fa51c363da310ec7b51ca82fd6eb4087ffab28faca33fd0ec",
+      "size": 6230,
+      "normalized_sha256": "6db722ee29cf7b15e4b8f8f176921cdad37ab251307c2eeb5764ee39be1ff28c"
+    },
+    "cpp/include/disa_converter/formats.hpp": {
+      "role": "index",
+      "sha256": "14915450ad19dd97cb25f82dae9ce16e55b7b6c40c889f227b0ec5012d927bbb",
+      "size": 1404,
+      "normalized_sha256": "a9bd890fbedd4ce65893851202e6ff282a9bb547dd64cb7e5498cab254ee0441"
+    },
+    "cpp/include/disa_converter/sexpr.hpp": {
+      "role": "index",
+      "sha256": "e5a0e0777ec6e55f4ec356574a3513abf4441e2a82cfed830a82621a021e87ef",
+      "size": 2590,
+      "normalized_sha256": "d7ddfb21e3917fc494cd14f6d32f69a5d63151471f42c107124c46e151e22773"
+    },
+    "cpp/include/disa_converter/symbol.hpp": {
+      "role": "index",
+      "sha256": "22d3d7cfb23b1d02b865107b46ec6b270c256d12c5a9368e920cf28c20bf868c",
+      "size": 2715,
+      "normalized_sha256": "d3f326042f89447a646899769791aa1691dfb59d837f3a8efea61d67abbd4531"
+    },
+    "cpp/src/converter.cpp": {
+      "role": "index",
+      "sha256": "e1b5f52c47da7788fbbbd261c63c502a960e8cba7f3287ea795234829ef3398d",
+      "size": 12071,
+      "normalized_sha256": "ba63324ca8a8061b8556ff4d42a4bd50d1a61be7bdd31101f7a2ef9926d0f725"
+    },
+    "cpp/src/core_contract.cpp": {
+      "role": "index",
+      "sha256": "e97e72c42778438f05a4c0bc788b9182104bfebd8fb31714315157fcad7f6d52",
+      "size": 5035,
+      "normalized_sha256": "8915c7c390202b3b573326286d48d382df0e41f130b52a7339a5f3da8ddc50e9"
+    },
+    "cpp/src/disa_footprint_xml.cpp": {
+      "role": "index",
+      "sha256": "a971fe3f11a7b731cd8ff968db5fb8d90ae53edf8f2d177a4f2f5822d5512bed",
+      "size": 19592,
+      "normalized_sha256": "db3133788ef3789e8aadcd1a50f37d91fd824e5113beea6905bfe58879e800e7"
+    },
+    "cpp/src/disa_geometry.cpp": {
+      "role": "index",
+      "sha256": "b1fbe03e1a39349754403633d3bdaef961810fe5b25555d811e112f27386d67b",
+      "size": 4824,
+      "normalized_sha256": "b1fbe03e1a39349754403633d3bdaef961810fe5b25555d811e112f27386d67b"
+    },
+    "cpp/src/disa_geometry.hpp": {
+      "role": "index",
+      "sha256": "1e7403f45d59f12473ec239679306f878e40ca8aa869978ad6b6b161eef4a292",
+      "size": 780,
+      "normalized_sha256": "1e7403f45d59f12473ec239679306f878e40ca8aa869978ad6b6b161eef4a292"
+    },
+    "cpp/src/disa_reference_graph.cpp": {
+      "role": "index",
+      "sha256": "f6983c1fdda6347d9b708b46a355a3058ac754da950b98d204d3143f309b52ff",
+      "size": 2776,
+      "normalized_sha256": "f6983c1fdda6347d9b708b46a355a3058ac754da950b98d204d3143f309b52ff"
+    },
+    "cpp/src/disa_semantic_validation.cpp": {
+      "role": "index",
+      "sha256": "5f7a2b8fb542b9b9af25688ed4a94a984b95880bbcdd03a530d1cd47bedfa80a",
+      "size": 14421,
+      "normalized_sha256": "5f7a2b8fb542b9b9af25688ed4a94a984b95880bbcdd03a530d1cd47bedfa80a"
+    },
+    "cpp/src/disa_semantics.hpp": {
+      "role": "index",
+      "sha256": "3aa2da5a7c31cbb67843d6fbecdee881170d2cc816028b0e3df5d6b0038f90b6",
+      "size": 1014,
+      "normalized_sha256": "3aa2da5a7c31cbb67843d6fbecdee881170d2cc816028b0e3df5d6b0038f90b6"
+    },
+    "cpp/src/disa_standard.cpp": {
+      "role": "index",
+      "sha256": "b439f767fd72ad8fb6d6efe62ae8f62060032102d6d25bb501e7785743da3803",
+      "size": 12061,
+      "normalized_sha256": "b439f767fd72ad8fb6d6efe62ae8f62060032102d6d25bb501e7785743da3803"
+    },
+    "cpp/src/disa_standard.hpp": {
+      "role": "index",
+      "sha256": "a60041edca0d6f6b42196e340c9b300ad30cc6979b8e3256c5540b3695e5ba91",
+      "size": 1433,
+      "normalized_sha256": "a60041edca0d6f6b42196e340c9b300ad30cc6979b8e3256c5540b3695e5ba91"
+    },
+    "cpp/src/disa_standard_schema.inc": {
+      "role": "index",
+      "sha256": "fe8ee4a4d4b1be57d4a732dd8a600fa706a6ec44d4165a9f415ddbfef6c444d8",
+      "size": 12426,
+      "normalized_sha256": "fe8ee4a4d4b1be57d4a732dd8a600fa706a6ec44d4165a9f415ddbfef6c444d8"
+    },
+    "cpp/src/disa_symbol_common.cpp": {
+      "role": "index",
+      "sha256": "c44663e6043b8895abfc999d9559f24089b03b5579eb2e0a65653da9f161a05f",
+      "size": 1307,
+      "normalized_sha256": "499a8b5cd8fd8c8b52f5daab16d1bc1c3370df8600e1cab3976e93a5f84c4d5a"
+    },
+    "cpp/src/disa_symbol_common.hpp": {
+      "role": "index",
+      "sha256": "71076452c56d4b827ef86d2a20dda2c242d498857a05f19081d3bcb0821d8809",
+      "size": 796,
+      "normalized_sha256": "eeca105bdad0df5de7070b32e8aca035082b4dfd43c1ee6d7111fab95dd34391"
+    },
+    "cpp/src/disa_symbol_defaults.cpp": {
+      "role": "index",
+      "sha256": "6bbad20fecb5f7cdf2d325c9ff9bef09c9343600380dc147a27ea79a21869ba6",
+      "size": 5711,
+      "normalized_sha256": "bb1852da27a9e4c39cbf3a7dc4ada044fb96228291c5cdf38e94f60f3d1266cf"
+    },
+    "cpp/src/disa_symbol_defaults.hpp": {
+      "role": "index",
+      "sha256": "4b60c08fd7f7a23b2306f3f09bcd5edf6e6b7731033d5e5b193fab303b1e0099",
+      "size": 294,
+      "normalized_sha256": "f76e605a9972f2d9ece6fd82f6d854593c0f0b7c03292125719a21fc967cb1c1"
+    },
+    "cpp/src/disa_symbol_ellipse.cpp": {
+      "role": "index",
+      "sha256": "8bc3fa89c8700325608b86e80b393de1e78ebe499a1a60139da5b2c1decea9f4",
+      "size": 3694,
+      "normalized_sha256": "8bc3fa89c8700325608b86e80b393de1e78ebe499a1a60139da5b2c1decea9f4"
+    },
+    "cpp/src/disa_symbol_ellipse.hpp": {
+      "role": "index",
+      "sha256": "a5ece1d2ea837032835a58298692846a44c4b1a2cdc0b480a36d1465c31c68d2",
+      "size": 322,
+      "normalized_sha256": "a5ece1d2ea837032835a58298692846a44c4b1a2cdc0b480a36d1465c31c68d2"
+    },
+    "cpp/src/disa_symbol_geometry.cpp": {
+      "role": "index",
+      "sha256": "8eb611e878cf0a4324c7ff9946812f1b272475901a598d0ca1ab0a3b382814ce",
+      "size": 6556,
+      "normalized_sha256": "8eb611e878cf0a4324c7ff9946812f1b272475901a598d0ca1ab0a3b382814ce"
+    },
+    "cpp/src/disa_symbol_geometry.hpp": {
+      "role": "index",
+      "sha256": "3a5ef93457ae8269f97a76259f9027192b0f13c4c4470efaafe7756828d84637",
+      "size": 1344,
+      "normalized_sha256": "3a5ef93457ae8269f97a76259f9027192b0f13c4c4470efaafe7756828d84637"
+    },
+    "cpp/src/disa_symbol_package.cpp": {
+      "role": "index",
+      "sha256": "807b12f58cf79a294cb46cec9c41422a5dbcfeee886a8b2964b677f048fb2094",
+      "size": 16569,
+      "normalized_sha256": "2d1fad7488be6e8a4e570eff80b6adeef672234a65121a7bd63f7d00b21ddb6a"
+    },
+    "cpp/src/disa_xml.cpp": {
+      "role": "index",
+      "sha256": "d7b3603db3ab6f8f13acbf5629c2a8084dc3ab419299ed3f6a792b3429b20967",
+      "size": 15853,
+      "normalized_sha256": "152367893382438e893918914bda743f7d3deb5cdfaa80078cf4ad0a60335070"
+    },
+    "cpp/src/disa_xml_document.cpp": {
+      "role": "index",
+      "sha256": "44b4156f43797e28e06c577f2fd1cbb579c0ee3efd9765300b426c45b5555b85",
+      "size": 15866,
+      "normalized_sha256": "b930f410adc11d8fc45bf05bc083a41bb8de8ab38b4c4825e5fa68c4d34c20a4"
+    },
+    "cpp/src/disa_xml_document.hpp": {
+      "role": "index",
+      "sha256": "8d73922ecfd3611bca88fa4e3db9e0fb46ef7461d8237690adb9596b77f166c1",
+      "size": 1924,
+      "normalized_sha256": "fe444ccd6140dcbd8cabb7dd3a8b6d6890529da1112175660af216dfbe8bd95f"
+    },
+    "cpp/src/disa_xml_namespace.cpp": {
+      "role": "index",
+      "sha256": "0d506efa5d8ed12d08d7b77248d3591b2e9e3cf2a8cc6fdaded5aa5f049b561c",
+      "size": 1765,
+      "normalized_sha256": "0d506efa5d8ed12d08d7b77248d3591b2e9e3cf2a8cc6fdaded5aa5f049b561c"
+    },
+    "cpp/src/footprint_exporter.cpp": {
+      "role": "index",
+      "sha256": "22775c5accb429425631b1660c6920e0cbc3aceb88f48d4a377bd65271c8b787",
+      "size": 4710,
+      "normalized_sha256": "90513e7ac42e4de584255f65363c3f14865c17b69cb9f46c4d3592a70d739e25"
+    },
+    "cpp/src/footprint_geometry.cpp": {
+      "role": "index",
+      "sha256": "82acbe1f86417c94a8abd89b87305a4b69a35e0f63516ea097dc645c450608be",
+      "size": 13834,
+      "normalized_sha256": "bff35af312dda99ffe61bfacdef597736f3b8549fdb359bad9daa69c8eaf82c5"
+    },
+    "cpp/src/footprint_geometry.hpp": {
+      "role": "index",
+      "sha256": "623eabe70e62b04b843e894015cf68e4aa336ad503ffe08656349a92e12c0753",
+      "size": 2213,
+      "normalized_sha256": "c05d2400f2d943946e9d2d1d78f6e677e298f8a8a6b12a21cec1e8ac056da5fb"
+    },
+    "cpp/src/footprint_ir.cpp": {
+      "role": "index",
+      "sha256": "2db9942a06a2d89dee27e6629394a0074094a7317e87a0d10f52d9924f5e162d",
+      "size": 19748,
+      "normalized_sha256": "9cb5903adb223e4a52fbd1a0c3928a27cfc8be30b79f3051680c32c35460e71a"
+    },
+    "cpp/src/formats.cpp": {
+      "role": "index",
+      "sha256": "006aebac17cabb93b6bbce2dae16215d95f26138585fbc75989079a638e77e86",
+      "size": 4221,
+      "normalized_sha256": "af3cdf602cbaa95067faf47c5cbbd1cbe284bdf6c51d4b9fcb2b571cc4694e29"
+    },
+    "cpp/src/gftp_exporter.cpp": {
+      "role": "index",
+      "sha256": "5f4ce69a4a177c438a51f7a086d52a87ecae71ee7d8cd800c85e5cfdf324fedc",
+      "size": 18825,
+      "normalized_sha256": "73fd0c4b382278f167925ceb4d23ac037659c0ef95bd61d91c302e1181840cca"
+    },
+    "cpp/src/gsym_exporter.cpp": {
+      "role": "index",
+      "sha256": "79c4f1bf1f1dc63dbc0db22263c44adc46d7c324d4958bdeca5bfdb82268f80f",
+      "size": 9901,
+      "normalized_sha256": "cf17a3fec7dc7d0ac836faf14462afcf06ffab8c85bb0bdc6097297aa7b75e6b"
+    },
+    "cpp/src/sexpr_parser.cpp": {
+      "role": "index",
+      "sha256": "6d999baf43ef0322d3f68b6848047f558db3b4b19285695766bb67dd98e2a525",
+      "size": 2072,
+      "normalized_sha256": "6c081144c1163ae8fcb1a80455b8d047f8f23822e9fb09c02f4888a693aaa38e"
+    },
+    "cpp/src/sexpr_printer.cpp": {
+      "role": "index",
+      "sha256": "9175155518047211a8657340243427bdeefbd66f92c89c493bb491978af32b38",
+      "size": 4703,
+      "normalized_sha256": "7a7c712287dafbca6ebf3d92b06eba8d531e78c5ffeefac302688f803aa17d2b"
+    },
+    "cpp/src/sexpr_tokenizer.cpp": {
+      "role": "index",
+      "sha256": "923ae5c57892b2138a6e4afbd081e4436b2cef3ab9bdc4c89ed51845b303ff6b",
+      "size": 10806,
+      "normalized_sha256": "cb409cb83f83dadb3b09f52ba0ff062900bae39022403e5a6b2949af1f9a5af8"
+    },
+    "cpp/tests/conversion_contract_test.cpp": {
+      "role": "observe",
+      "sha256": "4a9805fb83a8218dc163c0e2eb01a133496d40e61e9c15fd138c58a6983463f3",
+      "size": 12394,
+      "normalized_sha256": "be8becc035ea1db4d62eea8a91b43ddea19720d54aaed8d5ba3edd1d4ce6dea1"
+    },
+    "cpp/tests/converter_edge_test.cpp": {
+      "role": "observe",
+      "sha256": "802cbb04f206848fcca445cf4ca9e09ae22d3c67c741a6b86d81f9c25f5dde86",
+      "size": 19827,
+      "normalized_sha256": "51b3073b6d239c7f814ffa0cdd8dd7bafb81727f1d7bd0d94b351ead46677c22"
+    },
+    "cpp/tests/disa_xml_document_test.cpp": {
+      "role": "observe",
+      "sha256": "78df37c2794b2f3e1347d1e30509f5db24487d4bbd6bdf1cbe0f9d78cfdc2bf1",
+      "size": 8698,
+      "normalized_sha256": "4844ea47550d9bfb3edca869848b6d2532805a7997d8c2e0c019fa5b8e20d8dc"
+    },
+    "cpp/tests/gftp_guard_test.cpp": {
+      "role": "observe",
+      "sha256": "38d7095373f1cb84ab74f9613acab1aa01a724c5769a72a607aefb755729840f",
+      "size": 2116,
+      "normalized_sha256": "c9e7768a5f0bc95c5b61b94c28017103f2c5cfc0314f6885e057fc2bdf4fd916"
+    },
+    "cpp/tests/sexpr_test.cpp": {
+      "role": "observe",
+      "sha256": "6e77f4756f43d315f745ac3e9f56fc9d8591b8bbed6ee09082a5aedda5b51193",
+      "size": 1171,
+      "normalized_sha256": "404f20eddaa6d1f2a7bf88697779e273586d15549c85801ad58e45473f6bd3e2"
+    },
+    "cpp/tests/standard_rules_test.cpp": {
+      "role": "observe",
+      "sha256": "1752aa62b1e0632329fe187e6634c1f21f21fca1cf6342374f89651c8a79330e",
+      "size": 26179,
+      "normalized_sha256": "1752aa62b1e0632329fe187e6634c1f21f21fca1cf6342374f89651c8a79330e"
+    },
+    "cpp/tests/stdout_schema_test.cpp": {
+      "role": "observe",
+      "sha256": "e6565e7c112245ae1ab5c2fa7406bf8db37aae340b794bbaf3b17581a27a7acd",
+      "size": 7796,
+      "normalized_sha256": "2294d2039e1c14cd37a2189dede56550df534d9f4a9767b4b78dd88912eab530"
+    },
+    "cpp/tests/symbol_ellipse_test.cpp": {
+      "role": "observe",
+      "sha256": "5ea43dc7a2466d810935a0e6f2e312fb4474713bd6632dd3497f173eb2c013b9",
+      "size": 9896,
+      "normalized_sha256": "5ea43dc7a2466d810935a0e6f2e312fb4474713bd6632dd3497f173eb2c013b9"
+    },
+    "cpp/tests/symbol_subpart_test.cpp": {
+      "role": "observe",
+      "sha256": "1b303bde3630dcd76b4f57edd32ac96c8113ce32d04ad76007b0460bca1eb2f0",
+      "size": 15125,
+      "normalized_sha256": "b40bb3a5ed41aa6c8f42bc362732467814b0f3b3af327e271b59569d202cfa25"
+    },
+    "cpp/third_party/DEPENDENCIES.md": {
+      "role": "index",
+      "sha256": "92d149083f11b4e85c8db1bad2d1fd4fa8af92c22c1f6a4862cdcfa5210c218e",
+      "size": 1837,
+      "normalized_sha256": "2bc11ee54572507d5f210231f65631d7a37229ad4371f87c0eef658ac860ef85"
+    },
+    "docs/C++项目图解.md": {
+      "role": "index",
+      "sha256": "5a5dccbb5b7590836cab9af84a94ba3c270835ca700683361c69b0a1b0d10b22",
+      "size": 34762,
+      "normalized_sha256": "5a5dccbb5b7590836cab9af84a94ba3c270835ca700683361c69b0a1b0d10b22"
+    },
+    "docs/pc端使用指南.md": {
+      "role": "index",
+      "sha256": "bf82c3d9d8278fc3f2490118b31960f69eeaaa37f22782fa32fe94fde62b78b3",
+      "size": 9358,
+      "normalized_sha256": "e083be1d471c57dbe21bf6e2038076c06d49e9af5373d03e096d6df331409891"
+    },
+    "scripts/extract-disa-standard-schema.py": {
+      "role": "index",
+      "sha256": "3b47200027a67590ec664f0ab0791f3b7f7d6d9175fc1655fa4f8936a35a0c4e",
+      "size": 3858,
+      "normalized_sha256": "3b47200027a67590ec664f0ab0791f3b7f7d6d9175fc1655fa4f8936a35a0c4e"
+    },
+    "scripts/linux-cpp-release-smoke.sh": {
+      "role": "index",
+      "sha256": "1893e4cc487f3c386262d75ddb581c2e08ccd0176fd337aa25fd2a0d475d4518",
+      "size": 15149,
+      "normalized_sha256": "303ca8aac51380233406ee1bc6724b44eb76ff931975272b943954ac6d928ce6"
+    },
+    "scripts/test-disa-semantics.py": {
+      "role": "index",
+      "sha256": "d4e3222f889928751ed1a161abbaa86d65620571de3d1172267551eb428485f3",
+      "size": 9898,
+      "normalized_sha256": "75055a16ae9f0ad8fade4e72f1a228fba758eaf39d03c2a409a7facf414d8435"
+    },
+    "scripts/verify-forward-corpus.py": {
+      "role": "index",
+      "sha256": "e2184f84f7a53bea8493499653e6fd262f80610340c7daf5f2e71f2c89263989",
+      "size": 13342,
+      "normalized_sha256": "5af8d9ca3df9609794ae8783fd4e8d2549915fdfedcef99304fd1d98c91e11be"
+    },
+    "scripts/verify_disa_semantics.py": {
+      "role": "index",
+      "sha256": "d5cd2adea21721f0f93e771128806d1e79e64bd2734fd511d75fd71d4d2ef082",
+      "size": 12246,
+      "normalized_sha256": "c3d9141d73d3a994c834b92783dd2bc4442e49a0c8fa78cbcab0e3fdfbd0ba0e"
+    },
+    "scripts/windows-cpp-release-smoke.ps1": {
+      "role": "index",
+      "sha256": "3dfdd868a59457806cbb8dcfa25867845f4e3b64342fb9da0807a072dd39b4d5",
+      "size": 15251,
+      "normalized_sha256": "418f2cf37c5386dc21db403dcbd1dc522e143cb4d9b321f1adba6b743bc79271"
+    },
+    "scripts/windows-x86_64-cross-package.sh": {
+      "role": "index",
+      "sha256": "1fe337d5f55cbf4312e5dddc1494838d298edaefeb2b11a870a787d3965280cc",
+      "size": 3392,
+      "normalized_sha256": "d8d74fa4f96aab7b6f8451edac105b5c30a8199051ff323a01a323003527081a"
+    },
+    "scripts/xml-forward-conversion-smoke.sh": {
+      "role": "index",
+      "sha256": "87152e6f5bccae0f6ed1b850683a3b7e022967c38fdeee1018d35d14fbfaa988",
+      "size": 5737,
+      "normalized_sha256": "d01dcdbdd5661960d5d079445a45b78a801d846b6f2a9a52034125b98dfbf99f"
+    },
+    "sys.dsym": {
+      "role": "index",
+      "sha256": "052044604a844efb6af2689e3de53c2ae4d8e40078abf2ca093c3de738f7bae7",
+      "size": 28058,
+      "normalized_sha256": "4a6eda87c0cacc9e3f16fd481767fb9563d968935efaa7ef6b79cad27235c2cf"
+    },
+    "tlp250.kicad_sym": {
+      "role": "index",
+      "sha256": "5eceeba3127e23c9fe5347566609e332204db3d3e1b129c10c937e0698eb907a",
+      "size": 10088,
+      "normalized_sha256": "e4287c2a05ad1b419f65349d3f19c31e1c6b0db8462dd71ac7103f604f063be4"
+    },
+    "video_schlib_VCC.json.dsym": {
+      "role": "index",
+      "sha256": "16147417c1bc73c53ba84ea41e2bc8ffb962f0f9c92683167fee3e3663eaa036",
+      "size": 4629,
+      "normalized_sha256": "656e62a6dd095942e0df19f28bd12a62edb7453967416c3b3a16cc0c0bc4f45e"
+    },
+    "video_schlib_VCC.xml.dsym": {
+      "role": "index",
+      "sha256": "224104aba8dd36cabac75d88752450e34514eafc2f8fe2f0f3d3b7a9152bb67e",
+      "size": 6138,
+      "normalized_sha256": "bfa8690654b942a09d20575c6af4b7d092fad1219caa357d5ff851b70cca24dc"
+    }
+  },
+  "managed_scope": {
+    "version": "managed-scope-baseline/v1",
+    "policy_identity": "3b029307ca9a998f7863146b9aae29089dbd7d695d8e543a5334a9ba32f41394",
+    "observe_change_policy": "review_required",
+    "budget_policy_identity": "15e9b37a6c57e9bf03c9df3d0d049eb5b9a7f5540f9d34960408114e2538a32d",
+    "budget_policy": {
+      "version": "cognition-budget-policy/v1",
+      "mode": "enforce",
+      "whole_index": {
+        "target_tokens": 200000,
+        "warning_tokens": 300000,
+        "max_tokens": 400000
+      },
+      "r": [
+        {
+          "min_c": 1,
+          "max_c": 4,
+          "target_tokens": 25,
+          "max_tokens": 50
+        },
+        {
+          "min_c": 5,
+          "max_c": 7,
+          "target_tokens": 45,
+          "max_tokens": 90
+        },
+        {
+          "min_c": 8,
+          "max_c": 8,
+          "target_tokens": 70,
+          "max_tokens": 140
+        },
+        {
+          "min_c": 9,
+          "max_c": 9,
+          "target_tokens": 90,
+          "max_tokens": 180
+        }
+      ],
+      "s": [
+        {
+          "min_c": 1,
+          "max_c": 4,
+          "target_tokens": 20,
+          "max_tokens": 40
+        },
+        {
+          "min_c": 5,
+          "max_c": 7,
+          "target_tokens": 40,
+          "max_tokens": 80
+        },
+        {
+          "min_c": 8,
+          "max_c": 8,
+          "target_tokens": 70,
+          "max_tokens": 140
+        },
+        {
+          "min_c": 9,
+          "max_c": 9,
+          "target_tokens": 100,
+          "max_tokens": 200
+        }
+      ]
+    },
+    "apply_authorization_mode": "auto"
+  }
+}

@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: ready
-last_updated: "2026-10-09"
+last_updated: "2026-10-12"
 ---
 
 # Project State
@@ -46,6 +46,7 @@ last_updated: "2026-10-09"
 | 261008-ofx | A/B 子件属性隔离与引脚标签重影修复 | 2026-10-08 | 8e36d7d | 23项CTest、smoke、14+BUSPCI、1057文件通过；Genesis待验 | [261008-ofx-subpart-isolation](./quick/261008-ofx-subpart-isolation/) |
 | 261009-fzl | 修正符号文本角度单位并定位剩余重叠 | 2026-10-09 | c75a6b4 | 23项CTest、smoke、14+BUSPCI、A0924通过；Genesis隐藏字段显示待查 | [261009-fzl-symbol-text-angle](./quick/261009-fzl-symbol-text-angle/) |
 | 261009-icr | 删除多部件额外隐藏字段与原点堆叠 | 2026-10-09 | 4ba4583 | 23项CTest、smoke、14+BUSPCI、A0924通过；目标显示待验 | [261009-icr-disa-subpart](./quick/261009-icr-disa-subpart/) |
+| 261012-kzy | 接入 AOCI MCP 并建立项目索引 | 2026-10-12 | 本地交付 | 161条索引已对齐；fresh静态构建、23项CTest、前向smoke及14 DSYM/BUSPCI通过 | [261012-kzy-disa-converter-aoci-mcp](./quick/261012-kzy-disa-converter-aoci-mcp/) |
 
 ### Blockers/Concerns
 
@@ -57,4 +58,4 @@ last_updated: "2026-10-09"
 
 ## Session Continuity
 
-Last activity: 2026-10-09 - 完成 quick task 261009-icr，代码提交 4ba4583：删除额外隐藏字段与原点堆叠，转换及真实样本检查通过；标准父属性仍隐藏，Genesis 实际切换/重开未验收。
+Last activity: 2026-10-12 - 完成 quick task 261012-kzy：AOCI 项目 MCP 配置、161条源码证据索引和本机面板已建立；原生产源码与客户样本未修改。当前会话使用直接 stdio MCP 客户端，Codex 原生工具加载需要重新打开会话。
