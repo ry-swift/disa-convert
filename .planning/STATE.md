@@ -2,13 +2,14 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: ready
-last_updated: "2026-10-12"
+last_updated: "2026-10-14"
 ---
 
 # Project State
 
 ## Current Position
 
+- 2026-10-14：复杂文件性能优化完成：单次 XML 解析、规范名视图、符号验证投影复用、焊盘栈及封装根索引、无 AST 语法自检与移动所有权；Windows 文件身份及流宿主保护、实际读取计数、完整写入/关闭检查通过。容量、精度、stdout 2.0 与退出码不变。fresh Release、27/27 CTest、smoke、14 DSYM/BUSPCI、1057 文件及10组目录独立回读通过；最终程序与优化前归档版本的1057份完整字节/诊断/metrics对照、28组边界对照和双轮性能门禁全部通过。
 - 2026-10-09：按用户选择删除多部件 DISA.SubPart.* 额外隐藏字段与原点堆叠，只保留四个标准父属性；fresh Release、23/23 CTest、stdout schema、smoke、14 DSYM/BUSPCI 与 A0924 回读通过。A0924 仅减少 12 个额外字段，其余节点完全不变；标准隐藏父属性仍可能被 Genesis 显示，实际切换/重开未验收。
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
 - 当前输出为原生目标节点，不再追加 disa_semantics；输入非法、安全/资源超限仍阻断，未支持字段的阻断/告警政策沿用当前实现。多 Footprint 按源顺序拆分。
@@ -47,9 +48,11 @@ last_updated: "2026-10-12"
 | 261009-fzl | 修正符号文本角度单位并定位剩余重叠 | 2026-10-09 | c75a6b4 | 23项CTest、smoke、14+BUSPCI、A0924通过；Genesis隐藏字段显示待查 | [261009-fzl-symbol-text-angle](./quick/261009-fzl-symbol-text-angle/) |
 | 261009-icr | 删除多部件额外隐藏字段与原点堆叠 | 2026-10-09 | 4ba4583 | 23项CTest、smoke、14+BUSPCI、A0924通过；目标显示待验 | [261009-icr-disa-subpart](./quick/261009-icr-disa-subpart/) |
 | 261012-kzy | 接入 AOCI MCP 并建立项目索引 | 2026-10-12 | 本地交付 | 161条索引已对齐；fresh静态构建、23项CTest、前向smoke及14 DSYM/BUSPCI通过 | [261012-kzy-disa-converter-aoci-mcp](./quick/261012-kzy-disa-converter-aoci-mcp/) |
+| 261014-dqw | 优化复杂文件转换效率并加固 IO 源保护 | 2026-10-14 | dda5518 / 9e3cb85 / 34ab0ef / 4eff634 / 849b97f | Verified：27项CTest、1057文件字节对照、28组边界和双轮性能门禁通过；目标编辑器/其它系统待验 | [261014-dqw-disa](./quick/261014-dqw-disa/) |
 
 ### Blockers/Concerns
 
+- 2026-10-14 最新测试报告：`C:/Users/86177/AppData/Local/Temp/disa-perf-20261014-abc5f406/perf-final/report.json`，最终 CLI SHA256 `221dcbb7bd5823ad67b77ad466b01bc94a200f97f9c7c822668de88f8e03c351`。4000独立栈中位耗时下降46.6%–48.3%，300椭圆下降14.9%–16.6%，两轮热点峰值工作集均下降。Windows符号链接创建因权限1314跳过；其它别名及真实CLI源保护通过。AOCI收尾证据以本轮Verify/Check/Guide记录为准。
 - 最终验收记录：`C:/Users/86177/AppData/Local/Temp/disa-video-verified-8jc4h_kn/validation-report.json`。CLI SHA256：`6c495e5530c4836270407e76ebb4cbc11d1817a278fa456de1b2ae129a9d9107`。GCC16既有聚合初始化告警仅构建参数豁免，其余使用 Werror；新增生产依赖为零。
 
 - 目标 PC 软件须实现第10节完整模型读取协议；未知扩展必须明确报告，不得从兼容节点重复生成对象。实际编辑器适配/导入另行进行，旧编辑器无需升级即可完整使用不属于本次承诺。
@@ -58,4 +61,4 @@ last_updated: "2026-10-12"
 
 ## Session Continuity
 
-Last activity: 2026-10-12 - 完成 quick task 261012-kzy：AOCI 项目 MCP 配置、161条源码证据索引和本机面板已建立；原生产源码与客户样本未修改。当前会话使用直接 stdio MCP 客户端，Codex 原生工具加载需要重新打开会话。
+Last activity: 2026-10-14 - 完成 quick task 261014-dqw：性能及兼容门禁通过，真实输入与sys.dsym摘要保持不变；使用Codex原生AOCI MCP完成上下文压缩后的Whole-Index交付与Challenge校验，并在源码最终稳定后统一维护认知。未发布、未push；目标编辑器与UOS/麒麟实际目标机仍需独立验收。
