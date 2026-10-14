@@ -97,21 +97,21 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    A["DSYM XML"] --> B["parse_disa_symbol_package_xml<br/>DisaSymbolPackage"]
-    B --> C["to_symbol_library_ir<br/>SymbolLibraryIR"]
+    A["DSYM XML"] --> B["read_semantic_document<br/>全对象校验、独占原树"]
+    B --> C["parse_disa_symbol_package_document<br/>验证并投影 SymbolLibraryIR"]
     C --> D["serialize_gsym<br/>GSYM 文本"]
-    E["DFOO XML"] --> F["parse_disa_footprint_package_xml<br/>收集记录并建立 package.ir"]
+    E["DFOO XML"] --> F["read_semantic_document<br/>原树移入封装业务入口"]
     F --> G["FootprintPackageIR<br/>footprints、pads、lines"]
     G --> H["export_gftp<br/>检查后 serialize_gftp"]
 ```
 
-理解点：符号路线显式执行“解析 → 转 IR”；封装路线的解析函数内部已经完成记录到 IR 的转换，两条路线不是完全对称的函数排列。
+核心每份 XML 只解析一次。标准校验使用节点下标对应的规范名视图，保留原 QName 和路径；通过后把原树移入业务入口，业务命名空间规则仍独立执行。字符串解析、独立验证和 `to_symbol_library_ir()` 接口继续可用。
 
 ### 符号路线：从 ID 引用到有归属的引脚和图形
 
-1. [disa_xml.cpp](../cpp/src/disa_xml.cpp) 的 `parse_disa_symbol_package_xml()` 检查 XML、对象与引用，收集 `DisaSymbolPackage`；通过后调用 `validate_disa_symbol_package()`。
-2. [disa_symbol_package.cpp](../cpp/src/disa_symbol_package.cpp) 的 `to_symbol_library_ir()` 按 ID 关联记录，把源数据组成 `SymbolLibraryIR.symbols`。每个 `SymbolIR` 有名称、属性和 `units`；每个单元有 `pins` 与 `graphics`，见 [symbol.hpp](../cpp/include/disa_converter/symbol.hpp)。
-3. [gsym_exporter.cpp](../cpp/src/gsym_exporter.cpp) 的 `serialize_gsym()` 把属性、单元、引脚和图形写成 S 表达式文本，即由括号嵌套表达结构的文本。调度器随后调用 `parse_s_expr_document()` 检查生成文本的语法，再装入 `Artifact.content`。
+1. [disa_xml.cpp](../cpp/src/disa_xml.cpp) 的私有文档入口接管原树，检查活动对象与引用，收集 `DisaSymbolPackage`。原字符串入口仍先解析再调用它。
+2. [disa_symbol_package.cpp](../cpp/src/disa_symbol_package.cpp) 的组合路径只建一次 ID 映射，按引用出现顺序校验并保存图形结果，再移动进 IR，避免再次采样；重复引用和隐藏图形仍各自校验。每个 `SymbolIR` 有名称、属性和 `units`；每个单元有 `pins` 与 `graphics`，见 [symbol.hpp](../cpp/include/disa_converter/symbol.hpp)。独立 `to_symbol_library_ir()` 每次从当前 package 投影，不使用陈旧缓存。
+3. [gsym_exporter.cpp](../cpp/src/gsym_exporter.cpp) 的 `serialize_gsym()` 把属性、单元、引脚和图形写成 S 表达式文本。调度器随后调用 `validate_s_expr_document()`，复用 tokenizer 检查括号、编码、转义和资源限制，不构建完整 AST；全文移动进 `Artifact.content`。完整 parser 留给需要树的读取与测试。
 
 历史 VCC（未映射字段通过 warning 披露）的源 XML 用 `g3`、`g4` 表示线段，`g5` 通过 ID 引用这些线段形成折线。阅读时先追“引用落到哪个对象”，再看它如何进入某个 `SymbolUnitIR`。文件名 `video_schlib_VCC.xml.dsym` 用于产物命名，符号名称来自 XML 内容，两者不是同一个字段。
 
@@ -119,7 +119,7 @@ flowchart LR
 
 1. [disa_footprint_xml.cpp](../cpp/src/disa_footprint_xml.cpp) 的 `parse_disa_footprint_package_xml()` 收集 `DisaFootprintRecordSet`，包含封装、焊盘、焊盘栈和几何记录。
 2. 该函数调用 [footprint_ir.cpp](../cpp/src/footprint_ir.cpp) 的 `footprint_package_from_disa_records()`，解析 ID 引用及层和形状映射，得到 `package.ir`。`FootprintIR` 中的 `pads` 是焊盘实例，`pad_stacks` 是其层和形状定义，`lines` 是线图形，`attributes` 是带文字位置的属性，见 [footprint.hpp](../cpp/include/disa_converter/footprint.hpp)。
-3. 调度器先校验完整文档，再按源顺序拆分各个封装；`export_gftp()` 生成单封装目标节点。目标转换失败时返回阻断诊断，禁止输出文件外壳。
+3. 调度器用根 ID→IR 下标索引按源顺序移动各个封装；投影、校验和导出的焊盘栈查询也用局部索引，保留各调用方原有的名称/ID 优先级。`export_gftp()` 生成单封装目标节点并执行无 AST 语法自检，失败仍返回阻断诊断。
 
 例如标准最小封装的焊盘位置、编号和焊盘栈引用分别落到 `FootprintPadIR.at`、`number`、`pad_stack`。坐标和层名的目标表达在映射/导出层处理；如 `gftp_y()` 在输出时翻转 Y 坐标，不应仅凭输出符号变化就修改 XML 解析器。
 
@@ -263,7 +263,7 @@ flowchart TD
 | IO | CLI 读取失败或捕获的 `std::exception` 转成 `CLI_IO_ERROR`，退出码 `3` | 不将 CLI 捕获到的所有异常都解释为解析错误 |
 | 内存与生命周期 | 同步转换；返回结果拥有自己的字符串，源文本只需存活到返回 | `run_conversion()` 不是 `noexcept`，普通失败返回诊断并不等于任何异常都已消化 |
 | 输入保护 | XML 解析层有每份文本 5 MiB 等限制；CLI 另有受限读取 | Core 不提供路径权限、目录策略、进程超时等宿主能力 |
-| 写盘 | [write_artifacts()](../cpp/cli/main.cpp) 直接打开目标文件并写入，未做整批回滚和完整落盘校验 | 不能仅凭结果承诺所有 IO 故障下原子成功；需要发布保障时由外层暂存并验证产物 |
+| 写盘 | [write_artifacts()](../cpp/cli/main.cpp) 先预检全部名称与输入同文件，再检查 write、flush 和显式 close 状态 | 检查流状态不等于持久化或整批回滚；需要发布保障时由外层暂存并验证产物 |
 
 底层 XML 防护看 [disa_xml_document.cpp](../cpp/src/disa_xml_document.cpp)，文件名防护看 [artifact_filename.cpp](../cpp/cli/artifact_filename.cpp)。CLI 的进程超时、崩溃或 stdout 截断需要调用进程的一方识别；JSON 协议不会替代这些宿主责任。
 

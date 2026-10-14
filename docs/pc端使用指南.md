@@ -68,7 +68,7 @@ Windows DSYM 目录会合并为一个 GSYM：
 .\bin\disa-converter.exe convert -i "C:\work\dsym-input" -o "C:\work\all-symbols.gsym"
 ```
 
-DFOO 目录中每个源文件生成一个 GFTP。先创建输出目录，即使当前只有一个源文件也能明确进入目录写盘模式：
+DFOO 按源文件及其 Footprint 根顺序生成 GFTP；一份源含多个根时，文件名使用 `<源名>__fp_<序号>.gftp`。先创建输出目录，即使当前只有一个产物也能明确进入目录写盘模式：
 
 ```powershell
 New-Item -ItemType Directory -Force "C:\work\gftp-output" | Out-Null
@@ -97,7 +97,7 @@ Linux 上的调用参数不变：
 
 - `auto` 下只有 DSYM 或只有 DFOO 时自动选择；两个家族同时存在时返回参数错误。
 - 显式 `--input-format` 时只选择对应家族的后缀文件，其他普通文件（包括另一家族）不会被读取。
-- DSYM 目录合并为一个 GSYM；DFOO 目录每个源文件生成一个 GFTP。
+- DSYM 目录合并为一个 GSYM；DFOO 目录中每个 Footprint 根生成一个 GFTP。
 
 ## 5. 文件写盘与 stdout artifact
 
@@ -108,7 +108,9 @@ Linux 上的调用参数不变：
 - 省略 `--output` 或传入 `--output -` 时不写文件；完整产物位于 stdout JSON 的 `artifacts[].content`，`outputFiles` 为空数组。
 - 写盘成功后，`artifacts[].content` 为空字符串，实际路径列在 `outputFiles`。
 
-解析、投影或导出出现 blocking 诊断时，转换在写盘前失败，批处理也不会发布部分 artifact。但 CLI 写盘是直接写入目标，不应视为所有 IO 失败下的原子发布保证；需要保护最终文件时，按第 7 节使用调用方的临时输出流程。
+解析、投影或导出出现 blocking 诊断时，转换在写盘前失败，批处理也不会发布部分 artifact。所有输出名称和输入同文件检查通过后才写盘；同路径、硬链接及已解析的路径别名会被拒绝。读取按实际字节计数，写入、flush 和显式关闭失败返回 IO 错误。
+
+CLI 直接写入目标，不承诺所有 IO 失败下的整批原子发布；需要保护最终文件时，按第 7 节使用调用方的临时输出流程。
 
 ## 6. stdout 2.0 与成功判定
 

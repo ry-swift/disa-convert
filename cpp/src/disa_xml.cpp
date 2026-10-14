@@ -1,6 +1,7 @@
 #include "disa_converter/disa.hpp"
 
 #include "disa_symbol_common.hpp"
+#include "disa_parse_internal.hpp"
 #include "disa_xml_document.hpp"
 #include "disa_standard.hpp"
 
@@ -8,7 +9,6 @@
 #include <cmath>
 #include <deque>
 #include <initializer_list>
-#include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -105,9 +105,15 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
 }  // namespace
 
 DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
-  DisaSymbolPackage package{.format_id = "disa-xml-dsym"};
-  auto document = std::make_shared<DisaXmlDocument>(detail::parse_disa_xml_document(
+  return detail::parse_disa_symbol_package_document(detail::parse_disa_xml_document(
       source, {.max_bytes = detail::kMaxDisaSymbolPackageBytes}));
+}
+
+DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument owner,
+                                                             SymbolLibraryIR* projected_library) {
+  DisaSymbolPackage package{.format_id = "disa-xml-dsym"};
+  auto* document = &owner;
+  if (projected_library) *projected_library = {};
   if (document->diagnostics.empty()) detail::normalize_disa_namespace(*document);
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});
@@ -276,7 +282,10 @@ DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
     pin.number = detail::disa_attribute_value(attributes, pin.number_attribute_id, package,
                                               "$.Pin[" + std::to_string(index) + "].PinNumber");
   }
-  if (!has_blocking_disa_diagnostic(package)) validate_disa_symbol_package(package);
+  if (!has_blocking_disa_diagnostic(package)) {
+    if (projected_library) *projected_library = detail::validate_and_project_disa_symbol_package(package);
+    else validate_disa_symbol_package(package);
+  }
   if (has_blocking_disa_diagnostic(package)) package.symbols.clear();
   return package;
 }

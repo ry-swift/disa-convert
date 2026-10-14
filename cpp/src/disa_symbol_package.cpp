@@ -1,8 +1,10 @@
 #include "disa_converter/disa.hpp"
+#include "disa_parse_internal.hpp"
 #include "disa_symbol_common.hpp"
 #include "disa_symbol_defaults.hpp"
 #include "disa_symbol_geometry.hpp"
 #include <algorithm>
+#include <cassert>
 #include <cctype>
 #include <cmath>
 #include <optional>
@@ -15,6 +17,10 @@ using detail::apply_required_symbol_properties;
 using detail::DisaSymbolMaps;
 using detail::graphic_from_symbol_shape;
 namespace {
+struct GraphicProjection {
+  std::vector<std::optional<SymbolGraphic>> values;
+  std::size_t next = 0;
+};
 std::string encode_id_component(std::string value) {
   std::string out;
   for (const char ch : value) {
@@ -173,29 +179,24 @@ SymbolUnitIR make_unit(const SymbolIR& symbol, std::string name) {
   unit.id = symbol.id + "/unit:" + encode_id_component(unit.name);
   return unit;
 }
-void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, const DisaSymbolMaps& maps) {
-  if (const auto shape = maps.symbol_shapes.find(shape_ref); shape != maps.symbol_shapes.end()) {
-    if (const auto graphic_ast = graphic_from_symbol_shape(*shape->second, maps, nullptr, {})) {
-      unit.graphics.push_back({.id = unit.id + "/graphic:" + encode_id_component(shape_ref),
-                               .kind = graphic_ast->kind,
-                               .graphic = *graphic_ast});
-    }
+void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, const DisaSymbolMaps& maps,
+                          GraphicProjection* projection) {
+  std::optional<SymbolGraphic> graphic;
+  if (projection) {
+    if (maps.attributes.contains(shape_ref)) return;
+    graphic = std::move(projection->values.at(projection->next++));
+  } else if (const auto shape = maps.symbol_shapes.find(shape_ref); shape != maps.symbol_shapes.end()) {
+    graphic = graphic_from_symbol_shape(*shape->second, maps, nullptr, {});
   } else if (const auto text = maps.symbol_texts.find(shape_ref); text != maps.symbol_texts.end()) {
-    if (const auto graphic_ast = graphic_from_symbol_text(*text->second, maps, nullptr, {})) {
-      unit.graphics.push_back({.id = unit.id + "/graphic:" + encode_id_component(shape_ref),
-                               .kind = graphic_ast->kind,
-                               .graphic = *graphic_ast});
-    }
+    graphic = graphic_from_symbol_text(*text->second, maps, nullptr, {});
   } else if (const auto text = maps.texts.find(shape_ref); text != maps.texts.end()) {
-    if (const auto graphic_ast = graphic_from_text_record(text->second, maps)) {
-      unit.graphics.push_back({.id = unit.id + "/graphic:" + encode_id_component(shape_ref),
-                               .kind = graphic_ast->kind,
-                               .graphic = *graphic_ast});
-    }
+    graphic = graphic_from_text_record(text->second, maps);
   }
+  if (graphic) unit.graphics.push_back({.id = unit.id + "/graphic:" + encode_id_component(shape_ref),
+                                       .kind = graphic->kind, .graphic = std::move(*graphic)});
 }
 void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
-                             const std::string& target_name) {
+                             const std::string& target_name, GraphicProjection* projection) {
   auto unit = make_unit(symbol, target_name);
   unit.source_name = source_subpart.name;
   for (const auto& shape_ref : source_subpart.shapes) {
@@ -203,11 +204,12 @@ void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_s
       unit.pins.push_back(pin_from_record(unit.id, *pin->second, maps));
       continue;
     }
-    append_non_pin_shape(unit, shape_ref, maps);
+    append_non_pin_shape(unit, shape_ref, maps, projection);
   }
   symbol.units.push_back(std::move(unit));
 }
-void append_synthesized_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps) {
+void append_synthesized_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
+                                GraphicProjection* projection) {
   auto graphics_unit = make_unit(symbol, common_unit_name(symbol));
   auto pins_unit = make_unit(symbol, pin_unit_name(symbol));
   for (const auto& shape_ref : source_subpart.shapes) {
@@ -215,7 +217,7 @@ void append_synthesized_subpart(SymbolIR& symbol, const DisaSubPartRecord& sourc
       pins_unit.pins.push_back(pin_from_record(pins_unit.id, *pin->second, maps));
       continue;
     }
-    append_non_pin_shape(graphics_unit, shape_ref, maps);
+    append_non_pin_shape(graphics_unit, shape_ref, maps, projection);
   }
   if (!graphics_unit.graphics.empty() || pins_unit.pins.empty()) {
     symbol.units.push_back(std::move(graphics_unit));
@@ -239,8 +241,8 @@ bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package) {
   return std::any_of(package.diagnostics.begin(), package.diagnostics.end(),
                      [](const auto& diagnostic) { return diagnostic.severity == "blocking"; });
 }
-void validate_disa_symbol_package(DisaSymbolPackage& package) {
-  const auto maps = maps_for_package(package);
+namespace {
+void validate_package(DisaSymbolPackage& package, const DisaSymbolMaps& maps, GraphicProjection* projection) {
   for (std::size_t index = 0; index < package.attributes.size(); ++index) {
     const auto& attribute = package.attributes[index];
     if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) {
@@ -259,26 +261,28 @@ void validate_disa_symbol_package(DisaSymbolPackage& package) {
         if (maps.pins.find(shape_ref) != maps.pins.end() || maps.attributes.find(shape_ref) != maps.attributes.end()) continue;
         const auto path = "$.Symbol[" + std::to_string(symbol_index) + "].SubPart[" + std::to_string(subpart_index) +
                           "].Shapes[" + std::to_string(shape_index) + "]";
+        std::optional<SymbolGraphic> graphic;
         if (const auto text = maps.symbol_texts.find(shape_ref); text != maps.symbol_texts.end()) {
-          (void)graphic_from_symbol_text(*text->second, maps, &package.diagnostics, path);
-          continue;
+          graphic = graphic_from_symbol_text(*text->second, maps, &package.diagnostics, path);
+        } else if (const auto text = maps.texts.find(shape_ref); text != maps.texts.end()) {
+          if (projection) graphic = graphic_from_text_record(text->second, maps);
+        } else {
+          const auto shape = maps.symbol_shapes.find(shape_ref);
+          if (shape == maps.symbol_shapes.end()) {
+            package.diagnostics.push_back(detail::disa_blocking(
+                "MISSING_OBJECT_REFERENCE",
+                "DISA SubPart references a missing Pin, SymbolShape or SymbolText: " + shape_ref, path));
+          } else graphic = graphic_from_symbol_shape(*shape->second, maps, &package.diagnostics, path);
         }
-        if (maps.texts.find(shape_ref) != maps.texts.end()) continue;
-        const auto shape = maps.symbol_shapes.find(shape_ref);
-        if (shape == maps.symbol_shapes.end()) {
-          package.diagnostics.push_back(detail::disa_blocking(
-              "MISSING_OBJECT_REFERENCE",
-              "DISA SubPart references a missing Pin, SymbolShape or SymbolText: " + shape_ref, path));
-          continue;
-        }
-        (void)graphic_from_symbol_shape(*shape->second, maps, &package.diagnostics, path);
+        // 逐次引用保留各自告警和空结果，隐藏图形不能挤掉后续引用的顺序。
+        if (projection) projection->values.push_back(std::move(graphic));
       }
     }
   }
 }
-SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
+SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymbolMaps& maps,
+                               GraphicProjection* projection) {
   SymbolLibraryIR library;
-  const auto maps = maps_for_package(package);
   std::unordered_set<std::string> pin_attributes;
   for (const auto& pin : package.pins) {
     pin_attributes.insert(pin.name_attribute_id);
@@ -302,7 +306,7 @@ SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
     for (std::size_t index = 0; index < subparts.size(); ++index) {
       const auto& source_subpart = subparts[index];
       if (subparts.size() > 1) {
-        append_explicit_subpart(symbol, source_subpart, maps, symbol.name + "_" + std::to_string(index + 1) + "_1");
+        append_explicit_subpart(symbol, source_subpart, maps, symbol.name + "_" + std::to_string(index + 1) + "_1", projection);
         for (const auto& ref : source_subpart.shapes) {
           const auto attribute = maps.attributes.find(ref);
           if (attribute == maps.attributes.end() || pin_attributes.contains(ref)) continue;
@@ -311,9 +315,9 @@ SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
         }
       } else if (!is_bare_disa_subpart_name(source_subpart.name) &&
           is_explicit_unit_name(symbol.name, source_subpart.name)) {
-        append_explicit_subpart(symbol, source_subpart, maps, source_subpart.name);
+        append_explicit_subpart(symbol, source_subpart, maps, source_subpart.name, projection);
       } else {
-        append_synthesized_subpart(symbol, source_subpart, maps);
+        append_synthesized_subpart(symbol, source_subpart, maps, projection);
       }
     }
     if (subparts.size() > 1) detail::project_subpart_properties(symbol);
@@ -321,6 +325,21 @@ SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
     detail::apply_pin_display_options(symbol);
     library.symbols.push_back(std::move(symbol));
   }
+  assert(!projection || projection->next == projection->values.size());
   return library;
+}
+}  // namespace
+void validate_disa_symbol_package(DisaSymbolPackage& package) {
+  validate_package(package, maps_for_package(package), nullptr);
+}
+SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package) {
+  return project_package(package, maps_for_package(package), nullptr);
+}
+SymbolLibraryIR detail::validate_and_project_disa_symbol_package(DisaSymbolPackage& package) {
+  const auto maps = maps_for_package(package);
+  GraphicProjection projection;
+  validate_package(package, maps, &projection);
+  if (has_blocking_disa_diagnostic(package)) return {};
+  return project_package(package, maps, &projection);
 }
 }  // namespace disa_converter

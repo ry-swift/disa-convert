@@ -6,6 +6,7 @@
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
 #include "disa_semantics.hpp"
+#include "disa_parse_internal.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -80,12 +81,12 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
 
   SymbolLibraryIR library;
   auto parse_one = [&](std::string_view content, std::string_view file_name) {
-    const auto full = detail::read_semantic_document(content, false);
+    auto full = detail::read_semantic_document(content, false);
     if (!valid_document(full, result, file_name)) return;
     try {
-      const auto package = parse_disa_symbol_package_xml(content);
+      SymbolLibraryIR parsed;
+      const auto package = detail::parse_disa_symbol_package_document(std::move(full.xml), &parsed);
       if (collect_diagnostics(package.diagnostics, result)) {
-        auto parsed = to_symbol_library_ir(package);
         if (parsed.symbols.size() != full.roots.size()) {
           unavailable(result, "目标符号数量与源根对象不一致");
           return;
@@ -145,12 +146,12 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   std::size_t output_bytes = 0;
 
   auto convert_one = [&](std::string_view content, std::string_view file_name) {
-    const auto full = detail::read_semantic_document(content, true);
+    auto full = detail::read_semantic_document(content, true);
     if (!valid_document(full, result, file_name)) return;
     DisaFootprintPackage package;
     bool projected = false;
     try {
-      package = parse_disa_footprint_package_xml(content);
+      package = detail::parse_disa_footprint_package_document(std::move(full.xml));
       projected = collect_diagnostics(package.diagnostics, result);
     } catch (const std::bad_alloc&) { throw; }
       catch (const std::exception& error) { unavailable(result, error.what()); }

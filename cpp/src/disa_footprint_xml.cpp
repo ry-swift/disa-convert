@@ -1,4 +1,5 @@
 #include "disa_converter/footprint.hpp"
+#include "disa_parse_internal.hpp"
 
 #include "disa_xml_document.hpp"
 #include "disa_standard.hpp"
@@ -7,7 +8,6 @@
 #include <cmath>
 #include <deque>
 #include <initializer_list>
-#include <memory>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -150,9 +150,13 @@ std::unordered_set<std::size_t> empty_paste_rectangles(const DisaXmlDocument& do
 }  // namespace
 
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
-  DisaFootprintPackage package{.format_id = "disa-xml-dfoo"};
-  auto document = std::make_shared<DisaXmlDocument>(
+  return detail::parse_disa_footprint_package_document(
       detail::parse_disa_xml_document(source, {.max_bytes = kMaxDisaBytes}));
+}
+
+DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocument owner) {
+  DisaFootprintPackage package{.format_id = "disa-xml-dfoo"};
+  auto* document = &owner;
   if (document->diagnostics.empty()) detail::normalize_disa_namespace(*document);
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});

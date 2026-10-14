@@ -327,19 +327,20 @@ void rebuild_disa_xml_paths(DisaXmlDocument& document) {
 }
 
 std::vector<std::size_t> disa_xml_children(const DisaXmlDocument& document, std::size_t parent,
-                                           std::string_view name) {
+                                           std::string_view name, std::span<const std::string> names) {
   std::vector<std::size_t> result;
   if (parent >= document.nodes.size()) return result;
   for (const auto child : document.nodes[parent].children) {
-    if (document.nodes[child].type == DisaXmlNodeType::Element && document.nodes[child].name == name)
+    if (document.nodes[child].type == DisaXmlNodeType::Element &&
+        (names.empty() ? document.nodes[child].name : names[child]) == name)
       result.push_back(child);
   }
   return result;
 }
 
 std::optional<std::string> disa_xml_text(const DisaXmlDocument& document, std::size_t parent,
-                                         std::string_view name) {
-  const auto children = disa_xml_children(document, parent, name);
+                                         std::string_view name, std::span<const std::string> names) {
+  const auto children = disa_xml_children(document, parent, name, names);
   if (children.empty()) return std::nullopt;
   std::string result;
   for (const auto child : document.nodes[children.front()].children) {
@@ -350,8 +351,8 @@ std::optional<std::string> disa_xml_text(const DisaXmlDocument& document, std::s
 }
 
 std::optional<double> disa_xml_number(const DisaXmlDocument& document, std::size_t parent,
-                                      std::string_view name) {
-  const auto text = disa_xml_text(document, parent, name);
+                                      std::string_view name, std::span<const std::string> names) {
+  const auto text = disa_xml_text(document, parent, name, names);
   if (!text) return std::nullopt;
   try {
     std::size_t parsed = 0;

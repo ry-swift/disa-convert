@@ -56,8 +56,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
   for (const auto& d : result.xml.diagnostics)
     result.diagnostics.push_back({d.severity, d.code, d.message + " (" + d.path + ")", "parser"});
   if (!result.diagnostics.empty() || !result.xml.root_index) return result;
-  // 校验副本解析命名空间；标准合法性与目标格式能否表达分别检查。
-  auto doc = result.xml;
+  // 规范名只用于标准校验；原树的 QName 和路径留给业务层独立检查。
+  const auto& doc = result.xml;
+  std::vector<std::string> names(doc.nodes.size());
   std::vector<bool> standard(doc.nodes.size());
   bool extension = false;
   auto block = [&](std::string code, std::string message, std::size_t node) {
@@ -66,7 +67,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
   };
   using Bindings = std::unordered_map<std::string, std::string>;
   std::function<void(std::size_t, Bindings)> resolve = [&](std::size_t index, Bindings bindings) {
-    auto& node = doc.nodes[index];
+    const auto& node = doc.nodes[index];
     if (node.type != DisaXmlNodeType::Element) return;
     std::unordered_set<std::string> attributes;
     for (const auto& attr : node.attributes) {
@@ -94,7 +95,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
     const auto colon = node.name.find(':');
     const auto local = node.name.substr(colon == node.name.npos ? 0 : colon + 1);
     standard[index] = uri == kSemanticNamespace;
-    node.name = standard[index] ? local : "{" + uri + "}" + local;
+    names[index] = standard[index] ? local : "{" + uri + "}" + local;
     if (!standard[index]) extension = true;
     attributes.clear();
     for (const auto& attr : node.attributes) {
@@ -107,7 +108,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
     for (auto child : node.children) resolve(child, bindings);
   };
   resolve(*doc.root_index, {{"xml", "http://www.w3.org/XML/1998/namespace"}});
-  if (doc.nodes[*doc.root_index].name != "root" || !standard[*doc.root_index]) {
+  if (names[*doc.root_index] != "root" || !standard[*doc.root_index]) {
     block("XML_NAMESPACE_MISMATCH", "输入必须是 DISA XML root", *doc.root_index);
     return result;
   }
@@ -118,12 +119,12 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
   for (auto index : doc.nodes[*doc.root_index].children) {
     if (doc.nodes[index].type != DisaXmlNodeType::Element) continue;
     objects.push_back(index);
-    const auto id = trim(disa_xml_text(doc, index, "ID").value_or(""));
-    const bool known = standard[index] && schema.contains(doc.nodes[index].name);
+    const auto id = trim(disa_xml_text(doc, index, "ID", names).value_or(""));
+    const bool known = standard[index] && schema.contains(names[index]);
     if (known && id.empty()) block("XML_MALFORMED", "标准对象需要非空 ID", index);
     if (!id.empty() && !ids.emplace(id, index).second) block("DUPLICATE_DISA_ID", "对象 ID 重复: " + id, index);
-    if (standard[index] && doc.nodes[index].name == (footprint ? "Footprint" : "Symbol"))
-      result.roots.push_back({id, disa_xml_text(doc, index, "Name").value_or(id)});
+    if (standard[index] && names[index] == (footprint ? "Footprint" : "Symbol"))
+      result.roots.push_back({id, disa_xml_text(doc, index, "Name", names).value_or(id)});
     if (!known) extension = true;
   }
   if (result.roots.empty()) block("MISSING_ACTIVE_ROOT", "缺少所选家族的根对象", *doc.root_index);
@@ -135,12 +136,13 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
     std::unordered_map<std::string, unsigned> counts;
     for (auto child : doc.nodes[node].children) {
       const auto& value_node = doc.nodes[child];
+      const auto& value_name = names[child];
       if (value_node.type != DisaXmlNodeType::Element) continue;
       const auto f = std::find_if(definitions->second.begin(), definitions->second.end(),
-          [&](const auto& field) { return standard[child] && field.name == value_node.name; });
+          [&](const auto& field) { return standard[child] && field.name == value_name; });
       if (f == definitions->second.end()) { extension = true; continue; }
-      if (++counts[value_node.name] > f->maximum && f->maximum != 0)
-        block("INVALID_DISA_CARDINALITY", "字段超过标准最大次数: " + value_node.name, child);
+      if (++counts[value_name] > f->maximum && f->maximum != 0)
+        block("INVALID_DISA_CARDINALITY", "字段超过标准最大次数: " + value_name, child);
       if (schema.contains(f->type)) { validate(object, child, f->type); continue; }
       const auto value = trim(content(doc, child));
       for (auto nested : value_node.children)
@@ -151,7 +153,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
         if (target == ids.end()) block("MISSING_OBJECT_REFERENCE", "引用对象不存在: " + value, child);
         else {
           edges[object].push_back(target->second);
-          const auto& type = doc.nodes[target->second].name;
+          const auto& type = names[target->second];
           if (standard[target->second] && schema.contains(type) && !member(reference_types(owner, f->name), type))
             block("INVALID_DISA_REFERENCE_TYPE", "引用对象类型与字段角色不匹配: " + type, child);
         }
@@ -197,33 +199,33 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
     }
     if (member("Position2D|Direction2D|Vector2Dd", owner) && (counts["X"] != 1 || counts["Y"] != 1))
       block("INVALID_DISA_GEOMETRY", "二维数值需要 X 和 Y", node);
-    if (owner == "Direction2D" && disa_xml_number(doc, node, "X") == 0 && disa_xml_number(doc, node, "Y") == 0)
+    if (owner == "Direction2D" && disa_xml_number(doc, node, "X", names) == 0 && disa_xml_number(doc, node, "Y", names) == 0)
       block("INVALID_SYMBOL_ELLIPSE", "方向向量不能为零", node);
   };
-  for (auto object : objects) if (standard[object]) validate(object, object, doc.nodes[object].name);
+  for (auto object : objects) if (standard[object]) validate(object, object, names[object]);
   // 空锡膏矩形是历史占位；其它焊盘及孔仍要求正尺寸，与兼容视图是否生成无关。
   auto check_shape = [&](const std::string& ref, bool empty_paste) {
     const auto found = ids.find(trim(ref));
     if (found == ids.end()) return;
     const auto node = found->second;
-    if (doc.nodes[node].name != "Rectangle") return;
-    const auto width = disa_xml_number(doc, node, "Width"), height = disa_xml_number(doc, node, "Height");
+    if (names[node] != "Rectangle") return;
+    const auto width = disa_xml_number(doc, node, "Width", names), height = disa_xml_number(doc, node, "Height", names);
     if (width && height && (*width <= 0 || *height <= 0) && !(empty_paste && *width >= 0 && *height >= 0))
       block("INVALID_DISA_GEOMETRY", "焊盘或孔尺寸必须大于零", node);
   };
   for (auto object : objects) {
-    if (doc.nodes[object].name != "PadStack") continue;
-    const auto drills = disa_xml_children(doc, object, "Drill");
-    const auto type = trim(disa_xml_text(doc, object, "PadStackType").value_or(""));
+    if (names[object] != "PadStack") continue;
+    const auto drills = disa_xml_children(doc, object, "Drill", names);
+    const auto type = trim(disa_xml_text(doc, object, "PadStackType", names).value_or(""));
     if ((type == "SMDPad" && !drills.empty()) || (type == "ThroughPad" && drills.empty()))
       block("INVALID_DISA_PADSTACK", "焊盘类型与钻孔声明不一致", object);
-    for (auto drill : drills) check_shape(disa_xml_text(doc, drill, "HoleShape").value_or(""), false);
-    for (auto layer : disa_xml_children(doc, object, "LayerPadShape")) {
-      const auto name = trim(disa_xml_text(doc, layer, "Layer").value_or(""));
+    for (auto drill : drills) check_shape(disa_xml_text(doc, drill, "HoleShape", names).value_or(""), false);
+    for (auto layer : disa_xml_children(doc, object, "LayerPadShape", names)) {
+      const auto name = trim(disa_xml_text(doc, layer, "Layer", names).value_or(""));
       for (const auto role : {"RegularPad", "ThermalPad", "AntiPad"}) {
-        const auto pad = ids.find(trim(disa_xml_text(doc, layer, role).value_or("")));
+        const auto pad = ids.find(trim(disa_xml_text(doc, layer, role, names).value_or("")));
         if (pad == ids.end()) continue;
-        for (auto shape : disa_xml_children(doc, pad->second, "Shape"))
+        for (auto shape : disa_xml_children(doc, pad->second, "Shape", names))
           check_shape(content(doc, shape), std::string_view(role) == "RegularPad" && member("TopPasteMaskLayer|BottomPasteMaskLayer", name));
       }
     }

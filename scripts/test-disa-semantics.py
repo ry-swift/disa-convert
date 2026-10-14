@@ -176,7 +176,41 @@ def main():
             target = work / "collision-output"
             completed = subprocess.run([str(cli), "convert", "--input", str(collision), "--output", str(target)], capture_output=True)
             assert completed.returncode != 0 and not target.exists(), "文件名冲突必须在写入首份输出前拒绝"
-        print(f"native contract passed: cliCases={sequence}; mutations=26; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
+        def expect_io_error(source, target):
+            completed = subprocess.run([str(cli), "convert", "--input", str(source), "--output", str(target)],
+                                       capture_output=True)
+            result = json.loads(completed.stdout)
+            assert completed.returncode == result["exitCode"] == 3 and not result["ok"], result
+            assert result["diagnostics"][0]["code"] == "CLI_IO_ERROR", result
+
+        protected = work / "protected.dsym"
+        protected.write_text(symbol, encoding="utf-8")
+        original = protected.read_bytes()
+        expect_io_error(protected, protected)
+        alias = work / "protected-link.gsym"
+        os.link(protected, alias)
+        expect_io_error(protected, alias)
+        if os.name == "nt":
+            expect_io_error(protected, str(protected) + "::$DATA")
+            expect_io_error(protected, str(protected) + ":new-output")
+        assert protected.read_bytes() == alias.read_bytes() == original
+
+        source_dir, target_dir = work / "io-sources", work / "io-outputs"
+        source_dir.mkdir()
+        target_dir.mkdir()
+        for name in ("a.dfoo", "b.dfoo"):
+            (source_dir / name).write_text(footprint, encoding="utf-8")
+        originals = {path: path.read_bytes() for path in source_dir.iterdir()}
+        # 后面的目标指向另一份输入，必须在首份产物写入前拒绝。
+        os.link(source_dir / "a.dfoo", target_dir / "b.gftp")
+        expect_io_error(source_dir, target_dir)
+        assert not (target_dir / "a.gftp").exists()
+        assert all(path.read_bytes() == content for path, content in originals.items())
+        blocked = work / "blocked-output"
+        blocked.mkdir()
+        (blocked / "protected.gsym").mkdir()
+        expect_io_error(protected, blocked)
+        print(f"native contract passed: cliCases={sequence}; mutations=26; ioCases={6 if os.name == 'nt' else 4}; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
 
 
 if __name__ == "__main__":

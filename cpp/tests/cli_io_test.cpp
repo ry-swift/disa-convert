@@ -148,6 +148,10 @@ void rejects_all_input_aliases_before_writing() {
           "Single paths and a later target aliasing any source must fail before writing.");
 #ifdef _WIN32
   require(rejected(directory.path / "INPUT.DSYM"), "Windows case aliases must be rejected.");
+  require(rejected(std::filesystem::path(source.native() + L"::$DATA")),
+          "Windows default stream aliases must be rejected.");
+  require(rejected(std::filesystem::path(source.native() + L":new-output")),
+          "New Windows streams must not modify an input file.");
   const auto required = GetShortPathNameW(source.c_str(), nullptr, 0);
   std::wstring short_path(required, L'\0');
   const auto written = required == 0U ? 0U : GetShortPathNameW(source.c_str(), short_path.data(), required);
