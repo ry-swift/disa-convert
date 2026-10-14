@@ -87,9 +87,10 @@ inline void reject_input_aliases(const std::vector<std::filesystem::path>& sourc
     std::error_code error;
 #ifdef _WIN32
     // 新建命名流也属于同一文件，先检查其宿主文件，避免只保护已存在的流。
-    const auto separator = target.native().find(L':', target.root_name().native().size());
+    const auto filename = target.filename().native();
+    const auto separator = filename.find(L':');
     const auto identity_path = separator == std::wstring::npos ? target :
-        std::filesystem::path(target.native().substr(0, separator));
+        target.parent_path() / std::filesystem::path(filename.substr(0, separator));
 #else
     const auto& identity_path = target;
 #endif

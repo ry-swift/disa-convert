@@ -193,6 +193,7 @@ def main():
         if os.name == "nt":
             expect_io_error(protected, str(protected) + "::$DATA")
             expect_io_error(protected, str(protected) + ":new-output")
+            expect_io_error(protected, "\\\\?\\" + str(protected))
         assert protected.read_bytes() == alias.read_bytes() == original
 
         source_dir, target_dir = work / "io-sources", work / "io-outputs"
@@ -210,7 +211,7 @@ def main():
         blocked.mkdir()
         (blocked / "protected.gsym").mkdir()
         expect_io_error(protected, blocked)
-        print(f"native contract passed: cliCases={sequence}; mutations=26; ioCases={6 if os.name == 'nt' else 4}; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
+        print(f"native contract passed: cliCases={sequence}; mutations=26; ioCases={7 if os.name == 'nt' else 4}; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
 
 
 if __name__ == "__main__":

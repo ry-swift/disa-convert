@@ -152,6 +152,8 @@ void rejects_all_input_aliases_before_writing() {
           "Windows default stream aliases must be rejected.");
   require(rejected(std::filesystem::path(source.native() + L":new-output")),
           "New Windows streams must not modify an input file.");
+  require(rejected(std::filesystem::path(L"\\\\?\\" + source.native())),
+          "Windows extended paths must preserve the drive qualifier when detecting streams.");
   const auto required = GetShortPathNameW(source.c_str(), nullptr, 0);
   std::wstring short_path(required, L'\0');
   const auto written = required == 0U ? 0U : GetShortPathNameW(source.c_str(), short_path.data(), required);
