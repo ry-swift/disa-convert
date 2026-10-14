@@ -92,7 +92,7 @@ def make_cases(directory: Path, repo: Path) -> list[Case]:
     ellipse = "<Ellipse2D><ID>e</ID><RadiusX>3</RadiusX><RadiusY>4</RadiusY></Ellipse2D>"
     shape = "<SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>"
     add("repeated-reference", symbol(ellipse + shape, ["sh", "sh"]))
-    add("no-subpart", symbol(ellipse + shape, [], fallback=True), readback=False)
+    add("no-subpart", symbol(ellipse + shape, [], fallback=True))
     add("hidden-invalid", symbol(ellipse.replace("<RadiusX>3", "<RadiusX>-3") +
         shape.replace("</SymbolShape>", "<LineVisible>false</LineVisible>"
                       "<FillVisible>false</FillVisible></SymbolShape>"), ["sh"]), success=False)
@@ -125,7 +125,7 @@ def make_cases(directory: Path, repo: Path) -> list[Case]:
     add("stack-name-id-overlap", pads(2, True).replace("stack-name-0", "stack1"), "dfoo")
     # 用空白填满容量边界，避免巨大对象图使测试本身占据无界内存。
     boundary = root("<Symbol><ID>s</ID><Name>boundary</Name></Symbol>")
-    add("input-limit", boundary + " " * (5 * 1024 * 1024 - len(boundary)), readback=False)
+    add("input-limit", boundary + " " * (5 * 1024 * 1024 - len(boundary)))
     add("input-over-limit", boundary + " " * (5 * 1024 * 1024 + 1 - len(boundary)),
         readback=False, success=False)
     for family, fixture in (("dsym", source), ("dfoo", footprint)):

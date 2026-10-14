@@ -72,6 +72,19 @@ def xml_root(source: Path):
     return root
 
 
+def symbol_parts(symbol, objects):
+    parts = symbol.findall("SubPart")
+    if parts:
+        return parts
+    # 缺省部件按各类对象源序组成引用，裸 Text2D 不会自动成为图形。
+    part = ET.Element("SubPart")
+    for kind in ("SymbolShape", "SymbolText", "Pin", "SymbolAttribute"):
+        for identity, obj in objects.items():
+            if obj.tag == kind:
+                ET.SubElement(part, "Shapes").text = identity
+    return [part]
+
+
 def check_symbol_units(target, symbol, objects):
     properties = children(target, "property")
     keys = [p[1] for p in properties]
@@ -83,7 +96,7 @@ def check_symbol_units(target, symbol, objects):
         matched = [p for p in properties if p[1] == key]
         if len(matched) != 1 or one(matched[0], "id")[1] != str(ordinal):
             raise ValueError("父级必需属性缺失或编号错误")
-    parts = symbol.findall("SubPart")
+    parts = symbol_parts(symbol, objects)
     units = children(target, "symbol")
     if len(parts) > 1 and [u[1] for u in units] != [f"{target[1]}_{i + 1}_1" for i in range(len(parts))]:
         raise ValueError("多部件单元名称或数量错误")
@@ -195,7 +208,7 @@ def verify(output: Path, sources: list[Path]) -> dict:
             if target[1] != (symbol.findtext("Name") or symbol.findtext("ID")):
                 raise ValueError("源与目标符号名称不一致")
             objects = {n.findtext("ID"): n for n in root if n.findtext("ID")}
-            pins = [objects[ref.text.strip()] for part in symbol.findall("SubPart") for ref in part.findall("Shapes")
+            pins = [objects[ref.text.strip()] for part in symbol_parts(symbol, objects) for ref in part.findall("Shapes")
                     if ref.text and objects[ref.text.strip()].tag == "Pin"]
             native_pins = [p for unit in children(target, "symbol") for p in children(unit, "pin")]
             if len(pins) != len(native_pins):

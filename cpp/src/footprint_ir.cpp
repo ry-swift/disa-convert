@@ -120,19 +120,11 @@ std::string pad_stack_display_name(const DisaPadStackRecord& stack) {
   return "padstack";
 }
 
-bool has_pad_stack(const FootprintIR& footprint, std::string_view name) {
-  return std::any_of(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& stack) {
-    return stack.name == name;
-  });
-}
-
-void append_pad_stack_if_missing(FootprintIR& footprint, const DisaPadStackRecord& stack,
+void append_pad_stack(FootprintIR& footprint, const DisaPadStackRecord& stack, const std::string& name,
                                  const PadShapeProjection& projected_shape,
                                  const std::optional<Point2D>& drill_size,
                                  const std::vector<std::string>& layers,
                                  std::vector<FootprintPadStackLayerIR> layer_shapes) {
-  const auto name = pad_stack_display_name(stack);
-  if (has_pad_stack(footprint, name)) return;
   footprint.pad_stacks.push_back({.id = stack.id,
                                   .name = name,
                                   .type = stack.pad_stack_type,
@@ -172,6 +164,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
     footprint.name = record.name.empty() ? record.id : record.name;
     footprint.value = footprint.name;
     footprint.reference = "REF**";
+    std::unordered_map<std::string, std::size_t> stack_names;
 
     for (const auto& pad_ref : record.pads) {
       const auto pad = pads.find(pad_ref);
@@ -251,23 +244,22 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         diagnostics.push_back({"warning", "DFOO_LEGACY_THROUGH_LAYERS",
             "历史焊盘按通孔继承顶层、内层和底层铜形状", "$.PadStack." + stack->second->id});
       }
-      const auto same_name = std::find_if(footprint.pad_stacks.begin(), footprint.pad_stacks.end(), [&](const auto& existing) {
-        return existing.name == pad_stack_display_name(*stack->second) && existing.id != stack->second->id;
-      });
-      if (same_name != footprint.pad_stacks.end()) {
+      const auto stack_name = pad_stack_display_name(*stack->second);
+      const auto [existing, inserted] = stack_names.emplace(stack_name, footprint.pad_stacks.size());
+      if (!inserted && footprint.pad_stacks[existing->second].id != stack->second->id) {
         diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "不同焊盘栈重名，无法唯一绑定 padstack_name",
                                        "$.PadStack." + stack->second->id + ".Name"));
         continue;
       }
-      append_pad_stack_if_missing(footprint, *stack->second, *projected_shape, drill_size, *layers,
-                                  std::move(layer_shapes));
+      if (inserted) append_pad_stack(footprint, *stack->second, stack_name, *projected_shape, drill_size, *layers,
+                                    std::move(layer_shapes));
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
           .id = pad->second->id,
           .source_stamp = stamp_or_stable_uuid(pad->second->uuid, footprint.name, "pad", pad->second->id),
           .number = pad->second->number,
-          .pad_stack = pad_stack_display_name(*stack->second),
+          .pad_stack = stack_name,
           .type = pad_type,
           .at = {.x = pad->second->location.x + projected_shape->offset.x,
                  .y = pad->second->location.y + projected_shape->offset.y,

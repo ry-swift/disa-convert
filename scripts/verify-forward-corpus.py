@@ -11,7 +11,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 sys.dont_write_bytecode = True
-from verify_disa_semantics import children, read_tree, verify
+from verify_disa_semantics import children, read_tree, verify, xml_root
 
 
 REMOVED_MARKER = ("__disa_converter_" + "ast_v1__").encode()
@@ -38,6 +38,45 @@ def snapshot_digest(items: list[tuple[str, int, int, str]]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def source_objects(source: Path) -> int:
+    return len(xml_root(source).findall("Symbol" if source.suffix.lower() == ".dsym" else "Footprint"))
+
+
+def footprint_outputs(source: Path) -> list[str]:
+    count = source_objects(source)
+    base = re.sub(r"(?i)(\.xml)?\.dfoo$", "", source.name)
+    return [base + (f"__fp_{index + 1}" if count > 1 else "") + ".gftp" for index in range(count)]
+
+
+def check_outputs(document: dict, sources: list[Path], output: Path) -> list[Path]:
+    metrics = document.get("metrics", {})
+    symbol = sources[0].suffix.lower() == ".dsym"
+    objects = sum(source_objects(source) for source in sources)
+    expected = 1 if symbol else objects
+    files = [Path(path) for path in document.get("outputFiles", [])]
+    artifacts = document.get("artifacts", [])
+    diagnostics = document.get("diagnostics", [])
+    if (document.get("schemaVersion") != "2.0" or document.get("ok") is not True or
+            document.get("exitCode") != 0 or "native" + "Complete" in metrics or
+            len(files) != expected or len(artifacts) != expected or
+            metrics.get("symbolCount" if symbol else "footprintCount") != objects or
+            metrics.get("diagnosticCount") != len(diagnostics) or
+            metrics.get("blockingDiagnosticCount") != 0 or
+            any(d.get("severity") == "blocking" for d in diagnostics)):
+        raise AssertionError("stdout or output contract mismatch")
+    expected_paths = [output / a["filename"] for a in artifacts] if output.is_dir() else [output]
+    if files != expected_paths or len(set(files)) != len(files):
+        raise AssertionError("output paths mismatch")
+    matched = {name: source for source in sources for name in footprint_outputs(source)} if not symbol else {}
+    if not symbol and (len(matched) != expected or [a["filename"] for a in artifacts] != list(matched)):
+        raise AssertionError("footprint source/output order mismatch")
+    for path, artifact in zip(files, artifacts):
+        if not path.is_file() or path.stat().st_size == 0 or REMOVED_MARKER in path.read_bytes():
+            raise AssertionError("output missing, empty, or contains removed AST data")
+        verify(path, sources if symbol else [matched[artifact["filename"]]])
+    return files
+
+
 def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, int] | None = None) -> dict:
     output.parent.mkdir(parents=True, exist_ok=True)
     completed = subprocess.run(
@@ -53,15 +92,9 @@ def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, i
         raise AssertionError(f"{source}: exit {completed.returncode}: {completed.stderr.strip()}")
     document = json.loads(completed.stdout)
     metrics = document.get("metrics", {})
-    if document.get("schemaVersion") != "2.0" or document.get("ok") is not True or document.get("exitCode") != 0:
-        raise AssertionError(f"{source}: stdout contract mismatch")
-    if "native" + "Complete" in metrics or len(document.get("outputFiles", [])) != 1:
-        raise AssertionError(f"{source}: output contract mismatch")
+    check_outputs(document, [source], output)
     if expected_metrics and any(metrics.get(key) != value for key, value in expected_metrics.items()):
         raise AssertionError(f"{source}: metrics mismatch: {metrics}")
-    if not output.is_file() or output.stat().st_size == 0 or REMOVED_MARKER in output.read_bytes():
-        raise AssertionError(f"{source}: output missing, empty, or contains removed AST data")
-    verify(output, [source])
     return document
 
 
@@ -99,12 +132,20 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
                     "officialImport": "pending", "officialBaseline": None, "targetEditor": "pending-user", "visualVerified": False}
             try:
                 doc = convert(cli, source, output)
-                tree = read_tree(output)
-                item.update(ok=True, metrics=doc["metrics"], sha256=sha256(output),
+                outputs = [Path(path) for path in doc["outputFiles"]]
+                item.update(ok=True, metrics=doc["metrics"],
+                            outputs=[{"output": str(path), "sha256": sha256(path)} for path in outputs],
                             warnings=dict(Counter(d["code"] for d in doc["diagnostics"])))
+                if len(outputs) == 1:
+                    item["sha256"] = sha256(outputs[0])
                 if baseline:
                     old = baseline / re.sub(r"(?i)(\.xml)?\.(dsym|dfoo)$", suffix, str(relative))
-                    item["historicalGeometryEqual"] = geometry_signature(tree) == geometry_signature(read_tree(old))
+                    old_outputs = ([old] if len(outputs) == 1 else
+                                   [(old if old.is_dir() else old.parent) / name
+                                    for name in footprint_outputs(source)])
+                    item["historicalGeometryEqual"] = all(
+                        geometry_signature(read_tree(path)) == geometry_signature(read_tree(previous))
+                        for path, previous in zip(outputs, old_outputs))
                     previous = json.loads(old.with_name(old.name + ".stdout.json").read_text(encoding="utf-8-sig"))["metrics"]
                     item["historicalMetrics"] = previous
                     item["historicalCountsEqual"] = all(doc["metrics"][key] == previous[key]
@@ -127,20 +168,12 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
             (target / "stdout.json").write_text(completed.stdout, encoding="utf-8")
             (target / "stderr.txt").write_text(completed.stderr, encoding="utf-8")
             doc = json.loads(completed.stdout)
-            outputs = list(target.glob("*.gsym" if extension == ".dsym" else "*.gftp"))
-            expected = 1 if extension == ".dsym" else len(sources)
-            metric = "symbolCount" if extension == ".dsym" else "footprintCount"
-            ok = (completed.returncode == 0 and doc.get("ok") is True and doc.get("schemaVersion") == "2.0" and
-                  doc.get("exitCode") == 0 and len(outputs) == expected and len(doc["outputFiles"]) == expected and
-                  doc["metrics"][metric] == len(sources) and all(p.stat().st_size > 0 for p in outputs))
-            for path in outputs:
-                read_tree(path)
-                if extension == ".dsym":
-                    verify(path, sorted(sources, key=lambda p: p.name))
-                else:
-                    matched = [s for s in sources if re.sub(r"(?i)(\.xml)?\.dfoo$", ".gftp", s.name) == path.name]
-                    verify(path, matched)
-            batches.append({"directory": relative.as_posix(), "family": family, "files": len(sources), "ok": ok})
+            outputs = check_outputs(doc, sorted(sources, key=lambda p: p.name), target)
+            actual = set(target.glob("*.gsym" if extension == ".dsym" else "*.gftp"))
+            ok = completed.returncode == 0 and actual == set(outputs)
+            batches.append({"directory": relative.as_posix(), "family": family, "files": len(sources),
+                            "objects": sum(source_objects(source) for source in sources),
+                            "artifacts": len(outputs), "ok": ok})
     finally:
         after = snapshot(root, [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".dsym", ".dfoo")])
         summary = {"cli": str(cli), "cliSha256": sha256(cli), "sourceRoot": str(root), "outputRoot": str(output_root),

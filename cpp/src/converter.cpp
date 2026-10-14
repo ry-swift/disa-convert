@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <iterator>
 #include <cctype>
+#include <unordered_map>
 #include <unordered_set>
 #include <new>
 
@@ -155,17 +156,20 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
       catch (const std::exception& error) { unavailable(result, error.what()); }
     const std::string base = default_artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
     if (!projected) return;
+    std::unordered_map<std::string, std::size_t> footprint_indices;
+    for (std::size_t i = 0; i < package.ir.footprints.size(); ++i) {
+      footprint_indices.emplace(package.ir.footprints[i].id, i);
+    }
     for (std::size_t index = 0; index < full.roots.size(); ++index) {
       const auto& root = full.roots[index];
       std::string output;
-      const auto found = std::find_if(package.ir.footprints.begin(), package.ir.footprints.end(),
-                                     [&](const auto& f) { return f.id == root.id; });
-      if (found == package.ir.footprints.end()) {
+      const auto found = footprint_indices.find(root.id);
+      if (found == footprint_indices.end()) {
         unavailable(result, "目标模型缺少当前封装");
         return;
       }
       FootprintPackageIR one;
-      one.footprints.push_back(std::move(*found));
+      one.footprints.push_back(std::move(package.ir.footprints[found->second]));
       auto exported = export_gftp(one);
       if (!collect_diagnostics(exported.diagnostics, result)) return;
       if (!exported.ok) {

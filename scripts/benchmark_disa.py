@@ -117,7 +117,7 @@ def compare(left: dict, right: dict) -> None:
 
 def independent_readback(case: Case, record: dict) -> list[dict]:
     if not case.success or not case.readback:
-        return [{"status": "not_applicable", "reason": "负例或现有读取器不支持隐式 SubPart"}]
+        return [{"status": "not_applicable", "reason": "负例无产物或样本显式不要求回读"}]
     sources = files(case.source)
     outputs = Path(record["directory"]) / "artifacts"
     result = []
