@@ -88,6 +88,8 @@ def make_cases(directory: Path, repo: Path) -> list[Case]:
                 "dfoo", performance=True)
     add("lines-300", geometry(300, "line"), performance=True)
     add("ellipses-300", geometry(300, "ellipse"), performance=True)
+    # 略过 5 MiB 的目标文本验证扩展回读预算，不逼近 256 MiB 导致测试自身耗尽内存。
+    add("large-symbol-output", geometry(620, "ellipse"))
 
     ellipse = "<Ellipse2D><ID>e</ID><RadiusX>3</RadiusX><RadiusY>4</RadiusY></Ellipse2D>"
     shape = "<SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>"

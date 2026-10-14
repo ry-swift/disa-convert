@@ -98,6 +98,8 @@ def run(cli: Path, case: Case, directory: Path) -> dict:
         "bytes": path.stat().st_size} for path in sorted(output.rglob("*")) if path.is_file()}
     if case.success and not artifacts:
         raise AssertionError(f"成功转换没有产物：{case.name}")
+    if case.name == "large-symbol-output" and sum(item["bytes"] for item in artifacts.values()) <= 5 * 1024 * 1024:
+        raise AssertionError("受控大输出样本未超过 5 MiB")
     return {"seconds": elapsed, "peakWorkingSetBytes": peak, "memoryStatus": memory_status,
             "exitCode": code, "directory": str(directory), "artifacts": artifacts,
             "metrics": document.get("metrics"), "diagnostics": document.get("diagnostics"),
