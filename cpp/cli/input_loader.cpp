@@ -1,4 +1,5 @@
 #include "input_loader.hpp"
+#include "io_helpers.hpp"
 #include "path_utf8.hpp"
 
 #include <algorithm>
@@ -6,7 +7,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <sstream>
 
 namespace disa_converter_cli {
 namespace {
@@ -47,11 +47,9 @@ bool ends_with(std::string_view value, std::string_view suffix) {
 
 LoadedInput read_stdin_bounded(std::size_t max_bytes) {
   LoadedInput input;
-  char ch = 0;
-  while (std::cin.get(ch)) {
-    if (input.content.size() >= max_bytes) return failure("stdin exceeds --max-bytes limit");
-    input.content.push_back(ch);
-  }
+  const auto status = read_stream_bounded(std::cin, input.content, max_bytes);
+  if (status == StreamReadStatus::LimitExceeded) return failure("stdin exceeds --max-bytes limit");
+  if (status == StreamReadStatus::ReadError) return failure("Unable to read stdin");
   input.ok = true;
   input.source_bytes = input.content.size();
   return input;
@@ -64,10 +62,15 @@ LoadedInput read_regular_file_bounded(const std::filesystem::path& path, std::si
   if (size > max_bytes) return failure("Input file exceeds --max-bytes limit: " + path_to_utf8(path));
   std::ifstream stream(path, std::ios::binary);
   if (!stream) return failure("Unable to open input file: " + path_to_utf8(path));
-  std::ostringstream buffer;
-  buffer << stream.rdbuf();
   LoadedInput input;
-  input.content = buffer.str();
+  input.content.reserve(static_cast<std::size_t>(size));
+  const auto status = read_stream_bounded(stream, input.content, max_bytes);
+  if (status == StreamReadStatus::LimitExceeded) {
+    return failure("Input file exceeds --max-bytes limit: " + path_to_utf8(path));
+  }
+  if (status == StreamReadStatus::ReadError) {
+    return failure("Unable to read input file: " + path_to_utf8(path));
+  }
   input.source_bytes = input.content.size();
   input.ok = true;
   return input;

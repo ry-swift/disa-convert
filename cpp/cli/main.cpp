@@ -4,6 +4,7 @@
 
 #include "artifact_filename.hpp"
 #include "input_loader.hpp"
+#include "io_helpers.hpp"
 #include "path_utf8.hpp"
 
 #ifdef _WIN32
@@ -160,7 +161,8 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
   return outcome;
 }
 
-disa_converter::CliResult write_artifacts(disa_converter::CliResult result, const CliOptions& options) {
+disa_converter::CliResult write_artifacts(disa_converter::CliResult result, const CliOptions& options,
+                                        const disa_converter_cli::LoadedInput& input) {
   if (!result.ok || result.artifacts.empty() || !options.output || *options.output == "-") return result;
   for (const auto& artifact : result.artifacts) {
     (void)disa_converter_cli::safe_artifact_filename(artifact.filename);
@@ -178,32 +180,52 @@ disa_converter::CliResult write_artifacts(disa_converter::CliResult result, cons
 
   const auto output_path = disa_converter_cli::path_from_utf8(*options.output);
   std::error_code error;
+  const bool output_exists = std::filesystem::exists(output_path, error);
+  if (error) throw std::runtime_error("Unable to inspect output path: " +
+                                      disa_converter_cli::path_to_utf8(output_path));
   const bool use_directory = result.artifacts.size() > 1U ||
-                             (std::filesystem::exists(output_path, error) &&
-                              std::filesystem::is_directory(output_path, error));
+                             (output_exists && std::filesystem::is_directory(output_path, error));
+  if (error) throw std::runtime_error("Unable to inspect output path: " +
+                                      disa_converter_cli::path_to_utf8(output_path));
+  std::vector<std::filesystem::path> targets;
+  for (const auto& artifact : result.artifacts) {
+    targets.push_back(use_directory ? output_path / disa_converter_cli::path_from_utf8(
+                                                    disa_converter_cli::safe_artifact_filename(artifact.filename))
+                                    : output_path);
+  }
+  std::vector<std::filesystem::path> sources;
+  if (options.input != "-") {
+    const auto source_path = disa_converter_cli::path_from_utf8(options.input);
+    if (input.batch_format) {
+      for (const auto& file : input.batch_files) {
+        sources.push_back(source_path / disa_converter_cli::path_from_utf8(file.file_name));
+      }
+    } else {
+      sources.push_back(source_path);
+    }
+  }
+  disa_converter_cli::reject_input_aliases(sources, targets);
   if (use_directory) {
     std::filesystem::create_directories(output_path, error);
     if (error) throw std::runtime_error("Unable to create output directory: " +
                                         disa_converter_cli::path_to_utf8(output_path));
-    for (const auto& artifact : result.artifacts) {
-      const auto target = output_path / disa_converter_cli::path_from_utf8(
-                                            disa_converter_cli::safe_artifact_filename(artifact.filename));
-      std::ofstream stream(target, std::ios::binary);
-      if (!stream) throw std::runtime_error("Unable to open output file: " + disa_converter_cli::path_to_utf8(target));
-      stream << artifact.content;
-      result.output_files.push_back(disa_converter_cli::path_to_utf8(target));
-    }
   } else {
     if (output_path.has_parent_path()) {
       std::filesystem::create_directories(output_path.parent_path(), error);
       if (error) throw std::runtime_error("Unable to create output parent: " +
                                           disa_converter_cli::path_to_utf8(output_path.parent_path()));
     }
-    std::ofstream stream(output_path, std::ios::binary);
-    if (!stream) throw std::runtime_error("Unable to open output file: " +
-                                          disa_converter_cli::path_to_utf8(output_path));
-    stream << result.artifacts.front().content;
-    result.output_files.push_back(disa_converter_cli::path_to_utf8(output_path));
+  }
+  for (std::size_t index = 0; index < result.artifacts.size(); ++index) {
+    const auto& target = targets[index];
+    std::ofstream stream(target, std::ios::binary);
+    if (!stream) throw std::runtime_error("Unable to open output file: " + disa_converter_cli::path_to_utf8(target));
+    if (!disa_converter_cli::write_stream_checked(stream, result.artifacts[index].content)) {
+      throw std::runtime_error("Unable to write output file: " + disa_converter_cli::path_to_utf8(target));
+    }
+    stream.close();
+    if (!stream) throw std::runtime_error("Unable to close output file: " + disa_converter_cli::path_to_utf8(target));
+    result.output_files.push_back(disa_converter_cli::path_to_utf8(target));
   }
   for (auto& artifact : result.artifacts) artifact.content.clear();
   return result;
@@ -245,7 +267,7 @@ int main(int argc, char** argv) {
         .input_directory_name = input.directory_name,
         .source_bytes = input.source_bytes,
     }, input.content);
-    result = write_artifacts(std::move(result), parsed.options);
+    result = write_artifacts(std::move(result), parsed.options, input);
     return emit(result, result.ok ? "ok" : "conversion failed");
   } catch (const std::exception& error) {
     return emit(disa_converter::io_error_result(error.what()), error.what());

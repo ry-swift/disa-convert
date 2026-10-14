@@ -120,7 +120,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   std::string content;
   try {
     content = serialize_gsym(library);
-    (void)parse_s_expr_document(content, detail::conversion_read_limits(content.size()));
+    validate_s_expr_document(content, detail::conversion_read_limits(content.size()));
   } catch (const std::exception& error) {
     result.diagnostics.push_back({"blocking", "GENERATED_GSYM_INVALID", error.what(), "export"});
     return result;
@@ -128,7 +128,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   const std::string base = request.batch_files.empty()
                                ? default_artifact_base(request.input_name, input_format)
                                : request.input_directory_name.value_or("symbols");
-  result.artifacts.push_back({base + ".gsym", std::string(output_format), "symbol-library", content});
+  result.artifacts.push_back({base + ".gsym", std::string(output_format), "symbol-library", std::move(content)});
   result.ok = true;
   result.exit_code = 0;
   return result;
@@ -164,14 +164,15 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
         unavailable(result, "目标模型缺少当前封装");
         return;
       }
-      FootprintPackageIR one{{*found}};
-      const auto exported = export_gftp(one);
+      FootprintPackageIR one;
+      one.footprints.push_back(std::move(*found));
+      auto exported = export_gftp(one);
       if (!collect_diagnostics(exported.diagnostics, result)) return;
       if (!exported.ok) {
         unavailable(result, "封装导出失败");
         return;
       }
-      output = exported.content;
+      output = std::move(exported.content);
       fill_footprint_metrics(result.metrics, one);
       if (output.size() > detail::kConversionOutputLimit - output_bytes)
         throw std::length_error("单次转换输出总量超过 256 MiB 上限");

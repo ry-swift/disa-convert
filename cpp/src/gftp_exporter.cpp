@@ -8,6 +8,7 @@
 #include <optional>
 #include <string_view>
 #include <sstream>
+#include <unordered_map>
 namespace disa_converter {
 namespace {
 SExprNode atom(std::string value, SExprAtomType type = SExprAtomType::Symbol) {
@@ -154,16 +155,21 @@ std::string gftp_pad_stack_name(const FootprintPadIR& pad, std::size_t index) {
   if (!pad.number.empty()) return "padstack-" + pad.number;
   return "padstack-" + std::to_string(index);
 }
-auto find_referenced_stack(const std::vector<FootprintPadStackIR>& stacks, std::string_view name) {
-  const auto exported_name = std::find_if(stacks.begin(), stacks.end(), [&](const auto& stack) {
-    return stack_export_name(stack) == name;
-  });
-  if (exported_name != stacks.end()) return exported_name;
-  return std::find_if(stacks.begin(), stacks.end(), [&](const auto& stack) { return stack.id == name; });
-}
-bool has_exported_stack_name(const std::vector<FootprintPadStackIR>& stacks, std::string_view name) {
-  return std::any_of(stacks.begin(), stacks.end(), [&](const auto& stack) { return stack_export_name(stack) == name; });
-}
+struct GftpPadStacks {
+  std::vector<FootprintPadStackIR> values;
+  std::unordered_map<std::string, std::size_t> names, ids;
+  void append(FootprintPadStackIR stack) {
+    names.emplace(stack_export_name(stack), values.size());
+    ids.emplace(stack.id, values.size());
+    values.push_back(std::move(stack));
+  }
+  const FootprintPadStackIR* find(const std::string& name) const {
+    // 名称先于 ID；索引存拥有的键和下标，追加合成栈不会产生悬空引用。
+    if (const auto match = names.find(name); match != names.end()) return &values[match->second];
+    if (const auto match = ids.find(name); match != ids.end()) return &values[match->second];
+    return nullptr;
+  }
+};
 FootprintPadStackIR stack_from_pad(const FootprintPadIR& pad, std::string name) {
   return {.id = std::move(name),
           .name = pad.pad_stack.empty() ? "" : pad.pad_stack,
@@ -180,16 +186,16 @@ Point2D gftp_pad_stack_offset(const FootprintPadStackIR& stack) {
   });
   return primary == stack.layer_shapes.end() ? Point2D{} : primary->offset;
 }
-std::vector<FootprintPadStackIR> referenced_gftp_pad_stacks(const FootprintIR& footprint) {
-  std::vector<FootprintPadStackIR> stacks;
+GftpPadStacks referenced_gftp_pad_stacks(const FootprintIR& footprint) {
+  GftpPadStacks stacks;
   for (const auto& stack : footprint.pad_stacks) {
     const auto name = stack_export_name(stack);
-    if (!name.empty() && !has_exported_stack_name(stacks, name)) stacks.push_back(stack);
+    if (!name.empty() && !stacks.names.contains(name)) stacks.append(stack);
   }
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
     const auto& pad = footprint.pads[index];
     const auto name = gftp_pad_stack_name(pad, index);
-    if (find_referenced_stack(stacks, name) == stacks.end()) stacks.push_back(stack_from_pad(pad, name));
+    if (!stacks.find(name)) stacks.append(stack_from_pad(pad, name));
   }
   return stacks;
 }
@@ -308,7 +314,8 @@ SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name
 }
 }  // namespace
 std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newline) {
-  const FootprintIR footprint = package.footprints.empty() ? FootprintIR{.name = "footprint"} : package.footprints.front();
+  const FootprintIR fallback{.name = "footprint"};
+  const auto& footprint = package.footprints.empty() ? fallback : package.footprints.front();
   const std::string name = footprint.name.empty() ? "footprint" : footprint.name;
   FootprintTextIR reference_text;
   FootprintTextIR value_text;
@@ -331,7 +338,7 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   root.push_back(list({symbol_atom("descr"), string_atom(name)}));
   root.push_back(list({symbol_atom("tags"), string_atom(name)}));
   const auto pad_stacks = referenced_gftp_pad_stacks(footprint);
-  for (const auto& stack : pad_stacks) root.push_back(gftp_pad_stack_to_list(stack));
+  for (const auto& stack : pad_stacks.values) root.push_back(gftp_pad_stack_to_list(stack));
   root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
   root.push_back(gftp_text_to_list("value", value_text.value.empty() ? name : value_text.value, value_text, 1,
                                    "Component Value"));
@@ -356,10 +363,10 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
     const auto requested_name = gftp_pad_stack_name(footprint.pads[index], index);
-    const auto stack = find_referenced_stack(pad_stacks, requested_name);
-    const auto exported_name = stack == pad_stacks.end() ? requested_name : stack_export_name(*stack);
+    const auto* stack = pad_stacks.find(requested_name);
+    const auto exported_name = stack ? stack_export_name(*stack) : requested_name;
     root.push_back(gftp_pad_to_list(footprint.pads[index], exported_name,
-                                    stack == pad_stacks.end() ? Point2D{} : gftp_pad_stack_offset(*stack)));
+                                    stack ? gftp_pad_stack_offset(*stack) : Point2D{}));
   }
   return print_s_expr_document({.expressions = {list(std::move(root))}},
                                {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Expanded});

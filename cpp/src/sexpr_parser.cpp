@@ -52,6 +52,13 @@ SExprNode parse_node(const std::vector<SExprToken>& tokens, std::size_t& index, 
 
 }  // namespace
 
+void validate_s_expr_document(std::string_view source, const SExprParseLimits& limits) {
+  // tokenizer 已检查括号、编码及资源边界；转换自检无需再分配节点树和原文副本。
+  if (tokenize_s_expr(source, limits).empty()) {
+    throw SExprParseError("S-expression document is empty");
+  }
+}
+
 SExprDocument parse_s_expr_document(std::string_view source, const SExprParseLimits& limits) {
   const std::vector<SExprToken> tokens = tokenize_s_expr(source, limits);
   if (tokens.empty()) {

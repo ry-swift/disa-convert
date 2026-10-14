@@ -26,4 +26,4 @@ ctest --test-dir build-strict --output-on-failure
 
 内部 core 只服务 CLI 和 CTest，不承诺稳定 SDK/ABI。发布前必须运行对应 Windows、UOS 或银河麒麟真实目标机 smoke。
 
-测试环境需要 Python 3 标准库以运行独立回读测试 `disa_converter_native_readback`；无 Python 时 CMake 不注册此项，完整交付验收不得跳过。Python 不进入生产依赖。单独执行：`python ../scripts/test-disa-semantics.py <CLI路径>`。
+测试环境需要 Python 3 标准库以运行独立回读测试 `disa_converter_native_readback`；同时启用 CLI 和测试时，缺少 Python 会使 CMake 配置失败，防止遗漏回读。Python 不进入生产依赖。单独执行：`python ../scripts/test-disa-semantics.py <CLI路径>`。

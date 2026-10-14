@@ -151,13 +151,12 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
 
   disa_converter_add_test(disa_converter_gftp_guard_tests tests/gftp_guard_test.cpp)
   disa_converter_add_test(disa_converter_sexpr_tests tests/sexpr_test.cpp)
+  disa_converter_add_test(disa_converter_cli_io_tests tests/cli_io_test.cpp)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
-    find_package(Python3 COMPONENTS Interpreter QUIET)
-    if(Python3_Interpreter_FOUND)
-      add_test(NAME disa_converter_native_readback
-        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-disa-semantics.py" $<TARGET_FILE:disa-converter>)
-    endif()
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME disa_converter_native_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-disa-semantics.py" $<TARGET_FILE:disa-converter>)
     set(DISA_CONVERTER_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
     function(disa_converter_add_conversion_smoke test_name input_file output_format output_file)
       add_test(NAME ${test_name}

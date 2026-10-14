@@ -80,6 +80,7 @@ struct SExprPrintOptions {
 
 std::vector<SExprToken> tokenize_s_expr(std::string_view source, const SExprParseLimits& limits = {});
 SExprDocument parse_s_expr_document(std::string_view source, const SExprParseLimits& limits = {});
+void validate_s_expr_document(std::string_view source, const SExprParseLimits& limits = {});
 std::string print_s_expr_document(const SExprDocument& document, const SExprPrintOptions& options = {});
 std::string print_s_expr_node(const SExprNode& node, const SExprPrintOptions& options = {});
 std::string format_s_expr_decimal(double value);
