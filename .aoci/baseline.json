@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T07:07:35Z",
-  "updated_at": "2026-10-26T03:11:02Z",
+  "updated_at": "2026-10-26T07:22:48Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -551,9 +551,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "23d48d935724c1dabae703b8b930917f52901e47e7129dab6250de25e9371d75",
-      "size": 38168,
-      "normalized_sha256": "23d48d935724c1dabae703b8b930917f52901e47e7129dab6250de25e9371d75"
+      "sha256": "d797d009542ecafb33c8639d7a0c2bb6d9edd82a44a202b094bc3fad77c1c130",
+      "size": 38321,
+      "normalized_sha256": "d797d009542ecafb33c8639d7a0c2bb6d9edd82a44a202b094bc3fad77c1c130"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -575,9 +575,9 @@
     },
     "cpp/CMakeLists.txt": {
       "role": "index",
-      "sha256": "796b704cc9214f5b2d4e37faea5320048177bf76cd33b19dc1b8199e26ff0aad",
-      "size": 14159,
-      "normalized_sha256": "72639cb9d5fab0fbd15b55fd352290e566e87f243f57cfe7518f8de3557f2b40"
+      "sha256": "9378576ae647b8b8d264f98778f85e6ef16bb6e93faaa0debbf92ff07e4f1e86",
+      "size": 14254,
+      "normalized_sha256": "19273467459896b5b5b0693ee47919e0474b7f1c6b92e13497f7c49a987c1a36"
     },
     "cpp/CMakePresets.json": {
       "role": "index",
@@ -638,6 +638,76 @@
       "size": 101456
     },
     "cpp/build-aoci-20261012/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "db7f65766cb78d4c4514db769e13adb5502308b8ed410950685953d5452f28f8",
+      "size": 66747
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "f04bac71dece58d451831b6a9a9fb48ff7ee87bcbf74456c06ff2c020e5127a5",
+      "size": 65510
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "795340bb6bf7e2c655385deecc781d9efd6b908139d1a1cb90ef69ff0c81f305",
+      "size": 93948
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6be3938e32962b8d83df6ca0d7ad4dd3e5271188dca9da04bd3d60d18f829071",
+      "size": 70839
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "5f4ba6fd61c493aca420964ccfa303162691aa6c9e7ee3a5beb9509d9752cded",
+      "size": 39596
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "bc3d820c71f19f617a4fc28a61a598eecc63da6864140362f0c77878021c59cc",
+      "size": 111384
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "1378aae20aa20529f8ec57c2510df4cf5d753f8e7ba7a75ac08bf38f18904fe1",
+      "size": 109388
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "79ab2f3f0ebc2c93981d085f19201e62ca9fbe48fcaf89d96fd6d62d304e863c",
+      "size": 51213
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9541853c95e656afc8875ee23da6887a0165c48a48d211b149e1e9b67436c542",
+      "size": 133433
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c7426479f167cbdcf349bc2097d45b964c24c4bb7cd58e7dbfec00ba2e9cfc7f",
+      "size": 319002
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "edd4c1ec82224c8665b4af6e5fea83c0aef7d3945111477c96c396392e2d2b71",
+      "size": 101456
+    },
+    "cpp/build-custom-layers-20261026/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
       "role": "observe",
       "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
       "size": 38828
@@ -914,9 +984,9 @@
     },
     "cpp/src/footprint_ir.cpp": {
       "role": "index",
-      "sha256": "52e907125520ed5ed4a5ff943292773a0f52d4699bb6a10f565aaafc35b1bf66",
-      "size": 19458,
-      "normalized_sha256": "078947bf83a328d54d173660feaec11a18c1e671550e2cc173498aab6af483c8"
+      "sha256": "3b06a43a2f2553b08569bf56123580b77665a78f8c7cd09987511d3cac79a1ea",
+      "size": 19499,
+      "normalized_sha256": "f42d789e1f5455bf22945d6ab3e6d829fa0d585bc15805e1d390b2a96bcacfb0"
     },
     "cpp/src/formats.cpp": {
       "role": "index",
@@ -971,6 +1041,12 @@
       "sha256": "802cbb04f206848fcca445cf4ca9e09ae22d3c67c741a6b86d81f9c25f5dde86",
       "size": 19827,
       "normalized_sha256": "51b3073b6d239c7f814ffa0cdd8dd7bafb81727f1d7bd0d94b351ead46677c22"
+    },
+    "cpp/tests/dfoo_custom_layer_test.cpp": {
+      "role": "observe",
+      "sha256": "c46160a50a4e38a80147a61d0bc2e441221f6e8cea9fbc2448b2c9f24116555f",
+      "size": 7969,
+      "normalized_sha256": "c46160a50a4e38a80147a61d0bc2e441221f6e8cea9fbc2448b2c9f24116555f"
     },
     "cpp/tests/disa_xml_document_test.cpp": {
       "role": "observe",
@@ -1040,15 +1116,15 @@
     },
     "docs/C++项目图解.md": {
       "role": "index",
-      "sha256": "ac1e531f19a4801511438cbbc6ad1855fb1da4b96fef3198d80a634f0328d0d4",
-      "size": 35920,
-      "normalized_sha256": "ac1e531f19a4801511438cbbc6ad1855fb1da4b96fef3198d80a634f0328d0d4"
+      "sha256": "56d95b65e10685bdde7c31733919a4b2fb7adb1a272e1ff86f404e121b61f879",
+      "size": 36389,
+      "normalized_sha256": "56d95b65e10685bdde7c31733919a4b2fb7adb1a272e1ff86f404e121b61f879"
     },
     "docs/pc端使用指南.md": {
       "role": "index",
-      "sha256": "cfeed52016104eb8c96afb3d737e55ec17d96a4481eb82d4d71300056af44028",
-      "size": 9644,
-      "normalized_sha256": "92b99d9b46099d1c58afda0afccb46702c12df559265396d3f0112d21528ed9a"
+      "sha256": "ef15651d37dc789654ab2112038f0d3c2fb5d23c6b1edf58ce21201f29ac3ec4",
+      "size": 10133,
+      "normalized_sha256": "e62eda009522b039141f91ed18966ca052cfb06f29b743fc2b6b4db77f6034aa"
     },
     "scripts/benchmark_disa.py": {
       "role": "index",

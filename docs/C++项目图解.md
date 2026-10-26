@@ -323,6 +323,7 @@ flowchart TD
 | 23 §4.1.2.3 FootprintLine | E：线段、按左上角 Position 旋转的矩形；A：绘图层圆弧和圆；L：制造层曲线、不连续组合图形逐段保留 | `footprint_geometry.cpp`复用共用几何 → `FootprintLineIR` → 原 `fp_line` | 直接引用/组合曲线矩形坐标、层映射和共享圆弧误差检查 |
 | 23 §4.1.2.4/5 FootprintText/FootprintAttribute | E：键值、位置、原字体尺寸及原层；L：未映射字体、隐藏与其它历史外观字段 | 现有文本记录 → `FootprintAttributeIR` → 原属性/文本语法 | 原输出合同及历史字段告警检查 |
 | 23 §4.1.2.6 FootprintRegion | L：Fill/Keepout/Keepin沿用历史轮廓投影，不保留填充、禁布、限布及ProhibitedOption语义 | 区域记录 → `footprint_geometry.cpp` → 原 `fp_line` | 三种区域成功并含 DFOO_REGION_OUTLINE_ONLY 告警 |
+| 封装图形与文字自定义层 | E：既有标准层映射外的非空名称保留完整原名，包括大小写、空格、中文及 `/`；B：空/纯空白层、未知焊盘制造层 | 线、区域、文字和属性共用 `map_graphic_layer()` → 既有字符串转义 → GFTP `layer`/`subclass_des`；内部兼容别名仍按原规则映射 | `dfoo_custom_layer_test.cpp` 检查回读、转义与焊盘不变；目标编辑器创建、显示和保存待验 |
 | 未实现根类型及附件 | B：DSYM Polygon2D、Donut、NGON、EllipticArc2D、Stroke、FontSubsetting、SymbolAttachment；DFOO另含BezierCurve2D、Ellipse2D、FootprintImage等 | 根对象登记/引用检查后阻断；封装Polygon2D仅支持历史区域轮廓投影 | 未支持字段检查和原转换合同测试 |
 
 曲线 A 规则：每条组合轮廓最多4096段；贝塞尔最多64个控制点。新曲线按0.0009 mm几何预算细分，并为四位小数舍入与浮点留余量，总轮廓误差不超过0.001 mm。椭圆沿用原有独立误差检查。达到资源/精度上限必须失败。混合曲线遵守 Curve 的声明顺序；仅根对象排列、ID拼写、命名空间前缀变化应保持等价，不能随意重排轮廓段。

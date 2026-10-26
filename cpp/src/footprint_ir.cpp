@@ -60,8 +60,8 @@ std::string map_graphic_layer(std::string_view layer, std::vector<FootprintDiagn
   if (layer == "BottomSilkscreenLayer") return "B.SilkS";
   if (layer == "BottomAssemblyLayer") return "B.Fab";
   if (layer == "DocumentLayer") return "Dwgs.User";
-  if (layer == "PinSolderingLayer" || layer == "ComponentOutlineLayer" ||
-      layer == "ComponentBodyLayer" || layer == "MultipleLayer") return std::string(layer);
+  // DISA 图形层允许自定义名称；完整保留名称，避免猜测机械层或复合层的用途。
+  if (layer.find_first_not_of(" \t\r\n") != std::string_view::npos) return std::string(layer);
   diagnostics.push_back(blocking("UNSUPPORTED_DFOO_LAYER", "Unsupported DFOO footprint graphic layer: " +
                                                                 std::string(layer),
                                  std::move(path)));

@@ -131,7 +131,7 @@ TLP250.svg[TH3L]: F:保存 Eeschema 生成的 TLP250 符号视觉对照 | R:code
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/===
 .clang-tidy[FC4T]: F:声明可选的 C++ unused、include 与静态分析检查集 | R:code:cpp/CMakeLists.txt | A:- | S:旧注释开关名以当前CMake选项为准
-CMakeLists.txt[FV8M]: F:构建C++20静态核心、CLI及转换、安全和独立回读测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:scripts/test-forward-corpus.py,code:cpp/tests/rectangle_chamfer_test.cpp | A:DisaConverter::Core,disa-converter | S:同时启用CLI和测试时Python必需，不能静默跳过回读；默认不启用clang-tidy
+CMakeLists.txt[FV8M]: F:构建C++20静态核心、CLI及转换、安全和独立回读测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:scripts/test-forward-corpus.py,code:cpp/tests/rectangle_chamfer_test.cpp,code:cpp/tests/dfoo_custom_layer_test.cpp | A:DisaConverter::Core,disa-converter | S:同时启用CLI和测试时Python必需，不能静默跳过回读；默认不启用clang-tidy
 CMakePresets.json[FV5T]: F:提供离线默认与显式拉取固定依赖的构建测试预设 | R:code:cpp/CMakeLists.txt | A:cpp-default,cpp-fetch-deps | S:网络拉取只在显式fetch预设启用
 README.md[SB6T]: F:说明C++构建、椭圆精度、双程序性能验收及目标机交付 | R:code:cpp/CMakeLists.txt,code:scripts/benchmark_disa.py | A:- | S:内部core不承诺SDK或ABI；Python仅用于验收；字节上限不保证恒定内存
 THIRD-PARTY-NOTICES.txt[SV5T]: F:保留生产 nlohmann_json 与 pugixml 的许可证声明 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:二进制交付须包含NOTICE
@@ -189,7 +189,7 @@ disa_xml_namespace.cpp[DS8T]: F:按作用域URI归一化DISA前缀并重建节�
 footprint_exporter.cpp[DB8S]: F:索引检查GFTP焊盘栈可表达性并验证序列化文本语法 | R:code:cpp/src/gftp_exporter.cpp,code:cpp/src/sexpr_parser.cpp | A:export_gftp | S:校验选vector中最早名称或ID匹配，不采用serializer名称优先；通孔需正孔与铜形状；语法验证保留默认5MiB上限
 footprint_geometry.cpp[KB7M]: F:映射封装曲线和区域轮廓并生成稳定来源标识 | R:code:cpp/src/disa_geometry.cpp | A:append_polycurve_lines,append_region_lines,stamp_or_stable_uuid | S:图形矩形Position是左上角旋转原点，独立于焊盘偏移约定；制造层近似需告警
 footprint_geometry.hpp[KB6T]: F:声明封装图形、区域与来源标识投影辅助函数 | R:code:cpp/src/footprint_geometry.cpp | A:append_arc_segments,append_circle_segments,append_polycurve_lines,append_region_lines | S:曲线诊断由调用者汇集
-footprint_ir.cpp[DB8M]: F:用局部名称索引把DFOO引用图投影为焊盘栈、层、焊盘、文字和图形IR | R:code:cpp/src/footprint_geometry.cpp | A:footprint_package_from_disa_records | S:记录ID映射保留last-wins；相同栈名不同ID阻断且诊断源序不变；热焊盘、隔离形状与独立层旋转不能静默丢弃；空锡膏省略
+footprint_ir.cpp[DB8M]: F:用局部名称索引把DFOO引用图投影为焊盘栈、层、焊盘、文字和图形IR | R:code:cpp/src/footprint_geometry.cpp | A:footprint_package_from_disa_records | S:记录ID映射保留last-wins；异ID栈重名阻断且诊断源序不变；热焊盘、隔离形状与独立层旋转不能静默丢弃；空锡膏省略；自定义图形层保留全名，空白层阻断，焊盘仍限物理层
 formats.cpp[FC8S]: F:实现四格式能力表、输入检测、命名及两条允许路由 | R:code:cpp/include/disa_converter/formats.hpp | A:detect_input_format,is_allowed_conversion_route,default_artifact_base | S:普通XML和stdin需要显式家族；JSON内容优先拒绝；原生S-expression不作输入
 gftp_exporter.cpp[DB8M]: F:借用封装IR并索引焊盘栈，编码目标封装、层、焊盘与文字节点 | R:code:cpp/src/sexpr_printer.cpp | A:serialize_gftp | S:仅序列化首封装；名称先于ID且各键首项wins，vector决定输出序；翻转Y轴，栈尺寸为百万分之一毫米整数，pad扣除主铜层偏移
 gsym_exporter.cpp[DB8M]: F:把符号库IR编码为父属性、子单元图形和引脚目标节点 | R:code:cpp/src/sexpr_printer.cpp,code:cpp/src/disa_symbol_defaults.cpp | A:serialize_gsym | S:图形文本角度是十分之一度，父属性和引脚为度；部件属性输出静态文本；ValueVisible为true不加hide
@@ -202,8 +202,8 @@ disa_parse_internal.hpp[DB7T]: F:声明接管XML文档及符号验证投影组�
 DEPENDENCIES.md[SV6T]: F:记录生产nlohmann_json与pugixml固定版本、用途和发布审计 | R:code:cpp/cmake/DisaConverterDependencies.cmake | A:- | S:JSON依赖保留但不恢复JSON输入，默认configure不联网
 
 ===E:/ry/disa/kicad_symbol_converter/docs/===
-C++项目图解.md[SB7L]: F:以调用、数据流和标准覆盖图表说明共享解析投影与转换验收 | R:code:cpp/src/converter.cpp,code:docs/pc端使用指南.md | A:- | S:目标语法回读不等于编辑器验收；双零尺寸才能免倒角阻断；输出无自定义扩展，写盘不承诺整批IO回滚
-pc端使用指南.md[SB7S]: F:说明CLI参数、输入筛选、多根产物、受检写盘及客户进程合同 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:DFOO按根拆分，不能用文件数当对象数；写盘artifact内容清空，stdout模式保留全文；调用方核对进程退出码和JSON并负责最终发布
+C++项目图解.md[SB7L]: F:以调用、数据流和标准覆盖图表说明共享解析投影与转换验收 | R:code:cpp/src/converter.cpp,code:docs/pc端使用指南.md | A:- | S:目标语法回读不等于编辑器或自定义层显示验收；双零尺寸才能免倒角阻断；输出无自定义扩展，写盘不承诺整批IO回滚
+pc端使用指南.md[SB7S]: F:说明CLI参数、输入筛选、多根产物、受检写盘、客户进程合同及自定义层边界 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:DFOO按根拆分，不能用文件数当对象数；写盘artifact内容清空，stdout模式保留全文；调用方核对进程退出码和JSON并负责最终发布
 
 ===E:/ry/disa/kicad_symbol_converter/scripts/===
 extract-disa-standard-schema.py[XQ6T]: F:从已下载标准文本提取XSD字段枚举和根对象并生成基线 | R:code:cpp/src/disa_standard_schema.inc | A:read_schema,inventory,main | S:两份标准定义冲突直接失败，不作为运行时XML验证器
