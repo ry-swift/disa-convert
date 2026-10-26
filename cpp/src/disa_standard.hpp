@@ -15,6 +15,8 @@ std::span<const SchemaRoot> standard_roots();
 std::span<const SchemaEnum> standard_enums();
 std::string_view standard_field_policy(std::string_view owner, std::string_view field);
 bool is_empty_rectangle_chamfer(std::string_view owner, std::string_view field, std::string_view value);
+std::string_view legacy_rectangle_chamfer_type(std::string_view owner, std::string_view field,
+                                             std::string_view value);
 bool standard_object_supported(std::string_view type, bool footprint);
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& document,
                                                       std::size_t node, bool footprint,

@@ -161,7 +161,8 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
       for (const auto& enumeration : standard_enums()) {
         if (enumeration.name != f->type || member(enumeration.values, value)) continue;
         const bool legacy = (f->name == "Purpose" && value.empty()) ||
-            (f->name == "PadStackType" && member("through-pin|smd", value));
+            (f->name == "PadStackType" && member("through-pin|smd", value)) ||
+            !legacy_rectangle_chamfer_type(owner, f->name, value).empty();
         if (!legacy) block("INVALID_DISA_ENUM", "非法枚举值: " + value, child);
       }
       if (f->type == "xs:boolean" && !member("true|false|1|0", value))

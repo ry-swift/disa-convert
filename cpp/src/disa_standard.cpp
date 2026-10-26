@@ -74,6 +74,17 @@ bool is_empty_rectangle_chamfer(std::string_view owner, std::string_view field, 
   return owner == "Rectangle" && member("ChamferX|ChamferY", field) &&
       value.find_first_not_of(" \t\r\n") == value.npos;
 }
+std::string_view legacy_rectangle_chamfer_type(std::string_view owner, std::string_view field,
+                                             std::string_view value) {
+  // 客户 SOP_8 源 XML 注释明确约定 0 为圆角、1 为直线切角；不能推广到其它枚举。
+  if (owner != "Rectangle" || !member("ChamferUL|ChamferUR|ChamferLL|ChamferLR", field)) return {};
+  const auto first = value.find_first_not_of(" \t\r\n");
+  if (first == value.npos) return {};
+  value = value.substr(first, value.find_last_not_of(" \t\r\n") - first + 1);
+  if (value == "0") return "Elliptic";
+  if (value == "1") return "LineSgement";
+  return {};
+}
 std::vector<double> disa_color(const DisaXmlDocument& doc, std::size_t node, std::string_view field) {
   const auto text = disa_xml_text(doc, node, field);
   if (!text || text->size() != 8) return {};
@@ -134,7 +145,10 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       const auto enumeration = std::find_if(std::begin(kStandardEnums), std::end(kStandardEnums),
           [&](const auto& e) { return e.name == field->type; });
       if (enumeration != std::end(kStandardEnums) && !member(enumeration->values, value)) {
-        if ((name == "Purpose" && value.empty()) ||
+        const auto chamfer_type = legacy_rectangle_chamfer_type(owner, name, value);
+        if (!chamfer_type.empty())
+          warn("数字倒角类型按历史约定识别: " + name + "=" + value + " -> " + std::string(chamfer_type), child);
+        else if ((name == "Purpose" && value.empty()) ||
             (owner == "PadStack" && name == "PadStackType" && member("through-pin|smd", value)))
           warn("沿用历史空用途或焊盘类型别名: " + name + "=" + value, child);
         else emit("INVALID_DISA_ENUM", "枚举值不在标准定义中: " + name + "=" + value, child);
@@ -172,7 +186,15 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         if (doc.nodes[nested].type == DisaXmlNodeType::Element)
           emit("UNSUPPORTED_DISA_FIELD", "标量字段包含未声明子节点", nested);
       const auto policy = standard_field_policy(owner, name);
-      if (policy == "blocked") emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
+      if (policy == "blocked") {
+        const bool corner = owner == "Rectangle" && member("ChamferUL|ChamferUR|ChamferLL|ChamferLR", name);
+        // 仅两个尺寸都显式为零才不改变矩形；非零、缺失或非法尺寸不得靠忽略角类型通过。
+        const bool zero_chamfer = corner && disa_xml_number(doc, parent, "ChamferX") == 0.0 &&
+                                           disa_xml_number(doc, parent, "ChamferY") == 0.0;
+        if (!zero_chamfer) emit("TARGET_SEMANTICS_UNCONFIRMED",
+            corner ? "矩形圆角/切角尚无已证实的目标表达，仅双零倒角尺寸可等价为普通矩形: " + name
+                   : "尚无等价目标表达: " + name, child);
+      }
       else if (policy == "legacy-warning") warn("历史兼容字段未映射: " + name, child);
       else if (policy == "neutral-only" && !empty_chamfer) {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false

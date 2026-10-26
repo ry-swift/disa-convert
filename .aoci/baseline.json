@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T07:07:35Z",
-  "updated_at": "2026-10-14T03:31:27Z",
+  "updated_at": "2026-10-26T03:11:02Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -551,9 +551,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "06312562c74b251a2d950b652fdacc3ef68319a8445d3e83f2b5c936d5fbac27",
-      "size": 37901,
-      "normalized_sha256": "06312562c74b251a2d950b652fdacc3ef68319a8445d3e83f2b5c936d5fbac27"
+      "sha256": "23d48d935724c1dabae703b8b930917f52901e47e7129dab6250de25e9371d75",
+      "size": 38168,
+      "normalized_sha256": "23d48d935724c1dabae703b8b930917f52901e47e7129dab6250de25e9371d75"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -575,9 +575,9 @@
     },
     "cpp/CMakeLists.txt": {
       "role": "index",
-      "sha256": "bbdf1743003fe1177a1a3d65be1f31cc202f3a0f155d69f42b1c157b7869910e",
-      "size": 14059,
-      "normalized_sha256": "a6e1e3627f666b0e4a2977d87ce8ce0e17082bc1f541a5c21e29c8fb3b883c44"
+      "sha256": "796b704cc9214f5b2d4e37faea5320048177bf76cd33b19dc1b8199e26ff0aad",
+      "size": 14159,
+      "normalized_sha256": "72639cb9d5fab0fbd15b55fd352290e566e87f243f57cfe7518f8de3557f2b40"
     },
     "cpp/CMakePresets.json": {
       "role": "index",
@@ -788,9 +788,9 @@
     },
     "cpp/src/disa_semantic_validation.cpp": {
       "role": "index",
-      "sha256": "da80ab76edb931df4a3239bfd8e30a383bd4885ff259f70dc1d07056d6d1e90b",
-      "size": 14545,
-      "normalized_sha256": "da80ab76edb931df4a3239bfd8e30a383bd4885ff259f70dc1d07056d6d1e90b"
+      "sha256": "80e2a1c7e824cb86668e8e23b4e68991ff245f45e9398dc92fef2cd111ba323b",
+      "size": 14622,
+      "normalized_sha256": "80e2a1c7e824cb86668e8e23b4e68991ff245f45e9398dc92fef2cd111ba323b"
     },
     "cpp/src/disa_semantics.hpp": {
       "role": "index",
@@ -800,15 +800,15 @@
     },
     "cpp/src/disa_standard.cpp": {
       "role": "index",
-      "sha256": "b439f767fd72ad8fb6d6efe62ae8f62060032102d6d25bb501e7785743da3803",
-      "size": 12061,
-      "normalized_sha256": "b439f767fd72ad8fb6d6efe62ae8f62060032102d6d25bb501e7785743da3803"
+      "sha256": "0ce0e0741be9706dc54bc1f47301d0e2e58e5781a668252e20ad934845f3e2a5",
+      "size": 13567,
+      "normalized_sha256": "0ce0e0741be9706dc54bc1f47301d0e2e58e5781a668252e20ad934845f3e2a5"
     },
     "cpp/src/disa_standard.hpp": {
       "role": "index",
-      "sha256": "a60041edca0d6f6b42196e340c9b300ad30cc6979b8e3256c5540b3695e5ba91",
-      "size": 1433,
-      "normalized_sha256": "a60041edca0d6f6b42196e340c9b300ad30cc6979b8e3256c5540b3695e5ba91"
+      "sha256": "911c02ab93812472af3499efded0b274bfee4264794606ee8f0c63598b3e57df",
+      "size": 1598,
+      "normalized_sha256": "911c02ab93812472af3499efded0b274bfee4264794606ee8f0c63598b3e57df"
     },
     "cpp/src/disa_standard_schema.inc": {
       "role": "index",
@@ -996,6 +996,12 @@
       "size": 8230,
       "normalized_sha256": "d7b4a84193b39ffd7d4aecaddbe879d5d0da972df5268325cc26422af3033f14"
     },
+    "cpp/tests/rectangle_chamfer_test.cpp": {
+      "role": "observe",
+      "sha256": "1b814afa118725f13826ceb5f2507da3bb65cc59eb265ab035dfde8f9456747b",
+      "size": 5473,
+      "normalized_sha256": "1b814afa118725f13826ceb5f2507da3bb65cc59eb265ab035dfde8f9456747b"
+    },
     "cpp/tests/sexpr_test.cpp": {
       "role": "observe",
       "sha256": "1c928a04669ca99fbd20084727f3b366807b938ff650843e759ef65d97c51c08",
@@ -1034,9 +1040,9 @@
     },
     "docs/C++项目图解.md": {
       "role": "index",
-      "sha256": "6c4a601cb1409aff5ecbd6bafaa22e7d3548ee15c68ab2928ed4d939f6d908bd",
-      "size": 35228,
-      "normalized_sha256": "6c4a601cb1409aff5ecbd6bafaa22e7d3548ee15c68ab2928ed4d939f6d908bd"
+      "sha256": "ac1e531f19a4801511438cbbc6ad1855fb1da4b96fef3198d80a634f0328d0d4",
+      "size": 35920,
+      "normalized_sha256": "ac1e531f19a4801511438cbbc6ad1855fb1da4b96fef3198d80a634f0328d0d4"
     },
     "docs/pc端使用指南.md": {
       "role": "index",

@@ -154,6 +154,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_cli_io_tests tests/cli_io_test.cpp)
   disa_converter_add_test(disa_converter_padstack_index_tests tests/padstack_index_test.cpp)
   disa_converter_add_test(disa_converter_parse_projection_tests tests/parse_projection_test.cpp)
+  disa_converter_add_test(disa_converter_rectangle_chamfer_tests tests/rectangle_chamfer_test.cpp)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)

@@ -131,7 +131,7 @@ TLP250.svg[TH3L]: F:保存 Eeschema 生成的 TLP250 符号视觉对照 | R:code
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/===
 .clang-tidy[FC4T]: F:声明可选的 C++ unused、include 与静态分析检查集 | R:code:cpp/CMakeLists.txt | A:- | S:旧注释开关名以当前CMake选项为准
-CMakeLists.txt[FV8M]: F:构建C++20静态核心、CLI及转换、安全和独立回读测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:scripts/test-forward-corpus.py | A:DisaConverter::Core,disa-converter | S:同时启用CLI和测试时Python必需，不能静默跳过回读；默认不启用clang-tidy
+CMakeLists.txt[FV8M]: F:构建C++20静态核心、CLI及转换、安全和独立回读测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:scripts/test-forward-corpus.py,code:cpp/tests/rectangle_chamfer_test.cpp | A:DisaConverter::Core,disa-converter | S:同时启用CLI和测试时Python必需，不能静默跳过回读；默认不启用clang-tidy
 CMakePresets.json[FV5T]: F:提供离线默认与显式拉取固定依赖的构建测试预设 | R:code:cpp/CMakeLists.txt | A:cpp-default,cpp-fetch-deps | S:网络拉取只在显式fetch预设启用
 README.md[SB6T]: F:说明C++构建、椭圆精度、双程序性能验收及目标机交付 | R:code:cpp/CMakeLists.txt,code:scripts/benchmark_disa.py | A:- | S:内部core不承诺SDK或ABI；Python仅用于验收；字节上限不保证恒定内存
 THIRD-PARTY-NOTICES.txt[SV5T]: F:保留生产 nlohmann_json 与 pugixml 的许可证声明 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:二进制交付须包含NOTICE
@@ -168,10 +168,10 @@ disa_footprint_xml.cpp[DB8M]: F:接管安全XML树，检查DFOO活动引用并�
 disa_geometry.cpp[KB8T]: F:实现旋转矩形、圆弧及Bezier采样与有序曲线连接 | R:code:cpp/src/disa_geometry.hpp | A:rectangle_corners,sample_arc,sample_bezier,append_connected | S:弦误差0.0009mm留舍入预算；4096段上限；组合端点须连续
 disa_geometry.hpp[KB6T]: F:声明共用几何计算及精度、分段上限 | R:code:cpp/src/disa_geometry.cpp | A:kGeometryTolerance,kGeometryMaxSegments | S:旋转输入为弧度，容差0.001mm
 disa_reference_graph.cpp[DS8T]: F:按标准IDREF声明构建对象边并检查活动根可达循环 | R:code:cpp/src/disa_standard.cpp | A:validate_standard_cycles | S:重复同名引用逐个读取；迭代DFS避免递归图深度风险
-disa_semantic_validation.cpp[DS9M]: F:用节点规范名视图检查整份XML标准对象、命名空间、字段、引用和扩展 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_xml_document.cpp | A:read_semantic_document | S:规范名不改原QName和路径；未被根引用的对象也查断链循环；未知扩展阻断，标准合法与目标表达分别判断
+disa_semantic_validation.cpp[DS9M]: F:用节点规范名视图检查整份XML标准对象、命名空间、字段、引用和扩展 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_xml_document.cpp | A:read_semantic_document | S:规范名不改原QName和路径；未引用对象也查断链循环；未知扩展阻断，源合法与目标表达分开；数字0/1兼容只限矩形四角
 disa_semantics.hpp[CS7T]: F:声明完整语义文档和转换产物重解析的资源预算 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/converter.cpp | A:SemanticDocument,conversion_read_limits | S:输出上限256MiB，合并重解析按字节调整token预算而保留深度和atom限制
-disa_standard.cpp[DC8M]: F:按标准字段枚举和映射策略验证目标兼容语义 | R:code:cpp/src/disa_standard_schema.inc | A:standard_field_policy,validate_standard_object | S:历史未映射字段显式warning；未证实目标表达blocking；空Chamfer只限两个倒角字段
-disa_standard.hpp[DC7T]: F:声明标准字段、根、枚举、namespace和循环校验接口 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_reference_graph.cpp | A:standard_fields,standard_enums,normalize_disa_namespace | S:maximum为0表示无界，必选项不机械照搬XSD
+disa_standard.cpp[DC8M]: F:按标准字段枚举、客户角类型别名和映射策略验证目标兼容语义 | R:code:cpp/src/disa_standard_schema.inc | A:standard_field_policy,validate_standard_object,legacy_rectangle_chamfer_type | S:矩形四角0/1按客户约定识别并告警；两倒角尺寸均显式为0才免目标阻断；空尺寸兼容仅限ChamferX/Y；其它未证实目标表达仍blocking
+disa_standard.hpp[DC7T]: F:声明标准字段、根、枚举、角类型兼容、namespace和循环校验接口 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_reference_graph.cpp | A:standard_fields,standard_enums,normalize_disa_namespace,legacy_rectangle_chamfer_type | S:maximum为0表示无界，必选项不机械照搬XSD；客户角类型别名不改正式枚举表
 disa_standard_schema.inc[FC6M]: F:保存从DISA2025两份标准抽出的字段、枚举与根对象清单 | R:code:scripts/extract-disa-standard-schema.py | A:kStandardFields,kStandardEnums,kStandardRoots | S:生成数据不替代正文必选项兼容政策
 disa_symbol_common.cpp[CB6T]: F:提供blocking诊断、ASCII规范化及引脚属性引用取值 | R:code:cpp/src/disa_symbol_common.hpp | A:disa_blocking,lower_ascii,disa_attribute_value | S:缺失或空引脚属性引用产生明确blocking
 disa_symbol_common.hpp[CB6T]: F:声明符号共用诊断辅助、圆周率及输入大小常量 | R:code:cpp/src/disa_symbol_common.cpp | A:kMaxDisaSymbolPackageBytes,disa_attribute_value | S:单DSYM解析限制5MiB
@@ -202,7 +202,7 @@ disa_parse_internal.hpp[DB7T]: F:声明接管XML文档及符号验证投影组�
 DEPENDENCIES.md[SV6T]: F:记录生产nlohmann_json与pugixml固定版本、用途和发布审计 | R:code:cpp/cmake/DisaConverterDependencies.cmake | A:- | S:JSON依赖保留但不恢复JSON输入，默认configure不联网
 
 ===E:/ry/disa/kicad_symbol_converter/docs/===
-C++项目图解.md[SB7L]: F:以调用、数据流和标准覆盖图表说明共享解析投影与转换验收 | R:code:cpp/src/converter.cpp,code:docs/pc端使用指南.md | A:- | S:目标语法回读不等于编辑器验收；单向输出无自定义语义扩展；完整流状态检查仍不承诺持久化或整批IO回滚
+C++项目图解.md[SB7L]: F:以调用、数据流和标准覆盖图表说明共享解析投影与转换验收 | R:code:cpp/src/converter.cpp,code:docs/pc端使用指南.md | A:- | S:目标语法回读不等于编辑器验收；双零尺寸才能免倒角阻断；输出无自定义扩展，写盘不承诺整批IO回滚
 pc端使用指南.md[SB7S]: F:说明CLI参数、输入筛选、多根产物、受检写盘及客户进程合同 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:DFOO按根拆分，不能用文件数当对象数；写盘artifact内容清空，stdout模式保留全文；调用方核对进程退出码和JSON并负责最终发布
 
 ===E:/ry/disa/kicad_symbol_converter/scripts/===

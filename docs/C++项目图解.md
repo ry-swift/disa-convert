@@ -304,6 +304,7 @@ flowchart TD
 | 第22部分 §6.1、第23部分 §7.1及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，等价前缀不影响解析 |
 | 第11部分 §4.4、§4.6.2.4.5 | 长度使用毫米，角度使用弧度；符号和封装图形矩形均按标准左上角 Position 旋转。焊盘矩形仍保留历史偏移约定，矩形孔保留历史半尺寸约定并告警 |
 | 旧客户样本与正式枚举 | 标准枚举不改写；显式兼容空 Purpose 及 through-pin/smd 焊盘类型别名并告警。BlindBuriedVia 等已识别历史类型按孔和层几何推导，不声称类型语义等价；其它非法枚举仍阻断 |
+| 客户 SOP_8 样本的 Rectangle 角类型 | 源 XML 注释约定四个角字段 `0` 为圆角、`1` 为直线切角；仅对 ChamferUL/UR/LL/LR 识别这些数字别名并告警，不修改正式枚举清单。只有 ChamferX、ChamferY 均显式为 0 时才等价输出普通矩形；非零或未明确为零时返回 TARGET_SEMANTICS_UNCONFIRMED，不忽略半径或猜测目标焊盘字段 |
 
 ### 9.2 语义处置与实现追踪
 
@@ -364,7 +365,7 @@ flowchart TD
 | `Polycurve2D` | `Curve`、`ID` | — | — |
 | `Polygon2D` | `Hole`、`ID`、`Outline` | — | — |
 | `Position2D` | `X`、`Y` | — | — |
-| `Rectangle` | `Height`、`ID`、`Position`、`Rotation`、`Width` | `ChamferX`、`ChamferY` | `ChamferLL`、`ChamferLR`、`ChamferUL`、`ChamferUR` |
+| `Rectangle` | `Height`、`ID`、`Position`、`Rotation`、`Width` | `ChamferX`、`ChamferY` | `ChamferLL`、`ChamferLR`、`ChamferUL`、`ChamferUR`：双零倒角尺寸时等价矩形，其余阻断 |
 | `Stroke` | `ID` | — | `Curve`、`Width` |
 | `SubPart` | `Name`、`Shapes` | — | `Mode` |
 | `Symbol` | `ID`、`Name`、`SubPart` | — | `IsHomogeneous`、`Purpose`、`Tolerance` |
@@ -391,6 +392,8 @@ python scripts/verify-forward-corpus.py --cli <fresh-build-dir>/disa-converter -
 ```
 
 `standard_rules_test.cpp` 覆盖基线数量、全部枚举合法/非法值、字段阻断、几何坐标和轮廓、引脚样式/文本/属性归属、等价XML、孔/层/区域；它不是每一种标准组合的穷举证明。旧有 stdout、安全边界与输出合同测试继续执行。两份最小成功输入在 `cpp/tests/fixtures/`。
+
+`rectangle_chamfer_test.cpp` 另外覆盖两路数字角类型兼容、双零尺寸与普通矩形的逐字节等价、独立 parser 与 CLI 核心一致性，以及非零/缺失尺寸、非法枚举、重复字段和嵌套标量的阻断。
 
 **兼容回归要求：原14份 DSYM、BUSPCI、video 全部113份DSYM和943份DFOO成功转换，并保留兼容告警。** 递归验收保留相对路径、逐文件 stdout/产物哈希/诊断及目录批处理结果，比较历史符号名称、引脚、焊盘与焊盘栈关键几何；报告与产物仅写临时目录。smoke 继续检查非法输入不覆盖、不创建输出；脚本核对输入哈希、保护目录和sys.dsym状态不变，不清洗客户源文件。
 
