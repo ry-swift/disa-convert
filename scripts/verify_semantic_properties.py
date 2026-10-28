@@ -171,8 +171,12 @@ def _bind_geometry(target, source, objects, cache):
                 _close_values(point[1:], _point(geometry, field), "线段坐标")
         elif geometry.tag == "Rectangle" and target[0] == "rectangle":
             x, y = _point(geometry, "Position")
-            _close_values(_one(target, "start")[1:], (x, y), "矩形起点")
-            _close_values(_one(target, "end")[1:], (x + float(geometry.findtext("Width")), y - float(geometry.findtext("Height"))), "矩形终点")
+            start, end = _one(target, "start")[1:], _one(target, "end")[1:]
+            if len(start) != 2 or len(end) != 2 or any(not math.isfinite(float(v)) for v in start + end):
+                raise ValueError("矩形的 Target 坐标非法")
+            a, b = [float(v) for v in start], [float(v) for v in end]
+            _close_values((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])),
+                          (x, y - float(geometry.findtext("Height")), x + float(geometry.findtext("Width")), y), "矩形边界")
 
 
 def _linear_curve(geometry, objects, depth=0, memo=None):

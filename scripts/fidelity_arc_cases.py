@@ -18,8 +18,7 @@ def arc_source(footprint=False, start=0, end=math.pi / 2, ellipse=False, nested=
     content = geometry('arc', 1) + geometry('other', 1 if identical else 5)
     reference = 'arc'
     if nested:
-        content += '<Polycurve2D><ID>inner</ID><Curve>arc</Curve></Polycurve2D>'
-        content += '<Polycurve2D><ID>outer</ID><Curve>inner</Curve></Polycurve2D>'
+        content += '<Polycurve2D><ID>outer</ID><Curve>arc</Curve></Polycurve2D>'
         reference = 'outer'
     def shape(identity, ref):
         fields = '<Depth>1</Depth>' if metadata else ''

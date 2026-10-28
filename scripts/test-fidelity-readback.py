@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 from verify_disa_semantics import read_tree, verify
 from verify_fidelity_fields import children, one, semantic_property_prefix, verify_semantic_properties
 from fidelity_text_cases import footprint_font_source, footprint_attribute_source
+from fidelity_readback_quantization_cases import run as quantization_cases
 
 
 def root(objects):
@@ -139,6 +140,7 @@ def attribute_mutations(output, source, rejected_tree):
 
 
 def main():
+    quantization_cases()
     cli = Path(sys.argv[1]).resolve()
     repo = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix="disa-fidelity-readback-") as temporary:

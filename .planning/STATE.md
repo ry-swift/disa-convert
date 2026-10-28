@@ -49,6 +49,7 @@ last_updated: "2026-10-28"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261028-mxg | DISA 扩展逐项诊断及 stdout 2.0 兼容 | 2026-10-28 | 未提交 | fresh Release、57/57 CTest、schema、smoke、14 DSYM/BUSPCI通过；AOCI历史Observed待审阻塞，未写索引 | [261028-mxg-disa-stdout-2-0](./quick/261028-mxg-disa-stdout-2-0/) |
 | 261028-cdy | 真矩形孔/Purpose取证及剩余精度根因修复 | 2026-10-28 | 未提交 | 963/1058生成；新增14、原949无回退；孔形/Purpose仍阻断；未测试/回读 | [261028-cdy-rectangular-drill-purpose-precision-cli](./quick/261028-cdy-rectangular-drill-purpose-precision-cli/) |
 | 261027-rh0 | 多层/顶底阻焊Fill及六位坐标统一量化 | 2026-10-27 | 未提交 | 949/1058生成；新增26、原923无回退；未运行测试/回读 | [261027-rh0-fill-precision-cli](./quick/261027-rh0-fill-precision-cli/) |
 | 261027-quj | 三类Fill及共轴独立偏移，全库批量生成 | 2026-10-27 | 未提交 | 923/1058生成；未运行测试/回读；兼容仍partial | [261027-quj-fill-cli](./quick/261027-quj-fill-cli/) |

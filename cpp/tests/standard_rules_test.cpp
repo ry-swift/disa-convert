@@ -296,9 +296,13 @@ void footprint_rectangle_origin() {
       const auto source = root(rectangle + (via_curve ? "<Polycurve2D><ID>curve</ID><Curve>r</Curve></Polycurve2D>" : "") +
           "<FootprintLine><ID>line</ID>" + field("Shape", via_curve ? "curve" : "r") + field("Layer", layer) +
           "<LineWidth>0.2</LineWidth></FootprintLine><Footprint><ID>fp</ID><Name>rectangle</Name><Shapes>line</Shapes></Footprint>");
+      if (via_curve) {
+        blocked(convert(source, true), "INVALID_DISA_REFERENCE_TYPE");
+        continue;
+      }
       const auto package = parse_disa_footprint_package_xml(source);
       require(!has_blocking_footprint_diagnostic(package) && package.ir.footprints.size() == 1,
-              "直接引用和组合曲线中的矩形都必须可转换");
+              "直接引用矩形必须可转换");
       const auto& lines = package.ir.footprints.front().lines;
       const std::vector<Point2D> expected = rotated ? std::vector<Point2D>{{2, 3}, {2, 7}, {4, 7}, {4, 3}} :
           std::vector<Point2D>{{2, 3}, {6, 3}, {6, 1}, {2, 1}};

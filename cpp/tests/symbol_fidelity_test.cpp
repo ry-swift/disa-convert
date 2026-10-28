@@ -76,9 +76,8 @@ void standard_curves() {
           "几何预算不足必须与源非法分开报告");
   const auto nested = points(convert(source(elliptic_arc("a") +
       "<LineSegment2D><ID>l</ID>" + point("StartPoint", 4, 6) + point("EndPoint", 3, 6) + "</LineSegment2D>"
-      "<Polycurve2D><ID>inner</ID><Curve>l</Curve><Curve>a</Curve></Polycurve2D>"
-      "<Polycurve2D><ID>g</ID><Curve>inner</Curve></Polycurve2D>")));
-  require(nested.front().x == 4 && nested.back().x == 2, "嵌套组合曲线不能丢失端点或子曲线");
+      "<Polycurve2D><ID>g</ID><Curve>l</Curve><Curve>a</Curve></Polycurve2D>")));
+  require(nested.front().x == 4 && nested.back().x == 2, "组合曲线不能丢失端点或子曲线");
 }
 void ngons_and_degenerate_rectangles() {
   const auto ngon = "<NGON><ID>g</ID>" + point("CenterPoint", 0, 0) +

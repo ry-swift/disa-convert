@@ -202,9 +202,8 @@ void blocks_lossy_extended_dfoo_geometry() {
       "<PadStack>stack</PadStack></Pad><Text2D><ID>text</ID><Text>LABEL</Text><OriginPoint><X>1</X><Y>2</Y>"
       "</OriginPoint><FontSize>1</FontSize></Text2D><FootprintText><ID>label</ID>"
       "<Layer>ComponentBodyLayer</Layer><Text>text</Text></FootprintText>"
-      "<Polycurve2D><ID>curve</ID><Curve>outline</Curve></Polycurve2D>"
       "<FootprintLine><ID>line</ID><Layer>PinSolderingLayer</Layer><LineWidth>0.1</LineWidth>"
-      "<Shape>curve</Shape></FootprintLine><Polygon2D><ID>polygon</ID><Outline>circle</Outline></Polygon2D>"
+      "<Shape>outline</Shape></FootprintLine><Polygon2D><ID>polygon</ID><Outline>circle</Outline></Polygon2D>"
       "<FootprintRegion><ID>region</ID><Layer>MultipleLayer</Layer><RegionType>Fill</RegionType>"
       "<Shape>polygon</Shape></FootprintRegion><Footprint><ID>fp</ID><Name>extended</Name><Pad>pad</Pad>"
       "<Shapes>label</Shapes><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");

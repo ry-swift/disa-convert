@@ -119,6 +119,39 @@ void accepts_real_result_shapes(const Json& stdout_schema) {
   }
 }
 
+void preserves_extension_diagnostic_contract(const Json& stdout_schema) {
+  const std::string xml =
+      "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
+      "<Symbol custom=\"private-value\"><ID>s</ID><FutureFlag>true</FutureFlag></Symbol></root>";
+  const auto result = stdout_of(disa_converter::run_conversion({.input_name = "extension.dsym"}, xml));
+  require(validates(result, stdout_schema) && result["schemaVersion"] == "2.0",
+          "扩展诊断必须继续满足 stdout 2.0 schema");
+  require(result["ok"] == false && result["exitCode"] == 1 && result["artifacts"].empty() &&
+              result["outputFiles"].empty(), "扩展输入必须拒绝且不产生输出");
+  std::size_t blocking = 0, summaries = 0;
+  bool field = false, attribute = false;
+  for (const auto& diagnostic : result["diagnostics"]) {
+    require(diagnostic.size() == 4U && diagnostic.contains("severity") && diagnostic.contains("code") &&
+                diagnostic.contains("message") && diagnostic.contains("category"),
+            "诊断只能包含已有四个字段");
+    require(diagnostic["category"] == "parser", "扩展诊断不能将路径写入 category");
+    if (diagnostic["severity"] == "blocking") ++blocking;
+    if (diagnostic["code"] == "DISA_EXTENSION_UNSUPPORTED") ++summaries;
+    const auto message = diagnostic["message"].get<std::string>();
+    require(message.find("private-value") == std::string::npos, "属性值不得泄露到诊断消息");
+    if (diagnostic["code"] != "UNSUPPORTED_DISA_FIELD") continue;
+    require(diagnostic["severity"] == "blocking", "扩展明细必须阻断转换");
+    field = field || (message.find("FutureFlag") != std::string::npos &&
+                      message.find("$.Symbol[0].FutureFlag[0]") != std::string::npos);
+    attribute = attribute || (message.find("custom") != std::string::npos &&
+                              message.find("$.Symbol[0]/@custom") != std::string::npos);
+  }
+  require(field && attribute && summaries == 1U, "字段、属性明细及唯一兼容汇总均须存在");
+  require(result["metrics"]["diagnosticCount"] == result["diagnostics"].size() &&
+              result["metrics"]["blockingDiagnosticCount"] == blocking,
+          "诊断指标必须反映实际明细及汇总数量");
+}
+
 void rejects_contract_mutations(const Json& stdout_schema) {
   const auto xml = fixture("cpp/tests/fixtures/standard-symbol.dsym");
   auto result = stdout_of(disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
@@ -157,6 +190,7 @@ int main() {
     const auto stdout_schema = schema();
     require_known_keywords(stdout_schema);
     accepts_real_result_shapes(stdout_schema);
+    preserves_extension_diagnostic_contract(stdout_schema);
     rejects_contract_mutations(stdout_schema);
     advertises_current_conversion_options();
     return 0;

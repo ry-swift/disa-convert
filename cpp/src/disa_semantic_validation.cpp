@@ -45,6 +45,9 @@ std::string_view reference_types(std::string_view owner, std::string_view field)
   if (owner == "Footprint") return "Pad";
   if (owner == "Pad") return "PadStack";
   if (owner == "LayerPadShape") return "PadShape";
+  // 4001.11 表2/表4的 Curve 仅允许 Curve2D，Loop2D 与 Face2D 是独立基类。
+  if ((owner == "Polycurve2D" || owner == "Stroke") && field == "Curve")
+    return "LineSegment2D|Arc2D|EllipticArc2D|BezierCurve2D";
   if (owner == "FootprintRegion" || owner == "FontSubsetting") return "Polygon2D|Donut|Stroke";
   if (owner == "Polygon2D") return "Circle2D|Ellipse2D|Polycurve2D|Rectangle|NGON";
   // 22 §4.2.4 的 Shape 使用环/曲线显示规则；不能把 Face2D 的孔面混入该角色。
@@ -119,6 +122,40 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
   }
   std::unordered_map<std::string_view, std::vector<SchemaField>> schema;
   for (const auto& f : standard_fields()) schema[f.owner].push_back(f);
+  std::size_t extension_bytes = 0;
+  auto unsupported = [&](std::string code, std::string subject, std::string_view id,
+                         std::size_t node, std::string_view suffix = {}) {
+    // 在复制长 ID 前累计预算；固定余量覆盖文案和诊断元数据。
+    const std::size_t sizes[]{subject.size(), id.size(), doc.nodes[node].path.size(), suffix.size(), 256U};
+    for (const auto bytes : sizes) {
+      if (bytes > kConversionOutputLimit - extension_bytes)
+        throw GeometryResourceLimit("扩展诊断超过 256 MiB 输出预算");
+      extension_bytes += bytes;
+    }
+    extension = true;
+    std::string message = "标准未声明" + subject;
+    if (!id.empty()) message += "（对象 ID=" + std::string(id) + "）";
+    result.diagnostics.push_back({"blocking", std::move(code), std::move(message) +
+        "；请核对名称及源文件所用标准版本。 (" + doc.nodes[node].path + std::string(suffix) + ")", "parser"});
+  };
+  auto check_attributes = [&](std::size_t node, std::string_view owner, std::string_view id) {
+    for (const auto& attr : doc.nodes[node].attributes) {
+      if (attr.name == "xmlns" || attr.name.starts_with("xmlns:")) continue;
+      unsupported("UNSUPPORTED_DISA_FIELD", " XML 属性 " + std::string(owner) + "/@" + attr.name,
+                  id, node, "/@" + attr.name);
+    }
+  };
+  // 非法标量子树仍需定位属性和外部命名空间；只在首个扩展元素处停止明细递归。
+  std::function<void(std::size_t, std::string_view, std::string_view)> scalar_extensions;
+  scalar_extensions = [&](std::size_t node, std::string_view owner, std::string_view id) {
+    if (doc.nodes[node].type != DisaXmlNodeType::Element) return;
+    if (!standard[node]) {
+      unsupported("UNSUPPORTED_DISA_FIELD", "字段 " + std::string(owner) + "/" + doc.nodes[node].name, id, node);
+      return;
+    }
+    check_attributes(node, std::string(owner) + "/" + doc.nodes[node].name, id);
+    for (auto child : doc.nodes[node].children) scalar_extensions(child, doc.nodes[node].name, id);
+  };
   std::unordered_map<std::string, std::size_t> ids;
   std::vector<std::size_t> objects;
   for (auto index : doc.nodes[*doc.root_index].children) {
@@ -134,10 +171,11 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
   }
   if (result.roots.empty()) block("MISSING_ACTIVE_ROOT", "缺少所选家族的根对象", *doc.root_index);
   std::unordered_map<std::size_t, std::vector<std::size_t>> edges;
-  std::function<void(std::size_t, std::size_t, std::string_view)> validate;
-  validate = [&](std::size_t object, std::size_t node, std::string_view owner) {
+  std::function<void(std::size_t, std::size_t, std::string_view, std::string_view)> validate;
+  validate = [&](std::size_t object, std::size_t node, std::string_view owner, std::string_view id) {
     const auto definitions = schema.find(owner);
     if (definitions == schema.end()) return;
+    check_attributes(node, owner, id);
     for (const auto& diagnostic : validate_source_constraints(doc, node, owner, names))
       result.diagnostics.push_back({diagnostic.severity, diagnostic.code,
           diagnostic.message + " (" + diagnostic.path + ")", "parser"});
@@ -148,14 +186,20 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
       if (value_node.type != DisaXmlNodeType::Element) continue;
       const auto f = std::find_if(definitions->second.begin(), definitions->second.end(),
           [&](const auto& field) { return standard[child] && field.name == value_name; });
-      if (f == definitions->second.end()) { extension = true; continue; }
+      if (f == definitions->second.end()) {
+        unsupported("UNSUPPORTED_DISA_FIELD", "字段 " + std::string(owner) + "/" + value_node.name, id, child);
+        continue;
+      }
       if (++counts[value_name] > f->maximum && f->maximum != 0)
         block("INVALID_DISA_CARDINALITY", "字段超过标准最大次数: " + value_name, child);
-      if (schema.contains(f->type)) { validate(object, child, f->type); continue; }
+      if (schema.contains(f->type)) { validate(object, child, f->type, id); continue; }
+      check_attributes(child, std::string(owner) + "/" + value_node.name, id);
       const auto value = trim(content(doc, child));
       for (auto nested : value_node.children)
-        if (doc.nodes[nested].type == DisaXmlNodeType::Element)
+        if (doc.nodes[nested].type == DisaXmlNodeType::Element) {
           block("INVALID_DISA_SCALAR", "标准标量不能包含子对象", child);
+          scalar_extensions(nested, value_node.name, id);
+        }
       if (f->type == "xs:IDREF") {
         const auto target = ids.find(value);
         if (target == ids.end()) block("MISSING_OBJECT_REFERENCE", "引用对象不存在: " + value, child);
@@ -211,7 +255,12 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
     if (owner == "Direction2D" && disa_xml_number(doc, node, "X", names) == 0 && disa_xml_number(doc, node, "Y", names) == 0)
       block("INVALID_SYMBOL_ELLIPSE", "方向向量不能为零", node);
   };
-  for (auto object : objects) if (standard[object]) validate(object, object, names[object]);
+  check_attributes(*doc.root_index, "root", {});
+  for (auto object : objects) {
+    const auto id = trim(disa_xml_text(doc, object, "ID", names).value_or(""));
+    if (standard[object] && schema.contains(names[object])) validate(object, object, names[object], id);
+    else unsupported("UNSUPPORTED_DISA_OBJECT_TYPE", "对象 root/" + doc.nodes[object].name, id, object);
+  }
   // 空锡膏矩形是历史占位；其它焊盘及孔仍要求正尺寸，与兼容视图是否生成无关。
   auto check_shape = [&](const std::string& ref, bool empty_paste) {
     const auto found = ids.find(trim(ref));
@@ -239,6 +288,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
       }
     }
   }
+  // 先完成扩展反馈，避免引用循环提前返回时丢失兼容汇总码。
+  if (extension) result.diagnostics.push_back({"blocking", "DISA_EXTENSION_UNSUPPORTED",
+      "目标格式未定义这些扩展对象、字段或属性的表达，不能保证转换正确", "parser"});
   // 检查整个已声明引用图，包括未被根对象引用的库对象，避免遗漏断链。
   std::unordered_map<std::size_t, unsigned> colors;
   struct Frame { std::size_t node, next; };
@@ -254,8 +306,6 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
       if (!colors[target]) { colors[target] = 1; stack.push_back({target, 0}); }
     }
   }
-  if (extension) result.diagnostics.push_back({"blocking", "DISA_EXTENSION_UNSUPPORTED",
-      "目标格式未定义这些扩展对象、字段或属性的表达，不能保证转换正确", "parser"});
   return result;
 }
 }  // namespace disa_converter::detail

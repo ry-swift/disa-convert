@@ -43,7 +43,17 @@ bool collect_diagnostics(const std::vector<D>& diagnostics, CliResult& result) {
 
 bool has_blocking(const std::vector<Diagnostic>& diagnostics);
 
-bool valid_document(const detail::SemanticDocument& doc, CliResult& result, std::string_view name) {
+bool valid_document(const detail::SemanticDocument& doc, CliResult& result, std::string_view name,
+                    std::size_t& diagnostic_bytes) {
+  // 批量输入共用诊断预算，不能通过拆分文件累积巨量明细。
+  for (const auto& d : doc.diagnostics) {
+    const std::size_t sizes[]{d.message.size(), name.size(), 256U};
+    for (const auto bytes : sizes) {
+      if (bytes > detail::kConversionOutputLimit - diagnostic_bytes)
+        throw detail::GeometryResourceLimit("诊断超过 256 MiB 输出预算");
+      diagnostic_bytes += bytes;
+    }
+  }
   for (auto d : doc.diagnostics) {
     if (!name.empty()) d.message = std::string(name) + ": " + d.message;
     result.diagnostics.push_back(std::move(d));
@@ -85,9 +95,10 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
 
   SymbolLibraryIR library;
+  std::size_t diagnostic_bytes = 0;
   auto parse_one = [&](std::string_view content, std::string_view file_name) {
     auto full = detail::read_semantic_document(content, false, {.max_bytes = request.max_bytes});
-    if (!valid_document(full, result, file_name)) return;
+    if (!valid_document(full, result, file_name, diagnostic_bytes)) return;
     try {
       SymbolLibraryIR parsed;
       const auto package = detail::parse_disa_symbol_package_document(std::move(full.xml), &parsed,
@@ -154,10 +165,11 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   result.metrics.source_bytes = request.source_bytes == 0U ? source.size() : request.source_bytes;
   std::vector<Artifact> artifacts;
   std::size_t output_bytes = 0;
+  std::size_t diagnostic_bytes = 0;
 
   auto convert_one = [&](std::string_view content, std::string_view file_name) {
     auto full = detail::read_semantic_document(content, true, {.max_bytes = request.max_bytes});
-    if (!valid_document(full, result, file_name)) return;
+    if (!valid_document(full, result, file_name, diagnostic_bytes)) return;
     DisaFootprintPackage package;
     bool projected = false;
     try {

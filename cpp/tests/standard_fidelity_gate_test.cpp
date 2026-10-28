@@ -48,6 +48,20 @@ void no_loss_is_success() {
           "中性值不得被误当作目标缺失");
 }
 void source_constraints() {
+  const std::string line = "<LineSegment2D><ID>l</ID><StartPoint><X>0</X><Y>0</Y></StartPoint>"
+      "<EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>";
+  for (const auto* geometry : {
+      "<Rectangle><ID>x</ID><Width>1</Width><Height>1</Height></Rectangle>",
+      "<Circle2D><ID>x</ID><Radius>1</Radius></Circle2D>",
+      "<Ellipse2D><ID>x</ID><RadiusX>1</RadiusX><RadiusY>1</RadiusY></Ellipse2D>",
+      "<NGON><ID>x</ID><Radius>1</Radius><Sides>4</Sides></NGON>",
+      "<Polycurve2D><ID>x</ID><Curve>l</Curve></Polycurve2D>"}) {
+    for (const auto* owner : {"Polycurve2D", "Stroke"}) {
+      const auto object = "<" + std::string(owner) + "><ID>p</ID><Curve>x</Curve></" + owner + ">";
+      blocked(root(line + geometry + object + "<Symbol><ID>s</ID><Name>x</Name></Symbol>"),
+              "INVALID_DISA_REFERENCE_TYPE");
+    }
+  }
   blocked(root("<Donut><ID>d</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint>"
       "<InnerRadius>2</InnerRadius><OuterRadius>1</OuterRadius></Donut>"
       "<Symbol><ID>s</ID><Name>x</Name></Symbol>"), "INVALID_DISA_GEOMETRY");

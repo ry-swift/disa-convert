@@ -161,10 +161,15 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
             return one(p, "name")[1], one(p, "number")[1]
         return label(p, "PinName")[1], label(p, "PinNumber")[1]
 
+    def quantize(value, scale):
+        fraction, integral = math.modf(abs(value) * scale)
+        return math.copysign(integral + (fraction >= 0.5), value) / scale
+
     def source_text(text, value, hidden=False):
-        return (value, round(float(text.findtext("OriginPoint/X", "0")), 8),
-                round(float(text.findtext("OriginPoint/Y", "0")), 8),
-                round(float(text.findtext("Rotation", "0")) * 180 / math.pi, 8), hidden)
+        x = quantize(float(text.findtext("OriginPoint/X", "0")), 1000000)
+        y = quantize(float(text.findtext("OriginPoint/Y", "0")), 1000000)
+        angle = float(text.findtext("Rotation", "0")) * 180 / math.pi * 10
+        return (value, round(x, 8), round(y, 8), round(quantize(angle, 10000) / 10, 8), hidden)
 
     def native_text(text):
         at = one(text, "at")

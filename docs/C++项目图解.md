@@ -350,7 +350,7 @@ flowchart TD
 | LineSegment2D | N | 两点polyline，坐标保留 |
 | NGON | N | 新增中心/半径/旋转/内外接语义到闭合polyline；3..100整数边数 |
 | Pin | N、C/T | 位置、长度、编号/名称、可见性、8种图形和9种电气类型；显式长度严格为正、旋转限正负2π，缺省兼容保持；Ground/Terminator及附加属性仍阻断 |
-| Polycurve2D | N/A | 有序直线、圆弧、Bezier、椭圆弧及嵌套组合；连续性、深度和总段数限制 |
+| Polycurve2D | N/A | 有序直线、圆弧、Bezier和椭圆弧；Curve引用须符合标准Curve2D类型，连续性和总段数受限 |
 | Polygon2D | C/T | Face2D用于字形/附件等角色的投影未完成；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
 | Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
 | Stroke | C/T | Curve2D偏移/圆帽形成的真实面未实现；不能将面简单等同线宽 |
@@ -384,7 +384,7 @@ flowchart TD
 | Pad | N、C/T | 编号、源锚点、实例旋转和栈绑定；共同基准投影，源旋转只应用一次；中心差、位置、尺寸及角度合计不超过0.001mm，真正独立层/孔偏移仍有缺口 |
 | PadShape | N、C/T | 单圆、矩形及直线或共线Stroke胶囊原生oval；矩形局部角与Pad角合成；多Shape、Face2D、洞、非共线Stroke及任意自定义轮廓焊盘未完成 |
 | PadStack | N/P、C/T | 原PadStackType按property保留；原生smd/through-pin按孔与层几何表达；非圆层须共轴，微小中心差受总轮廓误差预算约束，不能将类型保留解释为盲孔制造行为 |
-| Polycurve2D | N/A | 新增共享曲线及嵌套轮廓；组合连续性/深度/段数限制 |
+| Polycurve2D | N/A | 共享标准Curve2D曲线；组合连续性和段数受限，非Curve2D引用阻断 |
 | Polygon2D | N/A、C/T | 区域外环/洞可转原生填充或规则面；开放环自动闭合，检查采样及量化后的面积、绕向、自交、洞包含/接触；洞分片共享交点并核对整数网格面积；复合焊盘仍未完成 |
 | Rectangle | N/A、C/T | 普通及逐角直线/椭圆轮廓、区域；焊盘由左上角求中心，支持四角等距直线chamferedrect及严格circle/oval圆角归约；一般圆角焊盘和真矩形孔仍有缺口 |
 | Stroke | N/A、C/T | 直线或共线焊盘Stroke保留胶囊几何并输出原生oval；区域支持直线Stroke圆帽面；弯曲Stroke偏置/并集及复杂焊盘未完成 |

@@ -109,6 +109,20 @@ void decomposes_real_holes_without_filling_them() {
   rejects<GeometryResourceLimit>([&] { (void)decompose_disa_face(face, 2, work); }, "分片必须受输出分段预算约束");
 }
 
+void rejects_grid_coordinate_and_span_overflow() {
+  for (const auto extent : {1.0e13, 1600.0}) {
+    DisaFaceGeometry face{.outline = box(-extent, -10, extent, 10), .holes = {box(-1, -1, 1, 1)}};
+    std::size_t work = kGeometryMaxWork;
+    try { (void)decompose_disa_face(face, 4096, work); }
+    catch (const GeometryPrecisionLimit& error) {
+      const auto expected = extent == 1.0e13 ? "几何坐标超出" : "面分解跨度";
+      if (std::string(error.what()).find(expected) == std::string::npos) throw;
+      continue;
+    }
+    throw std::runtime_error("量化坐标或相对跨度越界必须拒绝，不能发生整数溢出");
+  }
+}
+
 void validates_holes_before_and_after_quantization() {
   for (const auto& holes : std::vector<std::vector<std::vector<Point2D>>>{
       {box(-1, 2, 2, 4)}, {box(0, 2, 2, 4)},
@@ -333,6 +347,7 @@ void rejects_identity_amplification_before_fragment_copies() {
 int main() {
   try {
     decomposes_real_holes_without_filling_them();
+    rejects_grid_coordinate_and_span_overflow();
     validates_holes_before_and_after_quantization();
     preserves_narrow_holes_and_walls_at_large_coordinates();
     exports_fill_and_keepin_as_distinct_native_geometry();

@@ -139,9 +139,16 @@ long double area(const std::vector<Point2D>& ring) {
 std::uint64_t grid_area(const std::vector<Point2D>& ring) {
   const auto coordinate = [](double value) {
     const auto scaled = std::round(static_cast<long double>(quantize_s_expr_decimal(value)) * kSExprDecimalScale);
-    if (scaled <= std::numeric_limits<std::int64_t>::min() || scaled >= std::numeric_limits<std::int64_t>::max())
+    const auto bound = std::ldexp(1.0L, std::numeric_limits<std::int64_t>::digits);
+    if (scaled <= -bound || scaled >= bound)
       throw GeometryPrecisionLimit("面分解坐标超过精确整数核对范围");
     return static_cast<std::int64_t>(scaled);
+  };
+  const auto subtract = [](std::int64_t a, std::int64_t b) {
+    if ((b > 0 && a < std::numeric_limits<std::int64_t>::min() + b) ||
+        (b < 0 && a > std::numeric_limits<std::int64_t>::max() + b))
+      throw GeometryPrecisionLimit("面分解跨度超过精确整数面积核对范围");
+    return a - b;
   };
   const auto add = [](std::int64_t a, std::int64_t b) {
     if ((b > 0 && a > std::numeric_limits<std::int64_t>::max() - b) ||
@@ -152,12 +159,12 @@ std::uint64_t grid_area(const std::vector<Point2D>& ring) {
   const auto ox = coordinate(ring.front().x), oy = coordinate(ring.front().y);
   std::int64_t sum = 0;
   for (std::size_t i = 1; i < ring.size(); ++i) {
-    const auto ax = coordinate(ring[i - 1].x) - ox, ay = coordinate(ring[i - 1].y) - oy;
-    const auto bx = coordinate(ring[i].x) - ox, by = coordinate(ring[i].y) - oy;
+    const auto ax = subtract(coordinate(ring[i - 1].x), ox), ay = subtract(coordinate(ring[i - 1].y), oy);
+    const auto bx = subtract(coordinate(ring[i].x), ox), by = subtract(coordinate(ring[i].y), oy);
     // 平移到首点避免绝对坐标放大；整数溢出时不能用相对面积容差掩盖丢孔。
     constexpr std::int64_t product_limit = 3037000499LL;
-    if (std::abs(ax) > product_limit || std::abs(ay) > product_limit ||
-        std::abs(bx) > product_limit || std::abs(by) > product_limit)
+    const auto outside = [](std::int64_t n) { return n < -product_limit || n > product_limit; };
+    if (outside(ax) || outside(ay) || outside(bx) || outside(by))
       throw GeometryPrecisionLimit("面分解跨度超过精确整数面积核对范围");
     sum = add(sum, add(ax * by, -(ay * bx)));
   }
