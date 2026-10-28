@@ -185,11 +185,13 @@ void rejects_lossy_holes() {
       "<Width>1</Width><Height>0.5</Height><Rotation>0</Rotation></Rectangle>";
   const auto rectangular = parse_disa_footprint_package_xml(document(
       rectangle + pad_objects(drill(origin, {}, "hole"), "TopLayer", {}, "ThroughPad")));
-  require(has(rectangular, "TARGET_SEMANTICS_UNCONFIRMED"), "矩形孔不能放大并换成槽孔");
-  require(std::any_of(rectangular.diagnostics.begin(), rectangular.diagnostics.end(), [](const auto& diagnostic) {
-    return diagnostic.code == "TARGET_SEMANTICS_UNCONFIRMED" &&
-        diagnostic.message.find("孔形类型未证实") != std::string::npos;
-  }), "矩形孔须明确缺少原生类型证据，不能断言目标软件不支持");
+  const auto native = exported(rectangular);
+  const auto& stack = child(native, "gpadstack");
+  const auto& hole = child(stack, "drill");
+  require(child(stack, "type").items.at(1).value == "slot" && number(child(hole, "type")) == 3,
+          "真矩形孔必须使用已取证的slot/type3，不得替换成长圆槽孔");
+  require(number(child(hole, "size")) == 1000000 && number(child(hole, "size"), 2) == 500000,
+          "矩形孔必须保留两轴真实尺寸");
 }
 
 void preserves_regions_and_visibility() {

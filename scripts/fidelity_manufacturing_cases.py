@@ -51,6 +51,8 @@ def run_manufacturing_cases(directory, convert, rejected_tree, cli):
     run_mirror_cases(directory, convert, rejected_tree)
     from fidelity_chamfer_cases import run_chamfer_cases
     run_chamfer_cases(directory, convert, rejected_tree, cli)
+    from fidelity_drill_cases import run_drill_cases
+    run_drill_cases(directory, convert, rejected_tree, cli)
     def make(name, content):
         source = directory / (name + '.dfoo')
         source.write_text(content, encoding='utf-8')

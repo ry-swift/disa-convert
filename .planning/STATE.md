@@ -9,9 +9,10 @@ last_updated: "2026-10-28"
 
 ## Current Position
 
+- 2026-10-28：依据用户Genesis内嵌数据补齐单圆孔、精确长圆槽孔和直角矩形孔，原生孔型0/1/3及through-pin/slot贯通IR、共同局部角、90°换轴、偏心与独立回读，误差预算0.001mm。fresh Release严格构建、58/58 CTest、stdout schema、smoke、14 DSYM/BUSPCI及两份真实矩形孔DFOO回读通过；本次未复跑video全库，AOCI收尾与外部软件未验收边界见quick/261028-nzm-disa-gftp/261028-nzm-SUMMARY.md；未提交。
 - 2026-10-28：五份DISA 2025规范兼容整体仍为partial。本轮修复显式Pin长度/旋转源约束、完整封装线及区域回读、近整周/计算端碰撞误闭合，并修正过时测试。fresh Release串行构建、56/56 CTest、stdout schema、smoke和历史14 DSYM/BUSPCI均通过；video最终956/1058份转换及独立回读通过（84 DSYM、872 DFOO），102份明确拒绝、生成后回读失败0。最新记录见quick/261028-due-disa/261028-due-SUMMARY.md；外部编辑器行为未验收。
 - 已落地请求级输入/曲线预算、必要源约束、有损字段阻断、符号椭圆弧/NGON/嵌套曲线及封装轮廓；增补内置字体比例线粗、封装左右对齐、Keepout四规则与顶/底/全层范围、无孔简单边界拓扑检查及独立篡改回读；支持hide、theramlpad/antipad等子集。
-- Stroke/Donut/面洞/复合焊盘、FontSubsetting、附件/图像、用途/模式及部分电气/文本/制造语义仍有本仓库代码缺口；共轴独立offset本轮已输出，非共轴旋转、真矩形孔及区域规则执行等仍有边界。不能将全部缺口标成外部阻塞，也不能把新增拒绝保护算作该转换功能已完成。
+- Stroke/Donut/面洞/复合焊盘、FontSubsetting、附件/图像、用途/模式及部分电气/文本/制造语义仍有本仓库代码缺口；共轴独立offset已输出，非共轴旋转、一般圆角/切角/异形孔及区域规则执行等仍有边界。不能将全部缺口标成外部阻塞，也不能把新增拒绝保护算作该转换功能已完成。
 - 本轮补齐Depth、PinColor、FillLineWidth、完整Tolerance/ZeroDomain及封装属性原始键值/显示标记的IR与原生property，含逐对象Target绑定和独立篡改回读；普通文字颜色直接映射字体。符号/封装共用九种对齐、字宽比例、字体名、斜体和支持的字重；前置重复标准属性保留为独立user文字。ID/IDREF及布尔外围空白归一，保留业务字符串；资源预检防长ID×容差/分段内存放大。
 - 修复前审计基线为963成功/95拒绝。本轮955份保持成功，HC-49US新增1份成功；7份旧成功因零长度Pin改为规范拒绝，LED_TH-3mm因计算吞掉微隙改为精度拒绝，纠正旧版错误成功。原95份仍有94份未兼容，不把正确拒绝计入通过。新CLI SHA256=6b7c227843f46f3e71ce3aacb514261419c86e01fd7a6b115b0e53d4dd1337c5，构建、报告和产物位于C:/Users/86177/AppData/Local/Temp/disa-repair-20261028-qv9co8ho。1532项保护输入未变；暂存区同期28项变化已留证并保留，未查明写入者，不能宣称暂存区不变。
 - 上轮Arc程序的53/53 CTest、schema、smoke及259/1058独立回读结果保留为历史基线；不复用为新程序验证证据。
@@ -49,6 +50,7 @@ last_updated: "2026-10-28"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261028-nzm | DISA→GFTP圆孔、长圆槽孔及矩形孔几何 | 2026-10-28 | 未提交 | fresh Release、58/58 CTest、schema、smoke、14 DSYM/BUSPCI及两份真实矩形孔DFOO回读通过；AOCI独立记录见摘要 | [261028-nzm-disa-gftp](./quick/261028-nzm-disa-gftp/) |
 | 261028-mxg | DISA 扩展逐项诊断及 stdout 2.0 兼容 | 2026-10-28 | 未提交 | fresh Release、57/57 CTest、schema、smoke、14 DSYM/BUSPCI通过；AOCI历史Observed待审阻塞，未写索引 | [261028-mxg-disa-stdout-2-0](./quick/261028-mxg-disa-stdout-2-0/) |
 | 261028-cdy | 真矩形孔/Purpose取证及剩余精度根因修复 | 2026-10-28 | 未提交 | 963/1058生成；新增14、原949无回退；孔形/Purpose仍阻断；未测试/回读 | [261028-cdy-rectangular-drill-purpose-precision-cli](./quick/261028-cdy-rectangular-drill-purpose-precision-cli/) |
 | 261027-rh0 | 多层/顶底阻焊Fill及六位坐标统一量化 | 2026-10-27 | 未提交 | 949/1058生成；新增26、原923无回退；未运行测试/回读 | [261027-rh0-fill-precision-cli](./quick/261027-rh0-fill-precision-cli/) |
@@ -85,4 +87,4 @@ last_updated: "2026-10-28"
 
 ## Session Continuity
 
-Last activity: 2026-10-28 - 完成Polygon首末计算残差对称处理、混合Polycurve源零长Line严格拼接；保留1e-9连续性并额外检查计算误差来源，真实短边、点和开放曲线继续阻断。用户指定目录49个钻孔块只证实圆/槽孔，无特殊Purpose GSYM例子；矩形孔及用途保留精确诊断，不降级。CLI已fresh串行构建及必要增量；1058份仅批量生成963成功（91 DSYM、872 DFOO），新增14、原949无回退，余95失败；源集合及摘要不变。不运行测试、schema验收、独立回读、smoke或软件验收。产物及报告在C:/Users/86177/AppData/Local/Temp/disa-generated-native-gap-z_m1i686；AOCI收尾见本次摘要。保留用户已有工作区/暂存区，不stage/commit/push。
+Last activity: 2026-10-28 - 完成用户Genesis内嵌样本取证及DISA→GFTP三类单孔几何修复，保留钻孔符号与制造孔尺寸边界。fresh Release严格构建、58/58 CTest、schema、smoke、14 DSYM/BUSPCI和两份真实矩形孔DFOO回读通过；CLI及证据目录见quick/261028-nzm-disa-gftp/261028-nzm-SUMMARY.md。本次未复跑video全库，Genesis编辑器与制造行为未验收；AOCI收尾单独记录，不宣称当前完整仓库认知可靠。保留用户已有工作区/暂存区，不stage/commit/push。

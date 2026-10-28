@@ -25,7 +25,7 @@ PROJECT.md[SB5T]: F:记录 2026年8月单向 C++ CLI 收缩的项目定位和进
 REQUIREMENTS.md[SB5T]: F:记录转换、安全和六个平台交付的需求完成状态 | R:code:.planning/STATE.md | A:- | S:JSON 与 stdout 1.0 是旧合同
 RETROSPECTIVE.md[SW3T]: F:归档 TypeScript 工具包及 Web 互通工作的复盘和维护经验 | R:- | A:- | S:记录历史架构，不决定活动构建
 ROADMAP.md[SW5T]: F:规划单向 CLI 收缩及 Windows、UOS、麒麟六平台验收 | R:code:.planning/STATE.md | A:- | S:旧四种输入描述须服从当前 XML 专用合同
-STATE.md[SW7T]: F:记录DISA修复进度、已验证合同与未完成兼容项 | R:code:docs/C++项目图解.md,code:AGENTS.md | A:- | S:当前956/1058转换及回读通过，原95仍有94未解；7零Pin与1微隙纠错新增拒绝；原样本不变，暂存区28项变化未归因；外部编辑器未验收
+STATE.md[SW7T]: F:记录阶段进展、程序验收快照及未完成兼容工作 | R:code:docs/C++项目图解.md,code:AGENTS.md | A:- | S:历史数字只绑定当时程序；partial、生成成功、独立回读及编辑器验收不可互换
 
 ===E:/ry/disa/kicad_symbol_converter/.planning/milestones/===
 v2.0-MILESTONE-AUDIT.md[TQ3S]: F:归档原理图 Web 互通的需求、集成与端到端审计 | R:- | A:- | S:历史验证不构成当前 CLI 验收
@@ -123,17 +123,11 @@ performance-baseline.json[TP3S]: F:保存 Darwin ARM64 Node 实现的历史操�
 schematic-roundtrip-report.json[TQ3L]: F:保存 MY-STM32 历史解析和 KiCad 回读阶段报告 | R:- | A:- | S:原理图已退出生产范围
 windows-cpp-smoke-report.json[TQ3T]: F:保存旧 Windows smoke 在 Darwin 主机的跳过结果 | R:- | A:- | S:status为skipped，零阶段通过
 
-===E:/ry/disa/kicad_symbol_converter/MY-STM32/===
-MY-STM32.kicad_pcb[TH3L]: F:保存 MY-STM32 的历史 PCB 板层及板级资产 | R:- | A:- | S:非交付硬件资产不得修改
-MY-STM32.kicad_pro[FH3L]: F:保存 MY-STM32 KiCad 工程设计和板级默认配置 | R:- | A:- | S:不参与转换器生产构建
-MY-STM32.kicad_sch[TH3L]: F:保存含嵌入符号和连接对象的历史原理图样本 | R:- | A:- | S:当前不支持原理图输入
-TLP250.svg[TH3L]: F:保存 Eeschema 生成的 TLP250 符号视觉对照 | R:code:tlp250.kicad_sym | A:- | S:只作历史参考
-
 ===E:/ry/disa/kicad_symbol_converter/cpp/===
 .clang-tidy[FC4T]: F:声明可选的 C++ unused、include 与静态分析检查集 | R:code:cpp/CMakeLists.txt | A:- | S:旧注释开关名以当前CMake选项为准
-CMakeLists.txt[FV8M]: F:声明C++20核心、CLI及源约束、几何和独立回读测试构建 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:cpp/cli/main.cpp,code:scripts/test-graphic-readback.py | A:disa_converter_configure_warnings,disa_converter_add_test,disa_converter_add_conversion_smoke | S:CLI和测试同时启用时Python必需；core仅供内部使用；回读与stdout门禁属于构建测试合同，不能因缺依赖静默省略
+CMakeLists.txt[FV8M]: F:配置C++20核心与CLI及源约束、扩展诊断和独立回读测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:cpp/cli/main.cpp,code:cpp/tests/extension_diagnostics_test.cpp,code:scripts/test-fidelity-readback.py | A:disa_converter_configure_warnings,disa_converter_add_test,disa_converter_add_conversion_smoke | S:CLI与测试同时启用时Python必需，缺失即配置失败；core不承诺SDK或ABI；测试夹具只写构建目录
 CMakePresets.json[FV5T]: F:提供离线默认与显式拉取固定依赖的构建测试预设 | R:code:cpp/CMakeLists.txt | A:cpp-default,cpp-fetch-deps | S:网络拉取只在显式fetch预设启用
-README.md[SB6T]: F:说明C++构建、资源预算、几何表达和回读验收边界 | R:code:cpp/CMakeLists.txt,code:docs/C++项目图解.md | A:- | S:生成、独立回读与编辑器验收分开；真实输入不清洗，拒绝也须留精确诊断；性能历史证据不代表新程序
+README.md[SB6T]: F:说明C++构建、保真子集、资源预算及验收边界 | R:code:cpp/CMakeLists.txt,code:docs/C++项目图解.md | A:- | S:Polycurve与Stroke仅引用Curve2D；历史Arc兼容告警不代表规范合规；生成、回读和编辑器验收分别记录
 THIRD-PARTY-NOTICES.txt[SV5T]: F:保留生产 nlohmann_json 与 pugixml 的许可证声明 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:二进制交付须包含NOTICE
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/cli/===
@@ -162,13 +156,13 @@ sexpr.hpp[CB7S]: F:定义受限S表达式节点、解析打印及共用六位量
 symbol.hpp[DB7S]: F:定义符号、共用文字样式及逐对象制造规则语义IR | R:code:cpp/src/gsym_exporter.cpp,code:cpp/src/disa_semantic_properties.cpp | A:SymbolLibraryIR,SemanticProperties,TextEffects,serialize_gsym | S:几何容差与孔公差分开；制造符号显式宽高可缺省，metadata数值不能按图形四位小数量化
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/src/===
-converter.cpp[AB9M]: F:按请求预算编排源校验、符号合并、封装拆分和整批产物判定 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/footprint_exporter.cpp,code:cpp/src/gsym_exporter.cpp | A:run_conversion | S:任何blocking不发布部分产物；累计输出256MiB，序列化及累计超限统一RESOURCE_LIMIT_EXCEEDED；IO写盘由CLI执行
+converter.cpp[AB9M]: F:按请求预算编排源校验、符号合并、封装拆分及整批产物判定 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/footprint_exporter.cpp,code:cpp/src/gsym_exporter.cpp,code:cpp/cli/main.cpp | A:run_conversion | S:任一blocking不发布部分产物；批输入累计校验字节与诊断预算，诊断和总输出均限256MiB；Core仅生成内存产物，写盘由CLI负责
 core_contract.cpp[CO8S]: F:序列化stdout2.0并产生包含预算参数的帮助和标准错误 | R:code:cpp/contracts/pc-stdout.schema.json | A:result_to_json,help_result,argument_error_result | S:写盘后artifact保留元数据但content为空；stderr摘要不替代stdout结果
 disa_footprint_xml.cpp[DB8M]: F:解析DFOO活动面、逐角矩形、焊盘及制造文字语义并投影 | R:code:cpp/src/disa_semantic_properties.cpp,code:cpp/src/footprint_ir.cpp,code:cpp/src/disa_rectangle_geometry.cpp | A:parse_disa_footprint_package_document | S:namespace和身份先归一，仅激活可达对象；Donut及Stroke引用合法不等于目标支持；blocking清空IR
 disa_geometry.cpp[KB8M]: F:计算有界曲线采样、严格有向圆弧及六位量化拓扑校验 | R:code:cpp/src/disa_geometry.hpp,code:cpp/src/sexpr_printer.cpp | A:normalize_arc_angles,sample_arc,sample_bezier,validate_target_polyline,snap_computed_ring_endpoints,append_connected | S:TwoSum源角差精确为正负一周才闭合，近整周拒绝；0.0009弦差留出0.001总预算；吸附调用方先证明闭环，不能凭距离消除开口；Bezier共享8M工作量
 disa_geometry.hpp[KB6T]: F:声明内部几何预算、异常、圆弧证明与采样接口 | R:code:cpp/src/disa_geometry.cpp | A:ArcAngles,GeometryResourceLimit,GeometryPrecisionLimit,sample_arc,sample_bezier,append_connected | S:角度为弧度；full_circle来自源端角严格证明；默认接点无权删除零段或吸附，调用方须显式提供来源证据
 disa_reference_graph.cpp[DS8T]: F:按标准IDREF声明构建对象边并检查活动根可达循环 | R:code:cpp/src/disa_standard.cpp | A:validate_standard_cycles | S:重复同名引用逐个读取；迭代DFS避免递归图深度风险
-disa_semantic_validation.cpp[DS9M]: F:在规范名视图检查整份XML、正文约束、引用角色与扩展 | R:code:cpp/src/disa_source_constraints.cpp,code:cpp/src/disa_xml_document.cpp | A:read_semantic_document | S:请求字节预算覆盖解析；未引用对象也检查断链循环；环与面引用分开，合法Donut或Stroke目标缺口不得冒充源错类型；QName与路径不改
+disa_semantic_validation.cpp[DS9M]: F:校验规范名视图中的全对象字段、引用角色及扩展并定位诊断 | R:code:cpp/src/disa_source_constraints.cpp,code:cpp/src/disa_xml_document.cpp,code:cpp/src/disa_standard.cpp | A:read_semantic_document | S:保留原QName与路径，未活动对象也查断链循环；Polycurve与Stroke仅引用四种Curve2D；扩展诊断逐项携带对象ID及字段路径，不复制字段值，长ID复制前受256MiB预算保护
 disa_semantics.hpp[CS7T]: F:声明语义文档及输入和目标回读资源合同 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/converter.cpp | A:SemanticDocument,conversion_read_limits | S:目标256MiB超限抛资源异常；token预算随实际输出字节，深度和单atom限制不放宽
 disa_standard.cpp[DC8M]: F:执行标准字段、枚举、基数及目标语义保真策略 | R:code:cpp/src/disa_standard_schema.inc,code:cpp/src/disa_source_constraints.cpp,code:cpp/src/disa_tolerance.cpp | A:standard_field_policy,standard_object_supported,validate_standard_object | S:直接Pin解析也执行源约束；mapped可能仅property保留，不能证明行为执行；特殊Purpose无原生连接或模板证据时阻断，BOM标记不能替代；未知字段不静默丢弃
 disa_standard.hpp[DC7T]: F:声明标准目录、命名空间与身份归一及兼容验证接口 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_xml_namespace.cpp | A:standard_fields,normalize_disa_namespace,normalize_disa_identifiers | S:ID归一只作用于schema声明的身份字段；maximum零为无界，客户角类型别名不扩正式枚举
@@ -211,7 +205,7 @@ disa_text_effects.hpp[DB6T]: F:声明两条转换链共用的字体效果与对�
 disa_tolerance.cpp[DS8T]: F:验证并按源顺序读取完整几何容差声明 | R:code:cpp/src/disa_xml_document.cpp,code:cpp/include/disa_converter/symbol.hpp | A:validate_disa_tolerances,read_disa_tolerances | S:每条恰有三标量；允许有限负LimitsValue，IsZero不使Limit失效；非法声明不能默认替代，不等同制造孔公差
 disa_tolerance.hpp[DS6T]: F:声明容差源诊断与有序读取入口 | R:code:cpp/src/disa_tolerance.cpp | A:validate_disa_tolerances,read_disa_tolerances | S:验证可接受规范名视图，读取要求namespace归一并保留重复类型与顺序
 gftp_semantic_bindings.hpp[DB7S]: F:把源对象绑定到已生成GFTP节点和制造角色真实路径 | R:code:cpp/src/gftp_exporter.cpp,code:cpp/src/disa_semantic_properties.hpp | A:collect_gftp_semantic_bindings | S:区域实际一对多路径由序列化者传入；PadShape区分三个铜层角色，补全mask沿用真实来源，前置属性绑定自身user文字
-disa_face_geometry.cpp[KB8M]: F:采样带洞面并校验六位拓扑与精确面积分片 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_curves.cpp,code:cpp/src/disa_polygon_validation.cpp | A:sample_disa_face,validate_disa_face,decompose_disa_face | S:仅明确Polygon环按共用来源追溯首末圆弧，只移动计算端；X精确去重，内外环共享预算，平移整数面积须精确相等且溢出阻断
+disa_face_geometry.cpp[KB8M]: F:采样带洞二维面并检查拓扑、量化和条带分解面积 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_curves.cpp,code:cpp/src/disa_polygon_validation.cpp | A:sample_disa_face,validate_disa_face,decompose_disa_face | S:共享8M工作及总段数预算；仅有来源证明时移动计算闭环端点；六位网格分片面积须精确相等，坐标以精确2^63边界转换，减法、乘积和累加溢出均阻断
 disa_face_geometry.hpp[KB7T]: F:声明带内洞二维面的采样、拓扑验证和分解接口 | R:code:cpp/src/disa_face_geometry.cpp | A:DisaFaceGeometry,sample_disa_face,validate_disa_face,decompose_disa_face | S:分解产物无洞，调用者按来源保留一对多归属；工作预算由调用链共享
 footprint_pad_geometry.cpp[KB8M]: F:投影原生焊盘圆孔并计算共轴偏移和合计轮廓误差 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_rectangle_geometry.cpp,code:cpp/src/footprint_geometry.hpp | A:project_pad_shape,drill_size_from_stack,common_pad_stack_frame,native_pad_shape_offset,validate_native_pad_precision | S:六位位置、四位角度和制造整数共守0.001mm；矩形孔因原生孔形未证实阻断，不推断软件不支持；独立中心取孔心或首正铜，旧共心不加偏移
 footprint_region_geometry.cpp[DB8S]: F:统一十一层Fill策略并投影有来源的区域分片 | R:code:cpp/src/disa_face_geometry.cpp,code:cpp/src/gftp_region_exporter.cpp | A:footprint_fill_layer,project_footprint_regions | S:旧五层保留zone圆快路；三业务层和多层顶底阻焊按源层名实心多边形，不猜subclass；Keepin中性边界及跨包128MiB身份预算保持
@@ -224,7 +218,7 @@ gftp_pad_shape_exporter.hpp[DB8T]: F:共用编码常规、热、隔离及掩膜�
 DEPENDENCIES.md[SV6T]: F:记录生产nlohmann_json与pugixml固定版本、用途和发布审计 | R:code:cpp/cmake/DisaConverterDependencies.cmake | A:- | S:JSON依赖保留但不恢复JSON输入，默认configure不联网
 
 ===E:/ry/disa/kicad_symbol_converter/docs/===
-C++项目图解.md[SB7L]: F:图解转换架构、错误边界、标准覆盖及原生语义属性合同 | R:code:cpp/cli/main.cpp,code:cpp/src/converter.cpp,code:cpp/src/disa_standard.cpp | A:- | S:字段识别不等于功能完成，property保留不等于规则执行；当前与历史验收分开记录，严格拒绝不能计入兼容
+C++项目图解.md[SB7L]: F:图解转换架构、源码阅读路径、标准覆盖和原生语义属性合同 | R:code:cpp/cli/main.cpp,code:cpp/src/converter.cpp,code:cpp/src/disa_standard.cpp,code:cpp/src/disa_semantic_validation.cpp | A:- | S:识别字段不等于实现功能；property保留不等于目标执行；Target在外部编辑重排后须重建，历史验收不可替代当前程序验证
 pc端使用指南.md[SB7S]: F:说明CLI预算及六位精度、Fill和偏移生成的消费合同 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:调用方须核JSON并临时发布，IO非整批事务；坐标六位、角度四位和制造整数分开，本轮未回读验收
 
 ===E:/ry/disa/kicad_symbol_converter/scripts/===
@@ -232,18 +226,18 @@ extract-disa-standard-schema.py[XQ6T]: F:从已下载标准文本提取XSD字段
 linux-cpp-release-smoke.sh[OV7L]: F:在真实UOS或麒麟桌面主机构建、审计、验证并打包CLI | R:code:cpp/CMakeLists.txt | A:- | S:主机发行版和架构须匹配；检查ELF及禁止动态依赖；UOSx64要求客户Java进程示例验证
 test-disa-semantics.py[TB8M]: F:通过真实CLI检查独立回读、子件隔离、篡改与源文件保护 | R:code:scripts/verify_disa_semantics.py | A:main | S:旧有损夹具原样拒绝，成功双单元样例在临时目录生成；同文件和后续输出别名须在首份写入前拒绝；源字节不变
 verify-forward-corpus.py[TQ8M]: F:执行真实语料转换及拒绝审计并核对源保护和基线进退 | R:code:scripts/verify_disa_semantics.py,code:scripts/corpus_fidelity_report.py | A:convert,verify_recursive,main | S:默认要求全部转换；审计只接受合同正确且无产物的明确拒绝，不计成功；源与sys.dsym不变，输出仅临时目录；stdout固定UTF8
-verify_disa_semantics.py[TB8M]: F:有界独立回读源约束、对象端子及电气制造和几何保真 | R:code:scripts/verify_fidelity_fields.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_semantic_properties.py | A:read_tree,xml_root,validate_source_pins,verify,main | S:多源累计默认32MiB、目标256MiB；Pin显式长度旋转在verify入口复核，通用XML解析仍能盘点非法源；业务字符串不修剪，metadata不算业务属性；全部封装线均回读
+verify_disa_semantics.py[TB8M]: F:有界独立回读源约束、子件对象及电气制造几何保真 | R:code:scripts/verify_fidelity_fields.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_semantic_properties.py | A:read_tree,xml_root,validate_source_pins,verify,main | S:源累计默认32MiB、目标256MiB；显式Pin长度旋转在verify入口复核；子件文字按六位坐标及四位十分之一度编码舍入，内容数量归属隐藏仍严格比对
 windows-cpp-release-smoke.ps1[OV7M]: F:在Windows目标主机构建验证CLI、依赖、压缩包及客户Java调用 | R:code:cpp/CMakeLists.txt,code:cpp/contracts/pc-stdout.schema.json | A:Invoke-Cli,Invoke-Checked | S:退出码与stdout交叉验证；x64需Java8示例实调；失败不覆盖样例输出
 windows-x86_64-cross-package.sh[OV6T]: F:交叉编译Windowsx64 EXE并审计依赖、包清单及摘要 | R:code:cpp/CMakeLists.txt | A:- | S:交叉包包含明确通知，不代替真实Windows运行验收
 xml-forward-conversion-smoke.sh[TQ8S]: F:验证XML前向转换、真实焊盘回读及失败无写盘合同 | R:code:cpp/contracts/pc-stdout.schema.json,code:scripts/verify_disa_semantics.py | A:run_cli,forward_known | S:VCC原样运行因零Pin先拒绝，须核对精确源诊断且无产物；BUSPCI须成功回读；仅临时目录写输出，拒绝原生输入和退役参数，stdout固定2.0
 benchmark_disa.py[TP8M]: F:比较同合同CLI完整产物、预算化独立回读及双轮性能 | R:code:scripts/disa_perf_cases.py,code:scripts/verify_disa_semantics.py | A:run,compare,gate,main | S:Case.max_bytes同时传生产与独立回读；回读在计时外，Windows采集峰值工作集；源码程序漂移拒绝，不跨成功合同宣称提速
 disa_perf_cases.py[TP6S]: F:定义真实拒绝样本与合成几何、多根、容量及查询性能用例 | R:code:scripts/benchmark_disa.py | A:Case,make_cases | S:真实文件缺失失败且只读；焊盘按标准居中；5MiB边界显式传预算，拒绝样本不得留下产物
 test-forward-corpus.py[TQ7S]: F:回归多根语料、制造计数、问题去重与基线比较合同 | R:code:scripts/verify-forward-corpus.py,code:scripts/corpus_fidelity_report.py | A:main | S:文件、对象和artifact数量必须分开；故意误用文件数或删除缺省单元引脚须失败，源样本只进临时目录
-test-fidelity-readback.py[TB8M]: F:实跑CLI核对电气制造、Arc与倒角及区域原生语义篡改 | R:code:scripts/verify_disa_semantics.py,code:scripts/fidelity_manufacturing_cases.py,code:scripts/fidelity_text_cases.py,code:scripts/fidelity_arc_cases.py | A:main | S:正例独立回读通过后才测篡改；保留32MiB与扩容、零锡膏及无property图形，并核tiny方向和混合区域归属，不用生产投影自证
+test-fidelity-readback.py[TB8M]: F:实跑CLI并以独立回读和篡改检验电气、制造及图形保真 | R:code:scripts/verify_disa_semantics.py,code:scripts/fidelity_readback_quantization_cases.py,code:scripts/fidelity_manufacturing_cases.py,code:scripts/fidelity_arc_cases.py | A:main | S:先确认原产物通过再测篡改，临时修改后必恢复；覆盖32MiB与显式扩容、累计预算及语义绑定，新增量化正例不允许放松归属和隐藏校验
 verify_fidelity_fields.py[TB8T]: F:独立核对引脚电气类型并汇出制造区域与语义验证入口 | R:code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py,code:scripts/verify_semantic_properties.py,code:scripts/verify_text_styles.py | A:verify_pin_types,verify_padstack_fields,verify_keepout_fields | S:引脚名称、编号、电气类型和隐藏状态按多重集合比较，禁止数量相同但身份或类型被替换
 fidelity_text_cases.py[TB6S]: F:提供字体、重复封装属性与原生镜像的临时回读用例 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_text_styles.py | A:footprint_font_source,footprint_attribute_source,run_mirror_cases | S:保留业务字符串原空白；镜像含隐藏底层Designator，删改或嵌套mirror及false缺省误改为true均须失败
 verify_semantic_fields.py[TB7T]: F:独立构造所属对象的制造、区域及其它语义字段期望 | R:code:scripts/verify_semantic_properties.py | A:_expected_fields | S:孔公差与符号归PadStack，区域禁止项按原序编号；业务字符串不修剪，数值有限，容差保留重复项及顺序
-verify_semantic_properties.py[TB8M]: F:独立核对逐根语义property数值及真实几何Target归属 | R:code:scripts/verify_semantic_fields.py,code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py,code:scripts/verify_rectangle_geometry.py | A:semantic_property_prefix,verify_semantic_properties | S:double精确核值且前缀避让业务键；线性Target仅计非零源边，全零活动图形拒绝；六位网格与角度容差分离，区域核完整Target集合而非逐片
+verify_semantic_properties.py[TB8M]: F:独立核对逐根语义property的精确数值及真实Target归属 | R:code:scripts/verify_semantic_fields.py,code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py,code:scripts/verify_rectangle_geometry.py | A:semantic_property_prefix,verify_semantic_properties | S:前缀避让业务键，数值按double精确核值；矩形比较完整边界而非固定对角点顺序；线性Target仅计非零源边，区域须核完整分片集合
 verify_text_styles.py[TB8M]: F:独立核对符号封装文字的六位尺寸位置、颜色及镜像 | R:code:scripts/verify_disa_semantics.py | A:verify_symbol_font_thickness,verify_footprint_text_styles,footprint_text_roles | S:字号线粗按六位半量化界，坐标与角度容差分离，RGBA保持四位；DFOO镜像直属mirror且拒绝重复嵌套，标准角色逐项消费且拒额外user文字
 corpus_fidelity_report.py[TQ7S]: F:分别汇总源对象、已回读制造产物及逐文件基线进退 | R:code:scripts/verify_disa_semantics.py,code:scripts/verify-forward-corpus.py | A:source_facts,verified_facts,remaining_issues,compare_baseline | S:只有独立回读成功才累计verifiedFacts；源摘要变更直接失败，问题按文件去重且类别可重叠，新增和移除文件单列
 fidelity_manufacturing_cases.py[TB7S]: F:提供焊盘及zone与六层源名Fill的正例和篡改用例 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py | A:run_manufacturing_cases | S:样本只写临时目录；实心多边形与zone分支分别篡改，删孔错位错层、重复丢片和规则属性须被独立回读拒绝
@@ -254,8 +248,9 @@ verify_region_geometry.py[TB8M]: F:独立重建区域轮廓并证明完整边界
 fidelity_chamfer_cases.py[TB7S]: F:以临时CLI源和篡改检验倒角、微差及共享图形回读 | R:code:scripts/fidelity_manufacturing_cases.py,code:scripts/verify_chamfer_graphics.py,code:scripts/test-fidelity-readback.py | A:run_chamfer_cases | S:无property、同形和跨子件共享均须验轮廓归属；一般圆角焊盘不能归约成功，正例先回读再篡改
 verify_chamfer_graphics.py[TB8T]: F:不依赖property核对活动倒角图形轮廓、数量与对象归属 | R:code:scripts/verify_rectangle_geometry.py,code:scripts/verify_pad_fields.py,code:scripts/verify_semantic_properties.py | A:verify_symbol_chamfers,verify_footprint_chamfers | S:符号按子件可见图形顺序、封装按来源tstamp组核验，需消费共享及同形使用次数；外部编辑后须重建身份
 verify_rectangle_geometry.py[TB8S]: F:独立重建逐角矩形轮廓并核对完整原生图形集合 | R:code:scripts/verify_curve_source.py,code:scripts/verify_pad_fields.py | A:rectangle_parameters,rectangle_outline,has_curved_rectangle,verify_rectangle_targets,verify_closed_contour | S:未声明角为直角、任一轴零为普通矩形；新圆角用0.000005mm参考并扣除比较余量，不复用生产采样；逐双向轮廓验证且计工作预算
-fidelity_arc_cases.py[TB8M]: F:定义有向Arc轨迹篡改及源无操作边和计算闭环对照用例 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_region_geometry.py | A:arc_source,run_arc_cases | S:先验证正例再篡改，源零边与近点拒绝均有对照；高分段8M、微小反向弧及额外新UUID线不可漏验，样本只入临时目录
+fidelity_arc_cases.py[TB8M]: F:构造有向圆弧、共享归属及曲线篡改回读回归 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_region_geometry.py | A:arc_source,run_arc_cases | S:CLI组合夹具直接引用合法Arc，低层仍单测嵌套及源零边；先通过正例再篡改，微小反向弧、额外新UUID线和共享Target均须拒绝错误
 verify_arc_graphics.py[TB8M]: F:独立核对符号圆弧及全部封装线的完整有向轨迹和来源消费 | R:code:scripts/verify_curve_source.py,code:scripts/verify_curve_topology.py,code:scripts/verify_region_fields.py | A:verify_symbol_arcs,verify_footprint_graphics | S:全部封装线不以Arc存在为开关；0.001扣除独立参考误差后双向核验；普通线派生身份按需计算但须全消费，Keepin混合保留排他检查；共享次数与开闭身份独立校验
 test-graphic-readback.py[TB7M]: F:回归源Pin约束、封装图形篡改和连续区域误差证明 | R:code:scripts/verify_disa_semantics.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_region_geometry.py | A:self_tests,cli_tests | S:无CLI只执行纯数学自测；CTest传CLI覆盖真实转换篡改，测试样本均在临时目录；无语义property用例防止绑定检查掩盖几何漏检
 verify_curve_topology.py[TB8T]: F:从源端点与曲线参数独立判定精确整周和闭环身份 | R:code:scripts/verify_pad_fields.py,code:scripts/verify_arc_graphics.py | A:exact_turn,source_closed | S:Fraction精确比较已解析浮点数而非三角采样结果；四分之一圆锚点用精确相加；末尾零Line仍是源身份，天然闭环仅认可同一对象；引用深度128及8M预算
 verify_region_band.py[TB8T]: F:证明区域覆盖差异的整个线性条带位于源边界误差带 | R:code:scripts/verify_curve_source.py,code:scripts/verify_region_geometry.py | A:exact_intersection,exact_substrips,difference_intervals,verify_difference_strip | S:条带先以交点分割再外推两截面为三角形，利用线段距离邻域凸性证明整体覆盖；窄条带用Fraction求交；预算耗尽或无法证明必须失败，不能跳过小面积
+fidelity_readback_quantization_cases.py[TB7T]: F:回归矩形等价编码及多子件文本量化的正负边界 | R:code:scripts/verify_disa_semantics.py,code:scripts/verify_semantic_properties.py,code:scripts/test-fidelity-readback.py | A:run | S:允许等价对角编码与六位舍入，仍拒绝尺寸、文本、角度、可见性和子件归属篡改；覆盖负数及半量化边界

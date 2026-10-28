@@ -186,6 +186,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_footprint_font_tests tests/footprint_font_test.cpp)
   disa_converter_add_test(disa_converter_footprint_keepout_tests tests/footprint_keepout_test.cpp)
   disa_converter_add_test(disa_converter_pad_native_geometry_tests tests/pad_native_geometry_test.cpp)
+  disa_converter_add_test(disa_converter_drill_geometry_tests tests/drill_geometry_test.cpp)
   disa_converter_add_test(disa_converter_footprint_region_geometry_tests tests/footprint_region_geometry_test.cpp)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)

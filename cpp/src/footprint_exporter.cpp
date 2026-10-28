@@ -34,6 +34,10 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
     return positive_size(size) && ((shape != "circle" && shape != "square") ||
                                    std::abs(size.x - size.y) <= 1e-12);
   };
+  const auto drill_size = [&](FootprintDrillShape shape, Point2D size, double rotation) {
+    return !detail::drill_shape_name(shape).empty() && std::isfinite(rotation) && positive_size(size) &&
+           (shape != FootprintDrillShape::Circle || std::abs(size.x - size.y) <= 1e-12);
+  };
   const auto valid_chamfer = [](const auto& shape) {
     if (shape.shape != "chamferedrect") return shape.chamfer_radius == 0;
     return std::isfinite(shape.chamfer_radius) && shape.chamfer_radius >= 0.000001 &&
@@ -75,9 +79,9 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
       }
       if (stack.layer_shapes.empty() && (stack.layers.empty() || !shape_size(stack.shape, stack.size))) return true;
       const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole" ||
-                                  stack.type == "np_thru_hole";
-      if ((stack.drill_size && (!positive_size(*stack.drill_size) || !raw_point(stack.drill_offset) ||
-                               std::abs(stack.drill_size->x - stack.drill_size->y) > 1e-12)) ||
+                                  stack.type == "np_thru_hole" || stack.type == "slot";
+      if ((stack.drill_size && (!drill_size(stack.drill_shape, *stack.drill_size, stack.drill_rotation) ||
+                               !raw_point(stack.drill_offset))) ||
           (requires_drill && !stack.drill_size) || (stack.drill_size && !has_copper(stack))) return true;
       // 校验沿用 vector 中最早的名称或 ID 匹配，不采用导出的名称优先规则。
       stack_indices.emplace(stack.name, index);
@@ -92,10 +96,13 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
       const auto* stack = found == stack_indices.end() ? nullptr : &footprint.pad_stacks[found->second];
       if (!stack && (pad.layers.empty() || !shape_size(pad.shape, pad.size) || pad.shape == "chamferedrect")) return true;
       const auto drill = stack ? stack->drill_size : pad.drill_size;
-      if ((drill && (!positive_size(*drill) || std::abs(drill->x - drill->y) > 1e-12)) ||
+      const auto hole_shape = stack ? stack->drill_shape : pad.drill_shape;
+      const auto hole_rotation = stack ? stack->drill_rotation : pad.drill_rotation;
+      if ((drill && !drill_size(hole_shape, *drill, hole_rotation)) ||
           ((pad.type == "thru_hole" || pad.type == "np_thru_hole") && !drill)) return true;
       const auto frame = stack ? detail::common_pad_stack_frame(*stack)
-                               : std::optional<detail::FootprintPadFrame>{detail::FootprintPadFrame{}};
+          : detail::common_pad_stack_frame(FootprintPadStackIR{.size = pad.size, .shape = pad.shape,
+              .drill_size = drill, .layers = pad.layers, .drill_shape = hole_shape, .drill_rotation = hole_rotation});
       if (!frame) return true;
       constexpr double degrees_per_radian = 57.2957795130823208768;
       const auto angle = pad.at.rotation / degrees_per_radian;

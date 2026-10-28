@@ -20,10 +20,11 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
     const DisaSymbolMaps& curves,
     std::vector<FootprintDiagnostic>& diagnostics);
-std::optional<Point2D> drill_size_from_stack(const DisaPadStackRecord& stack,
+std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
-    std::vector<FootprintDiagnostic>& diagnostics, Point2D& offset);
+    const DisaSymbolMaps& curves, std::vector<FootprintDiagnostic>& diagnostics);
+std::string_view drill_shape_name(FootprintDrillShape shape);
 struct FootprintPadFrame {
   Point2D center;
   double rotation = 0.0;

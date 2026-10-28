@@ -6,7 +6,7 @@ CLI成功表示目标节点已生成，且没有忽略已声明、不可表达�
 
 未声明的字段和XML属性逐项报告`UNSUPPORTED_DISA_FIELD`，未知对象报告`UNSUPPORTED_DISA_OBJECT_TYPE`；消息包含所属类型、原始名称、可取得的对象ID和XML路径，属性路径以`/@属性名`结尾。例如：`标准未声明字段 FontDefinition/lineSpace（对象 ID=f1）；请核对名称及源文件所用标准版本。 ($.FontDefinition[0].lineSpace[0])`。扩展明细按源顺序排列，未知子树只报告入口，其内部XML安全检查仍完整执行；已知标量上的属性同样检查，命名空间声明不算扩展。每个源文件仍保留一条`DISA_EXTENSION_UNSUPPORTED`汇总。stdout 2.0的`severity/code/message/category`四字段不变，分类仍为`parser`；诊断条数及计数指标可能增加，调用方应按诊断码识别问题，不依赖固定条数或数组位置。扩展消息在复制长ID前执行256 MiB诊断预算预检，批量源诊断共用该预算；超限以`RESOURCE_LIMIT_EXCEEDED`拒绝，不截断标识后继续生成产物。
 
-DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持EllipticArc2D、NGON及标准曲线组成的Polycurve。Polycurve和Stroke的Curve引用须指向标准Curve2D，不能嵌套引用Polycurve或Rectangle等Loop2D。DFOO的椭圆、Bezier、椭圆弧、NGON轮廓复用共用几何；圆、矩形及直线/共线Stroke胶囊焊盘输出原生circle/rectangle/oval，按共同局部基准与角度投影，实例源旋转只应用一次。单圆孔中心为HoleShape圆心加唯一DrillArray位置，孔与层中心差受总轮廓误差约束，保留孔径和金属化。原PadStackType、HoleTolerance与DrillFigure用既有property保留，原生type按实际几何表达，不宣称盲埋孔制造行为。
+DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持EllipticArc2D、NGON及标准曲线组成的Polycurve。Polycurve和Stroke的Curve引用须指向标准Curve2D，不能嵌套引用Polycurve或Rectangle等Loop2D。DFOO的椭圆、Bezier、椭圆弧、NGON轮廓复用共用几何；圆、矩形及直线/共线Stroke胶囊焊盘输出原生circle/rectangle/oval，按共同局部基准与角度投影，实例源旋转只应用一次。HoleShape仍引用Circle2D或Rectangle：圆孔、直角矩形孔及四角Elliptic且ChamferX=ChamferY=min(Width,Height)/2的精确长圆槽孔分别输出drill type 0/3/1；等宽高的精确圆角孔归约圆孔。孔中心取真实几何中心加唯一DrillArray位置，局部旋转参与共同基准与90°换轴，保留孔尺寸及金属化；圆孔原生栈为through-pin，非圆孔为slot。原PadStackType、HoleTolerance与DrillFigure用既有property保留，钻孔符号宽高不作为制造孔尺寸，不宣称盲埋孔制造行为。
 
 历史Arc保留原始有符号扫角，越界角仅两端整体平移整数周并给出兼容告警；标准正向角不改写，非法或精度不可靠输入仍阻断。正负整椭圆至少四段并验证量化闭环，拓扑检查保留8M工作预算。独立回读核对方向、完整轨迹和全部来源分段，包含微小弧线及额外线段篡改。
 
@@ -16,7 +16,7 @@ DFOO区域保留顶铜、顶锡膏、顶装配及顶底丝印五层Fill原生zon
 
 Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封装线及区域共用逐角直线/椭圆轮廓。原生焊盘支持四角等距chamferedrect，全部圆角严格等价circle/oval时才归约；一般圆角焊盘不作近似成功。共轴形状允许各层及孔中心不同，使用已有offsetX/offsetY保存相对基准的局部偏移，实例放置旋转只应用一次；量化后全局中心、方向和尺寸共用0.001mm总预算，原共心输出路径保留。
 
-复合/带洞/自定义轮廓焊盘、非共线Stroke、多孔阵列、真矩形或异形孔、真正非共轴角度、其余Fill层及内嵌字形等仍明确失败；不把矩形孔当槽孔，不用property几何描述替代实际对象。本轮CLI生成结果与独立回读、工具软件验收分开记录，不把生成成功标成保真验证通过。
+复合/带洞/自定义轮廓焊盘、非共线Stroke、多孔阵列、一般圆角或切角孔、异形孔、真正非共轴角度、其余Fill层及内嵌字形等仍明确失败；直角矩形孔与长圆槽孔使用各自已取证的原生孔型，不用property几何描述替代实际对象。本轮CLI生成结果与独立回读、工具软件验收分开记录，不把生成成功标成保真验证通过。
 
 默认输入32 MiB，--max-bytes经ConversionRequest贯通XML；--max-curve-segments默认4096，可调1..1048576，Bezier每次采样另有8M工作预算。封装轮廓、区域分片和Keepin逐边身份/绑定复制共用跨封装128 MiB预检；总输出256 MiB，GFTP回读按实际输出预算。资源不足使用RESOURCE_LIMIT_EXCEEDED，量化损拓扑或整数网格面积无法精确核对使用TARGET_PRECISION_LIMIT；独立原parser的5 MiB默认不再成为生产链二次限制。
 

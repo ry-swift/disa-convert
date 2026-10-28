@@ -20,10 +20,19 @@ bool round_shape(std::string_view shape, Point2D size) {
 }
 }  // namespace
 
-std::optional<Point2D> drill_size_from_stack(const DisaPadStackRecord& stack,
+std::string_view drill_shape_name(FootprintDrillShape shape) {
+  switch (shape) {
+    case FootprintDrillShape::Circle: return "circle";
+    case FootprintDrillShape::Oval: return "oval";
+    case FootprintDrillShape::Rectangle: return "rect";
+  }
+  return {};
+}
+
+std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
-    std::vector<FootprintDiagnostic>& diagnostics, Point2D& offset) {
+    const DisaSymbolMaps& curves, std::vector<FootprintDiagnostic>& diagnostics) {
   if (!stack.drill) return std::nullopt;
   const auto path = "$.PadStack." + stack.id + ".Drill";
   const auto& drill = *stack.drill;
@@ -35,18 +44,26 @@ std::optional<Point2D> drill_size_from_stack(const DisaPadStackRecord& stack,
     diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "多孔阵列尚无原生 GFTP 单栈表达", path));
     return std::nullopt;
   }
-  if (const auto circle = circles.find(drill.hole_shape); circle != circles.end()) {
-    offset = {circle->second->center.x + drill.positions.front().x,
-              circle->second->center.y + drill.positions.front().y};
-    const auto diameter = circle->second->radius * 2;
-    return Point2D{diameter, diameter};
+  if (!circles.contains(drill.hole_shape) && !rectangles.contains(drill.hole_shape)) {
+    diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
+        "异形孔尚无已证实的原生GFTP孔形表达，禁止用外接尺寸替代", path + ".HoleShape"));
+    return std::nullopt;
   }
-  const bool rectangle = rectangles.contains(drill.hole_shape);
-  diagnostics.push_back(blocking(rectangle ? "TARGET_SEMANTICS_UNCONFIRMED" : "UNSUPPORTED_DFOO_PAD_SHAPE",
-      rectangle ? "真矩形孔的原生GFTP孔形类型未证实，禁止按圆孔或长圆槽孔输出"
-                : "异形孔尚无已证实的原生GFTP孔形表达，禁止用外接尺寸替代",
-      path + ".HoleShape"));
-  return std::nullopt;
+  // 孔与铜形状复用严格几何归约；钻孔符号的宽高不能作为制造孔尺寸。
+  const auto first_diagnostic = diagnostics.size();
+  auto shape = project_pad_shape({.id = drill.hole_shape, .shapes = {drill.hole_shape}},
+                                rectangles, circles, {}, curves, diagnostics);
+  for (auto index = first_diagnostic; index < diagnostics.size(); ++index)
+    diagnostics[index].path = path + ".HoleShape";
+  if (!shape) return std::nullopt;
+  if (shape->shape != "rect" && shape->shape != "circle" && shape->shape != "oval") {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+        "此孔形不能等价为已取证的圆孔、长圆槽孔或直角矩形孔", path + ".HoleShape"));
+    return std::nullopt;
+  }
+  shape->offset.x += drill.positions.front().x;
+  shape->offset.y += drill.positions.front().y;
+  return shape;
 }
 
 std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& shape,
@@ -145,6 +162,7 @@ std::optional<FootprintPadFrame> common_pad_stack_frame(const FootprintPadStackI
     if (!rotation_found) { frame.rotation = rotation; rotation_found = true; return true; }
     return std::abs(std::remainder(rotation - frame.rotation, half_pi)) <= 1e-12;
   };
+  if (stack.layer_shapes.empty() && !accept(stack.size, {}, stack.shape, 0)) return std::nullopt;
   for (const auto& layer : stack.layer_shapes) {
     if (!copper_center && layer.regular_present &&
         (layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu")) copper_center = layer.offset;
@@ -154,8 +172,8 @@ std::optional<FootprintPadFrame> common_pad_stack_frame(const FootprintPadStackI
         return std::nullopt;
   }
   if (stack.drill_size) {
-    if (!std::isfinite(stack.drill_offset.x) || !std::isfinite(stack.drill_offset.y)) return std::nullopt;
-    if (!same_center(stack.drill_offset, frame.center)) frame.shape_offsets = true;
+    if (!accept(*stack.drill_size, stack.drill_offset, drill_shape_name(stack.drill_shape), stack.drill_rotation))
+      return std::nullopt;
   }
   // 原共心路径不增加偏移字段；独立中心使用孔心或首个正铜形状作为实际锚点。
   if (frame.shape_offsets) frame.center = stack.drill_size ? stack.drill_offset : copper_center.value_or(frame.center);
@@ -213,7 +231,11 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
     if (!std::isfinite(native_degrees) || !std::isfinite(total) || total > kGeometryTolerance - 1e-8)
       throw GeometryPrecisionLimit("焊盘原生位置、角度与制造尺寸量化后的轮廓误差超过0.001mm");
   };
-  if (!stack) { check(pad.shape, pad.size, frame.center, 0); return; }
+  if (!stack) {
+    check(pad.shape, pad.size, {}, 0);
+    if (pad.drill_size) check(drill_shape_name(pad.drill_shape), *pad.drill_size, {}, pad.drill_rotation);
+    return;
+  }
   // 隐式层形状仍以源锚点为中心，孔心重基准不能改变其源位置。
   if (stack->layer_shapes.empty()) check(stack->shape, stack->size, {}, 0);
   for (const auto& layer : stack->layer_shapes) {
@@ -222,6 +244,7 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
       if (*negative) check((*negative)->shape, (*negative)->size, (*negative)->offset, (*negative)->rotation,
                            (*negative)->chamfer_radius);
   }
-  if (stack->drill_size) check("circle", *stack->drill_size, stack->drill_offset, 0);
+  if (stack->drill_size)
+    check(drill_shape_name(stack->drill_shape), *stack->drill_size, stack->drill_offset, stack->drill_rotation);
 }
 }  // namespace disa_converter::detail

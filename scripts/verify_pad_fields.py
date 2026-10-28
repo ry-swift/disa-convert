@@ -289,25 +289,30 @@ def verify_drill(stack, native, objects, source_at, target_at):
             raise ValueError("无孔制造栈被改为有孔类型")
         return
     drill, actual = drills[0], actuals[0]
-    if one(native, "type", 2)[1] != "through-pin":
-        raise ValueError("有孔制造栈类型被改变")
     positions = drill.findall("DrillArray")
     hole = objects[drill.findtext("HoleShape", "").strip()]
-    if len(positions) != 1 or hole.tag != "Circle2D":
-        raise ValueError("独立回读仅支持单个圆孔")
-    origin = point(hole, "CenterPoint")
+    if len(positions) != 1 or hole.tag not in ("Circle2D", "Rectangle"):
+        raise ValueError("独立回读仅支持单个圆孔、长圆槽孔或矩形孔")
+    kind, size, origin, angle = source_shape(hole, objects)
+    types = {"circle": 0, "oval": 1, "rectangle": 3}
+    if kind not in types or any(not math.isfinite(value) or value <= 0 for value in size):
+        raise ValueError("钻孔不属于已取证的原生孔形")
+    if one(native, "type", 2)[1] != ("through-pin" if kind == "circle" else "slot"):
+        raise ValueError("有孔制造栈类型被改变")
     center = origin[0] + float(positions[0].findtext("X", "0")), origin[1] + float(positions[0].findtext("Y", "0"))
     shift = rotate(center, source_at[2])
     delta = tuple(target_at[axis] - source_at[axis] - shift[axis] for axis in (0, 1))
-    diameter = float(hole.findtext("Radius")) * 2000000
-    actual_size = tuple(float(value) / 1000000 for value in one(actual, "size", 3)[1:])
-    if any(not math.isfinite(value) or value <= 0 for value in actual_size) or actual_size[0] != actual_size[1]:
-        raise ValueError("原生圆孔直径非法或不等径")
-    error = contour_error("circle", actual_size, 0, "circle", (diameter / 1000000,) * 2, 0, delta)
-    close(error, 0, "钻孔中心与孔径总轮廓误差", 0.001)
+    raw_size = tuple(float(value) for value in one(actual, "size", 3)[1:])
+    if any(not math.isfinite(value) or value <= 0 or not value.is_integer() for value in raw_size):
+        raise ValueError("原生孔尺寸必须为正制造整数")
+    actual_size = tuple(value / 1000000 for value in raw_size)
+    if kind == "circle" and actual_size[0] != actual_size[1]:
+        raise ValueError("原生圆孔必须等径")
+    error = contour_error(kind, actual_size, target_at[2], kind, size, source_at[2] + angle, delta)
+    close(error, 0, "钻孔中心、角度与尺寸总轮廓误差", 0.001)
     plated = 1 if drill.findtext("Plated", "true").strip() in ("false", "0") else 0
     close(one(actual, "plating", 2)[1], plated, "孔金属化", 0)
-    close(one(actual, "type", 2)[1], 0, "圆孔类型", 0)
+    close(one(actual, "type", 2)[1], types[kind], "钻孔类型", 0)
     for field in ("positive", "negative"):
         close(one(actual, field, 2)[1], 0, "钻孔附加补偿", 0)
 

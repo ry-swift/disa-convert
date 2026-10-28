@@ -12,7 +12,7 @@ namespace disa_converter {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 using detail::append_footprint_curve_lines;
-using detail::drill_size_from_stack;
+using detail::project_drill_shape;
 using detail::project_pad_shape;
 using detail::stamp_or_stable_uuid;
 FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
@@ -81,17 +81,19 @@ void append_pad_stack(FootprintIR& footprint, const DisaPadStackRecord& stack, c
                                   const FootprintPadShapeIR& projected_shape,
                                  const std::optional<Point2D>& drill_size,
                                  const std::vector<std::string>& layers,
-                                 std::vector<FootprintPadStackLayerIR> layer_shapes, Point2D drill_offset) {
+                                 std::vector<FootprintPadStackLayerIR> layer_shapes, Point2D drill_offset,
+                                 FootprintDrillShape drill_shape, double drill_rotation) {
   // 原生类型按实际孔几何选择，源声明类别由语义 property 单独保留。
   footprint.pad_stacks.push_back({.id = stack.id,
                                   .name = name,
-                                  .type = drill_size ? "through-pin" : "smd",
+                                  .type = !drill_size ? "smd" : drill_shape == FootprintDrillShape::Circle ? "through-pin" : "slot",
                                   .size = projected_shape.size,
                                   .shape = projected_shape.shape,
                                   .drill_size = drill_size,
                                   .drill_plated = !stack.drill || stack.drill->plated,
                                   .layers = layers,
-                                  .layer_shapes = std::move(layer_shapes), .drill_offset = drill_offset});
+                                  .layer_shapes = std::move(layer_shapes), .drill_offset = drill_offset,
+                                  .drill_shape = drill_shape, .drill_rotation = drill_rotation});
 }
 }  // namespace
 
@@ -222,10 +224,12 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         if (!seen_layers.emplace(shape.layer, true).second)
           diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "同层焊盘重复定义，合并规则待验证",
                                          "$.PadStack." + stack->second->id + ".LayerPadShape"));
-      Point2D drill_offset;
-      const auto drill_size = drill_size_from_stack(*stack->second, rectangles, circles, diagnostics, drill_offset);
-      if (stack->second->drill && !drill_size) continue;
-      const bool through_hole = drill_size.has_value();
+      const auto drill = project_drill_shape(*stack->second, rectangles, circles, curve_maps, diagnostics);
+      if (stack->second->drill && !drill) continue;
+      const auto drill_size = drill ? std::optional<Point2D>{drill->size} : std::nullopt;
+      const auto drill_shape = !drill || drill->shape == "circle" ? FootprintDrillShape::Circle :
+          drill->shape == "oval" ? FootprintDrillShape::Oval : FootprintDrillShape::Rectangle;
+      const bool through_hole = drill.has_value();
       auto layers = gftp_layers_from_disa(layer_shapes, diagnostics,
                                            "$.PadStack." + stack->second->id);
       if (!layers) continue;
@@ -237,7 +241,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         continue;
       }
       if (inserted) append_pad_stack(footprint, *stack->second, stack_name, *projected_shape, drill_size, *layers,
-                                    std::move(layer_shapes), drill_offset);
+                                    std::move(layer_shapes), drill ? drill->offset : Point2D{},
+                                    drill_shape, drill ? drill->rotation : 0);
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
@@ -253,6 +258,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           .shape = projected_shape->shape,
           .drill_size = drill_size,
           .layers = *layers,
+          .drill_shape = drill_shape,
+          .drill_rotation = drill ? drill->rotation : 0,
       });
     }
 

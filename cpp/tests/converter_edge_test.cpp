@@ -183,7 +183,7 @@ void blocks_unknown_or_invalid_active_semantics() {
           "Non-circular ellipse must produce a complete artifact with a warning.");
 }
 
-void blocks_lossy_extended_dfoo_geometry() {
+void converts_extended_dfoo_with_rectangular_hole() {
   const auto source = xml_root(
       "<Rectangle><ID>slot</ID><Position><X>0</X><Y>0</Y></Position><Width>0.5</Width><Height>0.25</Height>"
       "<Rotation>1.5707963267948966</Rotation></Rectangle>"
@@ -207,11 +207,15 @@ void blocks_lossy_extended_dfoo_geometry() {
       "<FootprintRegion><ID>region</ID><Layer>MultipleLayer</Layer><RegionType>Fill</RegionType>"
       "<Shape>polygon</Shape></FootprintRegion><Footprint><ID>fp</ID><Name>extended</Name><Pad>pad</Pad>"
       "<Shapes>label</Shapes><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
-  const auto result = disa_converter::run_conversion({.input_name = "unsafe.dfoo",
+  const auto result = disa_converter::run_conversion({.input_name = "rectangular-hole.dfoo",
                                                        .input_format = "disa-xml-dfoo",
                                                        .source_bytes = source.size()},
                                                       source);
-  require_blocked(result, "TARGET_SEMANTICS_UNCONFIRMED");
+  require(result.ok && result.exit_code == 0 && result.artifacts.size() == 1U,
+          "已有扩展图形与真矩形孔必须完整转换");
+  const auto& content = result.artifacts.front().content;
+  require(content.find("(type 3)") != std::string::npos && content.find("(size 250000 500000)") != std::string::npos,
+          "90度矩形孔须保留原生孔型及交换后的两轴尺寸");
 }
 
 void maps_standard_physical_graphic_layers() {
@@ -363,7 +367,7 @@ int main() {
     validates_only_declared_symbol_references();
     blocks_arbitrary_xml();
     blocks_unknown_or_invalid_active_semantics();
-    blocks_lossy_extended_dfoo_geometry();
+    converts_extended_dfoo_with_rectangular_hole();
     maps_standard_physical_graphic_layers();
     blocks_mixed_batches_atomically();
     return 0;

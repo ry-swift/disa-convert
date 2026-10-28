@@ -69,6 +69,8 @@ struct FootprintPadStackLayerIR {
   double chamfer_radius = 0.0;
 };
 
+enum class FootprintDrillShape { Circle, Oval, Rectangle };
+
 struct FootprintPadStackIR {
   std::string id;
   std::string name;
@@ -80,6 +82,8 @@ struct FootprintPadStackIR {
   std::vector<std::string> layers;
   std::vector<FootprintPadStackLayerIR> layer_shapes;
   Point2D drill_offset;
+  FootprintDrillShape drill_shape = FootprintDrillShape::Circle;
+  double drill_rotation = 0.0;  // 孔局部角度，单位弧度，与制造层共用放置坐标系。
 };
 
 struct FootprintPadIR {
@@ -93,6 +97,8 @@ struct FootprintPadIR {
   std::string shape = "rect";
   std::optional<Point2D> drill_size;
   std::vector<std::string> layers;
+  FootprintDrillShape drill_shape = FootprintDrillShape::Circle;
+  double drill_rotation = 0.0;
 };
 
 struct FootprintLineIR {

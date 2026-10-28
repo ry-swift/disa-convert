@@ -175,7 +175,9 @@ FootprintPadStackIR stack_from_pad(const FootprintPadIR& pad, std::string name) 
           .shape = pad.shape,
           .drill_size = pad.drill_size,
           .drill_plated = pad.type != "np_thru_hole",
-          .layers = pad.layers};
+          .layers = pad.layers,
+          .drill_shape = pad.drill_shape,
+          .drill_rotation = pad.drill_rotation};
 }
 GftpPadStacks referenced_gftp_pad_stacks(const FootprintIR& footprint) {
   GftpPadStacks stacks;
@@ -243,7 +245,8 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
       symbol_atom("gpadstack"),
       list({symbol_atom("version"), number_atom(20240311.0)}),
       list({symbol_atom("generator"), symbol_atom("Genesis")}),
-      list({symbol_atom("type"), string_atom(stack.drill_size ? "through-pin" : "smd")}),
+      list({symbol_atom("type"), string_atom(!stack.drill_size ? "smd" :
+          stack.drill_shape == FootprintDrillShape::Circle ? "through-pin" : "slot")}),
       list({symbol_atom("name"), string_atom(stack_export_name(stack))}),
       list({symbol_atom("units"), number_atom(5.0)}),
   };
@@ -276,10 +279,14 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
                                              detail::gftp_pad_shape_to_node(layer, frame)}));
   }
   if (stack.drill_size) {
-    items.push_back(list({symbol_atom("drill"), list({symbol_atom("type"), number_atom(0.0)}),
+    const bool swap = std::abs(std::sin(stack.drill_rotation - frame.rotation)) > 0.5;
+    const auto size = swap ? Point2D{stack.drill_size->y, stack.drill_size->x} : *stack.drill_size;
+    const double type = stack.drill_shape == FootprintDrillShape::Circle ? 0.0 :
+                        stack.drill_shape == FootprintDrillShape::Oval ? 1.0 : 3.0;
+    items.push_back(list({symbol_atom("drill"), list({symbol_atom("type"), number_atom(type)}),
                           list({symbol_atom("plating"), number_atom(stack.drill_plated ? 0.0 : 1.0)}),
-                          list({symbol_atom("size"), number_atom(raw_units(stack.drill_size->x)),
-                                number_atom(raw_units(stack.drill_size->y))}),
+                          list({symbol_atom("size"), number_atom(raw_units(size.x)),
+                                number_atom(raw_units(size.y))}),
                           list({symbol_atom("positive"), number_atom(0.0)}),
                           list({symbol_atom("negative"), number_atom(0.0)})}));
   }

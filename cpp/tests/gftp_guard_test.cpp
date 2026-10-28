@@ -1,6 +1,7 @@
 #include "disa_converter/footprint.hpp"
 
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -53,11 +54,39 @@ void exports_valid_stack_and_blocks_unsafe_stacks() {
           "Expected unsupported shape guard.");
 }
 
+void blocks_invalid_holes_and_missing_slot_drills() {
+  const auto rejected = [](const disa_converter::FootprintPackageIR& package, const std::string& message) {
+    const auto output = disa_converter::export_gftp(package);
+    require(!output.ok && output.content.empty(), message);
+  };
+  auto package = package_with_stack(true);
+  auto& stack = package.footprints.front().pad_stacks.front();
+  stack.type = "slot";
+  stack.drill_size.reset();
+  rejected(package, "slot栈缺少孔几何时必须拒绝");
+  stack.drill_size = disa_converter::Point2D{0.4, 0.6};
+  rejected(package, "圆孔不等径不能忽略第二轴尺寸");
+  stack.drill_shape = disa_converter::FootprintDrillShape::Rectangle;
+  require(disa_converter::export_gftp(package).ok, "合法矩形孔应通过制造守卫");
+  for (const double value : {0.0, -0.1, 0.00000049, std::numeric_limits<double>::infinity(),
+                             std::numeric_limits<double>::quiet_NaN()}) {
+    stack.drill_size->x = value;
+    rejected(package, "矩形孔有限正制造尺寸约束不得放松");
+  }
+  stack.drill_size->x = 0.4;
+  stack.drill_rotation = std::numeric_limits<double>::quiet_NaN();
+  rejected(package, "非有限孔角度必须拒绝");
+  stack.drill_rotation = 0;
+  stack.drill_shape = static_cast<disa_converter::FootprintDrillShape>(99);
+  rejected(package, "未知内部孔型不得落入默认圆孔分支");
+}
+
 }  // namespace
 
 int main() {
   try {
     exports_valid_stack_and_blocks_unsafe_stacks();
+    blocks_invalid_holes_and_missing_slot_drills();
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

@@ -381,12 +381,12 @@ flowchart TD
 | FootprintText | N/P、C/T | 文字、位置、旋转、共用字体、层、直属hide与mirror 1；Depth用property，完整排版未完成 |
 | LineSegment2D | N | fp_line，保留端点/宽度及层 |
 | NGON | N/A | 新增正多边形闭合轮廓到fp_line，保留边数和内外接语义 |
-| Pad | N、C/T | 编号、源锚点、实例旋转和栈绑定；共同基准投影，源旋转只应用一次；中心差、位置、尺寸及角度合计不超过0.001mm，真正独立层/孔偏移仍有缺口 |
+| Pad | N、C/T | 编号、源锚点、实例旋转和栈绑定；共同基准投影，源旋转只应用一次；共轴层与孔可独立偏心，90°换轴保留孔方向；中心差、位置、尺寸及角度合计不超过0.001mm，真正非共轴旋转仍阻断 |
 | PadShape | N、C/T | 单圆、矩形及直线或共线Stroke胶囊原生oval；矩形局部角与Pad角合成；多Shape、Face2D、洞、非共线Stroke及任意自定义轮廓焊盘未完成 |
-| PadStack | N/P、C/T | 原PadStackType按property保留；原生smd/through-pin按孔与层几何表达；非圆层须共轴，微小中心差受总轮廓误差预算约束，不能将类型保留解释为盲孔制造行为 |
+| PadStack | N/P、C/T | 原PadStackType按property保留；原生smd/through-pin/slot按孔与层几何表达；非圆层与孔须共轴，中心差受总轮廓误差预算约束，不能将类型保留解释为盲孔制造行为 |
 | Polycurve2D | N/A | 共享标准Curve2D曲线；组合连续性和段数受限，非Curve2D引用阻断 |
 | Polygon2D | N/A、C/T | 区域外环/洞可转原生填充或规则面；开放环自动闭合，检查采样及量化后的面积、绕向、自交、洞包含/接触；洞分片共享交点并核对整数网格面积；复合焊盘仍未完成 |
-| Rectangle | N/A、C/T | 普通及逐角直线/椭圆轮廓、区域；焊盘由左上角求中心，支持四角等距直线chamferedrect及严格circle/oval圆角归约；一般圆角焊盘和真矩形孔仍有缺口 |
+| Rectangle | N/A、C/T | 普通及逐角直线/椭圆轮廓、区域；焊盘由左上角求中心，支持四角等距直线chamferedrect及严格circle/oval圆角归约；孔支持直角矩形及严格circle/oval归约，一般圆角焊盘和一般圆角或切角孔仍有缺口 |
 | Stroke | N/A、C/T | 直线或共线焊盘Stroke保留胶囊几何并输出原生oval；区域支持直线Stroke圆帽面；弯曲Stroke偏置/并集及复杂焊盘未完成 |
 | Text2D | N、C/T | 位置/旋转/文本/字号及DFOO原生fp_text直属mirror 1；反相与内嵌字形等未完成，GSYM镜像边界不变 |
 
@@ -417,9 +417,9 @@ flowchart TD
 | 缺RegularPad的负片层 | 当前导出门禁 | T且相关代码仍需完善；148个目标样例未证明regularpad none，不能推定等价 |
 | MultipleLayer/InnerLayer及指定内层 | 已确认默认层规则及现有栈映射 | N子集；不同内层各自复杂栈/指定范围为C/T，不能任意合并为通孔 |
 | 每层独立形状/局部偏移/旋转 | IR保留真实中心与局部角；共轴独立中心用已有offsetX/Y | 原共心路径保留；新路径以孔或首个正铜形状为基准，偏移逆转共同局部角后写出，源放置旋转一次；量化后的全局中心、方向和尺寸共用0.001mm总界，不可合并层角仍阻断 |
-| Drill.HoleShape/DrillArray/Plated | 唯一圆孔中心为HoleShape.CenterPoint加唯一DrillArray，孔径及金属化原生输出 | N子集；独立中心时以孔中心重基准并保留各层相对位置；DrillArray至少1项；多孔、真矩形/异形孔继续失败，不替换成槽孔 |
-| HoleTolerance/DrillFigure | 原始公差X/Y及符号类型、字符、显式宽高用property绑定真实gpadstack | P；保留数据不等于Genesis已执行孔公差或绘制钻孔符号，不能与通用Tolerance混淆 |
-| Via/MicroVia/BlindBuriedVia/SlotHole/TestPoint等栈类型 | 已识别正式枚举，原PadStackType存property，原生type按实际几何取smd/through-pin | P与N几何子集分开；不因保留BlindBuriedVia字符串就宣称盲埋孔制造或指定起止层已实现；多孔/异形孔等继续阻断 |
+| Drill.HoleShape/DrillArray/Plated | Circle2D圆孔、Rectangle直角矩形孔与精确长圆槽孔分别输出drill type 0/3/1及真实宽高、金属化；孔中心为几何中心加唯一DrillArray | N子集；非圆孔原生栈为slot，孔角参与共同基准及90°换轴；偏心时以孔中心重基准并保留各层相对位置，量化合计不超过0.001mm；多孔、一般圆角或切角孔、异形孔和真正非共轴旋转继续失败 |
+| HoleTolerance/DrillFigure | 原始公差X/Y及符号类型、字符、显式宽高用property绑定真实gpadstack | P；符号宽高不作为制造孔尺寸；保留数据不等于Genesis已执行孔公差或绘制钻孔符号，不能与通用Tolerance混淆 |
+| Via/MicroVia/BlindBuriedVia/SlotHole/TestPoint等栈类型 | 已识别正式枚举，原PadStackType存property，原生type按实际几何取smd/through-pin/slot | P与N几何子集分开；不因保留BlindBuriedVia字符串就宣称盲埋孔制造或指定起止层已实现；多孔/异形孔等继续阻断 |
 | FootprintRegion.RegionType/ProhibitedOption/Shape | Fill为原五层zone或六层源层名fp_poly；Keepout/Keepin及八种规则property保持 | 六层为PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer，保留实心填充和完整来源Target，无需猜subclass；面洞继续分片。Keepin不伪装成反向Keepout或Fill；本轮不做目标软件验收 |
 | FootprintAttribute.ValueVisible/FootprintText隐藏 | 目标text节点直属hide | N；真实压缩GFTP已发现hide，不使用未经证明的effects hide |
 | 附件/图像/分类关联 | 无完整记录→IR→目标链路 | C/T；保留输入实际属性不等于实现Part/MPN/Classification平台或外部链接交换 |
@@ -429,6 +429,8 @@ flowchart TD
 坐标、半径、字体尺寸统一六位小数量化并去尾零，折线、圆、面内外环、孔关系和分解面积与打印共用规则；制造整数、四位角度和符号文字十分之一度编码保持。闭环吸附用于严格整周曲线、明确Polygon外/内环或源首末身份相同的Polycurve，且须有计算端来源，界限为min(1e-7mm,64×epsilon×S)；仅移动计算端，位移计入0.001mm总预算，精确Line锚点保持。源角差用无损余项确认，计算后的首尾相等也不能证明原始曲线闭合。混合Polycurve按源Line起终点严格相等识别无操作子段，仍检查连续性与计算误差来源；全链退化为点、量化吞掉真实短边或把开放首尾闭合时继续阻断。固定1e-9连续性容差不能证明一个独立源点可被省略。精确整数面积继续保留平移、乘积、累加及总和溢出阻断，六位网格的保守跨度界约3037mm，不用宽松面积容差替代。
 
 2026-10-28按用户指定的`needSupportSymbols/lib_dra_nova.fps/lib_dra_nova.fps`完成静态格式取证：72份GPAD中23个钻孔块、76份压缩GFTP中26个内嵌钻孔块，合计49块仅有圆孔type 0和槽孔type 1。rectangle/square出现于铜形状及掩膜，301份gfsm也是热焊盘图形，均不能补证矩形孔类型。目录无GSYM及特殊Purpose目标例子；这只说明样例未涵盖，不能推断目标软件不支持。原生矩形孔枚举/节点或目标解析代码、特殊Purpose的实际网络/层次/模板合同仍需提供；本轮细化诊断，未以新增拒绝宣称功能完成。
+
+2026-10-28用户补充`video/needsupportFootprints/padWithCircle/`下三份Genesis参考，补齐矩形孔节点证据：`PWC3-RF-A`内嵌三个type 1槽孔，原始制造整数尺寸依次为2438400×762000、762000×2946400、660400×2438400；两份`WBC0104-49T_RECTANGULAR_*`内嵌数据除封装名称外相同，均为type 3、size 400000×600000，不能按文件名后缀推断不同孔型。按用户选择以内嵌gpadstack为准，两份WBC旁边独立.gpad中的type 0、size 508000×508000为冲突版本，不用于修复取值。figure及width/height是钻孔符号字段，不覆盖制造size；本次仍按既有property合同保留DISA孔符号。源HoleShape保持Circle2D/Rectangle，四角均为Elliptic且ChamferX=ChamferY=min(Width,Height)/2时才精确归约circle/oval，直角矩形使用独立type 3。此处记录格式证据，生成、独立回读与Genesis编辑器消费验收分别报告；上述旧样本缺少矩形孔证据不再构成当前阻断理由。
 
 ### 9.6 资源、安全与验证状态
 
@@ -443,7 +445,7 @@ flowchart TD
 | 输出 | 单次转换总输出256 MiB；原生节点和property先估算编码预算，超限在展开语义属性前拒绝；GSYM/GFTP语法回读按实际输出预算，不再因默认5 MiB拒绝预算内产物 |
 | 身份复制 | 封装轮廓分段、区域分片及Keepin逐边的来源ID/层名/时间戳/规则和绑定存储共用跨封装128 MiB预算，长身份乘多分片在复制前拒绝；独立于几何精度及标准对象支持 |
 | 写盘 | 所有转换blocking先于写盘；全部目标名/源别名先预检，IO写盘不是整批事务回滚 |
-| 独立验证 | Python独立XML与S-expression读取；核对源Pin约束、文字/属性、全部封装线的有向轨迹/层/宽/闭环身份/来源、焊盘中心与旋转、层角色、圆孔中心/孔径/金属化、区域连续覆盖差异与规则property及真实Target；未完成项不能靠数量回读证明 |
+| 独立验证 | Python独立XML与S-expression读取；核对源Pin约束、文字/属性、全部封装线的有向轨迹/层/宽/闭环身份/来源、焊盘中心与旋转、层角色、圆孔/长圆槽孔/矩形孔的类型、中心、尺寸、方向及金属化、区域连续覆盖差异与规则property及真实Target；未完成项不能靠数量回读证明 |
 
 相关测试源码：`standard_rules_test`、`standard_fidelity_gate_test`、`symbol_fidelity_test`、`symbol_ellipse_test`、`footprint_fidelity_test`、`pad_native_geometry_test`、`footprint_region_geometry_test`、`geometry_budget_test`、`resource_budget_test`。2026-10-28新增`source_constraints_test`、`arc_closure_identity_test`和`test-graphic-readback.py`，修正四项过时断言，并覆盖源非法引脚、近整周误闭合、图形篡改、Bezier折返与极窄区域尖刺。
 
@@ -484,7 +486,7 @@ GSYM根为gsch_symbol_lib，GFTP根为footprint；输出仅使用原生目标节
 | Tolerance/序号/Limit | 有限double字符串 | 保留正负和数值精度，不当作固定0.001mm导出误差预算 |
 | Key、Value（FootprintAttribute） | 原始字符串 | 重复标准角色与前置文字均保留，各自绑定真实目标对象；不靠最终reference猜回源值 |
 | KeyVisible、ValueVisible（FootprintAttribute） | 显式声明时的true或false | 保留原声明，布尔外围XML空白归一；不改Key/Value空白；ValueVisible同时落到原生hide |
-| PadStackType | 原声明字符串 | 绑定真实gpadstack；与由孔/层几何决定的原生smd/through-pin分开，不代表盲孔制造或层范围已实现 |
+| PadStackType | 原声明字符串 | 绑定真实gpadstack；与由孔/层几何决定的原生smd/through-pin/slot分开，不代表盲孔制造或层范围已实现 |
 | Drill/HoleTolerance/X、Y | 显式声明的有限double字符串 | 保留孔制造公差，不四位量化，不套用通用Tolerance或绘图误差 |
 | Drill/Figure/Type、Characters、Width、Height | 原符号类型/字符及显式尺寸 | 字符原样保留，显式尺寸保留精确数值；绑定所属真实gpadstack，实际符号绘制由集成方应用 |
 | RegionType、Layer、ProhibitedOption/序号 | 原区域类型、层与按源顺序保存的全部禁止选项 | 保留八种禁止对象与重复声明；Fill/Keepout有真实面，Keepin绑定全部中性边界；不宣称property已触发编辑器规则执行 |
