@@ -77,9 +77,14 @@ dfoo_output="$smoke_tmp/BUSPCI.gftp"
 forward_known dsym "$repo_root/cpp/tests/fixtures/standard-symbol.dsym" "$dsym_output"
 forward_known dfoo "$repo_root/cpp/tests/fixtures/standard-smd.dfoo" "$dfoo_output"
 
-# 真实历史输入必须成功；默认处理和近似由 stdout warning 披露。
-forward_known legacy-dsym "$repo_root/video_schlib_VCC.xml.dsym" "$smoke_tmp/legacy.gsym"
-forward_known legacy-dfoo "$repo_root/BUSPCI.xml.dfoo" "$smoke_tmp/legacy.gftp"
+# 历史源原样执行：VCC的显式零长度引脚先于用途投影被拒绝；真实焊盘须成功并回读。
+legacy_output="$smoke_tmp/legacy-dsym.out"
+run_cli legacy-dsym 1 convert --input "$repo_root/video_schlib_VCC.xml.dsym" --format auto --output "$legacy_output"
+assert_result legacy-dsym INVALID_DISA_GEOMETRY
+rg -Fq 'Pin.PinLength' "$smoke_tmp/legacy-dsym.stdout.json" || fail "zero-length source pin was not rejected"
+[[ ! -e $legacy_output ]] || fail "legacy dsym created a lossy artifact"
+forward_known legacy-dfoo "$repo_root/BUSPCI.xml.dfoo" "$smoke_tmp/legacy-BUSPCI.gftp"
+python3 "$repo_root/scripts/verify_disa_semantics.py" "$smoke_tmp/legacy-BUSPCI.gftp" "$repo_root/BUSPCI.xml.dfoo"
 
 python3 - "$smoke_tmp/dfoo.stdout.json" <<'PY'
 import json

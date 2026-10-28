@@ -16,7 +16,7 @@ import time
 
 sys.dont_write_bytecode = True
 from disa_perf_cases import Case, REAL_ROOT, make_cases
-from verify_disa_semantics import verify
+from verify_disa_semantics import DEFAULT_MAX_SOURCE_BYTES, verify
 
 
 def sha256(path: Path) -> str:
@@ -77,6 +77,8 @@ def run(cli: Path, case: Case, directory: Path) -> dict:
     output.mkdir()
     command = [str(cli), "convert", "--input", str(case.source), "--input-format", case.family,
                "--format", "auto", "--output", str(output)]
+    if case.max_bytes is not None:
+        command += ["--max-bytes", str(case.max_bytes)]
     stdout, stderr = directory / "stdout.json", directory / "stderr.txt"
     with stdout.open("wb") as out, stderr.open("wb") as err:
         start = time.perf_counter()
@@ -130,7 +132,8 @@ def independent_readback(case: Case, record: dict) -> list[dict]:
             matched = [s for s in sources if s.stem == path.stem]
         if not matched:
             raise AssertionError(f"独立回读找不到对应输入：{path}")
-        result.append(verify(path, matched))
+        result.append(verify(path, matched, max_bytes=case.max_bytes if case.max_bytes is not None
+                             else DEFAULT_MAX_SOURCE_BYTES))
     return result
 
 

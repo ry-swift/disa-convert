@@ -7,6 +7,7 @@
 #include "disa_converter/symbol.hpp"
 #include "disa_semantics.hpp"
 #include "disa_parse_internal.hpp"
+#include "disa_geometry.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -28,6 +29,10 @@ Diagnostic diagnostic_from(const D& diagnostic) {
 void unavailable(CliResult& result, std::string_view reason) {
   result.diagnostics.push_back({"blocking", "DISA_NATIVE_VIEW_UNAVAILABLE",
       "无法生成有效目标图形，转换未写盘: " + std::string(reason), "export"});
+}
+
+void resource_limit(CliResult& result, const std::exception& error) {
+  result.diagnostics.push_back({"blocking", "RESOURCE_LIMIT_EXCEEDED", error.what(), "resource"});
 }
 
 template <typename D>
@@ -56,7 +61,7 @@ void fill_footprint_metrics(ConversionMetrics& metrics, const FootprintPackageIR
   metrics.footprint_count += package.footprints.size();
   for (const auto& footprint : package.footprints) {
     metrics.pad_count += footprint.pads.size();
-    metrics.graphic_count += footprint.lines.size() + footprint.attributes.size();
+    metrics.graphic_count += footprint.lines.size() + footprint.attributes.size() + footprint.keepouts.size();
   }
 }
 
@@ -81,11 +86,12 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
 
   SymbolLibraryIR library;
   auto parse_one = [&](std::string_view content, std::string_view file_name) {
-    auto full = detail::read_semantic_document(content, false);
+    auto full = detail::read_semantic_document(content, false, {.max_bytes = request.max_bytes});
     if (!valid_document(full, result, file_name)) return;
     try {
       SymbolLibraryIR parsed;
-      const auto package = detail::parse_disa_symbol_package_document(std::move(full.xml), &parsed);
+      const auto package = detail::parse_disa_symbol_package_document(std::move(full.xml), &parsed,
+                                                                    request.max_curve_segments);
       if (collect_diagnostics(package.diagnostics, result)) {
         if (parsed.symbols.size() != full.roots.size()) {
           unavailable(result, "目标符号数量与源根对象不一致");
@@ -93,8 +99,8 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
         }
         for (const auto& symbol : parsed.symbols) {
           if (std::any_of(symbol.units.begin(), symbol.units.end(), [](const auto& unit) { return !unit.properties.empty(); }))
-            result.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
-                symbol.name + ": 部件属性已投影为单元文本，位号、Value 等父级属性编辑后不会自动更新该文本。", "compatibility"});
+            result.diagnostics.push_back({"blocking", "TARGET_SEMANTICS_UNCONFIRMED",
+                symbol.name + ": 部件可编辑属性缺少原生目标表达，不能降级为静态文字。", "export"});
           for (const bool names : {true, false}) {
             const auto& display = names ? symbol.pin_names : symbol.pin_numbers;
             if (display && display->hidden == true) continue;
@@ -107,7 +113,8 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
         library.symbols.insert(library.symbols.end(), std::make_move_iterator(parsed.symbols.begin()),
                                std::make_move_iterator(parsed.symbols.end()));
       }
-    } catch (const std::bad_alloc&) { throw; }
+    } catch (const detail::GeometryResourceLimit& error) { resource_limit(result, error); }
+      catch (const std::bad_alloc&) { throw; }
       catch (const std::exception& error) { unavailable(result, error.what()); }
   };
 
@@ -123,6 +130,9 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   try {
     content = serialize_gsym(library);
     validate_s_expr_document(content, detail::conversion_read_limits(content.size()));
+  } catch (const detail::GeometryResourceLimit& error) {
+    resource_limit(result, error);
+    return result;
   } catch (const std::exception& error) {
     result.diagnostics.push_back({"blocking", "GENERATED_GSYM_INVALID", error.what(), "export"});
     return result;
@@ -146,14 +156,15 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   std::size_t output_bytes = 0;
 
   auto convert_one = [&](std::string_view content, std::string_view file_name) {
-    auto full = detail::read_semantic_document(content, true);
+    auto full = detail::read_semantic_document(content, true, {.max_bytes = request.max_bytes});
     if (!valid_document(full, result, file_name)) return;
     DisaFootprintPackage package;
     bool projected = false;
     try {
-      package = detail::parse_disa_footprint_package_document(std::move(full.xml));
+      package = detail::parse_disa_footprint_package_document(std::move(full.xml), request.max_curve_segments);
       projected = collect_diagnostics(package.diagnostics, result);
-    } catch (const std::bad_alloc&) { throw; }
+    } catch (const detail::GeometryResourceLimit& error) { resource_limit(result, error); }
+      catch (const std::bad_alloc&) { throw; }
       catch (const std::exception& error) { unavailable(result, error.what()); }
     const std::string base = default_artifact_base(file_name.empty() ? request.input_name : std::string(file_name), input_format);
     if (!projected) return;
@@ -180,7 +191,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
       output = std::move(exported.content);
       fill_footprint_metrics(result.metrics, one);
       if (output.size() > detail::kConversionOutputLimit - output_bytes)
-        throw std::length_error("单次转换输出总量超过 256 MiB 上限");
+        throw detail::GeometryResourceLimit("单次转换输出总量超过 256 MiB 上限");
       output_bytes += output.size();
       const auto suffix = full.roots.size() > 1 ? "__fp_" + std::to_string(index + 1) : "";
       artifacts.push_back({base + suffix + ".gftp", std::string(output_format), "footprint", std::move(output)});
@@ -214,11 +225,18 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
 }  // namespace
 
 CliResult run_conversion(const ConversionRequest& request, std::string_view source) {
-  constexpr std::size_t max_bytes = 5U * 1024U * 1024U;
-  if (request.batch_files.empty() && source.size() > max_bytes) {
-    auto result = argument_error_result("DISA input exceeds the 5 MiB parser limit.");
+  if (request.max_curve_segments == 0 || request.max_curve_segments > kMaxCurveSegments)
+    return argument_error_result("--max-curve-segments must be in 1..1048576");
+  std::size_t input_bytes = request.batch_files.empty() ? source.size() : 0U;
+  bool oversized = input_bytes > request.max_bytes;
+  for (const auto& file : request.batch_files) {
+    if (file.source.size() > request.max_bytes - input_bytes) { oversized = true; break; }
+    input_bytes += file.source.size();
+  }
+  if (oversized) {
+    auto result = argument_error_result("DISA input exceeds the requested --max-bytes budget.");
     result.exit_code = 1;
-    result.metrics.source_bytes = source.size();
+    result.metrics.source_bytes = request.source_bytes == 0 ? input_bytes : request.source_bytes;
     result.diagnostics.front().code = "DISA_INPUT_TOO_LARGE";
     result.diagnostics.front().category = "parser";
     return result;
@@ -260,6 +278,10 @@ CliResult run_conversion(const ConversionRequest& request, std::string_view sour
   try {
     return input_format == "disa-xml-dsym" ? convert_symbol(request, source, input_format, output_format)
                                           : convert_footprint(request, source, input_format, output_format);
+  } catch (const detail::GeometryResourceLimit& error) {
+    CliResult result;
+    resource_limit(result, error);
+    return result;
   } catch (const std::exception& error) {
     CliResult result;
     result.diagnostics.push_back({"blocking", "CONVERSION_OUTPUT_FAILED", error.what(), "export"});

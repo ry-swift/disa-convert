@@ -58,15 +58,15 @@ void expect_binding(const FootprintPackageIR& input, const std::string& name, do
 
 void serializer_names_precede_ids_and_duplicates_keep_first() {
   expect_binding(package({stack("wanted", "earlier", 1), stack("other", "wanted", 2)}, {pad("wanted")}),
-                 "wanted", 8, -18);
+                 "wanted", 12, -22);
   expect_binding(package({stack("wanted", "first", 1), stack("wanted", "later", 2)}, {pad("wanted")}),
-                 "first", 9, -19);
+                 "first", 11, -21);
   expect_binding(package({stack("one", "same", 1), stack("two", "same", 2)}, {pad("same")}),
-                 "same", 9, -19);
+                 "same", 11, -21);
   const auto duplicate = package({stack("one", "same", 1), stack("two", "same", 2)}, {pad("two")});
   expect_binding(duplicate, "two", 10, -20);
   require(count(serialize_gftp(duplicate), "(gpadstack") == 2, "被同名去重的 ID 应沿用合成栈行为");
-  expect_binding(package({stack("", "", 1)}, {pad("padstack")}), "padstack", 9, -19);
+  expect_binding(package({stack("", "", 1)}, {pad("padstack")}), "padstack", 11, -21);
   expect_binding(package({}, {pad("")}), "padstack-p", 10, -20);
   const auto empty = parse_s_expr_document(serialize_gftp({}));
   require(empty.expressions.front().items.at(1).value == "footprint",
@@ -94,7 +94,7 @@ void validator_uses_first_name_or_id_match() {
 
 DisaFootprintRecordSet records(std::size_t size, bool unique) {
   DisaFootprintRecordSet result;
-  result.rectangles.push_back({.id = "rectangle", .width = 1, .height = 1});
+  result.rectangles.push_back({.id = "rectangle", .position = {-0.5, 0.5}, .width = 1, .height = 1});
   result.pad_shapes.push_back({.id = "shape", .shapes = {"rectangle"}});
   DisaFootprintRecord footprint{.id = "footprint", .name = "projection-test"};
   for (std::size_t index = 0; index < size; ++index) {
@@ -119,12 +119,8 @@ void projection_keeps_conflict_order_and_record_last_id() {
   const auto projected = footprint_package_from_disa_records(source, diagnostics);
   require(projected.footprints.front().pad_stacks.size() == 1 &&
           projected.footprints.front().pads.size() == 3, "同名同 ID 重用，不同 ID 同名阻断");
-  require(diagnostics.size() == 5 && diagnostics[0].code == "DISA_LEGACY_COMPATIBILITY" &&
-          diagnostics[1].code == "DISA_LEGACY_COMPATIBILITY" &&
-          diagnostics[2].code == "TARGET_SEMANTICS_UNCONFIRMED" &&
-          diagnostics[2].path == "$.PadStack.s1.Name" &&
-          diagnostics[3].code == "DISA_LEGACY_COMPATIBILITY" &&
-          diagnostics[4].code == "DISA_LEGACY_COMPATIBILITY", "重名冲突诊断顺序变化");
+  require(diagnostics.size() == 1 && diagnostics[0].code == "TARGET_SEMANTICS_UNCONFIRMED" &&
+          diagnostics[0].path == "$.PadStack.s1.Name", "精确矩形投影不应再生成历史偏移告警");
   source = records(1, false);
   auto last = source.pad_stacks.front();
   last.name = "last-record";
@@ -143,9 +139,7 @@ void large_shared_and_unique_stacks_preserve_counts_and_order() {
       const auto& footprint = projected.footprints.front();
       require(footprint.pads.size() == size && footprint.pad_stacks.size() == (unique ? size : 1),
               "大封装投影丢失焊盘或栈");
-      require(diagnostics.size() == size && std::all_of(diagnostics.begin(), diagnostics.end(), [](const auto& item) {
-        return item.code == "DISA_LEGACY_COMPATIBILITY";
-      }), "共用栈也应保留每次引用的诊断");
+      require(diagnostics.empty(), "精确居中矩形不应产生有损兼容告警");
       require(footprint.pads.front().id == "p0" && footprint.pads.back().id == "p" + std::to_string(size - 1),
               "哈希索引改变源焊盘顺序");
       const auto exported = export_gftp(projected);

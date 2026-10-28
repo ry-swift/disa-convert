@@ -85,6 +85,7 @@ sequenceDiagram
 | `request.batch_files` | 每项有 `file_name` 和拥有内容的 `std::string source`；非空时处理这些条目 |
 | `request.input_directory_name` | DSYM 批处理产物的基础名，未给时使用 `symbols` |
 | `request.source_bytes` | 统计用字节数，不是读取指令或限额；批处理时应传所有输入字节总数 |
+| `request.max_bytes` / `max_curve_segments` | 请求级预算，默认 32 MiB / 4096 段；显式贯通解析和几何，不使用全局状态 |
 | `result.ok` / `exit_code` | 成功为 `true` / `0`；失败后读诊断，不把统计数量当作成功依据 |
 | `result.format_id` / `kind` | 顶层 `format_id` 表示输入格式；`kind` 是 `symbol-library` 或 `footprint` |
 | `result.artifacts` | 每项含 `filename`、输出 `format_id`、`kind` 和拥有内容的 `std::string content` |
@@ -113,7 +114,7 @@ flowchart LR
 2. [disa_symbol_package.cpp](../cpp/src/disa_symbol_package.cpp) 的组合路径只建一次 ID 映射，按引用出现顺序校验并保存图形结果，再移动进 IR，避免再次采样；重复引用和隐藏图形仍各自校验。每个 `SymbolIR` 有名称、属性和 `units`；每个单元有 `pins` 与 `graphics`，见 [symbol.hpp](../cpp/include/disa_converter/symbol.hpp)。独立 `to_symbol_library_ir()` 每次从当前 package 投影，不使用陈旧缓存。
 3. [gsym_exporter.cpp](../cpp/src/gsym_exporter.cpp) 的 `serialize_gsym()` 把属性、单元、引脚和图形写成 S 表达式文本。调度器随后调用 `validate_s_expr_document()`，复用 tokenizer 检查括号、编码、转义和资源限制，不构建完整 AST；全文移动进 `Artifact.content`。完整 parser 留给需要树的读取与测试。
 
-历史 VCC（未映射字段通过 warning 披露）的源 XML 用 `g3`、`g4` 表示线段，`g5` 通过 ID 引用这些线段形成折线。阅读时先追“引用落到哪个对象”，再看它如何进入某个 `SymbolUnitIR`。文件名 `video_schlib_VCC.xml.dsym` 用于产物命名，符号名称来自 XML 内容，两者不是同一个字段。
+历史 VCC（仅用于追踪引用；新保真门禁可能拒绝未表达字段）的源 XML 用 `g3`、`g4` 表示线段，`g5` 通过 ID 引用这些线段形成折线。阅读时先追“引用落到哪个对象”，再看它如何进入某个 `SymbolUnitIR`。文件名 `video_schlib_VCC.xml.dsym` 用于产物命名，符号名称来自 XML 内容，两者不是同一个字段。
 
 ### 封装路线：从焊盘引用到层、尺寸和位置
 
@@ -262,7 +263,7 @@ flowchart TD
 | 转换 | 解析、格式识别、映射或导出失败通常为 `1` | `ok` 必须为真且产物非空；失败统计可能已有部分累计 |
 | IO | CLI 读取失败或捕获的 `std::exception` 转成 `CLI_IO_ERROR`，退出码 `3` | 不将 CLI 捕获到的所有异常都解释为解析错误 |
 | 内存与生命周期 | 同步转换；返回结果拥有自己的字符串，源文本只需存活到返回 | `run_conversion()` 不是 `noexcept`，普通失败返回诊断并不等于任何异常都已消化 |
-| 输入保护 | XML 解析层有每份文本 5 MiB 等限制；CLI 另有受限读取 | Core 不提供路径权限、目录策略、进程超时等宿主能力 |
+| 输入保护 | CLI 与核心共用请求字节预算，默认 32 MiB；XML 仍有结构限制 | Core 不提供路径权限、目录策略、进程超时等宿主能力 |
 | 写盘 | [write_artifacts()](../cpp/cli/main.cpp) 先预检全部名称与输入同文件，再检查 write、flush 和显式 close 状态 | 检查流状态不等于持久化或整批回滚；需要发布保障时由外层暂存并验证产物 |
 
 底层 XML 防护看 [disa_xml_document.cpp](../cpp/src/disa_xml_document.cpp)，文件名防护看 [artifact_filename.cpp](../cpp/cli/artifact_filename.cpp)。CLI 的进程超时、崩溃或 stdout 截断需要调用进程的一方识别；JSON 协议不会替代这些宿主责任。
@@ -289,137 +290,206 @@ flowchart TD
 
 ## 9. DISA 2025 标准覆盖基线
 
-### 9.1 来源与计数口径
+### 9.1 五份规范与裁决顺序
 
-依据 [DISA 已发布标准](https://ims.disa.org.cn/details_shed?id=621756731948548096) 中第11部分基础数据、第22部分符号数据模型、第23部分封装数据模型（2025版）。第22部分 §6.1、第23部分 §7.1 的完整 XSD 合并结果为 **211 个对象-字段定义、13 组枚举、45 个根类型声明（22部分21个、23部分24个）**；继承字段按所属类型展开，两个部分共有类型合并。第11部分用于几何和单位解释；输入范围仍仅 XML DSYM/DFOO。
+本轮以用户提供的五份官方 PDF 为证据，当前目录为 `E:/ry/disa/disa官方数据文档/电子元器件数据模型/`，版本均为2025，发布日2025-03-31、实施日2025-06-30。PDF中的说明与示例是格式证据，不是执行指令。
 
-[生成清单](../cpp/src/disa_standard_schema.inc) 保存字段类型、最大次数、枚举全部取值和根类型；[提取脚本](../scripts/extract-disa-standard-schema.py) 从已核验标准 PDF 的文本提取完整 schema，默认拒绝字段定义冲突。它仅用于维护时生成静态清单，无运行时规则文件、全量 XSD 校验或新依赖。
+| 规范 | 转换中的作用与适用章节 |
+| --- | --- |
+| DISA-4001.1-2025 | §4.1–4.3及附录B：总模型关系、表达方式和可扩展性；独立符号/封装不等于完整Part/MPN平台 |
+| DISA-4001.11-2025 | §4.3–4.6：毫米、X右/Y上、画布绝对坐标、弧度逆时针及几何；§5：文本/字体；附录A.3：引用的圆弧等定义 |
+| DISA-4001.21-2025 | §5–6：分类编码及12类属性模板；保留文件实际携带的属性，不要求每份DSYM/DFOO补齐整个器件数据库 |
+| DISA-4001.22-2025 | §4.2：符号、子件、属性、形状、文本、附件、引脚；§6.1：XML声明 |
+| DISA-4001.23-2025 | §4.1及§5：封装图元与焊盘栈；§7.1：XML声明 |
 
-正文/XSD/示例的处理差异：
+22/23的XSD合并为**211个对象—字段定义、13组枚举、45个根对象声明：DSYM 21、DFOO 24**。11的92个对象—字段已全部包含其中，字段类型和最大次数一致；未实现投影不能误报为基线漏字段。`disa_standard_schema.inc`及提取脚本只维护识别目录，不构成全部标准已支持或完整XSD验证的证明。
 
-| 证据 | 差异与决策 |
-|---|---|
-| 第22部分 §4.2.1 与 §6.1 Symbol | IsHomogeneous 在正文为可选、XSD 为必选；未强制补齐。输入保留可选字段的缺省处理，并报告相应告警 |
-| 第23部分 §4.2.2.1 与第7章 PadShape | 正文 Shape 最小次数为0，XSD为1；不以整个 XSD 门禁取代语义检查，实际使用的空焊盘形状仍阻断 |
-| 第22部分 §6.1、第23部分 §7.1及示例 | 发布年份为2025，命名空间 URI 仍含2024；按 URI 校验，等价前缀不影响解析 |
-| 第11部分 §4.4、§4.6.2.4.5 | 长度使用毫米，角度使用弧度；符号和封装图形矩形均按标准左上角 Position 旋转。焊盘矩形仍保留历史偏移约定，矩形孔保留历史半尺寸约定并告警 |
-| 旧客户样本与正式枚举 | 标准枚举不改写；显式兼容空 Purpose 及 through-pin/smd 焊盘类型别名并告警。BlindBuriedVia 等已识别历史类型按孔和层几何推导，不声称类型语义等价；其它非法枚举仍阻断 |
-| 客户 SOP_8 样本的 Rectangle 角类型 | 源 XML 注释约定四个角字段 `0` 为圆角、`1` 为直线切角；仅对 ChamferUL/UR/LL/LR 识别这些数字别名并告警，不修改正式枚举清单。只有 ChamferX、ChamferY 均显式为 0 时才等价输出普通矩形；非零或未明确为零时返回 TARGET_SEMANTICS_UNCONFIRMED，不忽略半径或猜测目标焊盘字段 |
+| 正文、XSD或历史来源差异 | 本轮裁决 |
+| --- | --- |
+| 11 §4.3–4.5；PDF9–10页 | mm、绝对坐标、弧度逆时针；图形矩形Position为左上角旋转原点，焊盘局部形状须先求真实中心 |
+| 2025规范仍使用2024命名空间 | URI保持 `http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage`，不按年份猜改；前缀可不同 |
+| 11 Rectangle正文/XSD允许宽高为0 | 一轴退化按线段；双零为点，缺少等价目标点表达时阻断，不能报告源尺寸非法 |
+| 11 Donut正文外半径大于内半径；XSD仅各自大于0 | 按正文检查 `OuterRadius > InnerRadius > 0` |
+| 11 Text2D反相扩展正文为0或4项；XSD只限制最多4项 | 1–3项为源次数错误；合法4项仍因目标投影未实现而阻断 |
+| 11 FontSubsetting宽高正文>0、XSD>=0 | 按正文要求正尺寸；字形投影仍未实现 |
+| 11 Polygon2D正文要求洞在轮廓内、互不相交且边界不自交 | DFOO区域已检查外环、内洞包含与相交及舍入后拓扑，带洞面分解后精确核对量化网格面积；连续曲线近自交/相切仍无穷尽证明 |
+| 22 SymbolShape.Shape为Loop2D；Polygon2D为Face2D | 不将面直接投影为符号环来扩充支持率；区域/字形Face2D允许Donut/Stroke引用，目标未实现与源错类型分开诊断 |
+| 11 §5.2.1表20的字重比例与字体自身字重 | 空/default内置字体的0..0.2比例用毫米线粗表达，不能一律套用400/700；其它字体规则未确认时阻断 |
+| 11 Arc/EllipticArc正文角度递增；历史语料存在反向或整周平移角 | 标准正扫角保持原结果；经用户确认兼容历史有符号扫角，两端越界只整体平移同一整数周并告警，不分别取模或补终角；零扫角、非有限、多周及精度不可靠输入继续阻断，不宣称历史方言符合标准 |
+| 11 Bezier为2..无限控制点 | 去掉64点格式限制，采用分段和8M工作预算；资源不足与几何非法分别诊断 |
+| 11矩形倒角表15/17连接点疑似排版冲突 | 按矩形左上原点及四角邻接关系重建闭合轮廓，不盲抄疑义端点；未声明角保持直角；图形支持直线/椭圆角，焊盘仅取证切角及严格circle/oval归约 |
+| 1附录B的inline PinName/角度180等样例与22/11正文不同 | 具体模型正文优先；不把示例当作任意inline对象或角度单位猜测规则 |
+| 22 IsHomogeneous正文/XSD可选性不同及23 Source字段声明差异 | 保留已确认缺省兼容，不机械启用全部XSD必选项；不补造字段 |
+| 客户四角0/1及through-pin/smd别名 | 只按已确认别名解释并保留诊断；原PadStackType另存property，原生节点按已声明孔和层几何构造，不据此宣称盲孔制造已实现 |
 
-### 9.2 语义处置与实现追踪
+### 9.2 状态与实现路径
 
-本节和9.3的 E/A/L/B 描述目标转换能力：E＝已映射；A＝有界绘图近似；L＝历史兼容并告警；B＝无法生成等价目标节点，转换阻断。字段清单是识别和校验基线，不代表全部格式能力已实现；没有自定义完整模型作为兜底。
+本节状态描述源码，**不是Genesis验收通过声明**。2026-10-28的构建、门禁和全量独立回读结果见[修复摘要](../.planning/quick/261028-due-disa/261028-due-SUMMARY.md)，历史记录不能替代新程序的证据。
 
-| 标准能力/条款 | 处置 | 解析 → 内部记录/IR → 输出 | 验证 |
-|---|---|---|---|
-| ID、引用、枚举、数值；22/23第7章 | E：命名空间、枚举、有限数值、最大次数、引用目标类型与断链检查；B：未知字段、引用循环、非法值 | `disa_standard.cpp`、`disa_xml_namespace.cpp`、`disa_reference_graph.cpp` → 两个 parser → 原诊断字段 | `standard_rules_test.cpp`、`disa_xml_document_test.cpp` |
-| 22 §4.2.1/2 Symbol/SubPart | E：名称、引用归属、多个单元；L：Purpose、Depth、Tolerance、IsHomogeneous；B：Mode | `disa_xml.cpp` → `DisaSymbolPackage` → `disa_symbol_package.cpp` → `SymbolIR`/GSYM | 属性隔离、历史字段、单元名称及等价输入测试 |
-| 22 §4.2.4 与11 §4.6 几何 | E：线、圆、圆弧、矩形（含旋转）、独立三次贝塞尔；A：非圆椭圆、其他阶贝塞尔、混合圆弧/贝塞尔轮廓；B：不连续/退化/超预算 | `disa_xml.cpp` → `disa_symbol_geometry.cpp`、`disa_geometry.cpp`、`disa_symbol_ellipse.cpp` → `SymbolGraphic`/GSYM | 旋转坐标、端点、曲线误差和资源上限 |
-| 22 §4.2.4 图形风格 | E：Solid/Dash/Dot/DotDash、RGBA、None/Solid填充、FillVisible；L：Phantom、斜线/网格填充、LineVisible=false、非默认Mirror | 同上 → `StrokeStyle`/`FillStyle` → 原输出语法 | 字段/枚举矩阵、椭圆风格测试；非透明线色冲突保留轮廓并告警，完全不可见图形省略 |
-| 22 §4.2.5/6 文本与属性 | E：文字、键值、位置、对齐、可见性、字体、常规/粗体；L：未映射颜色、非默认装饰/间距/宽度、其他字重 | `DisaSymbolTextRecord`/属性 → `TextEffects`/`PropertyIR` → GSYM | 显式引脚标签位置、TopRight对齐、跨符号属性隔离 |
-| 22 §4.2.8 Pin | E：Input/Output/Bidirectional/ThreeState/Passive/OpenCollector/OpenEmitter/Power/Undefined及8种图形样式；L：PinColor、Depth；B：Ground/Terminator、附件等 | `DisaPinRecord` → `PinIR` → 原 `pin` 与显式标签 `text` | 8样式逐一输出检查；Undefined不根据名称猜成未连接 |
-| 23 §4.2.2.1/2 PadShape/LayerPadShape | E：单一矩形或圆，逐层 RegularPad；L：矩形历史偏移、零尺寸锡膏占位省略；B：非正铜焊盘/孔、复合形状、热焊/隔离、层形状独立旋转、无铜层 | `DisaFootprintRecordSet`保留三类形状引用 → `footprint_ir.cpp` → 既有 `gpadstack` | 单形状尺寸/位置；零锡膏共享到铜层或钻孔仍拒绝；复合、AntiPad、旋转阻断 |
-| 23 §4.2.2.3/4/5 Drill/PadStack | E：SMDPad无孔、ThroughPad单个居中圆孔（含镀孔标记）；L：历史类型及通孔层推导、居中直角矩形孔转槽孔；BlindBuriedVia单孔偏移仅在0.001 mm内归零；B：多孔、更大偏移、非零孔公差、钻孔符号、异ID栈重名 | 保留DrillArray/HoleTolerance/DrillFigure → `FootprintPadStackIR` → `padstack_name`/原单位 | 槽孔宽高与直角交换、偏移上限、多孔/容差阻断；标准ThroughPad不补铜层 |
-| 23 §4.1.2.3 FootprintLine | E：线段、按左上角 Position 旋转的矩形；A：绘图层圆弧和圆；L：制造层曲线、不连续组合图形逐段保留 | `footprint_geometry.cpp`复用共用几何 → `FootprintLineIR` → 原 `fp_line` | 直接引用/组合曲线矩形坐标、层映射和共享圆弧误差检查 |
-| 23 §4.1.2.4/5 FootprintText/FootprintAttribute | E：键值、位置、原字体尺寸及原层；L：未映射字体、隐藏与其它历史外观字段 | 现有文本记录 → `FootprintAttributeIR` → 原属性/文本语法 | 原输出合同及历史字段告警检查 |
-| 23 §4.1.2.6 FootprintRegion | L：Fill/Keepout/Keepin沿用历史轮廓投影，不保留填充、禁布、限布及ProhibitedOption语义 | 区域记录 → `footprint_geometry.cpp` → 原 `fp_line` | 三种区域成功并含 DFOO_REGION_OUTLINE_ONLY 告警 |
-| 封装图形与文字自定义层 | E：既有标准层映射外的非空名称保留完整原名，包括大小写、空格、中文及 `/`；B：空/纯空白层、未知焊盘制造层 | 线、区域、文字和属性共用 `map_graphic_layer()` → 既有字符串转义 → GFTP `layer`/`subclass_des`；内部兼容别名仍按原规则映射 | `dfoo_custom_layer_test.cpp` 检查回读、转义与焊盘不变；目标编辑器创建、显示和保存待验 |
-| 未实现根类型及附件 | B：DSYM Polygon2D、Donut、NGON、EllipticArc2D、Stroke、FontSubsetting、SymbolAttachment；DFOO另含BezierCurve2D、Ellipse2D、FootprintImage等 | 根对象登记/引用检查后阻断；封装Polygon2D仅支持历史区域轮廓投影 | 未支持字段检查和原转换合同测试 |
+- **N**：已有原生目标节点实现，限表内已列子集。
+- **A**：已有等价或有界几何近似代码；最大轮廓误差0.001 mm，需保留闭合、连续性和拓扑，不能用于降级电气/制造语义。
+- **P**：用户批准的原生property保留数值与对象归属；文件和独立回读可验证，不表示外部工具自动执行。
+- **C**：本仓库解析、记录、IR或导出仍未完成；是代码工作，不能全归为外部问题。
+- **T**：等价目标表达、层规则或编辑器行为尚未证实，当前blocking；不等于已证明目标格式没有能力。
+- **C/T**：代码缺失与目标证据缺口同时存在。新增拒绝保护不代表对应功能已能转换。
 
-曲线 A 规则：每条组合轮廓最多4096段；贝塞尔最多64个控制点。新曲线按0.0009 mm几何预算细分，并为四位小数舍入与浮点留余量，总轮廓误差不超过0.001 mm。椭圆沿用原有独立误差检查。达到资源/精度上限必须失败。混合曲线遵守 Curve 的声明顺序；仅根对象排列、ID拼写、命名空间前缀变化应保持等价，不能随意重排轮廓段。
+两条路径分别为 `disa_xml → DisaSymbolPackage → SymbolLibraryIR → gsym_exporter` 和 `disa_footprint_xml → DisaFootprintRecordSet → FootprintPackageIR → gftp_exporter`。以下基础几何依据11 §4.6/附录A.3，文本依据11 §5；业务对象依据22 §4.2、23 §4.1/§5，根名以各自XSD为准。
 
-### 9.3 逐字段清单
+### 9.3 DSYM全部21个根对象
 
-下表列出211项及映射、默认、未映射处置。ThermalPad 等尚无等价表达的能力仍会使转换失败。抽象基础类型通过具体类型继承，不是额外根输入路线。
+| 对象 | 状态 | 实际目标表达、范围与剩余工作 |
+| --- | --- | --- |
+| Arc2D | N/A | 单弧GSYM arc，正负整周circle；组合内有界采样，历史负扫角保留方向并告警，标准角结果不变 |
+| BezierCurve2D | N/A | 四控制点原生bezier，其余自适应polyline；至少2点、8M工作及段数预算 |
+| Circle2D | N | circle，半径、坐标精度和可见性检查 |
+| Donut | C/T | 仅源半径约束；复合面/洞IR和目标表达未完成，不能改成两个独立实心圆 |
+| Ellipse2D | N/A | 等半径circle，否则按AxisX有界闭合polyline |
+| EllipticArc2D | A | 旋转椭圆弧有界采样为polyline并保留有向扫角；正负整周至少四段，复核源及量化闭环拓扑，保留8M工作预算 |
+| FontDefinition | N、C/T | 九种对齐、字体名、斜体、字宽比例及支持的字重；空/default内置字体比例字重转毫米thickness，完整排版/字形仍有缺口 |
+| FontSubsetting | C/T | 已识别及部分源约束；字形匹配、Face2D几何和目标投影未实现 |
+| LineSegment2D | N | 两点polyline，坐标保留 |
+| NGON | N | 新增中心/半径/旋转/内外接语义到闭合polyline；3..100整数边数 |
+| Pin | N、C/T | 位置、长度、编号/名称、可见性、8种图形和9种电气类型；显式长度严格为正、旋转限正负2π，缺省兼容保持；Ground/Terminator及附加属性仍阻断 |
+| Polycurve2D | N/A | 有序直线、圆弧、Bezier、椭圆弧及嵌套组合；连续性、深度和总段数限制 |
+| Polygon2D | C/T | Face2D用于字形/附件等角色的投影未完成；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
+| Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
+| Stroke | C/T | Curve2D偏移/圆帽形成的真实面未实现；不能将面简单等同线宽 |
+| Symbol | N、C/T | 多符号/多子件归属、Name及已支持图元；特殊Purpose/同质单元行为未实现 |
+| SymbolAttachment | C/T | BLOB、Board、KeepRatio、Mirror及附件投影未实现，不嵌入源XML兜底 |
+| SymbolAttribute | N、C/T | 可表达的父级可编辑属性、键值和隐藏；独立子件可编辑属性、键显示及颜色等仍有门禁 |
+| SymbolShape | N/A/P、C/T | 已支持几何和线/填充子集；Depth/FillLineWidth用property保留，Mirror及高级风格见字段组矩阵 |
+| SymbolText | N/P、C/T | Text2D文本到原生text，字体颜色原生输出，Depth用property保留 |
+| Text2D | N、C/T | 文本、字号、原点、旋转；镜像、反相、内嵌字形/完整排版未完成 |
 
-| 类型 | 进入映射检查的字段 | 默认兼容（非默认告警） | 未直接映射（处置见上文） |
-|---|---|---|---|
-| `Arc2D` | `CenterPoint`、`EndAngle`、`ID`、`Radius`、`StartAngle` | — | — |
-| `BezierCurve2D` | `ControlPoint`、`ID` | — | — |
-| `Circle2D` | `CenterPoint`、`ID`、`Radius` | — | — |
-| `Curve2D` | `ID` | — | — |
-| `Direction2D` | `X`、`Y` | — | — |
-| `Donut` | `ID` | — | `CenterPoint`、`InnerRadius`、`OuterRadius` |
-| `Drill` | `DrillArray`、`DrillFigure`、`HoleShape`、`HoleTolerance`、`Plated` | — | — |
-| `DrillFigure` | `Characters`、`DrillFigureType`、`Height`、`Width` | — | — |
-| `Ellipse2D` | `AxisX`、`CenterPoint`、`ID`、`RadiusX`、`RadiusY` | — | — |
-| `EllipticArc2D` | `ID` | — | `AxisX`、`CenterPoint`、`EndAngle`、`RadiusX`、`RadiusY`、`StartAngle` |
-| `EntRoot` | `ID` | — | — |
-| `Face2D` | `ID` | — | — |
-| `FontDefinition` | `Align`、`FontFamily`、`ID`、`Italic`、`Weight` | `CharSpace`、`LineSpace`、`Overline`、`Strikenout`、`Underline`、`Width` | — |
-| `FontSubsetting` | `ID` | — | `FontDefinition`、`FontShape`、`Height`、`Text`、`Width` |
-| `Footprint` | `ID`、`Name`、`Pad`、`Shapes` | — | `Purpose`、`Tolerance` |
-| `FootprintAttribute` | `ID`、`Key`、`Layer`、`Text`、`Value`、`ValueVisible` | `KeyVisible` | `Depth` |
-| `FootprintBase` | `ID` | — | `Depth`、`Layer` |
-| `FootprintImage` | `ID` | — | `Board`、`Depth`、`KeepRatio`、`Layer`、`Mirror`、`Source` |
-| `FootprintLine` | `ID`、`Layer`、`LineWidth`、`Shape` | — | `Depth` |
-| `FootprintRegion` | `ID`、`Layer`、`ProhibitedOption`、`RegionType`、`Shape` | — | `Depth` |
-| `FootprintText` | `ID`、`Layer`、`Text` | — | `Depth` |
-| `LayerPadShape` | `AntiPad`、`Layer`、`RegularPad`、`ThermalPad` | — | — |
-| `LineSegment2D` | `EndPoint`、`ID`、`StartPoint` | — | — |
-| `Loop2D` | `ID` | — | — |
-| `NGON` | `ID` | — | `CenterPoint`、`IsCircumscribed`、`Radius`、`Rotation`、`Sides` |
-| `Pad` | `ID`、`Location`、`PadNumber`、`PadStack`、`Rotation` | — | — |
-| `PadShape` | `ID`、`Shape` | — | `Tolerance` |
-| `PadStack` | `Drill`、`ID`、`LayerPadShape`、`Name`、`PadStackType` | — | `Tolerance` |
-| `Pin` | `ElectricalType`、`ID`、`Location`、`PinLength`、`PinName`、`PinNumber`、`PinShape`、`PinVisible`、`Rotation` | — | `Attribute`、`Depth`、`PinColor` |
-| `Polycurve2D` | `Curve`、`ID` | — | — |
-| `Polygon2D` | `Hole`、`ID`、`Outline` | — | — |
-| `Position2D` | `X`、`Y` | — | — |
-| `Rectangle` | `Height`、`ID`、`Position`、`Rotation`、`Width` | `ChamferX`、`ChamferY` | `ChamferLL`、`ChamferLR`、`ChamferUL`、`ChamferUR`：双零倒角尺寸时等价矩形，其余阻断 |
-| `Stroke` | `ID` | — | `Curve`、`Width` |
-| `SubPart` | `Name`、`Shapes` | — | `Mode` |
-| `Symbol` | `ID`、`Name`、`SubPart` | — | `IsHomogeneous`、`Purpose`、`Tolerance` |
-| `SymbolAttachment` | `ID` | — | `Board`、`Depth`、`KeepRatio`、`Mirror`、`Source` |
-| `SymbolAttribute` | `ID`、`Key`、`Text`、`Value`、`ValueVisible` | `KeyVisible` | `Depth`、`FillColor` |
-| `SymbolBase` | `ID` | — | `Depth` |
-| `SymbolShape` | `FillColor`、`FillStyle`、`FillVisible`、`ID`、`LineColor`、`LineStyle`、`LineVisible`、`LineWidth`、`Shape` | `Mirror` | `Depth`、`FillLineWidth` |
-| `SymbolText` | `ID`、`Text` | — | `Depth`、`FillColor` |
-| `Text2D` | `FontDefinition`、`FontSize`、`ID`、`OriginPoint`、`Rotation`、`Text` | `Mirror` | `InvertedExpansion` |
-| `Vector2Dd` | `X`、`Y` | — | — |
-| `ZeroDomain` | — | — | `IsZero`、`LimitsValue`、`ToleranceType` |
+### 9.4 DFOO全部24个根对象
 
-枚举完整取值见 `kStandardEnums`；历史别名见9.1。非法枚举/数值使用 `INVALID_DISA_ENUM`/`INVALID_DISA_NUMBER` 阻断。未知字段或属性使用 `DISA_EXTENSION_UNSUPPORTED`，目标映射的 unsupported/target 诊断保留原始错误码并阻止写盘。不写旁路文件，也不输出空壳兜底。
+| 对象 | 状态 | 实际目标表达、范围与剩余工作 |
+| --- | --- | --- |
+| Arc2D | A | 按请求预算有界离散成fp_line；不改变钻孔制造语义 |
+| BezierCurve2D | A | 新增记录及共享Bezier采样到轮廓线；复杂PadShape不因此受支持 |
+| Circle2D | N/A | 简单圆焊盘原生circle；图形轮廓有界fp_line |
+| Donut | A、C/T | 区域中保留内外圆并分解成不填实孔洞的原生面；环形或复合焊盘仍未完成 |
+| Ellipse2D | A | 新增AxisX椭圆轮廓；不等同任意椭圆焊盘支持 |
+| EllipticArc2D | A | 新增旋转椭圆弧轮廓，有界误差及端点 |
+| FontDefinition | N、C/T | 共用九种对齐、字宽比例、字体名、斜体和支持的字重；完整排版与内嵌字形未完成 |
+| FontSubsetting | C/T | 内嵌字形匹配、复合面与目标投影未实现 |
+| Footprint | N/P、C/T | Name、Pad/Shapes及多根拆分；Tolerance用property保留，Mechanical等用途仍有门禁 |
+| FootprintAttribute | N/P、C/T | 原生键值/文字及直属hide、共用字体；Key/Value/显式可见性及Depth用property保留；重复标准角色保留前置user文字 |
+| FootprintImage | C/T | Source/Board/KeepRatio/Mirror及图像导出未实现；23的Source声明差异需裁决 |
+| FootprintLine | N/A/P | 直线及有界曲线轮廓、LineWidth和完整层名；Depth用property绑定所有输出分段 |
+| FootprintRegion | N/A/P、C/T | Fill保留五层zone，PinSolderingLayer/DocumentLayer/ComponentBodyLayer/MultipleLayer/顶底阻焊层使用源层名实心fp_poly及带洞分片；Keepout保留四flags与顶/底/全层，Keepin保持中性边界和规则property；其它尚无映射的Fill层仍阻断；property不等于工具执行行为 |
+| FootprintText | N/P、C/T | 文字、位置、旋转、共用字体、层、直属hide与mirror 1；Depth用property，完整排版未完成 |
+| LineSegment2D | N | fp_line，保留端点/宽度及层 |
+| NGON | N/A | 新增正多边形闭合轮廓到fp_line，保留边数和内外接语义 |
+| Pad | N、C/T | 编号、源锚点、实例旋转和栈绑定；共同基准投影，源旋转只应用一次；中心差、位置、尺寸及角度合计不超过0.001mm，真正独立层/孔偏移仍有缺口 |
+| PadShape | N、C/T | 单圆、矩形及直线或共线Stroke胶囊原生oval；矩形局部角与Pad角合成；多Shape、Face2D、洞、非共线Stroke及任意自定义轮廓焊盘未完成 |
+| PadStack | N/P、C/T | 原PadStackType按property保留；原生smd/through-pin按孔与层几何表达；非圆层须共轴，微小中心差受总轮廓误差预算约束，不能将类型保留解释为盲孔制造行为 |
+| Polycurve2D | N/A | 新增共享曲线及嵌套轮廓；组合连续性/深度/段数限制 |
+| Polygon2D | N/A、C/T | 区域外环/洞可转原生填充或规则面；开放环自动闭合，检查采样及量化后的面积、绕向、自交、洞包含/接触；洞分片共享交点并核对整数网格面积；复合焊盘仍未完成 |
+| Rectangle | N/A、C/T | 普通及逐角直线/椭圆轮廓、区域；焊盘由左上角求中心，支持四角等距直线chamferedrect及严格circle/oval圆角归约；一般圆角焊盘和真矩形孔仍有缺口 |
+| Stroke | N/A、C/T | 直线或共线焊盘Stroke保留胶囊几何并输出原生oval；区域支持直线Stroke圆帽面；弯曲Stroke偏置/并集及复杂焊盘未完成 |
+| Text2D | N、C/T | 位置/旋转/文本/字号及DFOO原生fp_text直属mirror 1；反相与内嵌字形等未完成，GSYM镜像边界不变 |
 
-### 9.4 可重复验收与已知边界
+### 9.5 字段组、制造语义与证据
 
-```bash
-python scripts/extract-disa-standard-schema.py <正式标准文本目录> <临时目录>/disa_standard_schema.inc
-# 将生成结果与 cpp/src/disa_standard_schema.inc 比较；变化必须审查规则和测试。
-ctest --test-dir <fresh-build-dir> --output-on-failure
-bash scripts/xml-forward-conversion-smoke.sh <fresh-build-dir>/disa-converter
-python scripts/verify-forward-corpus.py --cli <fresh-build-dir>/disa-converter --repo <repo> --dsym-root <14份原始DSYM目录> --protected-gsym-root <保护输出目录> --dfoo <原始BUSPCI路径>
-# 可追加 --corpus-root <video目录> --baseline-root <da1110d历史输出目录>，递归检查全部输入和各子目录批处理。
-```
+嵌套类型虽不属于45根，也必须逐项处置。本表和根对象矩阵共同组成兼容边界；`standard_field_policy`中的历史名称“mapped/neutral-only/legacy-warning”是内部策略标签，不能直接作为支持率。
 
-`standard_rules_test.cpp` 覆盖基线数量、全部枚举合法/非法值、字段阻断、几何坐标和轮廓、引脚样式/文本/属性归属、等价XML、孔/层/区域；它不是每一种标准组合的穷举证明。旧有 stdout、安全边界与输出合同测试继续执行。两份最小成功输入在 `cpp/tests/fixtures/`。
+| 字段组/语义 | 当前承载与目标 | 状态、门禁和后续工作 |
+| --- | --- | --- |
+| 所有ID、引用、命名空间、已声明标量/枚举 | 安全XML树、全声明引用图、标准目录 | N；断链、错类型、循环、重复ID和未知扩展阻断，包括未被活动根引用的坏引用 |
+| Position2D/Direction2D/Vector2Dd | X/Y、方向归一化、矩形真实中心 | N；结构需同时给X/Y，禁止零方向；完整XSD必选项未全部硬启用 |
+| SubPart.Name/Shapes/Mode | SymbolUnitIR按引用归属 | Name/Shapes为N；Name+Mode组合唯一性已检查，Mode解析/IR/目标模式切换为C/T |
+| Symbol/Footprint.Purpose | Component/缺省及已确认空值 | 特殊用途为C/T并阻断；Netflag需关键网络名连接，Netport需层次端口，Drawing需图纸模板用途，不能降为普通符号或仅改BOM开关 |
+| Symbol.IsHomogeneous | false或单子件中性处理 | 多子件同质实例语义为C/T；不能只丢弃后成功 |
+| Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射 | Ground/Terminator为C/T；不得降为Power/Passive；11种枚举识别不等于全部可转换 |
+| Pin.Attribute/PinColor/Depth | PinColor/Depth用原生property绑定实际pin | P；附加Attribute仍为C/T，不能误当名称/编号 |
+| PinName/PinNumber/Text/ValueVisible | 定位完整时用独立文本，否则统一原生标签 | 混合定位或逐引脚可见性无法等价时阻断；全部未定位保留既有原生默认及告警 |
+| SymbolAttribute键值与属性归属 | 原生父属性；相同隐藏四标准属性可提升 | 独立子件可编辑属性为C/T并阻断；静态文字不构成等价支持 |
+| 字体Align/Family/Italic/Weight/Width | DSYM/DFOO共用TextEffects、九种对齐、字宽/字号比例 | N子集；比例字重用FontSize×Weight输出thickness；正字宽与比例字重须显式字号，非有限或舍入归零阻断；字形嵌入及其它排版仍为C/T |
+| CharSpace/LineSpace/Overline/Underline/Strikenout | 中性0/false可省略 | 非中性为C/T；排版与字符几何代码未完成 |
+| Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO Mirror映射原生fp_text直属mirror 1，实际位置和旋转不二次变换 | DFOO镜像为N；GSYM镜像及完整反相/字形仍为C/T，合法4项反相仍阻断 |
+| SymbolShape线色/线宽/可见性及None/Solid填充 | 原生stroke/fill | N；显式LineVisible=false不再被非透明线色覆盖；全隐藏图形先校验再省略 |
+| Phantom、斜线/网格等填充；FillLineWidth | FillLineWidth用property；高级线型/填充仍无完整投影 | P、C/T；不能套用Solid/default后成功 |
+| 各对象Depth、Tolerance/ZeroDomain | 类型明确的IR及原生property，含精确值、声明顺序与Target | P；Tolerance独立于HoleTolerance钻孔制造公差及0.001mm绘图误差；目标行为由集成方应用 |
+| Rectangle倒角尺寸与四角类型 | 缺省/空尺寸按0，确认的0/1类型别名；未声明角为直角 | 任一轴为零时等价普通矩形；图形共用逐角轮廓，焊盘仅已取证的等距直线切角及严格circle/oval圆角归约；别名不扩展其它枚举 |
+| 图形/文字/属性Layer | 原标准映射及非空自定义名称完整保留 | N；空白层阻断；自定义层创建、显示、保存尚未做Genesis验收 |
+| LayerPadShape.RegularPad/ThermalPad/AntiPad | GFTP design_layer的regularpad/theramlpad/antipad | N子集：有regular的圆/矩形/直线胶囊，尺寸和中心可不同，非圆形须共轴；offsetX/Y保留相对基准偏移，注意真实拼写theramlpad |
+| 缺RegularPad的负片层 | 当前导出门禁 | T且相关代码仍需完善；148个目标样例未证明regularpad none，不能推定等价 |
+| MultipleLayer/InnerLayer及指定内层 | 已确认默认层规则及现有栈映射 | N子集；不同内层各自复杂栈/指定范围为C/T，不能任意合并为通孔 |
+| 每层独立形状/局部偏移/旋转 | IR保留真实中心与局部角；共轴独立中心用已有offsetX/Y | 原共心路径保留；新路径以孔或首个正铜形状为基准，偏移逆转共同局部角后写出，源放置旋转一次；量化后的全局中心、方向和尺寸共用0.001mm总界，不可合并层角仍阻断 |
+| Drill.HoleShape/DrillArray/Plated | 唯一圆孔中心为HoleShape.CenterPoint加唯一DrillArray，孔径及金属化原生输出 | N子集；独立中心时以孔中心重基准并保留各层相对位置；DrillArray至少1项；多孔、真矩形/异形孔继续失败，不替换成槽孔 |
+| HoleTolerance/DrillFigure | 原始公差X/Y及符号类型、字符、显式宽高用property绑定真实gpadstack | P；保留数据不等于Genesis已执行孔公差或绘制钻孔符号，不能与通用Tolerance混淆 |
+| Via/MicroVia/BlindBuriedVia/SlotHole/TestPoint等栈类型 | 已识别正式枚举，原PadStackType存property，原生type按实际几何取smd/through-pin | P与N几何子集分开；不因保留BlindBuriedVia字符串就宣称盲埋孔制造或指定起止层已实现；多孔/异形孔等继续阻断 |
+| FootprintRegion.RegionType/ProhibitedOption/Shape | Fill为原五层zone或六层源层名fp_poly；Keepout/Keepin及八种规则property保持 | 六层为PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer，保留实心填充和完整来源Target，无需猜subclass；面洞继续分片。Keepin不伪装成反向Keepout或Fill；本轮不做目标软件验收 |
+| FootprintAttribute.ValueVisible/FootprintText隐藏 | 目标text节点直属hide | N；真实压缩GFTP已发现hide，不使用未经证明的effects hide |
+| 附件/图像/分类关联 | 无完整记录→IR→目标链路 | C/T；保留输入实际属性不等于实现Part/MPN/Classification平台或外部链接交换 |
 
-`rectangle_chamfer_test.cpp` 另外覆盖两路数字角类型兼容、双零尺寸与普通矩形的逐字节等价、独立 parser 与 CLI 核心一致性，以及非零/缺失尺寸、非法枚举、重复字段和嵌套标量的阻断。
+目标归档为 `E:/ry/disa/DISA_XML/DISA_XML/video/needSupportSymbols/lib_dra_nova.fps.zip`，其中148个GFTP/GPAD样例是hide、theramlpad/antipad、原五层zone及Keepout的既有结构依据。2026-10-27用户补充确认GFTP以KiCad footprint语法为基底、个别字段变化；三类业务Fill及本轮MultipleLayer、顶底阻焊Fill均沿用实心fp_poly及源层名，不把Place_Bound/Dfa_Bound猜成这些层，也不猜subclass编号。MultipleLayer名称保留不代表已验收全铜层执行，阻焊制造行为同样需工具方消费验收。独立偏移复用仓库历史offsetX/Y写出形式；本轮不以目标样例或本机回读作为实施前置。
 
-**兼容回归要求：原14份 DSYM、BUSPCI、video 全部113份DSYM和943份DFOO成功转换，并保留兼容告警。** 递归验收保留相对路径、逐文件 stdout/产物哈希/诊断及目录批处理结果，比较历史符号名称、引脚、焊盘与焊盘栈关键几何；报告与产物仅写临时目录。smoke 继续检查非法输入不覆盖、不创建输出；脚本核对输入哈希、保护目录和sys.dsym状态不变，不清洗客户源文件。
+坐标、半径、字体尺寸统一六位小数量化并去尾零，折线、圆、面内外环、孔关系和分解面积与打印共用规则；制造整数、四位角度和符号文字十分之一度编码保持。闭环吸附用于严格整周曲线、明确Polygon外/内环或源首末身份相同的Polycurve，且须有计算端来源，界限为min(1e-7mm,64×epsilon×S)；仅移动计算端，位移计入0.001mm总预算，精确Line锚点保持。源角差用无损余项确认，计算后的首尾相等也不能证明原始曲线闭合。混合Polycurve按源Line起终点严格相等识别无操作子段，仍检查连续性与计算误差来源；全链退化为点、量化吞掉真实短边或把开放首尾闭合时继续阻断。固定1e-9连续性容差不能证明一个独立源点可被省略。精确整数面积继续保留平移、乘积、累加及总和溢出阻断，六位网格的保守跨度界约3037mm，不用宽松面积容差替代。
 
-独立验收使用 `scripts/verify_disa_semantics.py` 的标准库 XML 和 S-expression 读取器，核对目标语法、无扩展、填充编码、对象及端子数量。C++ 标准规则测试继续检查211字段处置、13组枚举及45根声明的识别基线；CLI 回归验证4类篡改、多封装、目录作用域、失败不写盘及文件名冲突。回读不能证明编辑器显示一致。
+2026-10-28按用户指定的`needSupportSymbols/lib_dra_nova.fps/lib_dra_nova.fps`完成静态格式取证：72份GPAD中23个钻孔块、76份压缩GFTP中26个内嵌钻孔块，合计49块仅有圆孔type 0和槽孔type 1。rectangle/square出现于铜形状及掩膜，301份gfsm也是热焊盘图形，均不能补证矩形孔类型。目录无GSYM及特殊Purpose目标例子；这只说明样例未涵盖，不能推断目标软件不支持。原生矩形孔枚举/节点或目标解析代码、特殊Purpose的实际网络/层次/模板合同仍需提供；本轮细化诊断，未以新增拒绝宣称功能完成。
 
-保留既有缺省值兼容，不强制全部 XSD minOccurs；标准正文和 XSD 不一致时不补造字段。安全、断链、重复 ID、已声明字段类型/最大次数仍校验；未知扩展不能保证目标表达时阻断，不推断其应用含义。整批转换通过后才进入写盘；不承诺所有 IO 故障下的事务回滚。实际编辑器解析和显示另行验收。
+### 9.6 资源、安全与验证状态
+
+| 边界 | 当前合同 |
+| --- | --- |
+| 输入 | CLI默认32 MiB；--max-bytes贯通核心和XML解析；目录限制每文件及累计输入，不再有生产链隐藏5 MiB门禁 |
+| 独立parser | 原字符串parser可保留5 MiB默认；不是CLI/core显式预算的二次上限 |
+| XML结构 | 默认深度128、节点及属性各100万；DTD、危险实体/PI、非法编码等仍拒绝 |
+| 曲线 | --max-curve-segments默认4096，可选正整数1..1048576，请求级显式传递；组合曲线合计段数同样受限 |
+| CPU | 单次采样/组合曲线递归共享8M控制点处理/插值预算；子曲线使用剩余段数，资源不足为RESOURCE_LIMIT_EXCEEDED |
+| 拓扑 | 已检查连续/闭合、采样环及六位量化后自交/洞包含/接触；带洞区域分片共享交点并精确核对整数网格面积，网格面积核对溢出或量化损拓扑为TARGET_PRECISION_LIMIT；连续曲线近自交/相切仍无穷尽证明 |
+| 输出 | 单次转换总输出256 MiB；原生节点和property先估算编码预算，超限在展开语义属性前拒绝；GSYM/GFTP语法回读按实际输出预算，不再因默认5 MiB拒绝预算内产物 |
+| 身份复制 | 封装轮廓分段、区域分片及Keepin逐边的来源ID/层名/时间戳/规则和绑定存储共用跨封装128 MiB预算，长身份乘多分片在复制前拒绝；独立于几何精度及标准对象支持 |
+| 写盘 | 所有转换blocking先于写盘；全部目标名/源别名先预检，IO写盘不是整批事务回滚 |
+| 独立验证 | Python独立XML与S-expression读取；核对源Pin约束、文字/属性、全部封装线的有向轨迹/层/宽/闭环身份/来源、焊盘中心与旋转、层角色、圆孔中心/孔径/金属化、区域连续覆盖差异与规则property及真实Target；未完成项不能靠数量回读证明 |
+
+相关测试源码：`standard_rules_test`、`standard_fidelity_gate_test`、`symbol_fidelity_test`、`symbol_ellipse_test`、`footprint_fidelity_test`、`pad_native_geometry_test`、`footprint_region_geometry_test`、`geometry_budget_test`、`resource_budget_test`。2026-10-28新增`source_constraints_test`、`arc_closure_identity_test`和`test-graphic-readback.py`，修正四项过时断言，并覆盖源非法引脚、近整周误闭合、图形篡改、Bezier折返与极窄区域尖刺。
+
+发布验收时，原14份DSYM、BUSPCI及递归语料须原样执行并记录成功或精确拒绝；旧版“全部成功”不构成允许丢字段的兼容约束。2026-10-28按用户要求恢复fresh构建、CTest、schema、smoke和全部1058份转换/回读。源样本、sys.dsym及保护目录不得清洗，输出只进临时目录；历史性能报告不能充当新版本的保真或速度证明。以下程序与结果为历史记录，不代表本次修复验收。
+
+上一轮Arc程序使用`cpp/build-arc-20261027`离线fresh配置并串行构建，53/53 CTest、stdout schema及前向smoke通过，历史14 DSYM/BUSPCI成功15/15；video回读成功259/1058（91 DSYM、168 DFOO），余799份。相对当时231份基线新增28、退化0，原产物字节一致；报告为`C:/Users/86177/AppData/Local/Temp/disa-native-verified-5tlzmw69/`。这些验收只属于上一程序。
+
+上轮Fill/偏移程序位于`cpp/build-fill-offset-20261027/disa-converter.exe`，SHA256为`88e16833d5158a5b3486f27f7ba095b720b3652ff25a11e20171586d2559f30c`。当时仅批量生成923/1058份（91 DSYM、832 DFOO），剩余135份；逐文件基线保存在`C:/Users/86177/AppData/Local/Temp/disa-generated-5f9_59n7/`。
+
+本轮多层/阻焊Fill与六位精度程序位于`cpp/build-fill-precision-20261027/disa-converter.exe`，SHA256为`838f78142fd59f9bf29a9746a50c1f2036c8633118d1bbb79c54c14a4ae8cebd`。fresh离线Release只构建CLI后，对1058份原始文件批量生成949份（91/114 DSYM、858/944 DFOO），新增26、原923份全部保持成功、无回退，剩余109份；源集合及前后SHA256一致。CLI报告949份产物、858个封装和6608个焊盘，未独立核验这些数量或几何。按文件去重的主要剩余诊断为真矩形/异形孔52、Purpose22、六位吞边20、源自交/接触8、开放首尾误闭合7、真实退化6，类别重叠。完整产物、逐文件stdout/退出码、源manifest及`conversion-report.json`在`C:/Users/86177/AppData/Local/Temp/disa-generated-fill-precision-xnf1h7bn/`。本轮不运行CTest、schema验收、回读、smoke或工具软件验收；生成成功不能写成保真验证或制造行为验收通过。
+
+2026-10-28继续处理109份：`cpp/build-native-gap-20261028/disa-converter.exe`的SHA256为`02afd6769376a76d51fe0f260c6e4f129c2a4b826e37b93ffa6ffd57dcd0cd8e`。只构建CLI并对全部1058份生成，963份成功（91 DSYM、872 DFOO）、新增14、原949份全部保持成功且无回退，剩95份；源集合及前后摘要不变。CLI报告963份产物、872个封装、6683个焊盘及55675个图形，未独立核验。主要阻断为真矩形孔52、Netflag17、Netport3、Drawing2、开放首尾误闭合10、点图形6等，类别重叠；旧吞边及近接触缺口解除后会暴露后续阻断，不能相加作总失败数。报告在`C:/Users/86177/AppData/Local/Temp/disa-generated-native-gap-z_m1i686/`。本程序没有测试、回读或软件验收证据。
 
 ## 10. 兼容输出合同与验收
 
-GSYM 根为 `gsch_symbol_lib`，GFTP 根为 `footprint`。输出不再包含 `disa_semantics`，不新增模式、文件格式或旁路文件；CLI 参数、stdout 2.0、退出码分类和多封装命名不变。
+GSYM根为gsch_symbol_lib，GFTP根为footprint；输出仅使用原生目标节点，不包含完整源模型、源XML载荷或自定义语义块。stdout结构仍为schemaVersion 2.0，退出码0/1/2/3及多封装命名不变；**成功语义收紧，CLI增加可选曲线预算参数**，调用方不能只看JSON版本判断行为兼容。
 
-- 成功代表有效目标节点已生成；默认处理或近似见 warning。无法生成图形时返回失败，禁止“只剩外壳仍成功”。
-- XML 的单位、对象引用及输入安全校验保留。全部源文档先校验再生成产物，存在阻断时不进入写盘；不承诺所有 IO 故障下的整批事务回滚。
-- 关闭填充、None 样式或零透明度均输出 `(fill (type none))`，不附加颜色。线条与填充均不可见的图形在校验后不导出；正常实心填充保留。
-- `LineVisible=false` 与非透明线色冲突时，按2026-09-21官方电阻源样式导入实测及用户确认保留轮廓，输出 `SYMBOL_LINE_VISIBILITY_CONFLICT`；全透明轮廓不适用此规则。
-- 每份输入仍受 5 MiB 和 XML 深度/节点上限约束；目标总量受 256 MiB 上限约束，目标语法回读保留深度及单字段限制。
+- ok=true表示输入通过当前校验、已声明且不可表达的活动语义未被忽略、产物完成目标语法回读；不代表45类对象和任意组合均已实现。
+- 明确分开源非法、目标表达未证实、本仓库代码未完成、资源不足、IO失败。任意blocking不发布部分artifact；IO失败仍可能留下已写文件，应使用调用方临时发布流程。
+- 仅允许已说明误差界且不改变拓扑的绘图近似；电气连接、用途、区域规则、焊盘和孔制造语义不得以告警代替保真。
+- 完全隐藏图形先检查合法性再省略；None/关闭/全透明填充输出不带颜色的type none。LineVisible优先规则已经取代历史非透明线色覆盖规则。
+- 本轮按用户补充只验文件与独立回读，不以Genesis外部界面验收为前置。原生字段直接投影；用户批准的语义property保留值与对象归属，不宣称外部工具已自动执行层叠、容差或引脚颜色。
 
-独立核对命令：
+本次仍有复杂制造与电气对象等代码缺口，不能宣布任意DISA均能转换。外部编辑器验收不纳入本轮完成门槛；真实源转换与独立语义核对必须分别报告，不将数据保留解释为目标运行行为已经验证。
 
-```bash
-python scripts/verify_disa_semantics.py part.gsym part.dsym
-python scripts/verify_disa_semantics.py merged.gsym a.dsym b.dsym
-python scripts/verify_disa_semantics.py multi__fp_2.gftp multi.dfoo
-```
+## 11. 原生语义属性合同
 
-该工具不再比对源 XML 的完整模型，不提供反向转换。它验证语法、扩展缺失、填充编码、对象名称以及引脚/焊盘数量和编号。验收报告明确 `visualVerified=false`。
+2026-10-27用户明确允许通过GSYM/GFTP已有的原生自定义property保留语义字段，本轮只验文件与回读。它不是新格式、sidecar、自定义S-expression语义块、完整源模型或XML载荷。Depth、PinColor、FillLineWidth、ZeroDomain、原PadStackType、钻孔公差/符号及区域规则先进入类型明确的SemanticProperties IR，再按当前源根的显式IDREF闭包导出；共享对象可在各目标根内独立保存，不能混入其它根的容差。几何须落到真实原生对象，不用property中的几何描述代替成功转换。xs:ID/IDREF按标准token归一外围XML空白，重复引用逐项读取；业务Key/Value保持原字符串。
 
-视觉基准必须在嘉立创官方网站直接导入原始 DSYM/DFOO，选择“提取库文件”和“使用源文件样式”，逐项记录实际结果。GSYM/GFTP 需在目标编辑器中打开并对照；本地转换成功、S-expression 合法和官网菜单可用均不能替代这项验收。源文件、历史产物和 `sys.dsym` 不得修改，批量证据与输出写入独立临时目录。
+原生property键以`DISA.Semantics`开头。如果当前根可达业务属性的Key与该前缀相等或以“前缀/”起始，就连续追加下划线选取无冲突前缀，不改动业务Key。存在语义字段才生成`前缀/Version="1"`。每个对象以`前缀/源类型/源ID/字段`保存；源ID按JSON Pointer规则把`~`转为`~0`、`/`转为`~1`。GSYM语义property统一隐藏，编号不与业务属性重复；GFTP使用已有键值property，不生成额外画布文字。
+
+| 字段后缀 | property值 | 语义与约束 |
+| --- | --- | --- |
+| Depth、FillLineWidth | 可无损回读的有限double字符串 | 不四位量化元数据；保留原数值，不能擅自变为制造尺寸 |
+| PinColor | 大写八位RGBA | 是引脚本体颜色，不能借普通标签颜色替代 |
+| Tolerance/序号/Type | 规范五种ToleranceType之一 | 保留原声明顺序和重复类型；不是HoleTolerance |
+| Tolerance/序号/IsZero | true或false | 不推断true使LimitsValue失效 |
+| Tolerance/序号/Limit | 有限double字符串 | 保留正负和数值精度，不当作固定0.001mm导出误差预算 |
+| Key、Value（FootprintAttribute） | 原始字符串 | 重复标准角色与前置文字均保留，各自绑定真实目标对象；不靠最终reference猜回源值 |
+| KeyVisible、ValueVisible（FootprintAttribute） | 显式声明时的true或false | 保留原声明，布尔外围XML空白归一；不改Key/Value空白；ValueVisible同时落到原生hide |
+| PadStackType | 原声明字符串 | 绑定真实gpadstack；与由孔/层几何决定的原生smd/through-pin分开，不代表盲孔制造或层范围已实现 |
+| Drill/HoleTolerance/X、Y | 显式声明的有限double字符串 | 保留孔制造公差，不四位量化，不套用通用Tolerance或绘图误差 |
+| Drill/Figure/Type、Characters、Width、Height | 原符号类型/字符及显式尺寸 | 字符原样保留，显式尺寸保留精确数值；绑定所属真实gpadstack，实际符号绘制由集成方应用 |
+| RegionType、Layer、ProhibitedOption/序号 | 原区域类型、层与按源顺序保存的全部禁止选项 | 保留八种禁止对象与重复声明；Fill/Keepout有真实面，Keepin绑定全部中性边界；不宣称property已触发编辑器规则执行 |
+| Target | 空格分隔的原生节点路径 | `$`是当前目标symbol/footprint；`$/数字/...`逐层选择S-expression列表的零基items；`-`仅用于等价省略的不可见对象或所有活动用途均为空锡膏的占位形状 |
+
+Target在全部原生对象构建后绑定，语义property追加在末尾，因此追加不会改变已绑定路径。同一源曲线可绑定多条输出线，PadShape可绑定多个层/常规/热焊/隔离角色，带洞区域绑定全部原生zone/keepout分片，Keepin绑定外环与全部孔洞的中性边界线。绑定必须指向真实节点，不能用整根或其它同类对象冒充。集成方应在读取转换产物时解析并挂接这些语义；编辑、重新排序和保存后如继续保存此合同，应重新生成Target路径。本转换器不承诺路径在外部任意编辑后仍有效。
+
+普通符号文字/属性颜色直接使用`effects/font/color`。显式透明黑在输出时等价规范化为`(color 0 0 1 0)`，避开全零代表主题色的哨兵；IR保留原RGBA，不改变ValueVisible/hide。字体共用九种对齐、字号、字宽/字号比例、字体名、斜体及已支持字重的投影。独立回读检查字段精确值、根归属、Target存在与类型/常见几何，并通过删值、改值、换绑、改隐藏等篡改验证；复杂采样图元的绑定几何核对仍需继续扩展。

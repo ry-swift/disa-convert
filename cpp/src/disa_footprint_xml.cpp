@@ -3,6 +3,9 @@
 
 #include "disa_xml_document.hpp"
 #include "disa_standard.hpp"
+#include "disa_semantic_properties.hpp"
+#include "disa_geometry.hpp"
+#include "disa_rectangle_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -98,18 +101,21 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
     append_nested_refs(document, object.node, "LayerPadShape", "ThermalPad", {"PadShape"}, result);
     append_nested_refs(document, object.node, "LayerPadShape", "AntiPad", {"PadShape"}, result);
     append_nested_refs(document, object.node, "Drill", "HoleShape", {"Circle2D", "Rectangle"}, result);
-  } else if (object.type == "PadShape") append_refs(document, object.node, "Shape", {"Rectangle", "Circle2D"}, result);
+  } else if (object.type == "PadShape") append_refs(document, object.node, "Shape", {"Rectangle", "Circle2D", "Polygon2D", "Donut", "Stroke"}, result);
+  else if (object.type == "Stroke") append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D", "EllipticArc2D", "BezierCurve2D", "Polycurve2D"}, result);
   else if (object.type == "FootprintLine")
-    append_refs(document, object.node, "Shape", {"Polycurve2D", "Circle2D", "Arc2D", "LineSegment2D", "Rectangle"}, result);
-  else if (object.type == "FootprintRegion") append_refs(document, object.node, "Shape", {"Polygon2D"}, result);
+    append_refs(document, object.node, "Shape", {"Polycurve2D", "Circle2D", "Ellipse2D", "Arc2D",
+        "EllipticArc2D", "LineSegment2D", "Rectangle", "BezierCurve2D", "NGON"}, result);
+  else if (object.type == "FootprintRegion") append_refs(document, object.node, "Shape", {"Polygon2D", "Donut", "Stroke"}, result);
   else if (object.type == "FootprintAttribute" || object.type == "FootprintText")
     append_refs(document, object.node, "Text", {"Text2D"}, result);
   else if (object.type == "Text2D") append_refs(document, object.node, "FontDefinition", {"FontDefinition"}, result);
   else if (object.type == "Polygon2D") {
-    append_refs(document, object.node, "Outline", {"Polycurve2D", "Circle2D"}, result);
-    append_refs(document, object.node, "Hole", {"Polycurve2D", "Circle2D"}, result);
+    append_refs(document, object.node, "Outline", {"Polycurve2D", "Circle2D", "Ellipse2D", "Rectangle", "NGON"}, result);
+    append_refs(document, object.node, "Hole", {"Polycurve2D", "Circle2D", "Ellipse2D", "Rectangle", "NGON"}, result);
   } else if (object.type == "Polycurve2D")
-    append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D", "Rectangle"}, result);
+    append_refs(document, object.node, "Curve", {"LineSegment2D", "Arc2D", "Rectangle", "BezierCurve2D",
+        "EllipticArc2D", "Polycurve2D"}, result);
   return result;
 }
 
@@ -154,10 +160,12 @@ DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source) {
       detail::parse_disa_xml_document(source, {.max_bytes = kMaxDisaBytes}));
 }
 
-DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocument owner) {
+DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocument owner,
+                                                                 std::size_t max_curve_segments) {
   DisaFootprintPackage package{.format_id = "disa-xml-dfoo"};
   auto* document = &owner;
   if (document->diagnostics.empty()) detail::normalize_disa_namespace(*document);
+  if (document->diagnostics.empty()) detail::normalize_disa_identifiers(*document);
   for (const auto& diagnostic : document->diagnostics)
     package.diagnostics.push_back({diagnostic.severity, diagnostic.code, diagnostic.message, diagnostic.path});
   if (!document->diagnostics.empty() || !document->root_index) return package;
@@ -241,10 +249,40 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
         {.id = id, .position = point(*document, node, "Position"),
          .width = detail::disa_xml_number(*document, node, "Width").value_or(0.0),
          .height = detail::disa_xml_number(*document, node, "Height").value_or(0.0),
-         .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0)});
+         .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
+         .chamfer_x = detail::disa_xml_number(*document, node, "ChamferX").value_or(0.0),
+         .chamfer_y = detail::disa_xml_number(*document, node, "ChamferY").value_or(0.0),
+         .corners = detail::read_rectangle_corners(*document, node)});
     else if (object.type == "Circle2D") records.circles.push_back(
         {.id = id, .center = point(*document, node, "CenterPoint"),
          .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0)});
+    else if (object.type == "Ellipse2D") records.ellipses.push_back(
+        {.id = id, .center = point(*document, node, "CenterPoint"),
+         .radius_x = detail::disa_xml_number(*document, node, "RadiusX").value_or(0),
+         .radius_y = detail::disa_xml_number(*document, node, "RadiusY").value_or(0),
+         .axis_x = detail::disa_xml_children(*document, node, "AxisX").empty()
+                       ? Point2D{1, 0} : point(*document, node, "AxisX")});
+    else if (object.type == "EllipticArc2D") records.elliptic_arcs.push_back(
+        {.id = id, .center = point(*document, node, "CenterPoint"),
+         .radius_x = detail::disa_xml_number(*document, node, "RadiusX").value_or(0),
+         .radius_y = detail::disa_xml_number(*document, node, "RadiusY").value_or(0),
+         .axis_x = detail::disa_xml_children(*document, node, "AxisX").empty()
+                       ? Point2D{1, 0} : point(*document, node, "AxisX"),
+         .start_angle = detail::disa_xml_number(*document, node, "StartAngle").value_or(0),
+         .end_angle = detail::disa_xml_number(*document, node, "EndAngle").value_or(0)});
+    else if (object.type == "NGON") records.ngons.push_back(
+        {.id = id, .center = point(*document, node, "CenterPoint"),
+         .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0),
+         .sides = detail::disa_xml_number(*document, node, "Sides").value_or(0),
+         .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0),
+         .inscribed = detail::disa_xml_bool(*document, node, "IsCircumscribed").value_or(true)});
+    else if (object.type == "BezierCurve2D") {
+      DisaSymbolBezierRecord curve{.id = id};
+      for (const auto control : detail::disa_xml_children(*document, node, "ControlPoint"))
+        curve.points.push_back({detail::disa_xml_number(*document, control, "X").value_or(0),
+                                detail::disa_xml_number(*document, control, "Y").value_or(0)});
+      records.beziers.push_back(std::move(curve));
+    }
     else if (object.type == "Arc2D") records.arcs.push_back(
         {.id = id, .center = point(*document, node, "CenterPoint"),
          .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0),
@@ -257,19 +295,28 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
     else if (object.type == "Polygon2D") records.polygons.push_back(
         {.id = id, .outline = detail::disa_xml_text(*document, node, "Outline").value_or(""),
          .holes = child_texts(*document, node, "Hole")});
+    else if (object.type == "Donut") records.donuts.push_back(
+        {.id = id, .center = point(*document, node, "CenterPoint"),
+         .inner_radius = detail::disa_xml_number(*document, node, "InnerRadius").value_or(0),
+         .outer_radius = detail::disa_xml_number(*document, node, "OuterRadius").value_or(0)});
+    else if (object.type == "Stroke") records.strokes.push_back(
+        {.id = id, .curve = detail::disa_xml_text(*document, node, "Curve").value_or(""),
+         .width = detail::disa_xml_number(*document, node, "Width").value_or(0)});
     else if (object.type == "Text2D") {
       const auto origin = point(*document, node, "OriginPoint");
       records.texts.push_back({.id = id, .uuid = uuid(*document, node),
         .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
         .at = {.x = origin.x, .y = origin.y,
                .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / kPi},
-        .font_size = detail::disa_xml_number(*document, node, "FontSize").value_or(1.0),
-        .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or("")});
+        .font_size = detail::disa_xml_number(*document, node, "FontSize"),
+        .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),
+        .mirrored = detail::disa_xml_bool(*document, node, "Mirror").value_or(false)});
     } else if (object.type == "FontDefinition") {
       records.fonts.push_back({.id = id, .align = detail::disa_xml_text(*document, node, "Align").value_or(""),
         .font_family = detail::disa_xml_text(*document, node, "FontFamily").value_or(""),
         .italic = detail::disa_xml_bool(*document, node, "Italic"),
-        .weight = detail::disa_xml_number(*document, node, "Weight")});
+        .weight = detail::disa_xml_number(*document, node, "Weight"),
+        .width = detail::disa_xml_number(*document, node, "Width")});
     } else if (object.type == "FootprintAttribute" || object.type == "FootprintText") records.attributes.push_back(
         {.id = id, .uuid = uuid(*document, node),
          .key = object.type == "FootprintAttribute"
@@ -279,7 +326,8 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
          .layer = detail::disa_xml_text(*document, node, "Layer").value_or(""),
          .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
          .value_visible = object.type == "FootprintText" ||
-                          detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true)});
+                          detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true),
+         .source_type = object.type});
     else if (object.type == "FootprintLine") records.lines.push_back(
         {.id = id, .uuid = uuid(*document, node),
          .layer = detail::disa_xml_text(*document, node, "Layer").value_or(""),
@@ -326,7 +374,13 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
         {.id = id, .shapes = child_texts(*document, node, "Shape")});
   }
   if (has_blocking_footprint_diagnostic(package)) return package;
-  try { package.ir = footprint_package_from_disa_records(records, package.diagnostics); }
+  try {
+    records.semantic_properties = detail::collect_semantic_properties(*document, true);
+    package.ir = footprint_package_from_disa_records(records, package.diagnostics, max_curve_segments);
+  }
+  catch (const detail::GeometryResourceLimit& error) {
+    block(package, "RESOURCE_LIMIT_EXCEEDED", error.what(), document->nodes[root].path);
+  }
   catch (const std::exception& error) {
     block(package, "INVALID_FOOTPRINT_GEOMETRY", error.what(), document->nodes[root].path);
   }

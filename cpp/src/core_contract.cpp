@@ -123,7 +123,7 @@ CliResult help_result() {
   result.ok = true;
   result.exit_code = 0;
   result.artifacts.push_back({"help.json", "help", "metadata",
-                              "{\"usage\":\"disa-converter convert -i <path> -o <path>; Defaults: --input-format auto, --format auto; Input formats: disa-xml-dsym, disa-xml-dfoo; Output formats: gsch-symbol-lib, gftp-footprint\"}"});
+                              "{\"usage\":\"disa-converter convert -i <path> -o <path>; Defaults: --input-format auto, --format auto, --max-bytes 33554432, --max-curve-segments 4096 (1..1048576); Input formats: disa-xml-dsym, disa-xml-dfoo; Output formats: gsch-symbol-lib, gftp-footprint\"}"});
   return result;
 }
 

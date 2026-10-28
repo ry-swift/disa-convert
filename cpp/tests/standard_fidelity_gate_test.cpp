@@ -1,0 +1,87 @@
+#include "disa_converter/converter.hpp"
+
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <utility>
+
+namespace {
+using namespace disa_converter;
+void require(bool condition, const std::string& message) {
+  if (!condition) throw std::runtime_error(message);
+}
+std::string root(const std::string& body) {
+  return "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">" + body + "</root>";
+}
+std::string graphic(const std::string& fields = "", const std::string& symbol_fields = "") {
+  return root("<Circle2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius></Circle2D>"
+      "<SymbolShape><ID>g</ID><Shape>c</Shape>" + fields + "</SymbolShape>"
+      "<Symbol><ID>s</ID><Name>fidelity</Name>" + symbol_fields +
+      "<SubPart><Name>1</Name><Shapes>g</Shapes></SubPart></Symbol>");
+}
+CliResult convert(const std::string& source, bool footprint = false) {
+  return run_conversion({.input_name = footprint ? "test.dfoo" : "test.dsym",
+      .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym"}, source);
+}
+void blocked(const std::string& source, const std::string& code, bool footprint = false) {
+  const auto result = convert(source, footprint);
+  require(!result.ok && result.exit_code == 1 && result.artifacts.empty(), "失败不得发布产物");
+  require(std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) {
+    return d.code == code && d.severity == "blocking";
+  }), "缺少预期诊断: " + code);
+}
+void no_loss_is_success() {
+  require(convert(graphic()).ok, "中性标准符号应成功");
+  blocked(graphic("<FillStyle>Grid</FillStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  blocked(graphic("<LineStyle>Phantom</LineStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  for (const auto& [purpose, requirement] : {std::pair{"Netflag", "全局关键网络名连接"},
+      std::pair{"Netport", "层次原理图输入输出端口连接"}, std::pair{"Drawing", "图纸模板信息与绘图用途"}}) {
+    const auto output = convert(graphic("", "<Purpose>" + std::string(purpose) + "</Purpose>"));
+    require(!output.ok && output.artifacts.empty() &&
+        std::any_of(output.diagnostics.begin(), output.diagnostics.end(), [&](const auto& diagnostic) {
+          return diagnostic.code == "TARGET_SEMANTICS_UNCONFIRMED" &&
+              diagnostic.message.find(requirement) != std::string::npos;
+        }), "特殊Purpose须指出缺少的原生行为，不能降级为普通符号");
+  }
+  blocked(graphic("<Mirror>true</Mirror>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  require(convert(graphic("<Mirror>false</Mirror>", "<Purpose>Component</Purpose>")).ok,
+          "中性值不得被误当作目标缺失");
+}
+void source_constraints() {
+  blocked(root("<Donut><ID>d</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint>"
+      "<InnerRadius>2</InnerRadius><OuterRadius>1</OuterRadius></Donut>"
+      "<Symbol><ID>s</ID><Name>x</Name></Symbol>"), "INVALID_DISA_GEOMETRY");
+  blocked(root("<Text2D><ID>t</ID><Text>x</Text><InvertedExpansion>1</InvertedExpansion></Text2D>"
+      "<Symbol><ID>s</ID><Name>x</Name></Symbol>"), "INVALID_DISA_CARDINALITY");
+  blocked(root("<Symbol><ID>s</ID><Name>x</Name><SubPart><Name>A</Name></SubPart>"
+      "<SubPart><Name>A</Name></SubPart></Symbol>"), "INVALID_DISA_CARDINALITY");
+  blocked(root("<Circle2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius></Circle2D>"
+      "<PadStack><ID>ps</ID><Name>x</Name><PadStackType>ThroughPad</PadStackType>"
+      "<Drill><HoleShape>c</HoleShape></Drill></PadStack>"
+      "<Footprint><ID>fp</ID><Name>x</Name></Footprint>"), "INVALID_DISA_CARDINALITY", true);
+  blocked(root("<Arc2D><ID>a</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius>"
+      "<StartAngle>1</StartAngle><EndAngle>1</EndAngle></Arc2D>"
+      "<Symbol><ID>s</ID><Name>x</Name></Symbol>"), "INVALID_DISA_GEOMETRY");
+  blocked(root("<Circle2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius></Circle2D>"
+      "<Polygon2D><ID>face</ID><Outline>c</Outline></Polygon2D>"
+      "<SymbolShape><ID>g</ID><Shape>face</Shape></SymbolShape>"
+      "<Symbol><ID>s</ID><Name>x</Name><SubPart><Name>1</Name><Shapes>g</Shapes></SubPart></Symbol>"),
+      "INVALID_DISA_REFERENCE_TYPE");
+  blocked(root("<Circle2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius></Circle2D>"
+      "<Polygon2D><ID>inner</ID><Outline>c</Outline></Polygon2D>"
+      "<Polygon2D><ID>outer</ID><Outline>inner</Outline></Polygon2D>"
+      "<Footprint><ID>f</ID><Name>x</Name></Footprint>"), "INVALID_DISA_REFERENCE_TYPE", true);
+  const auto face = convert(root("<Donut><ID>d</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint>"
+      "<InnerRadius>1</InnerRadius><OuterRadius>2</OuterRadius></Donut>"
+      "<FootprintRegion><ID>r</ID><Shape>d</Shape><RegionType>Keepout</RegionType><Layer>TopLayer</Layer>"
+      "<ProhibitedOption>Pad</ProhibitedOption></FootprintRegion>"
+      "<Footprint><ID>f</ID><Name>x</Name><Shapes>r</Shapes></Footprint>"), true);
+  require(face.ok && face.artifacts.size() == 1 && std::none_of(face.diagnostics.begin(), face.diagnostics.end(), [](const auto& d) {
+    return d.code == "INVALID_DISA_REFERENCE_TYPE";
+  }), "合法Donut区域必须转换为保留内洞的实际规则面");
+}
+}
+int main() {
+  try { no_loss_is_success(); source_constraints(); }
+  catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
+}

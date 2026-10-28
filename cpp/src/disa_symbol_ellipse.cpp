@@ -1,5 +1,6 @@
 #include "disa_symbol_ellipse.hpp"
 #include "disa_symbol_common.hpp"
+#include "disa_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -8,7 +9,9 @@
 namespace disa_converter::detail {
 
 std::optional<SymbolGraphic> ellipse_graphic(const DisaSymbolEllipseRecord& ellipse,
-                                           std::vector<DisaDiagnostic>* diagnostics, const std::string& path) {
+                                           std::vector<DisaDiagnostic>* diagnostics, const std::string& path,
+                                           std::size_t max_segments) {
+  validate_geometry_segments(max_segments);
   auto fail = [&](std::string code, std::string message) -> std::optional<SymbolGraphic> {
     if (diagnostics) diagnostics->push_back(disa_blocking(std::move(code), std::move(message), path));
     return std::nullopt;
@@ -40,13 +43,14 @@ std::optional<SymbolGraphic> ellipse_graphic(const DisaSymbolEllipseRecord& elli
     return graphic;
   }
   // 参数曲线二阶导数范数 <= R，弦插值误差 <= R * (2*pi/N)^2 / 8。
-  // 0.0009 mm 几何误差 + 四位小数舍入 sqrt(2)*0.00005 + 浮点预算 < 0.001 mm。
-  constexpr std::size_t max_segments = 4096U;
+  // 0.0009 mm 几何误差 + 六位小数舍入 sqrt(2)*0.0000005 + 浮点预算 < 0.001 mm。
   const double required = kDisaPi * std::sqrt(radius / (2.0 * 0.0009));
   if (!std::isfinite(required) || required > static_cast<double>(max_segments)) {
-    return fail("SYMBOL_ELLIPSE_SEGMENT_LIMIT", "Ellipse needs more than 4096 segments for 0.001 mm accuracy.");
+    return fail("RESOURCE_LIMIT_EXCEEDED", "椭圆超过请求的曲线段数预算，无法满足 0.001 mm 精度。");
   }
   const auto segments = std::max<std::size_t>(12U, static_cast<std::size_t>(std::ceil(required / 4.0)) * 4U);
+  if (segments > max_segments)
+    return fail("RESOURCE_LIMIT_EXCEEDED", "椭圆闭合采样超过请求的曲线段数预算。");
   graphic.kind = "polyline";
   graphic.points.reserve(segments + 1U);
   for (std::size_t index = 0; index < segments; ++index) {

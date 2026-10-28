@@ -73,18 +73,30 @@ add_library(disa_converter_core STATIC
   src/disa_xml_document.cpp
   src/disa_xml_namespace.cpp
   src/disa_standard.cpp
+  src/disa_source_constraints.cpp
+  src/disa_tolerance.cpp
+  src/disa_semantic_properties.cpp
+  src/disa_text_effects.cpp
   src/disa_semantic_validation.cpp
   src/disa_reference_graph.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
   src/disa_symbol_geometry.cpp
+  src/disa_symbol_curves.cpp
+  src/disa_polygon_validation.cpp
+  src/disa_symbol_fidelity.cpp
   src/disa_symbol_ellipse.cpp
   src/disa_geometry.cpp
+  src/disa_rectangle_geometry.cpp
   src/gsym_exporter.cpp
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
+  src/footprint_pad_geometry.cpp
+  src/disa_face_geometry.cpp
+  src/footprint_region_geometry.cpp
   src/footprint_ir.cpp
   src/gftp_exporter.cpp
+  src/gftp_region_exporter.cpp
   src/footprint_exporter.cpp
   src/converter.cpp
   src/core_contract.cpp)
@@ -134,6 +146,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_custom_layer_tests tests/dfoo_custom_layer_test.cpp)
   disa_converter_add_test(disa_converter_ellipse_tests tests/symbol_ellipse_test.cpp)
   disa_converter_add_test(disa_converter_standard_tests tests/standard_rules_test.cpp)
+  disa_converter_add_test(disa_converter_source_constraints_tests tests/source_constraints_test.cpp)
   disa_converter_add_test(disa_converter_subpart_tests tests/symbol_subpart_test.cpp)
   add_executable(disa_converter_stdout_schema_tests tests/stdout_schema_test.cpp)
   target_link_libraries(disa_converter_stdout_schema_tests
@@ -156,14 +169,55 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_padstack_index_tests tests/padstack_index_test.cpp)
   disa_converter_add_test(disa_converter_parse_projection_tests tests/parse_projection_test.cpp)
   disa_converter_add_test(disa_converter_rectangle_chamfer_tests tests/rectangle_chamfer_test.cpp)
+  disa_converter_add_test(disa_converter_fidelity_gate_tests tests/standard_fidelity_gate_test.cpp)
+  disa_converter_add_test(disa_converter_symbol_fidelity_tests tests/symbol_fidelity_test.cpp)
+  disa_converter_add_test(disa_converter_symbol_fidelity_scope_tests tests/symbol_fidelity_scope_test.cpp)
+  disa_converter_add_test(disa_converter_footprint_fidelity_tests tests/footprint_fidelity_test.cpp)
+  disa_converter_add_test(disa_converter_resource_budget_tests tests/resource_budget_test.cpp)
+  disa_converter_add_test(disa_converter_geometry_budget_tests tests/geometry_budget_test.cpp)
+  disa_converter_add_test(disa_converter_geometry_precision_tests tests/geometry_precision_test.cpp)
+  disa_converter_add_test(disa_converter_arc_compatibility_tests tests/arc_compatibility_test.cpp)
+  disa_converter_add_test(disa_converter_arc_closure_identity_tests tests/arc_closure_identity_test.cpp)
+  disa_converter_add_test(disa_converter_symbol_font_tests tests/symbol_font_test.cpp)
+  disa_converter_add_test(disa_converter_symbol_color_tests tests/symbol_color_test.cpp)
+  disa_converter_add_test(disa_converter_tolerance_tests tests/tolerance_test.cpp)
+  disa_converter_add_test(disa_converter_gftp_semantic_bindings_tests tests/gftp_semantic_bindings_test.cpp)
+  disa_converter_add_test(disa_converter_footprint_font_tests tests/footprint_font_test.cpp)
+  disa_converter_add_test(disa_converter_footprint_keepout_tests tests/footprint_keepout_test.cpp)
+  disa_converter_add_test(disa_converter_pad_native_geometry_tests tests/pad_native_geometry_test.cpp)
+  disa_converter_add_test(disa_converter_footprint_region_geometry_tests tests/footprint_region_geometry_test.cpp)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     add_test(NAME disa_converter_native_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-disa-semantics.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_fidelity_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-fidelity-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_graphic_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-graphic-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_forward_corpus_tests
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-forward-corpus.py" $<TARGET_FILE:disa-converter>)
     set(DISA_CONVERTER_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")
+    foreach(segment_value IN ITEMS 0 1048577 -1 1.5 abc)
+      add_test(NAME disa_converter_bad_segments_${segment_value}
+        COMMAND "${CMAKE_COMMAND}"
+                -DDISA_CONVERTER_EXPECTED_EXIT=2
+                -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+                -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+                $<TARGET_FILE:disa-converter> convert --max-curve-segments ${segment_value})
+    endforeach()
+    add_test(NAME disa_converter_missing_segments
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_EXPECTED_EXIT=2
+              -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --max-curve-segments)
+    add_test(NAME disa_converter_duplicate_segments
+      COMMAND "${CMAKE_COMMAND}"
+              -DDISA_CONVERTER_EXPECTED_EXIT=2
+              -DDISA_CONVERTER_EXPECTED_STDOUT=CLI_ARGUMENT_ERROR
+              -P "${DISA_CONVERTER_EXPECT_CLI_RESULT}" --
+              $<TARGET_FILE:disa-converter> convert --max-curve-segments 4096 --max-curve-segments 8192)
     function(disa_converter_add_conversion_smoke test_name input_file output_format output_file)
       add_test(NAME ${test_name}
         COMMAND "${CMAKE_COMMAND}"

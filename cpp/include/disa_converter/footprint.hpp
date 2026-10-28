@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace disa_converter {
@@ -26,6 +27,9 @@ struct FootprintTextIR {
   Placement2D at;
   double font_size = 1.0;
   bool hidden = false;
+  std::string align = "Center";
+  std::optional<TextEffects> effects;
+  bool mirrored = false;
 };
 
 struct FootprintAttributeIR {
@@ -35,6 +39,7 @@ struct FootprintAttributeIR {
   std::string layer;
   FootprintTextIR text;
   bool value_visible = true;
+  std::string source_type = "FootprintAttribute";
 };
 
 struct FootprintPropertyIR {
@@ -42,11 +47,26 @@ struct FootprintPropertyIR {
   std::string value;
 };
 
+struct FootprintPadShapeIR {
+  Point2D size;
+  Point2D offset;
+  std::string shape = "rect";
+  std::string source_id;
+  double rotation = 0.0;  // 局部几何角度，单位弧度。
+  double chamfer_radius = 0.0;
+};
+
 struct FootprintPadStackLayerIR {
   std::string layer;
   Point2D size;
   Point2D offset;
   std::string shape = "rect";
+  bool regular_present = true;
+  std::optional<FootprintPadShapeIR> thermal_pad;
+  std::optional<FootprintPadShapeIR> anti_pad;
+  std::string regular_source_id;
+  double rotation = 0.0;  // 局部几何角度，单位弧度。
+  double chamfer_radius = 0.0;
 };
 
 struct FootprintPadStackIR {
@@ -59,6 +79,7 @@ struct FootprintPadStackIR {
   bool drill_plated = true;
   std::vector<std::string> layers;
   std::vector<FootprintPadStackLayerIR> layer_shapes;
+  Point2D drill_offset;
 };
 
 struct FootprintPadIR {
@@ -81,6 +102,19 @@ struct FootprintLineIR {
   Point2D end;
   std::string layer;
   double width = 0.0;
+  std::string source_id;
+};
+
+struct FootprintKeepoutIR {
+  std::string id;
+  std::optional<std::string> source_stamp;
+  std::string layer;
+  std::string shape = "Polygon";
+  std::vector<std::string> prohibited_options;
+  std::vector<Point2D> outline;
+  Point2D center;
+  double radius = 0;
+  std::string region_type = "Keepout";
 };
 
 struct FootprintIR {
@@ -93,6 +127,8 @@ struct FootprintIR {
   std::vector<FootprintLineIR> lines;
   std::vector<FootprintAttributeIR> attributes;
   std::vector<FootprintPropertyIR> properties;
+  std::vector<FootprintKeepoutIR> keepouts;
+  SemanticProperties semantics;
 };
 
 struct FootprintPackageIR {
@@ -131,43 +167,29 @@ struct DisaPadShapeRecord {
   std::vector<std::string> shapes;
 };
 
-struct DisaRectangleRecord {
+using DisaRectangleRecord = DisaSymbolRectangleRecord;
+using DisaCircleRecord = DisaSymbolCircleRecord;
+using DisaArcRecord = DisaSymbolArcRecord;
+using DisaLineSegmentRecord = DisaSymbolLineSegmentRecord;
+using DisaPolycurveRecord = DisaSymbolPolycurveRecord;
+
+struct DisaStrokeRecord {
   std::string id;
-  Point2D position;
+  std::string curve;
   double width = 0.0;
-  double height = 0.0;
-  double rotation = 0.0;
-};
-
-struct DisaCircleRecord {
-  std::string id;
-  Point2D center;
-  double radius = 0.0;
-};
-
-struct DisaArcRecord {
-  std::string id;
-  Point2D center;
-  double radius = 0.0;
-  double start_angle = 0.0;
-  double end_angle = 0.0;
-};
-
-struct DisaLineSegmentRecord {
-  std::string id;
-  Point2D start;
-  Point2D end;
-};
-
-struct DisaPolycurveRecord {
-  std::string id;
-  std::vector<std::string> curves;
 };
 
 struct DisaPolygonRecord {
   std::string id;
   std::string outline;
   std::vector<std::string> holes;
+};
+
+struct DisaDonutRecord {
+  std::string id;
+  Point2D center;
+  double inner_radius = 0;
+  double outer_radius = 0;
 };
 
 struct DisaFootprintRegionRecord {
@@ -184,8 +206,9 @@ struct DisaTextRecord {
   std::optional<std::string> uuid;
   std::string text;
   Placement2D at;
-  double font_size = 1.0;
+  std::optional<double> font_size;
   std::string font_definition;
+  bool mirrored = false;
 };
 
 struct DisaFootprintAttributeRecord {
@@ -196,6 +219,7 @@ struct DisaFootprintAttributeRecord {
   std::string layer;
   std::string text;
   bool value_visible = true;
+  std::string source_type = "FootprintAttribute";
 };
 
 struct DisaFootprintLineRecord {
@@ -232,12 +256,19 @@ struct DisaFootprintRecordSet {
   std::vector<DisaArcRecord> arcs;
   std::vector<DisaLineSegmentRecord> line_segments;
   std::vector<DisaPolycurveRecord> polycurves;
+  std::vector<DisaSymbolEllipseRecord> ellipses;
+  std::vector<DisaSymbolBezierRecord> beziers;
+  std::vector<DisaSymbolEllipticArcRecord> elliptic_arcs;
+  std::vector<DisaSymbolNgonRecord> ngons;
+  std::vector<DisaStrokeRecord> strokes;
   std::vector<DisaPolygonRecord> polygons;
+  std::vector<DisaDonutRecord> donuts;
   std::vector<DisaFootprintRegionRecord> regions;
   std::vector<DisaTextRecord> texts;
   std::vector<DisaFootprintAttributeRecord> attributes;
   std::vector<DisaFootprintLineRecord> lines;
   std::vector<DisaFontDefinitionRecord> fonts;
+  std::unordered_map<std::string, SemanticProperties> semantic_properties;
 };
 
 struct DisaFootprintPackage {
@@ -254,7 +285,8 @@ struct GftpExportResult {
 
 DisaFootprintPackage parse_disa_footprint_package_xml(std::string_view source);
 FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecordSet& records,
-                                                       std::vector<FootprintDiagnostic>& diagnostics);
+                                                       std::vector<FootprintDiagnostic>& diagnostics,
+                                                       std::size_t max_curve_segments = 4096);
 bool has_blocking_footprint_diagnostic(const DisaFootprintPackage& package);
 std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newline = true);
 GftpExportResult export_gftp(const FootprintPackageIR& package, bool trailing_newline = true);

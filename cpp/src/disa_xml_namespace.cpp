@@ -1,8 +1,45 @@
 #include "disa_standard.hpp"
 #include <functional>
+#include <algorithm>
 #include <unordered_map>
 
 namespace disa_converter::detail {
+void normalize_disa_identifiers(DisaXmlDocument& doc) {
+  if (!doc.root_index) return;
+  std::vector<std::pair<std::size_t, std::string>> pending;
+  for (const auto node : doc.nodes[*doc.root_index].children)
+    if (doc.nodes[node].type == DisaXmlNodeType::Element) pending.emplace_back(node, doc.nodes[node].name);
+  const auto schema = standard_fields();
+  while (!pending.empty()) {
+    const auto [node, owner] = std::move(pending.back());
+    pending.pop_back();
+    for (const auto child : doc.nodes[node].children) {
+      if (doc.nodes[child].type != DisaXmlNodeType::Element) continue;
+      const auto field = std::find_if(schema.begin(), schema.end(), [&](const auto& f) {
+        return f.owner == owner && f.name == doc.nodes[child].name;
+      });
+      if (field == schema.end()) continue;
+      if (field->type == "xs:ID" || field->type == "xs:IDREF") {
+        std::string value;
+        for (const auto text : doc.nodes[child].children)
+          if (doc.nodes[text].type == DisaXmlNodeType::Text || doc.nodes[text].type == DisaXmlNodeType::CData)
+            value += doc.nodes[text].text;
+        const auto first = value.find_first_not_of(" \r\n\t");
+        const auto normalized = first == value.npos ? std::string{} :
+            value.substr(first, value.find_last_not_of(" \r\n\t") - first + 1);
+        bool assigned = false;
+        // 仅规范化身份token，不改业务Key/Value，也不靠文本恰好等于ID建立引用。
+        for (const auto text : doc.nodes[child].children)
+          if (doc.nodes[text].type == DisaXmlNodeType::Text || doc.nodes[text].type == DisaXmlNodeType::CData) {
+            doc.nodes[text].text = assigned ? "" : normalized;
+            assigned = true;
+          }
+      } else if (std::any_of(schema.begin(), schema.end(), [&](const auto& f) { return f.owner == field->type; }))
+        pending.emplace_back(child, field->type);
+    }
+  }
+}
+
 void normalize_disa_namespace(DisaXmlDocument& doc) {
   if (!doc.root_index) return;
   constexpr std::string_view expected = "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage";

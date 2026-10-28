@@ -2,9 +2,11 @@
 
 #include "disa_converter/symbol.hpp"
 
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace disa_converter {
@@ -43,6 +45,7 @@ struct DisaSymbolAttributeRecord {
   std::string value;
   std::string text;
   bool value_visible = true;
+  std::vector<double> fill_color;
 };
 
 struct DisaSymbolRecord {
@@ -57,6 +60,7 @@ struct DisaFontDefinitionRecord {
   std::string font_family;
   std::optional<bool> italic;
   std::optional<double> weight;
+  std::optional<double> width;
 };
 
 struct DisaSymbolTextRecord {
@@ -71,6 +75,7 @@ struct DisaSymbolTextRecord {
 struct DisaSymbolTextShapeRecord {
   std::string id;
   std::string text;
+  std::vector<double> fill_color;
 };
 
 struct DisaSymbolShapeRecord {
@@ -123,12 +128,36 @@ struct DisaSymbolArcRecord {
   double end_angle = 0.0;
 };
 
+struct DisaSymbolEllipticArcRecord {
+  std::string id;
+  Point2D center;
+  double radius_x = 0.0;
+  double radius_y = 0.0;
+  Point2D axis_x{1.0, 0.0};
+  double start_angle = 0.0;
+  double end_angle = 0.0;
+};
+
+struct DisaSymbolNgonRecord {
+  std::string id;
+  Point2D center;
+  double radius = 0.0;
+  double sides = 0.0;
+  double rotation = 0.0;
+  bool inscribed = true;
+};
+
+enum class DisaRectangleCorner { Sharp, Elliptic, LineSegment };
+
 struct DisaSymbolRectangleRecord {
   std::string id;
   Point2D position;
   double width = 0.0;
   double height = 0.0;
   double rotation = 0.0;
+  double chamfer_x = 0.0;
+  double chamfer_y = 0.0;
+  std::array<DisaRectangleCorner, 4> corners{};  // 左上、右上、右下、左下；未声明的角保持直角。
 };
 
 struct DisaSymbolPackage {
@@ -147,12 +176,15 @@ struct DisaSymbolPackage {
   std::vector<DisaSymbolArcRecord> arcs;
   std::vector<DisaSymbolRectangleRecord> rectangles;
   std::vector<DisaSymbolBezierRecord> beziers;
+  std::vector<DisaSymbolEllipticArcRecord> elliptic_arcs;
+  std::vector<DisaSymbolNgonRecord> ngons;
   std::vector<DisaDiagnostic> diagnostics;
+  std::unordered_map<std::string, SemanticProperties> semantic_properties;
 };
 
 DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source);
-void validate_disa_symbol_package(DisaSymbolPackage& package);
+void validate_disa_symbol_package(DisaSymbolPackage& package, std::size_t max_curve_segments = 4096);
 bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package);
-SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package);
+SymbolLibraryIR to_symbol_library_ir(const DisaSymbolPackage& package, std::size_t max_curve_segments = 4096);
 
 }  // namespace disa_converter

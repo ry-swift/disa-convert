@@ -67,7 +67,8 @@ void coverage_and_unknown_fields() {
     }), "未支持标准字段必须有阻断: " + std::string(f.owner) + "." + std::string(f.name));
     ++blocked_fields;
   }
-  require(blocked_fields > 30, "不得把识别清单误报为全部支持");
+  require(blocked_fields > 0 && detail::standard_field_policy("Text2D", "InvertedExpansion") == "blocked",
+          "未覆盖的反相文字仍须明确阻断，不能将字段目录误报为全部支持");
   const auto source = symbol("<Circle2D><ID>c</ID><Radius>1</Radius><FutureFlag>true</FutureFlag></Circle2D>"
                               "<SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>");
   blocked(convert(source), "DISA_EXTENSION_UNSUPPORTED");
@@ -170,11 +171,19 @@ void pin_text_and_property_ownership() {
       "<Symbol><ID>s1</ID><Name>A</Name><SubPart><Name>1</Name><Shapes>a</Shapes><Shapes>p</Shapes></SubPart>"
       "<SubPart><Name>2</Name><Shapes>p</Shapes></SubPart></Symbol>"
       "<Symbol><ID>s2</ID><Name>B</Name><SubPart><Name>1</Name><Shapes>b</Shapes></SubPart></Symbol>");
-  auto package = parse_disa_symbol_package_xml(source);
-  require(!has_blocking_disa_diagnostic(package), "多符号样例应成功");
+  blocked(convert(source), "TARGET_SEMANTICS_UNCONFIRMED");
+  auto lossless = source;
+  replace(lossless, "<SymbolAttribute><ID>a</ID><Key>OwnerA</Key><Value>A</Value></SymbolAttribute>",
+      "<SymbolAttribute><ID>a</ID><Key>Reference</Key><Value>U</Value><ValueVisible>false</ValueVisible></SymbolAttribute>");
+  auto package = parse_disa_symbol_package_xml(lossless);
+  require(!has_blocking_disa_diagnostic(package) && convert(lossless).ok,
+          "多部件共用隐藏标准属性及独立符号原生属性必须能无损转换");
   auto lib = to_symbol_library_ir(package);
+  require(lib.symbols.size() == 2 && lib.symbols[0].units.size() == 2, "归属检查前必须生成两个符号及两个部件");
   require(lib.symbols[0].units[0].name != lib.symbols[0].units[1].name, "多部件必须有不同的目标单元名");
   for (const auto& property : lib.symbols[0].properties) require(property.key != "OwnerB", "属性不可跨符号泄漏");
+  require(std::any_of(lib.symbols[1].properties.begin(), lib.symbols[1].properties.end(),
+      [](const auto& property) { return property.key == "OwnerB" && property.value == "B"; }), "独立符号属性不能被丢弃");
   const auto out = compact(serialize_gsym(lib));
   require(out.find("(text \"LABEL\" (at 4 5 0)") != out.npos && out.find("(justify right top)") != out.npos,
           "显式引脚标签位置和对齐不能丢弃");
@@ -193,16 +202,25 @@ void footprint_semantics() {
   auto huge = source; replace(huge, "<Width>2</Width>", "<Width>1e308</Width>");
   require(!convert(huge, true).ok && convert(huge, true).artifacts.empty(), "超出目标精度时不得输出空壳");
   auto extra = source; replace(extra, "<RegularPad>shape</RegularPad>", "<RegularPad>shape</RegularPad><AntiPad>shape</AntiPad>");
-  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  const auto anti = convert(extra, true);
+  require(anti.ok && compact(anti.artifacts.front().content).find("(antipad (rectangle") != std::string::npos,
+          "铜层隔离形状必须保留为原生 antipad，而非删除或降级");
   extra = source; replace(extra, "<Shape>r</Shape>", "<Shape>r</Shape><Shape>r</Shape>");
   blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
   for (const auto type : {"Fill", "Keepout", "Keepin"}) {
     extra = source;
     replace(extra, "<Shapes>line</Shapes>", "<Shapes>line</Shapes><Shapes>region</Shapes>");
-    replace(extra, "</root>", "<Polygon2D><ID>polygon</ID><Outline>curve</Outline></Polygon2D><FootprintRegion><ID>region</ID><Layer>TopLayer</Layer>" +
-      field("RegionType", type) + "<ProhibitedOption>Pad</ProhibitedOption><Shape>polygon</Shape></FootprintRegion></root>");
+    replace(extra, "</root>", "<Polygon2D><ID>polygon</ID><Outline>r</Outline></Polygon2D><FootprintRegion><ID>region</ID><Layer>TopLayer</Layer>" +
+      field("RegionType", type) + (std::string_view(type) == "Fill" ? "" : "<ProhibitedOption>Pad</ProhibitedOption>") +
+      "<Shape>polygon</Shape></FootprintRegion></root>");
     const auto region = convert(extra, true);
-    require(region.ok && has(region, "DFOO_REGION_OUTLINE_ONLY"), "历史区域须保留轮廓并说明语义边界");
+    if (std::string_view(type) == "Keepout")
+      require(region.ok && region.metrics.graphic_count == 2 &&
+              region.artifacts.front().content.find("(keepout") != std::string::npos,
+              "有完整已验证规则映射的区域必须形成原生Keepout");
+    else require(region.ok && region.artifacts.front().content.find(
+        std::string_view(type) == "Fill" ? "(zone" : "RegionType") != std::string::npos,
+        "Fill须原生填充，Keepin须保留中性边界与规则属性");
   }
   extra = source; replace(extra, "SMDPad", "ThroughPad");
   replace(extra, "</PadStack>", "<Drill><HoleShape>hole</HoleShape><Plated>true</Plated>" + point("DrillArray", 0, 0) + "</Drill></PadStack>");
@@ -213,35 +231,53 @@ void footprint_semantics() {
   const auto single_hole = extra;
   replace(extra, "</Drill>", point("DrillArray", 1, 0) + "</Drill>"); blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
   extra = single_hole; replace(extra, "</Drill>", point("HoleTolerance", 0.01, 0.01) + "</Drill>");
-  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  const auto hole_tolerance = convert(extra, true);
+  require(hole_tolerance.ok && hole_tolerance.artifacts.front().content.find("Drill/HoleTolerance/X") != std::string::npos,
+          "孔公差须保留为绑定实际栈的原生属性");
   extra = source; replace(extra, "<Rotation>0</Rotation>", "<Rotation>1</Rotation>");
-  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  require(convert(extra, true).ok, "共同局部旋转应由原生pad角表达");
   extra = single_hole; replace(extra, point("DrillArray", 0, 0), point("DrillArray", 1, 0));
-  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  const auto offset_hole = convert(extra, true);
+  require(offset_hole.ok, "独立孔偏移应由原生焊盘栈表达");
+  const auto offset_geometry = compact(offset_hole.artifacts.front().content);
+  require(offset_geometry.find("(at 4 -4 0)") != std::string::npos &&
+          offset_geometry.find("(offsetX -1000000)") != std::string::npos &&
+          offset_geometry.find("(size 400000 400000)") != std::string::npos,
+          "1mm孔偏移须移动孔中心并补偿正铜偏移，保持孔径");
   const auto bus = convert(read("BUSPCI.xml.dfoo"), true);
-  require(bus.ok && bus.metrics.pad_count == 120 && bus.metrics.graphic_count == 10 &&
-          has(bus, "DISA_LEGACY_COMPATIBILITY"), "BUSPCI 必须恢复 120 个焊盘和 10 个图形");
+  require(bus.ok && bus.metrics.pad_count == 120 && bus.artifacts.front().content.find("BlindBuriedVia") != std::string::npos,
+          "真实BUSPCI须保留120焊盘及源类型属性并完成转换");
   extra = single_hole; replace(extra, "ThroughPad", "BlindBuriedVia");
   replace(extra, point("DrillArray", 0, 0), point("DrillArray", 0.0005, 0));
-  const auto tiny = convert(extra, true);
-  require(tiny.ok && has(tiny, "DFOO_DRILL_OFFSET_APPROXIMATED"), "历史微小偏移须有界告警");
+  const auto tiny_offset = convert(extra, true);
+  require(tiny_offset.ok && tiny_offset.artifacts.front().content.find("BlindBuriedVia") != std::string::npos,
+          "总轮廓误差预算内的微小孔中心差可表达，仍须保留原栈类型");
   replace(extra, point("DrillArray", 0.0005, 0), point("DrillArray", 0.0011, 0));
-  blocked(convert(extra, true), "TARGET_SEMANTICS_UNCONFIRMED");
+  const auto precise_offset = convert(extra, true);
+  require(precise_offset.ok && precise_offset.artifacts.front().content.find("BlindBuriedVia") != std::string::npos,
+          "独立孔偏移不受共心近似阈值限制，仍须保留原栈类型");
+  const auto precise_geometry = compact(precise_offset.artifacts.front().content);
+  require(precise_geometry.find("(at 3.0011 -4 0)") != std::string::npos &&
+          precise_geometry.find("(offsetX -1100)") != std::string::npos &&
+          precise_geometry.find("(size 400000 400000)") != std::string::npos,
+          "0.0011mm独立偏移须保持全局孔中心、铜面中心和孔径");
 }
 
 void legacy_fields_and_zero_paste_boundary() {
   auto source = read("cpp/tests/fixtures/standard-symbol.dsym");
   replace(source, "</Symbol>", "<Purpose/><IsHomogeneous>false</IsHomogeneous><Tolerance>"
       "<IsZero>true</IsZero><LimitsValue>1e-8</LimitsValue><ToleranceType>DistanceTolerance</ToleranceType></Tolerance></Symbol>");
-  const auto symbol_result = convert(source);
-  require(symbol_result.ok && has(symbol_result, "DISA_LEGACY_COMPATIBILITY"), "历史空用途、公差应告警而非阻断");
+  const auto tolerance = convert(source);
+  require(tolerance.ok && tolerance.artifacts.front().content.find("Tolerance/0/Limit") != std::string::npos &&
+          tolerance.artifacts.front().content.find("DistanceTolerance") != std::string::npos,
+          "合法几何容差必须保存为原生语义属性，不能再仅拒绝或忽略");
   replace(source, "1e-8", "nan"); blocked(convert(source), "INVALID_DISA_NUMBER");
   source = read("cpp/tests/fixtures/standard-smd.dfoo");
   replace(source, "</PadStack>", "<LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>empty</RegularPad></LayerPadShape></PadStack>");
   replace(source, "</root>", "<Rectangle><ID>zero</ID><Width>0</Width><Height>0</Height></Rectangle>"
       "<PadShape><ID>empty</ID><Shape>zero</Shape></PadShape></root>");
   const auto paste = convert(source, true);
-  require(paste.ok && has(paste, "DFOO_EMPTY_PASTE_OMITTED") &&
+  require(paste.ok &&
           paste.artifacts.front().content.find("mask_past_top") == std::string::npos, "零锡膏不生成几何");
   auto bad = source; replace(bad, "TopPasteMaskLayer", "BottomLayer");
   blocked(convert(bad, true), "INVALID_DISA_GEOMETRY");
@@ -331,7 +367,8 @@ void empty_rectangle_chamfers() {
       blocked(with_fields(nested), "INVALID_DISA_SCALAR");
       check_object(nested, "UNSUPPORTED_DISA_FIELD");
       const auto nonzero = with_fields(field(name, "0.29"));
-      require(nonzero.ok && has(nonzero, "DISA_LEGACY_COMPATIBILITY"), "非零倒角保留既有兼容行为");
+      require(nonzero.ok && compact(nonzero.artifacts.front().content) == compact(baseline.artifacts.front().content),
+              "未声明活动角时非零倒角尺寸不改变普通矩形");
     }
     auto empty_width = source;
     replace(empty_width, "<Width>2</Width>", "<Width/>");
@@ -369,9 +406,8 @@ void fill_and_visibility() {
   auto conflict = hidden_source;
   replace(conflict, "</SymbolShape>", "<LineColor>A00000FF</LineColor></SymbolShape>");
   const auto official = convert(conflict);
-  require(official.ok && has(official, "SYMBOL_LINE_VISIBILITY_CONFLICT") &&
-          compact(official.artifacts.front().content).find("(circle") != std::string::npos,
-          "不透明线色冲突时按官方导入保留无填充轮廓");
+  require(official.ok && compact(official.artifacts.front().content).find("(circle") == std::string::npos,
+          "显式不可见的轮廓不能因非透明颜色重新变为可见");
   replace(conflict, "A00000FF", "A0000000");
   require(compact(convert(conflict).artifacts.front().content).find("(circle") == std::string::npos,
           "全透明轮廓与不可见填充不得输出图形");

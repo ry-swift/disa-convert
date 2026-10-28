@@ -13,7 +13,6 @@
 #include <shellapi.h>
 #endif
 
-#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -27,8 +26,6 @@
 
 namespace {
 
-constexpr std::size_t kDefaultMaxBytes = 32U * 1024U * 1024U;
-
 struct CliOptions {
   bool convert = false;
   bool help = false;
@@ -37,7 +34,8 @@ struct CliOptions {
   std::optional<std::string> output;
   std::string input_format = "auto";
   std::string output_format = "auto";
-  std::size_t max_bytes = kDefaultMaxBytes;
+  std::size_t max_bytes = disa_converter::kDefaultConversionMaxBytes;
+  std::size_t max_curve_segments = disa_converter::kDefaultCurveSegments;
 };
 
 struct ParseOutcome {
@@ -77,7 +75,7 @@ std::optional<std::size_t> parse_size(std::string_view value) {
   if (value.empty()) return std::nullopt;
   std::size_t parsed = 0;
   for (char ch : value) {
-    if (!std::isdigit(static_cast<unsigned char>(ch))) return std::nullopt;
+    if (ch < '0' || ch > '9') return std::nullopt;
     const auto digit = static_cast<std::size_t>(ch - '0');
     if (parsed > (std::numeric_limits<std::size_t>::max() - digit) / 10U) return std::nullopt;
     parsed = parsed * 10U + digit;
@@ -110,6 +108,7 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
   bool seen_input_format = false;
   bool seen_output_format = false;
   bool seen_max_bytes = false;
+  bool seen_max_curve_segments = false;
   for (; index < args.size() && !outcome.error; ++index) {
     const auto& arg = args[index];
     auto duplicate = [&](bool& seen) {
@@ -151,6 +150,14 @@ ParseOutcome parse_args(const std::vector<std::string>& args) {
       const auto parsed = parse_size(*value);
       if (!parsed) outcome.error = disa_converter::argument_error_result("--max-bytes must be a non-negative integer");
       else outcome.options.max_bytes = *parsed;
+    } else if (arg == "--max-curve-segments") {
+      if (duplicate(seen_max_curve_segments)) break;
+      const auto value = value_after(arg);
+      if (!value) break;
+      const auto parsed = parse_size(*value);
+      if (!parsed || *parsed == 0 || *parsed > disa_converter::kMaxCurveSegments)
+        outcome.error = disa_converter::argument_error_result("--max-curve-segments must be an integer in 1..1048576");
+      else outcome.options.max_curve_segments = *parsed;
     } else {
       outcome.error = disa_converter::argument_error_result("Unknown option: " + arg);
     }
@@ -266,6 +273,8 @@ int main(int argc, char** argv) {
         .batch_files = input.batch_files,
         .input_directory_name = input.directory_name,
         .source_bytes = input.source_bytes,
+        .max_bytes = parsed.options.max_bytes,
+        .max_curve_segments = parsed.options.max_curve_segments,
     }, input.content);
     result = write_artifacts(std::move(result), parsed.options, input);
     return emit(result, result.ok ? "ok" : "conversion failed");

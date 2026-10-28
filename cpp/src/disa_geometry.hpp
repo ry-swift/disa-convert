@@ -1,4 +1,6 @@
 #pragma once
+#include "disa_converter/converter.hpp"
+#include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
 #include <array>
 #include <span>
@@ -6,11 +8,36 @@
 
 namespace disa_converter::detail {
 inline constexpr double kGeometryTolerance = 0.001;
-inline constexpr std::size_t kGeometryMaxSegments = 4096;
+inline constexpr std::size_t kGeometryMaxSegments = kDefaultCurveSegments;
+inline constexpr std::size_t kGeometryMaxWork = 8U * 1024U * 1024U;
+class GeometryResourceLimit : public std::length_error {
+ public:
+  using std::length_error::length_error;
+};
+class GeometryPrecisionLimit : public std::runtime_error {
+ public:
+  using std::runtime_error::runtime_error;
+};
+struct ArcAngles {
+  double start;
+  double sweep;
+  bool full_circle = false;
+};
+ArcAngles normalize_arc_angles(double begin, double end, double max_radius, Point2D center = {});
+void validate_geometry_segments(std::size_t max_segments);
+void validate_target_polyline(std::span<const Point2D> points);
+void validate_target_circle(double radius);
+void validate_simple_polygon(std::span<const Point2D> points);
+bool snap_computed_ring_endpoints(std::vector<Point2D>& points, double scale, bool computed_start = false);
 Point2D rotate_translate(Point2D local, Point2D origin, double radians);
 std::array<Point2D, 4> rectangle_corners(Point2D origin, double width, double height, double radians);
 Point2D circle_point(Point2D center, double radius, double angle);
-std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, double end);
-std::vector<Point2D> sample_bezier(std::span<const Point2D> controls);
-void append_connected(std::vector<Point2D>& result, std::span<const Point2D> segment);
+std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, double end,
+                              std::size_t max_segments = kGeometryMaxSegments);
+std::vector<Point2D> sample_bezier(std::span<const Point2D> controls,
+                                 std::size_t max_segments = kGeometryMaxSegments,
+                                 std::size_t* remaining_work = nullptr);
+void append_connected(std::vector<Point2D>& result, std::span<const Point2D> segment,
+                      std::size_t max_segments = kGeometryMaxSegments, bool source_zero_line = false,
+                      std::optional<double> previous_computed_scale = std::nullopt);
 }  // namespace disa_converter::detail

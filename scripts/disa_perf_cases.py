@@ -19,6 +19,7 @@ class Case:
     real: bool = False
     readback: bool = True
     success: bool = True
+    max_bytes: int | None = None
 
 
 def root(body: str) -> str:
@@ -51,7 +52,8 @@ def geometry(count: int, kind: str) -> str:
 
 
 def pads(count: int, unique: bool) -> str:
-    objects = ["<Rectangle><ID>rect</ID><Width>2</Width><Height>1</Height></Rectangle>"
+    objects = ["<Rectangle><ID>rect</ID><Position><X>-1</X><Y>0.5</Y></Position>"
+               "<Width>2</Width><Height>1</Height></Rectangle>"
                "<PadShape><ID>shape</ID><Shape>rect</Shape></PadShape>"]
     for i in range(count if unique else 1):
         objects.append(f"<PadStack><ID>stack{i}</ID><Name>stack-name-{i}</Name>"
@@ -70,11 +72,12 @@ def make_cases(directory: Path, repo: Path) -> list[Case]:
     directory.mkdir(parents=True, exist_ok=False)
     cases = [
         Case("real-logo", REAL_ROOT / "footprint/footprint/footprints/LOGO-OB.xml.dfoo",
-             "disa-xml-dfoo", True, True),
+             "disa-xml-dfoo", real=True, readback=False, success=False),
         Case("real-tqfp100", REAL_ROOT / "footprint/footprint/footprints/"
-             "TQFP-100_L14.0-W14.0-P0.50-LS16.0-BL.xml.dfoo", "disa-xml-dfoo", True, True),
+             "TQFP-100_L14.0-W14.0-P0.50-LS16.0-BL.xml.dfoo", "disa-xml-dfoo",
+             real=True, readback=False, success=False),
         Case("real-160pin", REAL_ROOT / "symbols/video_schlib_S5933_PQ160.xml.dsym",
-             "disa-xml-dsym", True, True),
+             "disa-xml-dsym", real=True, readback=False, success=False),
     ]
 
     def add(name: str, text: str, family: str = "dsym", **flags) -> None:
@@ -127,9 +130,9 @@ def make_cases(directory: Path, repo: Path) -> list[Case]:
     add("stack-name-id-overlap", pads(2, True).replace("stack-name-0", "stack1"), "dfoo")
     # 用空白填满容量边界，避免巨大对象图使测试本身占据无界内存。
     boundary = root("<Symbol><ID>s</ID><Name>boundary</Name></Symbol>")
-    add("input-limit", boundary + " " * (5 * 1024 * 1024 - len(boundary)))
+    add("input-limit", boundary + " " * (5 * 1024 * 1024 - len(boundary)), max_bytes=5 * 1024 * 1024)
     add("input-over-limit", boundary + " " * (5 * 1024 * 1024 + 1 - len(boundary)),
-        readback=False, success=False)
+        readback=False, success=False, max_bytes=5 * 1024 * 1024)
     for family, fixture in (("dsym", source), ("dfoo", footprint)):
         batch = directory / f"batch-{family}"
         batch.mkdir()

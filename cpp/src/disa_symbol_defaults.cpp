@@ -94,6 +94,14 @@ void project_subpart_properties(SymbolIR& symbol) {
       }
     }
   }
+  for (auto& unit : symbol.units) {
+    std::erase_if(unit.properties, [&](const auto& property) {
+      if (property.hidden != true) return false;
+      return std::any_of(symbol.properties.begin(), symbol.properties.end(), [&](const auto& parent) {
+        return parent.key == property.key && parent.value == property.value;
+      });
+    });
+  }
 }
 
 void apply_pin_display_options(SymbolIR& symbol) {
@@ -103,8 +111,10 @@ void apply_pin_display_options(SymbolIR& symbol) {
       if (pin.hidden == true) continue;
       const auto& text = names ? pin.name : pin.number;
       const auto& at = names ? pin.name_at : pin.number_at;
+      const auto& effects = names ? pin.name_effects : pin.number_effects;
       if (!text || text->empty()) continue;
       any = true;
+      if (effects && effects->hidden == true) continue;
       // 标签必须完整定位，才能全局隐藏原生标签；混合位置不能输出两套文字。
       if (!at) return false;
     }

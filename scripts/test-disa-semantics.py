@@ -5,12 +5,51 @@ import os
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 from verify_disa_semantics import children, one, read_tree, verify
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+def fidelity_dual_source(historical):
+    root = ET.fromstring(historical)
+    for node in root.iter():
+        node.tag = node.tag.rsplit("}", 1)[-1]
+    root.set("xmlns", "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage")
+    objects = {node.findtext("ID"): node for node in root}
+    for identity, key, value in (("refA", "Reference", "D?A"), ("refB", "Reference", "D?A"),
+                                  ("valueA", "Value", "COMMON_VALUE"), ("valueB", "Value", "COMMON_VALUE"),
+                                  ("footprint", "Footprint", "FP"), ("datasheet", "Datasheet", "DATA")):
+        attribute = objects.get(identity)
+        if attribute is None:
+            attribute = ET.SubElement(root, "SymbolAttribute")
+            ET.SubElement(attribute, "ID").text = identity
+        for field, content in (("Key", key), ("Value", value), ("ValueVisible", "false")):
+            child = attribute.find(field)
+            if child is None:
+                child = ET.SubElement(attribute, field)
+            child.text = content
+    for index, part in enumerate(root.find("Symbol").findall("SubPart")):
+        for ref in list(part.findall("Shapes")):
+            if ref.text in ("secretA", "shared", "custom"):
+                part.remove(ref)
+        for identity in ("footprint", "datasheet", f"caption{index}"):
+            ET.SubElement(part, "Shapes").text = identity
+        text = ET.SubElement(root, "Text2D")
+        ET.SubElement(text, "ID").text = f"captionText{index}"
+        ET.SubElement(text, "FontSize").text = "1"
+        origin = ET.SubElement(text, "OriginPoint")
+        ET.SubElement(origin, "X").text = str(index * 10 + 2)
+        ET.SubElement(origin, "Y").text = "3"
+        ET.SubElement(text, "Rotation").text = "1.5707963267948966" if index == 0 else "0"
+        ET.SubElement(text, "Text").text = "LABEL_A" if index == 0 else "LABEL_B"
+        graphic = ET.SubElement(root, "SymbolText")
+        ET.SubElement(graphic, "ID").text = f"caption{index}"
+        ET.SubElement(graphic, "Text").text = f"captionText{index}"
+    return ET.tostring(root, encoding="unicode")
 
 
 def main():
@@ -68,7 +107,9 @@ def main():
                 continue
             raise AssertionError("独立回读未发现篡改")
 
-        dual = (REPO / "cpp/tests/fixtures/subparts.dsym").read_text(encoding="utf-8")
+        historical_dual = (REPO / "cpp/tests/fixtures/subparts.dsym").read_text(encoding="utf-8")
+        convert(historical_dual, success=False)
+        dual = fidelity_dual_source(historical_dual)
         dual_source, dual_outputs = convert(dual)
         dual_tree = read_tree(dual_outputs[0])
         for mutation in range(10):
@@ -97,13 +138,13 @@ def main():
                 next(p for p in children(parent, "property") if p[1] == "Reference")[2] = "D?B"
             elif mutation == 5:
                 # 90 度的普通文本误写成 90 时，目标解释为 9 度。
-                one(next(t for t in children(units[0], "text") if t[1] == "D?A"), "at")[3] = "90"
+                one(next(t for t in children(units[0], "text") if t[1] == "LABEL_A"), "at")[3] = "90"
             elif mutation == 6:
                 one(next(p for p in children(parent, "property") if p[1] == "Reference"), "effects").remove("hide")
             elif mutation == 7:
-                one(next(t for t in children(units[0], "text") if t[1] == "D?A"), "effects").append("hide")
+                one(next(t for t in children(units[0], "text") if t[1] == "LABEL_A"), "effects").append("hide")
             elif mutation == 8:
-                one(next(t for t in children(units[0], "text") if t[1] == "SECRET_A"), "effects").remove("hide")
+                next(t for t in children(units[1], "text") if t[1] == "LABEL_B")[1] = "WRONG_B"
             else:
                 parent.remove(next(p for p in children(parent, "property") if p[1] == "Reference"))
             tampered = work / "tampered-unit.gsym"
@@ -113,8 +154,8 @@ def main():
             except ValueError:
                 continue
             raise AssertionError("独立回读未发现子单元篡改")
-        convert(dual.replace("<Text>pn1t</Text>", ""))
-        convert(dual.replace("<Text>nn1t</Text>", ""))
+        convert(dual.replace("<Text>pn1t</Text>", ""), success=False)
+        convert(dual.replace("<Text>nn1t</Text>", ""), success=False)
 
         for missing in range(1, 4):
             xml = dual
@@ -152,7 +193,7 @@ def main():
             convert(bad, success=False)
         convert(footprint.replace("<Width>2", "<Width>1e308"), "dfoo", False)
         convert(footprint.replace("<RegularPad>shape</RegularPad>",
-                                  "<RegularPad>shape</RegularPad><AntiPad>shape</AntiPad>"), "dfoo", False)
+                                  "<RegularPad>shape</RegularPad><AntiPad>shape</AntiPad>"), "dfoo")
         multi = footprint.replace("</root>", "<Footprint><ID>second</ID><Name>B</Name></Footprint></root>")
         _, split = convert(multi, "dfoo")
         assert len(split) == 2 and all("__fp_" in p.name for p in split)

@@ -135,13 +135,19 @@ std::string print_s_expr_document(const SExprDocument& document, const SExprPrin
   return out.str();
 }
 
+double quantize_s_expr_decimal(double value) {
+  if (!std::isfinite(value) || !std::isfinite(value * kSExprDecimalScale))
+    throw std::invalid_argument("目标数值超出有限六位小数表达范围");
+  const auto rounded = std::round(value * kSExprDecimalScale) / kSExprDecimalScale;
+  return rounded == 0 ? 0.0 : rounded;
+}
+
 std::string format_s_expr_decimal(double value) {
-  // 新构造的坐标和尺寸最多保留四位小数；解析自源文件的数字仍由 raw 保真输出，不经过这里规范化。
-  const double rounded = std::round(value * 10000.0) / 10000.0;
-  const double normalized = std::abs(rounded) < 0.00005 ? 0.0 : rounded;
+  // 目标坐标与尺寸共用六位量化；源数字的 raw 文本仍原样输出。
+  const double normalized = quantize_s_expr_decimal(value);
 
   std::ostringstream out;
-  out << std::fixed << std::setprecision(4) << normalized;
+  out << std::fixed << std::setprecision(kSExprDecimalPlaces) << normalized;
   std::string text = out.str();
   while (text.size() > 1U && text.back() == '0') {
     text.pop_back();

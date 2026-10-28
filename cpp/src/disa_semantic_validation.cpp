@@ -1,5 +1,6 @@
 #include "disa_semantics.hpp"
 #include "disa_standard.hpp"
+#include "disa_source_constraints.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -44,15 +45,19 @@ std::string_view reference_types(std::string_view owner, std::string_view field)
   if (owner == "Footprint") return "Pad";
   if (owner == "Pad") return "PadStack";
   if (owner == "LayerPadShape") return "PadShape";
-  if (owner == "FootprintRegion") return "Polygon2D";
+  if (owner == "FootprintRegion" || owner == "FontSubsetting") return "Polygon2D|Donut|Stroke";
+  if (owner == "Polygon2D") return "Circle2D|Ellipse2D|Polycurve2D|Rectangle|NGON";
+  // 22 §4.2.4 的 Shape 使用环/曲线显示规则；不能把 Face2D 的孔面混入该角色。
+  if (owner == "SymbolShape")
+    return "LineSegment2D|Arc2D|Circle2D|Ellipse2D|EllipticArc2D|BezierCurve2D|Polycurve2D|Rectangle|NGON";
   return "LineSegment2D|Arc2D|Circle2D|Ellipse2D|EllipticArc2D|BezierCurve2D|Polycurve2D|Polygon2D|Rectangle|Donut|NGON|Stroke";
 }
 }  // namespace
 
-SemanticDocument read_semantic_document(std::string_view source, bool footprint) {
+SemanticDocument read_semantic_document(std::string_view source, bool footprint, const DisaXmlLimits& limits) {
   SemanticDocument result;
   result.footprint = footprint;
-  result.xml = parse_disa_xml_document(source);
+  result.xml = parse_disa_xml_document(source, limits);
   for (const auto& d : result.xml.diagnostics)
     result.diagnostics.push_back({d.severity, d.code, d.message + " (" + d.path + ")", "parser"});
   if (!result.diagnostics.empty() || !result.xml.root_index) return result;
@@ -133,6 +138,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint)
   validate = [&](std::size_t object, std::size_t node, std::string_view owner) {
     const auto definitions = schema.find(owner);
     if (definitions == schema.end()) return;
+    for (const auto& diagnostic : validate_source_constraints(doc, node, owner, names))
+      result.diagnostics.push_back({diagnostic.severity, diagnostic.code,
+          diagnostic.message + " (" + diagnostic.path + ")", "parser"});
     std::unordered_map<std::string, unsigned> counts;
     for (auto child : doc.nodes[node].children) {
       const auto& value_node = doc.nodes[child];

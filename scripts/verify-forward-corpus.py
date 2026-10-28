@@ -12,6 +12,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 sys.dont_write_bytecode = True
 from verify_disa_semantics import children, read_tree, verify, xml_root
+from corpus_fidelity_report import (source_facts, verified_facts, sum_facts, remaining_issues,
+                                    baseline_records, compare_baseline)
 
 
 REMOVED_MARKER = ("__disa_converter_" + "ast_v1__").encode()
@@ -88,9 +90,11 @@ def convert(cli: Path, source: Path, output: Path, expected_metrics: dict[str, i
     )
     output.with_name(output.name + ".stdout.json").write_text(completed.stdout, encoding="utf-8")
     output.with_name(output.name + ".stderr.txt").write_text(completed.stderr, encoding="utf-8")
+    document = json.loads(completed.stdout)
+    if document.get("schemaVersion") != "2.0" or document.get("exitCode") != completed.returncode:
+        raise ValueError("进程退出码与 stdout 合同不一致")
     if completed.returncode != 0:
         raise AssertionError(f"{source}: exit {completed.returncode}: {completed.stderr.strip()}")
-    document = json.loads(completed.stdout)
     metrics = document.get("metrics", {})
     check_outputs(document, [source], output)
     if expected_metrics and any(metrics.get(key) != value for key, value in expected_metrics.items()):
@@ -115,13 +119,22 @@ def geometry_signature(tree: list) -> dict:
                      for pin in children(unit, "pin")]}
 
 
-def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
+def valid_rejection(document: dict) -> bool:
+    return (document.get("schemaVersion") == "2.0" and document.get("ok") is False and
+            document.get("exitCode") == 1 and not document.get("artifacts") and
+            not document.get("outputFiles") and
+            any(d.get("severity") == "blocking" for d in document.get("diagnostics", [])))
+
+
+def verify_recursive(cli: Path, root: Path, baseline: Path | None, audit_fidelity: bool = False,
+                     baseline_report: Path | None = None) -> None:
     files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".dsym", ".dfoo"))
     if not files:
         raise AssertionError("recursive corpus is empty")
     before = snapshot(root, files)
     output_root = Path(tempfile.mkdtemp(prefix="disa-native-verified-"))
     records, batches = [], []
+    previous = baseline_records(baseline_report)
     groups: dict[tuple[Path, str], list[Path]] = defaultdict(list)
     try:
         for source in files:
@@ -131,9 +144,11 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
             item = {"source": relative.as_posix(), "sourceSha256": sha256(source), "output": str(output), "ok": False,
                     "officialImport": "pending", "officialBaseline": None, "targetEditor": "pending-user", "visualVerified": False}
             try:
+                item["sourceFacts"] = source_facts(source)
                 doc = convert(cli, source, output)
                 outputs = [Path(path) for path in doc["outputFiles"]]
                 item.update(ok=True, metrics=doc["metrics"],
+                            verifiedFacts=verified_facts(outputs, item["sourceFacts"]),
                             outputs=[{"output": str(path), "sha256": sha256(path)} for path in outputs],
                             warnings=dict(Counter(d["code"] for d in doc["diagnostics"])))
                 if len(outputs) == 1:
@@ -156,6 +171,11 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
                         raise AssertionError("historical pin/pad geometry changed")
             except (AssertionError, ValueError, OSError) as error:
                 item.update(ok=False, error=str(error))
+                if audit_fidelity and isinstance(error, AssertionError):
+                    stdout = output.with_name(output.name + ".stdout.json")
+                    document = json.loads(stdout.read_text(encoding="utf-8")) if stdout.is_file() else {}
+                    if valid_rejection(document) and not output.exists():
+                        item.update(rejected=True, blocking=document["diagnostics"])
             records.append(item)
             groups[source.parent, source.suffix.lower()].append(source)
         for (directory, extension), sources in sorted(groups.items()):
@@ -168,26 +188,36 @@ def verify_recursive(cli: Path, root: Path, baseline: Path | None) -> None:
             (target / "stdout.json").write_text(completed.stdout, encoding="utf-8")
             (target / "stderr.txt").write_text(completed.stderr, encoding="utf-8")
             doc = json.loads(completed.stdout)
-            outputs = check_outputs(doc, sorted(sources, key=lambda p: p.name), target)
             actual = set(target.glob("*.gsym" if extension == ".dsym" else "*.gftp"))
-            ok = completed.returncode == 0 and actual == set(outputs)
+            rejected = audit_fidelity and completed.returncode == 1 and valid_rejection(doc) and not actual
+            outputs = [] if rejected else check_outputs(doc, sorted(sources, key=lambda p: p.name), target)
+            ok = rejected or (completed.returncode == 0 and actual == set(outputs))
             batches.append({"directory": relative.as_posix(), "family": family, "files": len(sources),
                             "objects": sum(source_objects(source) for source in sources),
-                            "artifacts": len(outputs), "ok": ok})
+                            "artifacts": len(outputs), "ok": ok, "contractPassed": ok,
+                            "converted": bool(not rejected and ok), "rejected": bool(rejected)})
     finally:
         after = snapshot(root, [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".dsym", ".dfoo")])
         summary = {"cli": str(cli), "cliSha256": sha256(cli), "sourceRoot": str(root), "outputRoot": str(output_root),
                    "total": len(files), "success": sum(r["ok"] for r in records), "sourceUnchanged": before == after,
+                   "rejected": sum(bool(r.get("rejected")) for r in records),
+                   "allConverted": all(r["ok"] for r in records), "auditMode": audit_fidelity,
                    "batches": batches, "baseline": str(baseline) if baseline else None,
+                   "sourceFacts": sum_facts(records, "sourceFacts"),
+                   "verifiedFacts": sum_facts(records, "verifiedFacts"),
+                   "remaining": remaining_issues(records),
+                   "baselineComparison": compare_baseline(records, previous),
                    "officialImported": 0, "visualVerified": False}
         for name, content in (("summary.json", summary), ("results.json", records), ("source-manifest.json", before)):
             (output_root / name).write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(summary, ensure_ascii=False), flush=True)
-    if before != after or len(records) != len(files) or not all(r["ok"] for r in records) or not all(b["ok"] for b in batches):
+    if (before != after or len(records) != len(files) or
+            not all(r["ok"] or (audit_fidelity and r.get("rejected")) for r in records) or not all(b["ok"] for b in batches)):
         raise AssertionError(f"recursive corpus failed; inspect {output_root / 'results.json'}")
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--repo", type=Path, required=True)
@@ -196,6 +226,9 @@ def main() -> None:
     parser.add_argument("--dfoo", type=Path, required=True)
     parser.add_argument("--corpus-root", type=Path, help="递归验收 DSYM/DFOO 并在临时目录保留结果")
     parser.add_argument("--baseline-root", type=Path, help="历史逐文件 GSYM/GFTP 输出目录，用于关键几何比较")
+    parser.add_argument("--baseline-report", type=Path, help="此前results.json或其目录；按源摘要比较每份成功状态")
+    parser.add_argument("--audit-fidelity", action="store_true",
+                        help="逐份审计历史语料的转换或明确拒绝；不表示所有文件已转换")
     args = parser.parse_args()
 
     cli = args.cli.resolve()
@@ -222,6 +255,7 @@ def main() -> None:
                         if protected_existed else [])
 
     failure: BaseException | None = None
+    historical = []
     try:
         with tempfile.TemporaryDirectory(prefix="disa-forward-corpus-") as directory:
             output_root = Path(directory)
@@ -229,12 +263,33 @@ def main() -> None:
             convert(cli, repo / "cpp/tests/fixtures/standard-symbol.dsym", output_root / "standard.gsym")
             convert(cli, repo / "cpp/tests/fixtures/standard-smd.dfoo", output_root / "standard.gftp",
                     {"footprintCount": 1, "padCount": 1, "graphicCount": 1})
-            for index, source in enumerate(ordered):
-                convert(cli, source, output_root / f"{index:02d}.gsym")
-            convert(cli, dfoo, output_root / "BUSPCI.gftp",
-                    {"footprintCount": 1, "padCount": 120, "graphicCount": 10})
+            cases = [(source, output_root / f"{index:02d}.gsym", None) for index, source in enumerate(ordered)]
+            cases.append((dfoo, output_root / "BUSPCI.gftp",
+                          {"footprintCount": 1, "padCount": 120, "graphicCount": 10}))
+            for source, output, metrics in cases:
+                try:
+                    document = convert(cli, source, output, metrics)
+                    facts = source_facts(source)
+                    outputs = [Path(path) for path in document["outputFiles"]]
+                    historical.append({"source": str(source), "sourceSha256": sha256(source),
+                        "converted": True, "blocking": [], "sourceFacts": facts,
+                        "verifiedFacts": verified_facts(outputs, facts), "metrics": document["metrics"],
+                        "artifacts": [{"filename": path.name, "sha256": sha256(path)} for path in outputs]})
+                except AssertionError:
+                    # 审计模式只接受结构正确的拒绝，不能掩盖崩溃、IO故障或失败残留产物。
+                    document = json.loads(output.with_name(output.name + ".stdout.json").read_text(encoding="utf-8"))
+                    blocking = [d for d in document.get("diagnostics", []) if d.get("severity") == "blocking"]
+                    if (document.get("schemaVersion") != "2.0" or document.get("ok") is not False or
+                            document.get("exitCode") != 1 or not blocking or document.get("artifacts") or
+                            document.get("outputFiles") or output.exists()):
+                        raise
+                    historical.append({"source": str(source), "sourceSha256": sha256(source),
+                        "converted": False, "blocking": blocking, "sourceFacts": source_facts(source)})
+            if not args.audit_fidelity and not all(item["converted"] for item in historical):
+                failure = AssertionError("历史语料存在未转换项；使用 --audit-fidelity 查看逐项拒绝原因")
         if args.corpus_root:
-            verify_recursive(cli, args.corpus_root.resolve(), args.baseline_root.resolve() if args.baseline_root else None)
+            verify_recursive(cli, args.corpus_root.resolve(), args.baseline_root.resolve() if args.baseline_root else None,
+                             args.audit_fidelity, args.baseline_report.resolve() if args.baseline_report else None)
     except BaseException as error:
         failure = error
     finally:
@@ -250,6 +305,8 @@ def main() -> None:
         elif protected_root.exists():
             failure = AssertionError("protected GSYM root was created")
     if failure:
+        if historical:
+            print(json.dumps({"allConverted": False, "historical": historical}, ensure_ascii=False))
         raise failure
 
     status = subprocess.run(
@@ -260,8 +317,17 @@ def main() -> None:
         raise AssertionError(f"unexpected sys.dsym status: {status}")
 
     protected_state = f"present:{snapshot_digest(protected_before)}" if protected_existed else "absent"
-    print(f"standardConverted=2 historicalConverted=14+BUSPCI dsymSnapshot={snapshot_digest(dsym_before)} "
-          f"protectedSnapshot={protected_state} sys.dsym=unchanged")
+    if args.audit_fidelity:
+        print(json.dumps({"auditPassed": True, "allConverted": all(r["converted"] for r in historical),
+              "standardConverted": 2, "historicalConverted": sum(r["converted"] for r in historical),
+              "historicalTotal": len(historical), "historical": historical,
+              "sourceFacts": sum_facts(historical, "sourceFacts"),
+              "verifiedFacts": sum_facts(historical, "verifiedFacts"),
+              "remaining": remaining_issues(historical), "cliSha256": sha256(cli),
+              "sourceUnchanged": True, "sys.dsym": "unchanged", "visualVerified": False}, ensure_ascii=False))
+    else:
+        print(f"standardConverted=2 historicalConverted=14+BUSPCI dsymSnapshot={snapshot_digest(dsym_before)} "
+              f"protectedSnapshot={protected_state} sys.dsym=unchanged")
 
 
 if __name__ == "__main__":

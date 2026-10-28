@@ -83,6 +83,9 @@ SExprDocument parse_s_expr_document(std::string_view source, const SExprParseLim
 void validate_s_expr_document(std::string_view source, const SExprParseLimits& limits = {});
 std::string print_s_expr_document(const SExprDocument& document, const SExprPrintOptions& options = {});
 std::string print_s_expr_node(const SExprNode& node, const SExprPrintOptions& options = {});
+inline constexpr int kSExprDecimalPlaces = 6;
+inline constexpr double kSExprDecimalScale = 1000000.0;
+double quantize_s_expr_decimal(double value);
 std::string format_s_expr_decimal(double value);
 
 }  // namespace disa_converter

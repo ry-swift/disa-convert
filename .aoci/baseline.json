@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-10-12T07:07:35Z",
-  "updated_at": "2026-10-26T07:22:48Z",
+  "updated_at": "2026-10-28T03:30:16Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -59,9 +59,9 @@
     },
     ".planning/STATE.md": {
       "role": "index",
-      "sha256": "33b585ca1ce15defc06ab3ba1b5a3a35cfdd4def20ac8fba4d93bfdfc16ff954",
-      "size": 8473,
-      "normalized_sha256": "fe7d51e7e7f33c13200d440c85b1170a36168ae34c640fa2e7513c35b4717318"
+      "sha256": "453ba99239ecfd2ee93d4c8ec56ea731e7e80a389e19673c3fda261f99b4457a",
+      "size": 13358,
+      "normalized_sha256": "361875620964f8f3a12b15d203d45d1ff985f6e602e995d8c953f1293efef820"
     },
     ".planning/milestones/v2.0-MILESTONE-AUDIT.md": {
       "role": "index",
@@ -491,9 +491,9 @@
     },
     "AGENTS.md": {
       "role": "index",
-      "sha256": "62ca4fefb0182f306d0703122569386aadb57d0ef00945f1a1b67c2a71ceaac5",
-      "size": 14609,
-      "normalized_sha256": "b94a4f45a15a7d7d5eb5bc49a2aee81bbe33ff5299d6519bd52d8aaefb258468"
+      "sha256": "e8710f269261b474974e032e6e70fb67a06b35dd1125c7f2c4d525ecaa6c3bac",
+      "size": 16917,
+      "normalized_sha256": "2c8a5d1d9caa42b192882b5f38c7a74fcc42ecd8ab160db0354d8ead02622462"
     },
     "BUSPCI.json.dfoo": {
       "role": "index",
@@ -539,9 +539,9 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "830c0f3c114d1f05feeabdc24408316e634be0b91222e777494668bd826b9d17",
-      "size": 3268,
-      "normalized_sha256": "80e723607104d6dbb1d011e2ed8c06efcd715f4a54b62ec27fe4f5acc38a4696"
+      "sha256": "8c76fbb6edbd5f29b859103a1297867a6454759e91694bd922dfe39f3aaa92c5",
+      "size": 5553,
+      "normalized_sha256": "98d1b202386589ce71062817f2ceb38bb57ebd0af4beced33697103fa1731995"
     },
     "ROHS.gftp": {
       "role": "index",
@@ -551,9 +551,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "d797d009542ecafb33c8639d7a0c2bb6d9edd82a44a202b094bc3fad77c1c130",
-      "size": 38321,
-      "normalized_sha256": "d797d009542ecafb33c8639d7a0c2bb6d9edd82a44a202b094bc3fad77c1c130"
+      "sha256": "1b19ca36bd29677bb1ba98a06fe34022bb1a669355e40d85f81e79de09845bb8",
+      "size": 57163,
+      "normalized_sha256": "1b19ca36bd29677bb1ba98a06fe34022bb1a669355e40d85f81e79de09845bb8"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -575,9 +575,9 @@
     },
     "cpp/CMakeLists.txt": {
       "role": "index",
-      "sha256": "9378576ae647b8b8d264f98778f85e6ef16bb6e93faaa0debbf92ff07e4f1e86",
-      "size": 14254,
-      "normalized_sha256": "19273467459896b5b5b0693ee47919e0474b7f1c6b92e13497f7c49a987c1a36"
+      "sha256": "20e10c9edd5af7b2d67775e26d59d5807c93a9f24da2e969378b22dd345cb65e",
+      "size": 17969,
+      "normalized_sha256": "d43ad6b99c43b69f0e4f42f6a70437bf7dc900443c1b132f844db6cea4c9d1d0"
     },
     "cpp/CMakePresets.json": {
       "role": "index",
@@ -587,9 +587,9 @@
     },
     "cpp/README.md": {
       "role": "index",
-      "sha256": "e1cce856661ba64967e56796a2f9a86f570887bef286599e9a1927be0b7df889",
-      "size": 2436,
-      "normalized_sha256": "e1cce856661ba64967e56796a2f9a86f570887bef286599e9a1927be0b7df889"
+      "sha256": "95966242e257a6df227a79b0db4b4aaae46e3fb20a6eb1a58ff30b11ffd28213",
+      "size": 6820,
+      "normalized_sha256": "95966242e257a6df227a79b0db4b4aaae46e3fb20a6eb1a58ff30b11ffd28213"
     },
     "cpp/THIRD-PARTY-NOTICES.txt": {
       "role": "index",
@@ -638,6 +638,156 @@
       "size": 101456
     },
     "cpp/build-aoci-20261012/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_arc_compatibility_tests.dir/tests/arc_compatibility_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "02b9954bf6bfb42916b6b9069c9ba3371944538189522cdb08955fcc825b9dd3",
+      "size": 86896
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5bcbbdb09b1fc784fd98aa833cf4a4f2644645f1f0e8a644ba2d313798ec6ba",
+      "size": 67167
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b681eb15036427cb7b6718027a3ed408597fb905d450faed7ab1add5e8ffe8f8",
+      "size": 64906
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "16d903507512ef84733e263772a2616e57b8ae8b5679ec51686a992b4ce535c0",
+      "size": 98260
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90c6ed6748ca70d1ccd71996ffb8ad7a4d79b06d35b05c99832d50197ef97006",
+      "size": 71067
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_fidelity_gate_tests.dir/tests/standard_fidelity_gate_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "36e7363b3f030733ebd389d018cf4bc8b1e1070b565cc33043bf585c513c3e30",
+      "size": 23602
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_footprint_fidelity_tests.dir/tests/footprint_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "03bf9568280a7f42e7bafdb1c37b0bab7ee582348dba7eed21456f809987a7e7",
+      "size": 139590
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_footprint_font_tests.dir/tests/footprint_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "e57186e68f141ced511db2d84a8bf203533ef3752ea212a6e8431f024e35ace0",
+      "size": 78578
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_footprint_keepout_tests.dir/tests/footprint_keepout_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "df31fea20f82bad831306e83d60c0a9cb879ebbdc1c54d5dcecd344e689e6ef0",
+      "size": 124384
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_footprint_region_geometry_tests.dir/tests/footprint_region_geometry_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "1e0b75851b85f7b7857463be10678b3ab14cdab4795b4893fbaa91ab87505c80",
+      "size": 116781
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_geometry_budget_tests.dir/tests/geometry_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9159927b27e7be586c9f9bdca1d14230e353f211edbf793b970e47d3602b9dfa",
+      "size": 12091
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_geometry_precision_tests.dir/tests/geometry_precision_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "36dffb20fc2605ea06c26fd7370a5532b9b3cfceac1ad19b85354c5d7c99283c",
+      "size": 67944
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c0ae0cfec173612f2fcebe6e087651342b34cfd674ceb3538fe2b0f0d30fa819",
+      "size": 64842
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_gftp_semantic_bindings_tests.dir/tests/gftp_semantic_bindings_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9727c885706b29e85e8d671f97173b1528e472c91829a78223ce4da4d2a565d8",
+      "size": 154949
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_pad_native_geometry_tests.dir/tests/pad_native_geometry_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "18bfe1282f5cf677512f8ce948cd45f962d37da3e0d0f1bc8ac03b090a81afc0",
+      "size": 169645
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6dff69ce4408d807214c733e5ab70b5970dbf50e8c00580ccb389567adc52df9",
+      "size": 117743
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b4a0dee9a84c84d7c1ded038a4fc325d2200476158ca5cd310320ab724e0b022",
+      "size": 123046
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6ae790d8ffd258dd94cab13d44c53f05fd6d43d9a2bfe461d6e281c7008467bc",
+      "size": 72459
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_resource_budget_tests.dir/tests/resource_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6d7c8ec1d5b308812a30c67359b7274c13b9f3af490779a1915fde62d42f3a49",
+      "size": 55368
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "43dcd791371022e39d79b91395116093c33bed49e5ea5644bbcee68dcf0ecaf1",
+      "size": 134549
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b4673d301d588311ca5aaa7a7a01f7a20901aa81647fc7da6fd126d1885e708",
+      "size": 319090
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "f7454e2ca207eed7ff2e0a94248bc2d7f87ef9d7faaba0bbd0aaf9b5d3c2a6a5",
+      "size": 118160
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_symbol_color_tests.dir/tests/symbol_color_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "2b856b42e3b9acb0d51bbba057f682af55f39aaef80f9c26fd8fa1bd6e62ab2c",
+      "size": 63324
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_symbol_fidelity_scope_tests.dir/tests/symbol_fidelity_scope_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54c39b6c158f205e4b699afe1839bee28c06c8d7d4f71190505e4ea441ee82ad",
+      "size": 17133
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_symbol_fidelity_tests.dir/tests/symbol_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3910922bdc01e4610d64d98ca1abde5b416e936d77c54254b19b7011cd604b6e",
+      "size": 59470
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_symbol_font_tests.dir/tests/symbol_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b1e8c173914c80a443840b78373e50e8331c4549cb8f8ab8b5d60e531c11906",
+      "size": 35938
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_tolerance_tests.dir/tests/tolerance_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "aa0adfac631614ad32df67fb3f2539cdf5cf759236473a2fd7f44321dc45fd5a",
+      "size": 55240
+    },
+    "cpp/build-arc-20261027/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
       "role": "observe",
       "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
       "size": 38828
@@ -712,6 +862,656 @@
       "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
       "size": 38828
     },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5bcbbdb09b1fc784fd98aa833cf4a4f2644645f1f0e8a644ba2d313798ec6ba",
+      "size": 67167
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b681eb15036427cb7b6718027a3ed408597fb905d450faed7ab1add5e8ffe8f8",
+      "size": 64906
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54e3b7d12b797e638a1c7b62a8c7d7d0b4b54d839a1fdf5a3257b294fea89927",
+      "size": 95650
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90c6ed6748ca70d1ccd71996ffb8ad7a4d79b06d35b05c99832d50197ef97006",
+      "size": 71067
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_fidelity_gate_tests.dir/tests/standard_fidelity_gate_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "202def20dac7de40b77310cc7555edcde558b855fae0e0a6c6571a26195abce3",
+      "size": 20260
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_footprint_fidelity_tests.dir/tests/footprint_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c9216180c9ef5c077c47470207ec55d2ed19ef2d95c8faf8996f4a709efc6bff",
+      "size": 120791
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_geometry_budget_tests.dir/tests/geometry_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9159927b27e7be586c9f9bdca1d14230e353f211edbf793b970e47d3602b9dfa",
+      "size": 12091
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_geometry_precision_tests.dir/tests/geometry_precision_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9ef931ffa23dada7c2490f2b690503caf02ecf850c383367e30ce03f68fa138c",
+      "size": 58493
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "fdb16f8040df71a0acd272d64606f233a449a0eeb1e49e6674a9e249fdac80b6",
+      "size": 41640
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "a8f6e4f73973cf8b24a968db641d2172a927e0dfb4fa03b82de3612c94791323",
+      "size": 112347
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "fb604bfefe1cfdf0d29c673bda7549ddb9c25db6859f5cc69b1ee6060962beb6",
+      "size": 119057
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b975c8eacddc2a8446c11a5dc93a249fcc0fd96997bde6172a71e1953f001eb9",
+      "size": 51603
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_resource_budget_tests.dir/tests/resource_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "148ca5f3f0cd3df85a38c7b137bc8f3c1f33d8a0e20987568071e6a02e4dead4",
+      "size": 31161
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b178f5d2dcd28795bb61b4e30851f3be1134cf6e298d39048935d79f29e337db",
+      "size": 130729
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b4673d301d588311ca5aaa7a7a01f7a20901aa81647fc7da6fd126d1885e708",
+      "size": 319090
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27dd7e7f3cc08f6274cc83cdfecf3542ccab93cd1bb5da7104d267dc301f0d61",
+      "size": 106443
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_symbol_fidelity_scope_tests.dir/tests/symbol_fidelity_scope_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54c39b6c158f205e4b699afe1839bee28c06c8d7d4f71190505e4ea441ee82ad",
+      "size": 17133
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_symbol_fidelity_tests.dir/tests/symbol_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3910922bdc01e4610d64d98ca1abde5b416e936d77c54254b19b7011cd604b6e",
+      "size": 59470
+    },
+    "cpp/build-fidelity-20261027/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5bcbbdb09b1fc784fd98aa833cf4a4f2644645f1f0e8a644ba2d313798ec6ba",
+      "size": 67167
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b681eb15036427cb7b6718027a3ed408597fb905d450faed7ab1add5e8ffe8f8",
+      "size": 64906
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "16d903507512ef84733e263772a2616e57b8ae8b5679ec51686a992b4ce535c0",
+      "size": 98260
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90c6ed6748ca70d1ccd71996ffb8ad7a4d79b06d35b05c99832d50197ef97006",
+      "size": 71067
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_fidelity_gate_tests.dir/tests/standard_fidelity_gate_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90e2ca9d2b5f3f873797960f4b46d3985b4b240be98a295ca859ab1648899baf",
+      "size": 23602
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_footprint_fidelity_tests.dir/tests/footprint_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "03bf9568280a7f42e7bafdb1c37b0bab7ee582348dba7eed21456f809987a7e7",
+      "size": 139590
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_footprint_font_tests.dir/tests/footprint_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "e57186e68f141ced511db2d84a8bf203533ef3752ea212a6e8431f024e35ace0",
+      "size": 78578
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_footprint_keepout_tests.dir/tests/footprint_keepout_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "df31fea20f82bad831306e83d60c0a9cb879ebbdc1c54d5dcecd344e689e6ef0",
+      "size": 124384
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_footprint_region_geometry_tests.dir/tests/footprint_region_geometry_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "1e0b75851b85f7b7857463be10678b3ab14cdab4795b4893fbaa91ab87505c80",
+      "size": 116781
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_geometry_budget_tests.dir/tests/geometry_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9159927b27e7be586c9f9bdca1d14230e353f211edbf793b970e47d3602b9dfa",
+      "size": 12091
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_geometry_precision_tests.dir/tests/geometry_precision_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "36dffb20fc2605ea06c26fd7370a5532b9b3cfceac1ad19b85354c5d7c99283c",
+      "size": 67944
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c0ae0cfec173612f2fcebe6e087651342b34cfd674ceb3538fe2b0f0d30fa819",
+      "size": 64842
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_gftp_semantic_bindings_tests.dir/tests/gftp_semantic_bindings_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9727c885706b29e85e8d671f97173b1528e472c91829a78223ce4da4d2a565d8",
+      "size": 154949
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_pad_native_geometry_tests.dir/tests/pad_native_geometry_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "18bfe1282f5cf677512f8ce948cd45f962d37da3e0d0f1bc8ac03b090a81afc0",
+      "size": 169645
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6dff69ce4408d807214c733e5ab70b5970dbf50e8c00580ccb389567adc52df9",
+      "size": 117743
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b4a0dee9a84c84d7c1ded038a4fc325d2200476158ca5cd310320ab724e0b022",
+      "size": 123046
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6ae790d8ffd258dd94cab13d44c53f05fd6d43d9a2bfe461d6e281c7008467bc",
+      "size": 72459
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_resource_budget_tests.dir/tests/resource_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6d7c8ec1d5b308812a30c67359b7274c13b9f3af490779a1915fde62d42f3a49",
+      "size": 55368
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "43dcd791371022e39d79b91395116093c33bed49e5ea5644bbcee68dcf0ecaf1",
+      "size": 134549
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b4673d301d588311ca5aaa7a7a01f7a20901aa81647fc7da6fd126d1885e708",
+      "size": 319090
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "f7454e2ca207eed7ff2e0a94248bc2d7f87ef9d7faaba0bbd0aaf9b5d3c2a6a5",
+      "size": 118160
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_symbol_color_tests.dir/tests/symbol_color_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "2b856b42e3b9acb0d51bbba057f682af55f39aaef80f9c26fd8fa1bd6e62ab2c",
+      "size": 63324
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_symbol_fidelity_scope_tests.dir/tests/symbol_fidelity_scope_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54c39b6c158f205e4b699afe1839bee28c06c8d7d4f71190505e4ea441ee82ad",
+      "size": 17133
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_symbol_fidelity_tests.dir/tests/symbol_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3910922bdc01e4610d64d98ca1abde5b416e936d77c54254b19b7011cd604b6e",
+      "size": 59470
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_symbol_font_tests.dir/tests/symbol_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b1e8c173914c80a443840b78373e50e8331c4549cb8f8ab8b5d60e531c11906",
+      "size": 35938
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_tolerance_tests.dir/tests/tolerance_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "aa0adfac631614ad32df67fb3f2539cdf5cf759236473a2fd7f44321dc45fd5a",
+      "size": 55240
+    },
+    "cpp/build-fill-chamfer-20261027/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5bcbbdb09b1fc784fd98aa833cf4a4f2644645f1f0e8a644ba2d313798ec6ba",
+      "size": 67167
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b681eb15036427cb7b6718027a3ed408597fb905d450faed7ab1add5e8ffe8f8",
+      "size": 64906
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54e3b7d12b797e638a1c7b62a8c7d7d0b4b54d839a1fdf5a3257b294fea89927",
+      "size": 95650
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90c6ed6748ca70d1ccd71996ffb8ad7a4d79b06d35b05c99832d50197ef97006",
+      "size": 71067
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_fidelity_gate_tests.dir/tests/standard_fidelity_gate_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "482102f6c08c4ec6d93e3898d3023722d7b15a849148ec966588a83ea3df6aa4",
+      "size": 23574
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_footprint_fidelity_tests.dir/tests/footprint_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "dbac9b4361a0d0c542446baded331efcb01c4295a20f92bb8a70a0015fcbddbf",
+      "size": 122399
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_footprint_keepout_tests.dir/tests/footprint_keepout_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "cbaed19a2b5b5c98aa9ebaa9ee1dce8e9079c08dbf30cece3b22e8998056660b",
+      "size": 79616
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_geometry_budget_tests.dir/tests/geometry_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9159927b27e7be586c9f9bdca1d14230e353f211edbf793b970e47d3602b9dfa",
+      "size": 12091
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_geometry_precision_tests.dir/tests/geometry_precision_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "e32fbb848e714fc02eda31656cb9bab48dc30a69d76dba52062370f65e8f8699",
+      "size": 60658
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "34c71619371f1402817fec655ab812d05e1a79f31531fa4255714f612ea5ae67",
+      "size": 45844
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "47165b4a8af1ecefcd944e22aeb9ab3f83e7e796ff5cc8330fc5998202315802",
+      "size": 113349
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9d6e4f3fcbb438f296c4e1d3b94951dceba46c6ea9a433b640cbb0bb7cf8e910",
+      "size": 119205
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "5678149364ad2b56110be6786a6a9e9aeebf12cfbfc829701faa2274ca6bb81e",
+      "size": 52029
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_resource_budget_tests.dir/tests/resource_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "148ca5f3f0cd3df85a38c7b137bc8f3c1f33d8a0e20987568071e6a02e4dead4",
+      "size": 31161
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "26fbc5fb1ca399eb987cbe7e5a3f0bcec041c9857f08379fd8f8072cc0ac1f6f",
+      "size": 132256
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b4673d301d588311ca5aaa7a7a01f7a20901aa81647fc7da6fd126d1885e708",
+      "size": 319090
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "ec9dd038e39731c74af677a44c642c57b38f8670530ad9793ecfdd921c9004d2",
+      "size": 106049
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_symbol_fidelity_scope_tests.dir/tests/symbol_fidelity_scope_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54c39b6c158f205e4b699afe1839bee28c06c8d7d4f71190505e4ea441ee82ad",
+      "size": 17133
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_symbol_fidelity_tests.dir/tests/symbol_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3910922bdc01e4610d64d98ca1abde5b416e936d77c54254b19b7011cd604b6e",
+      "size": 59470
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_symbol_font_tests.dir/tests/symbol_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b1e8c173914c80a443840b78373e50e8331c4549cb8f8ab8b5d60e531c11906",
+      "size": 35938
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_symbol_polygon_tests.dir/tests/symbol_polygon_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9b8ab6de1dddfc5eb2b6feaed835d4cdc2c580b41d29959abe6814b063f22656",
+      "size": 40222
+    },
+    "cpp/build-genesis-common-20261027/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5bcbbdb09b1fc784fd98aa833cf4a4f2644645f1f0e8a644ba2d313798ec6ba",
+      "size": 67167
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b681eb15036427cb7b6718027a3ed408597fb905d450faed7ab1add5e8ffe8f8",
+      "size": 64906
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "cf4a86d2fc83cdae092ab12f2c5d72eaaa31b2540324b41d5dee0f2cfd96695f",
+      "size": 98260
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90c6ed6748ca70d1ccd71996ffb8ad7a4d79b06d35b05c99832d50197ef97006",
+      "size": 71067
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_fidelity_gate_tests.dir/tests/standard_fidelity_gate_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90e2ca9d2b5f3f873797960f4b46d3985b4b240be98a295ca859ab1648899baf",
+      "size": 23602
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_footprint_fidelity_tests.dir/tests/footprint_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "7ee97f268d9d9aea462776daee892f5aa4f945bb69330177e5e04e800e65dfc5",
+      "size": 139501
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_footprint_font_tests.dir/tests/footprint_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "e57186e68f141ced511db2d84a8bf203533ef3752ea212a6e8431f024e35ace0",
+      "size": 78578
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_footprint_keepout_tests.dir/tests/footprint_keepout_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "2bbd6a7610d23cf3cb779b57b1d4cb939a5369c08ac50c42fc2cc2d6f2314e64",
+      "size": 124384
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_footprint_region_geometry_tests.dir/tests/footprint_region_geometry_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5efa86ac4fae7b78896907e45170a9f3078ee314148de942b792028c3f501e4",
+      "size": 82323
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_geometry_budget_tests.dir/tests/geometry_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9159927b27e7be586c9f9bdca1d14230e353f211edbf793b970e47d3602b9dfa",
+      "size": 12091
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_geometry_precision_tests.dir/tests/geometry_precision_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "bfeaf76724225be607751d3eee98a800894194cea77f871863d88a671ce41e84",
+      "size": 67944
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "aac45d8b54c1f2d972055531bdfab203b3bd53c7ca69a4fc347726074e01a1c9",
+      "size": 64842
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_gftp_semantic_bindings_tests.dir/tests/gftp_semantic_bindings_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "5a8c53726363682e504d227befe5b2f0f5473d0d7f5f23b876fa6dac1e62d2eb",
+      "size": 155109
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_pad_native_geometry_tests.dir/tests/pad_native_geometry_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "763a1e057d384dbfcf90fa4ca5b563eed830882a721b0a78366b9d2c2640e1b2",
+      "size": 142644
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "7eea1d633bdb5d168248df9a742a142b558a94bf4d465c748ccb783fdf1b2873",
+      "size": 118099
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "fa7bfc04b8db28651f857109d7dc8ad5e148115f42876b7dbf891f207f81203a",
+      "size": 123062
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "381eb107b6298f4260320f733fa4196760c8aa729ba51e95231e9005c6a0e197",
+      "size": 58933
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_resource_budget_tests.dir/tests/resource_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6d7c8ec1d5b308812a30c67359b7274c13b9f3af490779a1915fde62d42f3a49",
+      "size": 55368
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "2c779e058f25ba1ee1b664d56ce6e678a55fc146d765d8c1eb56956669ac922e",
+      "size": 134141
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b4673d301d588311ca5aaa7a7a01f7a20901aa81647fc7da6fd126d1885e708",
+      "size": 319090
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90e8ed43b61b276be315682867cf2be427e0bcc47abafd5123d681bed67f5cc4",
+      "size": 118160
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_symbol_color_tests.dir/tests/symbol_color_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "96d8c72e391f680250c93ea7c46b2bb55407f4893f3c5cc46e1afcea77fb5e77",
+      "size": 63324
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_symbol_fidelity_scope_tests.dir/tests/symbol_fidelity_scope_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54c39b6c158f205e4b699afe1839bee28c06c8d7d4f71190505e4ea441ee82ad",
+      "size": 17133
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_symbol_fidelity_tests.dir/tests/symbol_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3910922bdc01e4610d64d98ca1abde5b416e936d77c54254b19b7011cd604b6e",
+      "size": 59470
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_symbol_font_tests.dir/tests/symbol_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b1e8c173914c80a443840b78373e50e8331c4549cb8f8ab8b5d60e531c11906",
+      "size": 35938
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_tolerance_tests.dir/tests/tolerance_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "aa0adfac631614ad32df67fb3f2539cdf5cf759236473a2fd7f44321dc45fd5a",
+      "size": 55240
+    },
+    "cpp/build-native-pads-20261027/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_cli_io_tests.dir/tests/cli_io_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "27a504835df55a8ae81855087c5c37fcd492e824f7ba4bad26a8bba3a7d9c41e",
+      "size": 90241
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_contract_tests.dir/tests/conversion_contract_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d5bcbbdb09b1fc784fd98aa833cf4a4f2644645f1f0e8a644ba2d313798ec6ba",
+      "size": 67167
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_custom_layer_tests.dir/tests/dfoo_custom_layer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b681eb15036427cb7b6718027a3ed408597fb905d450faed7ab1add5e8ffe8f8",
+      "size": 64906
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_edge_tests.dir/tests/converter_edge_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "61829836d932a349fa8c5fab8e40473a91a439501efb2dab431452dbd3821216",
+      "size": 98296
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_ellipse_tests.dir/tests/symbol_ellipse_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "90c6ed6748ca70d1ccd71996ffb8ad7a4d79b06d35b05c99832d50197ef97006",
+      "size": 71067
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_fidelity_gate_tests.dir/tests/standard_fidelity_gate_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "482102f6c08c4ec6d93e3898d3023722d7b15a849148ec966588a83ea3df6aa4",
+      "size": 23574
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_footprint_fidelity_tests.dir/tests/footprint_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "be7639c1981ffbabcfa88cb84f97fd5430f8cb63da8b536550d98de56a54709e",
+      "size": 135019
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_footprint_font_tests.dir/tests/footprint_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3b23a728df0d5eb65fab418bd53eadd5168264d7c9964504ca4b0f921f086f22",
+      "size": 58588
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_footprint_keepout_tests.dir/tests/footprint_keepout_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "cbaed19a2b5b5c98aa9ebaa9ee1dce8e9079c08dbf30cece3b22e8998056660b",
+      "size": 79616
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_geometry_budget_tests.dir/tests/geometry_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "9159927b27e7be586c9f9bdca1d14230e353f211edbf793b970e47d3602b9dfa",
+      "size": 12091
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_geometry_precision_tests.dir/tests/geometry_precision_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c91e18540cd95e430ef6fd531d51581d24761ecf2351764c8596f2eeabff5da3",
+      "size": 65834
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_gftp_guard_tests.dir/tests/gftp_guard_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6f9ce42b7cb52b20056e4319b1276c9865c3975386f234d6dd3d6a981fb08a64",
+      "size": 60828
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_gftp_semantic_bindings_tests.dir/tests/gftp_semantic_bindings_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "d2b73a9715f382303da8313b8043177f24afbb44b4c1af41475e4c79806e6770",
+      "size": 150193
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_padstack_index_tests.dir/tests/padstack_index_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "501bcf0679da4204742e0cc16f8c9581e471206e70702440ee18479e3e9bb66f",
+      "size": 118185
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_parse_projection_tests.dir/tests/parse_projection_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "1c8cb0e8f6f172e67c7b6219fd423415c42e5c238b202aad93548e5ab878d235",
+      "size": 133396
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_rectangle_chamfer_tests.dir/tests/rectangle_chamfer_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "a1e27fa1c14b408fd5910c3379954830c76b7ff60f6a0d57f09b35fa8dbe3df0",
+      "size": 57919
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_resource_budget_tests.dir/tests/resource_budget_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "6d7c8ec1d5b308812a30c67359b7274c13b9f3af490779a1915fde62d42f3a49",
+      "size": 55368
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_sexpr_tests.dir/tests/sexpr_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "c302ba97a468fb1bfa65e725e262a4b43f3425ecaf5cc561e13ba6d1bf54b2e3",
+      "size": 18944
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_standard_tests.dir/tests/standard_rules_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "914842f1a9fd57249e96f47c736836b5598655f626c33a15467fbc172f038b54",
+      "size": 133595
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_stdout_schema_tests.dir/tests/stdout_schema_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b4673d301d588311ca5aaa7a7a01f7a20901aa81647fc7da6fd126d1885e708",
+      "size": 319090
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_subpart_tests.dir/tests/symbol_subpart_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "1bd6c5be48696878e38ee0e840a93ed2ae22901a9a48176ecbcac629252d2e3b",
+      "size": 116673
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_symbol_color_tests.dir/tests/symbol_color_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "bf659ff41aa9e18ddd33f9a71ad84c07474e62a3adfaa5687daaf6dcca4f3c52",
+      "size": 62432
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_symbol_fidelity_scope_tests.dir/tests/symbol_fidelity_scope_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "54c39b6c158f205e4b699afe1839bee28c06c8d7d4f71190505e4ea441ee82ad",
+      "size": 17133
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_symbol_fidelity_tests.dir/tests/symbol_fidelity_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "3910922bdc01e4610d64d98ca1abde5b416e936d77c54254b19b7011cd604b6e",
+      "size": 59470
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_symbol_font_tests.dir/tests/symbol_font_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "0b1e8c173914c80a443840b78373e50e8331c4549cb8f8ab8b5d60e531c11906",
+      "size": 35938
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_tolerance_tests.dir/tests/tolerance_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "aa0adfac631614ad32df67fb3f2539cdf5cf759236473a2fd7f44321dc45fd5a",
+      "size": 55240
+    },
+    "cpp/build-semantic-fields-20261027/CMakeFiles/disa_converter_xml_document_tests.dir/tests/disa_xml_document_test.cpp.obj": {
+      "role": "observe",
+      "sha256": "b624d31124435b5e2686e766276c59f40b61e37998c1592983bbc557ac0e5e58",
+      "size": 38828
+    },
     "cpp/cli/artifact_filename.cpp": {
       "role": "index",
       "sha256": "5dda7c5de77b30859d67781a6f9853e74d54565c1f078fe3470b23594e2a2e4a",
@@ -744,9 +1544,9 @@
     },
     "cpp/cli/main.cpp": {
       "role": "index",
-      "sha256": "acb6d6978fd5bb5cc7138c2455d7550c4b604481436428596330dfcd324dd035",
-      "size": 11735,
-      "normalized_sha256": "e688dfd0bc14bd65b72e2064b757e2182da916ef2aae0fcd9fbd116edc6a6edd"
+      "sha256": "bf1b747c450675444796f698725765413f8047e5d81221353d1eed215ea8313e",
+      "size": 12364,
+      "normalized_sha256": "5761f7c8f3629dcb3013e93b2b87a88c3d701a460c2a8ac6c9d4d9641f0dd421"
     },
     "cpp/cli/path_utf8.hpp": {
       "role": "index",
@@ -774,9 +1574,9 @@
     },
     "cpp/include/disa_converter/converter.hpp": {
       "role": "index",
-      "sha256": "126e6d61fdeda7c999ce1027bf2dff19dab65c8f948aa3b6b3e22060edc20f2d",
-      "size": 580,
-      "normalized_sha256": "a29cb016241784be491fafb51a3916ed47cb424d7529ac7560d4c082c522e891"
+      "sha256": "9ce293f0ab8bf18bab7a8daf37f05026d35937ad62b32eef654f3b75dc5f0c20",
+      "size": 897,
+      "normalized_sha256": "19f7a132718ac863d307e2a2dc748da76fc45ad82d6da2013ee0d4dae475657b"
     },
     "cpp/include/disa_converter/core_contract.hpp": {
       "role": "index",
@@ -786,15 +1586,15 @@
     },
     "cpp/include/disa_converter/disa.hpp": {
       "role": "index",
-      "sha256": "7287201d71a1a44be4e36a54d019624c70ca13d37c27a872197c785256870991",
-      "size": 3840,
-      "normalized_sha256": "0e0d6e6c5f4df48889ae0de7a910a448bf92a32b67c60e5551b3e93d7b7d41d1"
+      "sha256": "5272e863cdfc098addcfa900d4e0743a525d252a050f35a128c88dca44f84947",
+      "size": 4879,
+      "normalized_sha256": "268b5361db171943cb19a179feeafecee5c21e6f4dc736c724d9b31a49151ee5"
     },
     "cpp/include/disa_converter/footprint.hpp": {
       "role": "index",
-      "sha256": "f39ba0f09fdd517fa51c363da310ec7b51ca82fd6eb4087ffab28faca33fd0ec",
-      "size": 6230,
-      "normalized_sha256": "6db722ee29cf7b15e4b8f8f176921cdad37ab251307c2eeb5764ee39be1ff28c"
+      "sha256": "3b61b86bbd196c345a6d79adbc60e905b1561eaf54e413293ede0d367827a90d",
+      "size": 7800,
+      "normalized_sha256": "0cfde642893ea700427ef308d2d03cfb76dd1d1e4fe31c7f1e754565a77c9358"
     },
     "cpp/include/disa_converter/formats.hpp": {
       "role": "index",
@@ -804,51 +1604,81 @@
     },
     "cpp/include/disa_converter/sexpr.hpp": {
       "role": "index",
-      "sha256": "2aefed6843f03103be3935af02f7391c8f3f8be1bfb1b4de70dad70a8879699e",
-      "size": 2684,
-      "normalized_sha256": "b1bd04f7a05399c1d2960b824bca642b85a9c6a2013398fae0c1281c4b0b40dc"
+      "sha256": "9a9f2dfe0841d8eab9423656672164d585b3e0a2e3f1e9f615df21b75b90ed10",
+      "size": 2835,
+      "normalized_sha256": "8927a367c7b9386bea92729b16a3b7240c9fb213e769ac312fa3bda593720e19"
     },
     "cpp/include/disa_converter/symbol.hpp": {
       "role": "index",
-      "sha256": "22d3d7cfb23b1d02b865107b46ec6b270c256d12c5a9368e920cf28c20bf868c",
-      "size": 2715,
-      "normalized_sha256": "d3f326042f89447a646899769791aa1691dfb59d837f3a8efea61d67abbd4531"
+      "sha256": "f1db501873c76da64457cd9b6a493a3d7abd3d6e9c36c54cc2e174bc1fbe9246",
+      "size": 4243,
+      "normalized_sha256": "7db75d92a56e2b317f194c453eed5d8601b42aa62ef66f3f3912c33957a633bd"
     },
     "cpp/src/converter.cpp": {
       "role": "index",
-      "sha256": "99ac75f8ed3463195a2eb9a75cb2ac89ca735c1da314d1b0005c0925509be166",
-      "size": 12323,
-      "normalized_sha256": "e281e1cd8a8776f5d618444bbe28037d765dcd39de648831ffb63801e75e1268"
+      "sha256": "9ccef63a68a37b30c72c9d39d40ec0f0166a42047616c076a429887d359a6e5a",
+      "size": 13607,
+      "normalized_sha256": "f5324ad9d0ff556800e44fcf142f454bb4c30a9d28942830cf86a79a0bb2b41c"
     },
     "cpp/src/core_contract.cpp": {
       "role": "index",
-      "sha256": "e97e72c42778438f05a4c0bc788b9182104bfebd8fb31714315157fcad7f6d52",
-      "size": 5035,
-      "normalized_sha256": "8915c7c390202b3b573326286d48d382df0e41f130b52a7339a5f3da8ddc50e9"
+      "sha256": "0d3bbd6ff36fa75dac80efc73f8cd40799a1c390d2126d61c33fd91eaaaca78b",
+      "size": 5098,
+      "normalized_sha256": "87be2f27c0e24f792d42509383b88a48d1747cfc6fdb89654f869310f1fddb51"
+    },
+    "cpp/src/disa_face_geometry.cpp": {
+      "role": "index",
+      "sha256": "4f8e323d5e77631664616c0a506bc28de4ab49a61b9f8991341bf132975586a3",
+      "size": 16607,
+      "normalized_sha256": "4f8e323d5e77631664616c0a506bc28de4ab49a61b9f8991341bf132975586a3"
+    },
+    "cpp/src/disa_face_geometry.hpp": {
+      "role": "index",
+      "sha256": "7a3b9699ece23c9f4a39769e85c9c6ef24f9652e9fbe1e51145731cf61e663b9",
+      "size": 722,
+      "normalized_sha256": "7a3b9699ece23c9f4a39769e85c9c6ef24f9652e9fbe1e51145731cf61e663b9"
     },
     "cpp/src/disa_footprint_xml.cpp": {
       "role": "index",
-      "sha256": "79d5e3179166cf8d45458eba28e3dd8e7035b0303ce4fbabcef7e6193a417614",
-      "size": 19739,
-      "normalized_sha256": "9d2dc56d4be57db05f428959c24577262195bd42721808746eb6a7fba4bac965"
+      "sha256": "058735dc50401839df470e8ee16aa2dfc3ce5d00f7661028bb439b2e603f70d5",
+      "size": 23770,
+      "normalized_sha256": "5c068dc46e02bea999bc17f84faaf77dc6efcaad65ce6bf35651c8e6de7bf27c"
     },
     "cpp/src/disa_geometry.cpp": {
       "role": "index",
-      "sha256": "b1fbe03e1a39349754403633d3bdaef961810fe5b25555d811e112f27386d67b",
-      "size": 4824,
-      "normalized_sha256": "b1fbe03e1a39349754403633d3bdaef961810fe5b25555d811e112f27386d67b"
+      "sha256": "20be5a05c51e7f24c765f47ad49ba13994dbd2017f2cceca9c85ee23d7bc4606",
+      "size": 12958,
+      "normalized_sha256": "20be5a05c51e7f24c765f47ad49ba13994dbd2017f2cceca9c85ee23d7bc4606"
     },
     "cpp/src/disa_geometry.hpp": {
       "role": "index",
-      "sha256": "1e7403f45d59f12473ec239679306f878e40ca8aa869978ad6b6b161eef4a292",
-      "size": 780,
-      "normalized_sha256": "1e7403f45d59f12473ec239679306f878e40ca8aa869978ad6b6b161eef4a292"
+      "sha256": "de6b408ee547d6da4bdf6f0cc9c42bf69d843718200f2a5a51ed61e91acba388",
+      "size": 2102,
+      "normalized_sha256": "de6b408ee547d6da4bdf6f0cc9c42bf69d843718200f2a5a51ed61e91acba388"
     },
     "cpp/src/disa_parse_internal.hpp": {
       "role": "index",
-      "sha256": "32f90d46735d74b580557ff817f6a4bf8a79002514d42a531c4d8e26b089033b",
-      "size": 547,
-      "normalized_sha256": "32f90d46735d74b580557ff817f6a4bf8a79002514d42a531c4d8e26b089033b"
+      "sha256": "4d2cece23de38de2a0fb2e62ead370be12c72f254a0addde62a64196e2bf9559",
+      "size": 830,
+      "normalized_sha256": "4d2cece23de38de2a0fb2e62ead370be12c72f254a0addde62a64196e2bf9559"
+    },
+    "cpp/src/disa_polygon_validation.cpp": {
+      "role": "index",
+      "sha256": "c503fd64ac05ee1e7bf879b42959337c4612f79b28b955533477f1403003a5b8",
+      "size": 3712,
+      "normalized_sha256": "c503fd64ac05ee1e7bf879b42959337c4612f79b28b955533477f1403003a5b8"
+    },
+    "cpp/src/disa_rectangle_geometry.cpp": {
+      "role": "index",
+      "sha256": "169b13ec63d6e9ee5814e4ea2d544f4c35af90923d21f5d7a4af189ecfc4334d",
+      "size": 5153,
+      "normalized_sha256": "169b13ec63d6e9ee5814e4ea2d544f4c35af90923d21f5d7a4af189ecfc4334d"
+    },
+    "cpp/src/disa_rectangle_geometry.hpp": {
+      "role": "index",
+      "sha256": "3c30bbf58ca08c77da4e0a9d1383f895c58d739ca1e03fc47da441d4dd5eed30",
+      "size": 661,
+      "normalized_sha256": "3c30bbf58ca08c77da4e0a9d1383f895c58d739ca1e03fc47da441d4dd5eed30"
     },
     "cpp/src/disa_reference_graph.cpp": {
       "role": "index",
@@ -856,29 +1686,53 @@
       "size": 2776,
       "normalized_sha256": "f6983c1fdda6347d9b708b46a355a3058ac754da950b98d204d3143f309b52ff"
     },
+    "cpp/src/disa_semantic_properties.cpp": {
+      "role": "index",
+      "sha256": "f292ec2a7fecd768d790457f339e11a5e4d496c4a57d5517c75dd45c4f53a647",
+      "size": 15194,
+      "normalized_sha256": "f292ec2a7fecd768d790457f339e11a5e4d496c4a57d5517c75dd45c4f53a647"
+    },
+    "cpp/src/disa_semantic_properties.hpp": {
+      "role": "index",
+      "sha256": "1890d725f52ac443321fce6f01e8fe3ba2ac53f52db3570e6746cd162e2c9d60",
+      "size": 742,
+      "normalized_sha256": "1890d725f52ac443321fce6f01e8fe3ba2ac53f52db3570e6746cd162e2c9d60"
+    },
     "cpp/src/disa_semantic_validation.cpp": {
       "role": "index",
-      "sha256": "80e2a1c7e824cb86668e8e23b4e68991ff245f45e9398dc92fef2cd111ba323b",
-      "size": 14622,
-      "normalized_sha256": "80e2a1c7e824cb86668e8e23b4e68991ff245f45e9398dc92fef2cd111ba323b"
+      "sha256": "2eec02af5329a9954771c1bcf96ea2d9910f60262f695c83b8673c27083a9178",
+      "size": 15299,
+      "normalized_sha256": "2eec02af5329a9954771c1bcf96ea2d9910f60262f695c83b8673c27083a9178"
     },
     "cpp/src/disa_semantics.hpp": {
       "role": "index",
-      "sha256": "3aa2da5a7c31cbb67843d6fbecdee881170d2cc816028b0e3df5d6b0038f90b6",
-      "size": 1014,
-      "normalized_sha256": "3aa2da5a7c31cbb67843d6fbecdee881170d2cc816028b0e3df5d6b0038f90b6"
+      "sha256": "d521e4f4fe460c273023f61083c49ade63313be6f46fef52db4d71bf5ab1d96f",
+      "size": 1082,
+      "normalized_sha256": "d521e4f4fe460c273023f61083c49ade63313be6f46fef52db4d71bf5ab1d96f"
+    },
+    "cpp/src/disa_source_constraints.cpp": {
+      "role": "index",
+      "sha256": "25dfc3e9d536f53d908c39fcc70776534680723df7c6b8b22b6921bbad0a9831",
+      "size": 4990,
+      "normalized_sha256": "25dfc3e9d536f53d908c39fcc70776534680723df7c6b8b22b6921bbad0a9831"
+    },
+    "cpp/src/disa_source_constraints.hpp": {
+      "role": "index",
+      "sha256": "fdae22e2ef51c8ae282d3f7aa2d038854c7dbfc37b1944e2fe913ca0b7268d98",
+      "size": 367,
+      "normalized_sha256": "fdae22e2ef51c8ae282d3f7aa2d038854c7dbfc37b1944e2fe913ca0b7268d98"
     },
     "cpp/src/disa_standard.cpp": {
       "role": "index",
-      "sha256": "0ce0e0741be9706dc54bc1f47301d0e2e58e5781a668252e20ad934845f3e2a5",
-      "size": 13567,
-      "normalized_sha256": "0ce0e0741be9706dc54bc1f47301d0e2e58e5781a668252e20ad934845f3e2a5"
+      "sha256": "a69b2e470170a15cf432099ec71a38c16d3629e2702d59f029e54202f216f393",
+      "size": 15528,
+      "normalized_sha256": "a69b2e470170a15cf432099ec71a38c16d3629e2702d59f029e54202f216f393"
     },
     "cpp/src/disa_standard.hpp": {
       "role": "index",
-      "sha256": "911c02ab93812472af3499efded0b274bfee4264794606ee8f0c63598b3e57df",
-      "size": 1598,
-      "normalized_sha256": "911c02ab93812472af3499efded0b274bfee4264794606ee8f0c63598b3e57df"
+      "sha256": "eaa69c1a4650203ec383a7e469cc60781054d354249f1d1b735be64bd7716d32",
+      "size": 1658,
+      "normalized_sha256": "eaa69c1a4650203ec383a7e469cc60781054d354249f1d1b735be64bd7716d32"
     },
     "cpp/src/disa_standard_schema.inc": {
       "role": "index",
@@ -898,11 +1752,17 @@
       "size": 796,
       "normalized_sha256": "eeca105bdad0df5de7070b32e8aca035082b4dfd43c1ee6d7111fab95dd34391"
     },
+    "cpp/src/disa_symbol_curves.cpp": {
+      "role": "index",
+      "sha256": "63082a44aaeccfcf6d577accd0bca512965e122b26ad9847f7c1087067e05ce9",
+      "size": 9296,
+      "normalized_sha256": "63082a44aaeccfcf6d577accd0bca512965e122b26ad9847f7c1087067e05ce9"
+    },
     "cpp/src/disa_symbol_defaults.cpp": {
       "role": "index",
-      "sha256": "6bbad20fecb5f7cdf2d325c9ff9bef09c9343600380dc147a27ea79a21869ba6",
-      "size": 5711,
-      "normalized_sha256": "bb1852da27a9e4c39cbf3a7dc4ada044fb96228291c5cdf38e94f60f3d1266cf"
+      "sha256": "94778ac6d89a23e982b6d62f4025d66e4d2705c82a0c53459e63ad1fa0cc9d42",
+      "size": 6202,
+      "normalized_sha256": "14e65d1fe8fb678c12d9f474d103f71851b585bdab8085994e3d5ced0d712d0f"
     },
     "cpp/src/disa_symbol_defaults.hpp": {
       "role": "index",
@@ -912,45 +1772,75 @@
     },
     "cpp/src/disa_symbol_ellipse.cpp": {
       "role": "index",
-      "sha256": "8bc3fa89c8700325608b86e80b393de1e78ebe499a1a60139da5b2c1decea9f4",
-      "size": 3694,
-      "normalized_sha256": "8bc3fa89c8700325608b86e80b393de1e78ebe499a1a60139da5b2c1decea9f4"
+      "sha256": "42da7d8b8742c10f03197c52e4b01fe1eacc90cd21adba3ba85c884e4f40df83",
+      "size": 3933,
+      "normalized_sha256": "42da7d8b8742c10f03197c52e4b01fe1eacc90cd21adba3ba85c884e4f40df83"
     },
     "cpp/src/disa_symbol_ellipse.hpp": {
       "role": "index",
-      "sha256": "a5ece1d2ea837032835a58298692846a44c4b1a2cdc0b480a36d1465c31c68d2",
-      "size": 322,
-      "normalized_sha256": "a5ece1d2ea837032835a58298692846a44c4b1a2cdc0b480a36d1465c31c68d2"
+      "sha256": "0165412b9556bbc93f4676033ebd176a168c24c741c221195886b148aca74790",
+      "size": 399,
+      "normalized_sha256": "0165412b9556bbc93f4676033ebd176a168c24c741c221195886b148aca74790"
+    },
+    "cpp/src/disa_symbol_fidelity.cpp": {
+      "role": "index",
+      "sha256": "5bcf1b1427e5c9bd3d866319a343293b0f98a699e7f4454043664105bd0bd9a5",
+      "size": 4341,
+      "normalized_sha256": "5bcf1b1427e5c9bd3d866319a343293b0f98a699e7f4454043664105bd0bd9a5"
     },
     "cpp/src/disa_symbol_geometry.cpp": {
       "role": "index",
-      "sha256": "8eb611e878cf0a4324c7ff9946812f1b272475901a598d0ca1ab0a3b382814ce",
-      "size": 6556,
-      "normalized_sha256": "8eb611e878cf0a4324c7ff9946812f1b272475901a598d0ca1ab0a3b382814ce"
+      "sha256": "c1c02b8e4dcbfb6bb6e661596169bad7371e4db6789e161b043270d73e246f81",
+      "size": 7461,
+      "normalized_sha256": "c1c02b8e4dcbfb6bb6e661596169bad7371e4db6789e161b043270d73e246f81"
     },
     "cpp/src/disa_symbol_geometry.hpp": {
       "role": "index",
-      "sha256": "3a5ef93457ae8269f97a76259f9027192b0f13c4c4470efaafe7756828d84637",
-      "size": 1344,
-      "normalized_sha256": "3a5ef93457ae8269f97a76259f9027192b0f13c4c4470efaafe7756828d84637"
+      "sha256": "353cfc7ed8c44746f56d9f7ab73e6a3d8c84f9c4114a73afca7ffd761678be37",
+      "size": 2491,
+      "normalized_sha256": "353cfc7ed8c44746f56d9f7ab73e6a3d8c84f9c4114a73afca7ffd761678be37"
     },
     "cpp/src/disa_symbol_package.cpp": {
       "role": "index",
-      "sha256": "c2328bb6b8eb1b2d4f3890a3e0b3b3be092a004ec08c59538109efeda42c794b",
-      "size": 17710,
-      "normalized_sha256": "29b326059198a062797531ad691032ad8f371f63a7c57ef3e2fb8ccdcb623bc9"
+      "sha256": "33370f780d192fa102a55f8b5c91bce2c8d862c184331be6fc3202edbe7bf12c",
+      "size": 19036,
+      "normalized_sha256": "232b5dddc388340926202dde6a0ee413b51469432bdbd8eff75231abd6bb8760"
+    },
+    "cpp/src/disa_text_effects.cpp": {
+      "role": "index",
+      "sha256": "43137539e3a8e105128e6e3f00383c719b7ad1b2844dd588fd476f85987c8a73",
+      "size": 3232,
+      "normalized_sha256": "43137539e3a8e105128e6e3f00383c719b7ad1b2844dd588fd476f85987c8a73"
+    },
+    "cpp/src/disa_text_effects.hpp": {
+      "role": "index",
+      "sha256": "74d336495699009d4bffa3e567869f7425b06501112d4a4e5a732a3f5ebeb411",
+      "size": 377,
+      "normalized_sha256": "74d336495699009d4bffa3e567869f7425b06501112d4a4e5a732a3f5ebeb411"
+    },
+    "cpp/src/disa_tolerance.cpp": {
+      "role": "index",
+      "sha256": "a339db9f254aa84f75b99c9be29a9f4b257511dfbf7cc456fc0f57b9f052d4db",
+      "size": 3974,
+      "normalized_sha256": "a339db9f254aa84f75b99c9be29a9f4b257511dfbf7cc456fc0f57b9f052d4db"
+    },
+    "cpp/src/disa_tolerance.hpp": {
+      "role": "index",
+      "sha256": "02e46eaf14f7f52d8c12e29d6e38062fc2335692ccac58ef5abb7c12d83494a5",
+      "size": 639,
+      "normalized_sha256": "02e46eaf14f7f52d8c12e29d6e38062fc2335692ccac58ef5abb7c12d83494a5"
     },
     "cpp/src/disa_xml.cpp": {
       "role": "index",
-      "sha256": "c63846ddcccdc4172d24c52ad94053ac2372571e93e53ee8f690c278dbfecd96",
-      "size": 16265,
-      "normalized_sha256": "878cec7d92cf8704ce436827a58825e2739d1eac47af88c14085b7ed5ccb567e"
+      "sha256": "497e25819b35eeff3c25488abe5c1c5efbab0f9115b64f864a80ab953822d36f",
+      "size": 18381,
+      "normalized_sha256": "e0546deb8abe830d012a3613702b8d516ab3a1c98ad6abe58daecdb9557feeca"
     },
     "cpp/src/disa_xml_document.cpp": {
       "role": "index",
-      "sha256": "67cabc146b9aca307d52eee9bdaf5a35c7caadfb018803b042b0b1021074b59e",
-      "size": 16030,
-      "normalized_sha256": "e617bda039e1837529c6255c5212fd32a6d03b1c6ccd13ac2c977520a365960a"
+      "sha256": "561cb83ac1118f196afcb727dae1c30f0bc4ac46931a6ed5a4582d4b33838817",
+      "size": 16293,
+      "normalized_sha256": "1459e1df544015baaacbe1a2063ddc27b90781fa31c01b0deba8faacc232ea3a"
     },
     "cpp/src/disa_xml_document.hpp": {
       "role": "index",
@@ -960,33 +1850,51 @@
     },
     "cpp/src/disa_xml_namespace.cpp": {
       "role": "index",
-      "sha256": "0d506efa5d8ed12d08d7b77248d3591b2e9e3cf2a8cc6fdaded5aa5f049b561c",
-      "size": 1765,
-      "normalized_sha256": "0d506efa5d8ed12d08d7b77248d3591b2e9e3cf2a8cc6fdaded5aa5f049b561c"
+      "sha256": "35705b6db365ef150e0b21fc25a6df81820a39ba225f3c7054a5bd7af42cb1d8",
+      "size": 3699,
+      "normalized_sha256": "35705b6db365ef150e0b21fc25a6df81820a39ba225f3c7054a5bd7af42cb1d8"
     },
     "cpp/src/footprint_exporter.cpp": {
       "role": "index",
-      "sha256": "c6058b95bb01b1d0a615713241ba420c4a3ceb31371a06006756be7bdb9476a6",
-      "size": 4981,
-      "normalized_sha256": "00b4fc9bdb6189ecf428ba0023e18cb35b901f18acec14bbe26143a3b7fe5008"
+      "sha256": "d7970396eda401de89b5be82ee66f6402ab6faf40bc1ba3917b2a27d2d56b804",
+      "size": 11175,
+      "normalized_sha256": "ddbe85c4d4742ff8bd6e124ccf99a63344d822374d405d1752670a2e47db2cf0"
     },
     "cpp/src/footprint_geometry.cpp": {
       "role": "index",
-      "sha256": "82acbe1f86417c94a8abd89b87305a4b69a35e0f63516ea097dc645c450608be",
-      "size": 13834,
-      "normalized_sha256": "bff35af312dda99ffe61bfacdef597736f3b8549fdb359bad9daa69c8eaf82c5"
+      "sha256": "b917dc8f9df1ba2770bf418dd7f4c9fafedadabc0cf0bff7787f907128863c6e",
+      "size": 13586,
+      "normalized_sha256": "a9e9a9080b1bb2419ea5c11ebc1fa49d20bd69613ba342f28062a5a9d5539ed1"
     },
     "cpp/src/footprint_geometry.hpp": {
       "role": "index",
-      "sha256": "623eabe70e62b04b843e894015cf68e4aa336ad503ffe08656349a92e12c0753",
-      "size": 2213,
-      "normalized_sha256": "c05d2400f2d943946e9d2d1d78f6e677e298f8a8a6b12a21cec1e8ac056da5fb"
+      "sha256": "befdbb9e1db28948065a13a3b08bd19d34ea026883ca637cbdd5adc7a9e941c7",
+      "size": 2132,
+      "normalized_sha256": "008e65887b4c603998c5c815cd0f86bed2013f0e731d7a96c41b0de7e36c228b"
     },
     "cpp/src/footprint_ir.cpp": {
       "role": "index",
-      "sha256": "3b06a43a2f2553b08569bf56123580b77665a78f8c7cd09987511d3cac79a1ea",
-      "size": 19499,
-      "normalized_sha256": "f42d789e1f5455bf22945d6ab3e6d829fa0d585bc15805e1d390b2a96bcacfb0"
+      "sha256": "cab57dde1fe7b2658fd7ea6a2958b445c2a173d0c5799a13f5ceda7d3bd55ba0",
+      "size": 18714,
+      "normalized_sha256": "e6821ccc63506572aefd6981a4040ee7821fc455509975dbd13aecda475b3a44"
+    },
+    "cpp/src/footprint_pad_geometry.cpp": {
+      "role": "index",
+      "sha256": "c3373f083273dd5e2c4f290cc9728bbdaa5bc3d03d9f7f17509ce30ffc03f78e",
+      "size": 13931,
+      "normalized_sha256": "c3373f083273dd5e2c4f290cc9728bbdaa5bc3d03d9f7f17509ce30ffc03f78e"
+    },
+    "cpp/src/footprint_region_geometry.cpp": {
+      "role": "index",
+      "sha256": "7cd56830306673a0371d8bcae2cd2f95b46f8e86bcd811c51106a2b55851ca6e",
+      "size": 7491,
+      "normalized_sha256": "7cd56830306673a0371d8bcae2cd2f95b46f8e86bcd811c51106a2b55851ca6e"
+    },
+    "cpp/src/footprint_region_geometry.hpp": {
+      "role": "index",
+      "sha256": "6b8336a33dc466b22339f2599656d9c778d7ce506e64e7bc2c24f9c861f09e4f",
+      "size": 849,
+      "normalized_sha256": "6b8336a33dc466b22339f2599656d9c778d7ce506e64e7bc2c24f9c861f09e4f"
     },
     "cpp/src/formats.cpp": {
       "role": "index",
@@ -996,15 +1904,39 @@
     },
     "cpp/src/gftp_exporter.cpp": {
       "role": "index",
-      "sha256": "9d0da28f800bdbb9cc90a11ddef18e6f19fb20d544ac25f509e91e591ad883bf",
-      "size": 18802,
-      "normalized_sha256": "2b7a74859b14c0f66c75c2fd89067fba5404b37e8d2c6e7c487a52688dc5d43f"
+      "sha256": "5113cfeccd9c9b11ba2151f11e7088c23e52af1e8bed92188db6c77934b0b86f",
+      "size": 20132,
+      "normalized_sha256": "3b7b85109680dec62751503ead83c283aad174faa5c01180b95eb0fa4dee9db7"
+    },
+    "cpp/src/gftp_exporter_helpers.hpp": {
+      "role": "index",
+      "sha256": "fa5d12c88362b8f11702be7b5faa46f5eecd758d845e34a91d374597ba40bdcb",
+      "size": 1416,
+      "normalized_sha256": "fa5d12c88362b8f11702be7b5faa46f5eecd758d845e34a91d374597ba40bdcb"
+    },
+    "cpp/src/gftp_pad_shape_exporter.hpp": {
+      "role": "index",
+      "sha256": "49c797d0615ee6459e8e3714f10227e17904f6fdac2d75e6ca0404fd4539f3c8",
+      "size": 1835,
+      "normalized_sha256": "49c797d0615ee6459e8e3714f10227e17904f6fdac2d75e6ca0404fd4539f3c8"
+    },
+    "cpp/src/gftp_region_exporter.cpp": {
+      "role": "index",
+      "sha256": "542d215c1967f45115777fe2e82ffeea06c0631d6c856f8dd7fa93c9c693a25a",
+      "size": 6920,
+      "normalized_sha256": "542d215c1967f45115777fe2e82ffeea06c0631d6c856f8dd7fa93c9c693a25a"
+    },
+    "cpp/src/gftp_semantic_bindings.hpp": {
+      "role": "index",
+      "sha256": "eb3a3f06abfd3e8f0288e883704c4a42292f79ec5acea9680b3c4d089107b8a2",
+      "size": 6601,
+      "normalized_sha256": "eb3a3f06abfd3e8f0288e883704c4a42292f79ec5acea9680b3c4d089107b8a2"
     },
     "cpp/src/gsym_exporter.cpp": {
       "role": "index",
-      "sha256": "79c4f1bf1f1dc63dbc0db22263c44adc46d7c324d4958bdeca5bfdb82268f80f",
-      "size": 9901,
-      "normalized_sha256": "cf17a3fec7dc7d0ac836faf14462afcf06ffab8c85bb0bdc6097297aa7b75e6b"
+      "sha256": "95877957bd72480faa712609f9cb0cb7c216e0a58e61952769aaef1aa25a0016",
+      "size": 12165,
+      "normalized_sha256": "1fd789f46e579c8b3aa367f2ebe7c311cf181ecd6313067688a8b246798b5ae6"
     },
     "cpp/src/sexpr_parser.cpp": {
       "role": "index",
@@ -1014,15 +1946,27 @@
     },
     "cpp/src/sexpr_printer.cpp": {
       "role": "index",
-      "sha256": "9175155518047211a8657340243427bdeefbd66f92c89c493bb491978af32b38",
-      "size": 4703,
-      "normalized_sha256": "7a7c712287dafbca6ebf3d92b06eba8d531e78c5ffeefac302688f803aa17d2b"
+      "sha256": "47f19c978d489aea7b57d0d6792c263ddefc63c87872450a696a5823048e0e9d",
+      "size": 4932,
+      "normalized_sha256": "cfff3b00795dd10b7aa310ece67db045f9599db241a60d3e2fe62f3c1a871a14"
     },
     "cpp/src/sexpr_tokenizer.cpp": {
       "role": "index",
       "sha256": "923ae5c57892b2138a6e4afbd081e4436b2cef3ab9bdc4c89ed51845b303ff6b",
       "size": 10806,
       "normalized_sha256": "cb409cb83f83dadb3b09f52ba0ff062900bae39022403e5a6b2949af1f9a5af8"
+    },
+    "cpp/tests/arc_closure_identity_test.cpp": {
+      "role": "observe",
+      "sha256": "8ff4bda1c135b73aec4920344d0b18d33a70d186286dff5d7e43d821a8558bf1",
+      "size": 5296,
+      "normalized_sha256": "8ff4bda1c135b73aec4920344d0b18d33a70d186286dff5d7e43d821a8558bf1"
+    },
+    "cpp/tests/arc_compatibility_test.cpp": {
+      "role": "observe",
+      "sha256": "edeb9ef2eb13c168501764eda00f10bc2e7b1dcdb4976061eb1c310bcde5cf4d",
+      "size": 12822,
+      "normalized_sha256": "edeb9ef2eb13c168501764eda00f10bc2e7b1dcdb4976061eb1c310bcde5cf4d"
     },
     "cpp/tests/cli_io_test.cpp": {
       "role": "observe",
@@ -1038,15 +1982,15 @@
     },
     "cpp/tests/converter_edge_test.cpp": {
       "role": "observe",
-      "sha256": "802cbb04f206848fcca445cf4ca9e09ae22d3c67c741a6b86d81f9c25f5dde86",
-      "size": 19827,
-      "normalized_sha256": "51b3073b6d239c7f814ffa0cdd8dd7bafb81727f1d7bd0d94b351ead46677c22"
+      "sha256": "21118bef18c0bf52bffd2a8acee30f7b5a60aa8e126de71b264abf644ca5beac",
+      "size": 20354,
+      "normalized_sha256": "28734a4cf5cbd959c12b0bd6664109404b32392687e6c7e6f96250c4fe580100"
     },
     "cpp/tests/dfoo_custom_layer_test.cpp": {
       "role": "observe",
-      "sha256": "c46160a50a4e38a80147a61d0bc2e441221f6e8cea9fbc2448b2c9f24116555f",
-      "size": 7969,
-      "normalized_sha256": "c46160a50a4e38a80147a61d0bc2e441221f6e8cea9fbc2448b2c9f24116555f"
+      "sha256": "07f4ab7ca516282e888fb355b0fec5a38456b0a25f2be1242a8fc6d7a4f5c304",
+      "size": 7594,
+      "normalized_sha256": "07f4ab7ca516282e888fb355b0fec5a38456b0a25f2be1242a8fc6d7a4f5c304"
     },
     "cpp/tests/disa_xml_document_test.cpp": {
       "role": "observe",
@@ -1054,17 +1998,65 @@
       "size": 8698,
       "normalized_sha256": "4844ea47550d9bfb3edca869848b6d2532805a7997d8c2e0c019fa5b8e20d8dc"
     },
+    "cpp/tests/footprint_fidelity_test.cpp": {
+      "role": "observe",
+      "sha256": "1e5f9e1cd513bd47680a58fa4c3bfa2e32036797eba3e8e662df3c51b890316c",
+      "size": 16986,
+      "normalized_sha256": "1e5f9e1cd513bd47680a58fa4c3bfa2e32036797eba3e8e662df3c51b890316c"
+    },
+    "cpp/tests/footprint_font_test.cpp": {
+      "role": "observe",
+      "sha256": "951554ec00696d247fbcaa81c972d625721915fcc835c55364ac121f1380c91b",
+      "size": 9683,
+      "normalized_sha256": "951554ec00696d247fbcaa81c972d625721915fcc835c55364ac121f1380c91b"
+    },
+    "cpp/tests/footprint_keepout_test.cpp": {
+      "role": "observe",
+      "sha256": "566c70427cb870d22cc1f38401dfee7251fa3ba3bff92a6ad2f5992cf57fb7da",
+      "size": 14421,
+      "normalized_sha256": "566c70427cb870d22cc1f38401dfee7251fa3ba3bff92a6ad2f5992cf57fb7da"
+    },
+    "cpp/tests/footprint_region_geometry_test.cpp": {
+      "role": "observe",
+      "sha256": "17ad8928ac8384c2b4f0f87fde60c3d62526bf1a35b0bb37468e15362c6c7f6e",
+      "size": 19445,
+      "normalized_sha256": "17ad8928ac8384c2b4f0f87fde60c3d62526bf1a35b0bb37468e15362c6c7f6e"
+    },
+    "cpp/tests/geometry_budget_test.cpp": {
+      "role": "observe",
+      "sha256": "10ce0f4d47189dc2aa9707770673260936b75659913a5091b347c92a113b7083",
+      "size": 6112,
+      "normalized_sha256": "10ce0f4d47189dc2aa9707770673260936b75659913a5091b347c92a113b7083"
+    },
+    "cpp/tests/geometry_precision_test.cpp": {
+      "role": "observe",
+      "sha256": "d061f8be040cdeff2db7400a93c444da021c8b26d3cb5015fe7bc065b31ab5e3",
+      "size": 22059,
+      "normalized_sha256": "d061f8be040cdeff2db7400a93c444da021c8b26d3cb5015fe7bc065b31ab5e3"
+    },
     "cpp/tests/gftp_guard_test.cpp": {
       "role": "observe",
       "sha256": "38d7095373f1cb84ab74f9613acab1aa01a724c5769a72a607aefb755729840f",
       "size": 2116,
       "normalized_sha256": "c9e7768a5f0bc95c5b61b94c28017103f2c5cfc0314f6885e057fc2bdf4fd916"
     },
+    "cpp/tests/gftp_semantic_bindings_test.cpp": {
+      "role": "observe",
+      "sha256": "93a33650831fff35650137c42cabe9d93ba6d337b8d0ccea9a1b5cac35b5e51a",
+      "size": 8810,
+      "normalized_sha256": "93a33650831fff35650137c42cabe9d93ba6d337b8d0ccea9a1b5cac35b5e51a"
+    },
+    "cpp/tests/pad_native_geometry_test.cpp": {
+      "role": "observe",
+      "sha256": "2ec911c0d52db5bd2fa2bec8c5de112163ee3e95e2dd4d297f336572ec89e77f",
+      "size": 21092,
+      "normalized_sha256": "2ec911c0d52db5bd2fa2bec8c5de112163ee3e95e2dd4d297f336572ec89e77f"
+    },
     "cpp/tests/padstack_index_test.cpp": {
       "role": "observe",
-      "sha256": "9143f1bd3089479a303079c5ccacd6f2a9f738be02e0417952caf7b0d9c7b46e",
-      "size": 8262,
-      "normalized_sha256": "9143f1bd3089479a303079c5ccacd6f2a9f738be02e0417952caf7b0d9c7b46e"
+      "sha256": "4d478cb1980d81624b6a89ce6dbabf53b10d5a92ed283c69866696eb72a93938",
+      "size": 7911,
+      "normalized_sha256": "4d478cb1980d81624b6a89ce6dbabf53b10d5a92ed283c69866696eb72a93938"
     },
     "cpp/tests/parse_projection_test.cpp": {
       "role": "observe",
@@ -1074,21 +2066,39 @@
     },
     "cpp/tests/rectangle_chamfer_test.cpp": {
       "role": "observe",
-      "sha256": "1b814afa118725f13826ceb5f2507da3bb65cc59eb265ab035dfde8f9456747b",
-      "size": 5473,
-      "normalized_sha256": "1b814afa118725f13826ceb5f2507da3bb65cc59eb265ab035dfde8f9456747b"
+      "sha256": "575fcdb11207e4365c62c2484866c4f2cd048cd6effd1c425b2ebdab2305e5be",
+      "size": 10551,
+      "normalized_sha256": "575fcdb11207e4365c62c2484866c4f2cd048cd6effd1c425b2ebdab2305e5be"
+    },
+    "cpp/tests/resource_budget_test.cpp": {
+      "role": "observe",
+      "sha256": "a116a9c49cd0aeeaa01f78a6995774938ea78aec9cd16915f682ab0dcd103cdc",
+      "size": 8454,
+      "normalized_sha256": "a116a9c49cd0aeeaa01f78a6995774938ea78aec9cd16915f682ab0dcd103cdc"
     },
     "cpp/tests/sexpr_test.cpp": {
       "role": "observe",
-      "sha256": "1c928a04669ca99fbd20084727f3b366807b938ff650843e759ef65d97c51c08",
-      "size": 2756,
-      "normalized_sha256": "c622e7e5a52958f40ca2d7b54ef80d65ac0177dafdf3b597e7889b44b167cd92"
+      "sha256": "1f292631ef4a6d2ca2264af23277159b932b3cccff4a54f9b7850a3f039f6d7f",
+      "size": 3217,
+      "normalized_sha256": "e2e7b239b46604cfee559c16c23996fc7f9e8271052887e00f4ae9f776065a29"
+    },
+    "cpp/tests/source_constraints_test.cpp": {
+      "role": "observe",
+      "sha256": "3d8e9b66498aed94f036c9178c5a0fc15cfb09cc436c7088d1efd290449446b7",
+      "size": 4854,
+      "normalized_sha256": "3d8e9b66498aed94f036c9178c5a0fc15cfb09cc436c7088d1efd290449446b7"
+    },
+    "cpp/tests/standard_fidelity_gate_test.cpp": {
+      "role": "observe",
+      "sha256": "07c47e320a8487d1cbc580cc3441a626e92cb0bc0332522fc1d512f9aa56d561",
+      "size": 5470,
+      "normalized_sha256": "07c47e320a8487d1cbc580cc3441a626e92cb0bc0332522fc1d512f9aa56d561"
     },
     "cpp/tests/standard_rules_test.cpp": {
       "role": "observe",
-      "sha256": "1752aa62b1e0632329fe187e6634c1f21f21fca1cf6342374f89651c8a79330e",
-      "size": 26179,
-      "normalized_sha256": "1752aa62b1e0632329fe187e6634c1f21f21fca1cf6342374f89651c8a79330e"
+      "sha256": "3370c5e2d59e929ff5a3ceef9d9b0cbfcdaca0df4136c860d96bbc4a05aac02e",
+      "size": 29190,
+      "normalized_sha256": "3370c5e2d59e929ff5a3ceef9d9b0cbfcdaca0df4136c860d96bbc4a05aac02e"
     },
     "cpp/tests/stdout_schema_test.cpp": {
       "role": "observe",
@@ -1096,17 +2106,47 @@
       "size": 7796,
       "normalized_sha256": "2294d2039e1c14cd37a2189dede56550df534d9f4a9767b4b78dd88912eab530"
     },
+    "cpp/tests/symbol_color_test.cpp": {
+      "role": "observe",
+      "sha256": "474b4122e36f7bd71d6986970a970b045d1624f81ccac7aa3265008f103c0373",
+      "size": 10165,
+      "normalized_sha256": "474b4122e36f7bd71d6986970a970b045d1624f81ccac7aa3265008f103c0373"
+    },
     "cpp/tests/symbol_ellipse_test.cpp": {
       "role": "observe",
-      "sha256": "5ea43dc7a2466d810935a0e6f2e312fb4474713bd6632dd3497f173eb2c013b9",
-      "size": 9896,
-      "normalized_sha256": "5ea43dc7a2466d810935a0e6f2e312fb4474713bd6632dd3497f173eb2c013b9"
+      "sha256": "2ed472df478aa9ca64336f9e75aa3356077d0ab6fd5428c230e7a036df2250e7",
+      "size": 10089,
+      "normalized_sha256": "2ed472df478aa9ca64336f9e75aa3356077d0ab6fd5428c230e7a036df2250e7"
+    },
+    "cpp/tests/symbol_fidelity_scope_test.cpp": {
+      "role": "observe",
+      "sha256": "2e93646eddd46c8fb10575939ecead8f1ab2e9baa962d5b122a0347e538a60fb",
+      "size": 2356,
+      "normalized_sha256": "2e93646eddd46c8fb10575939ecead8f1ab2e9baa962d5b122a0347e538a60fb"
+    },
+    "cpp/tests/symbol_fidelity_test.cpp": {
+      "role": "observe",
+      "sha256": "468fdc8e9e79dd0ee87ef9ce736b4ca914639397cec7024911a613b6d46f936a",
+      "size": 7519,
+      "normalized_sha256": "468fdc8e9e79dd0ee87ef9ce736b4ca914639397cec7024911a613b6d46f936a"
+    },
+    "cpp/tests/symbol_font_test.cpp": {
+      "role": "observe",
+      "sha256": "ab6b8d2df62e0ae59be6f547568f77dfec424b2c1ee33f38bc94e392e753c640",
+      "size": 5434,
+      "normalized_sha256": "ab6b8d2df62e0ae59be6f547568f77dfec424b2c1ee33f38bc94e392e753c640"
     },
     "cpp/tests/symbol_subpart_test.cpp": {
       "role": "observe",
-      "sha256": "1b303bde3630dcd76b4f57edd32ac96c8113ce32d04ad76007b0460bca1eb2f0",
-      "size": 15125,
-      "normalized_sha256": "b40bb3a5ed41aa6c8f42bc362732467814b0f3b3af327e271b59569d202cfa25"
+      "sha256": "c73f62eaf044024d2e0105fa07350feaebdbe79321e65830ad8a6fc738519a42",
+      "size": 10037,
+      "normalized_sha256": "c73f62eaf044024d2e0105fa07350feaebdbe79321e65830ad8a6fc738519a42"
+    },
+    "cpp/tests/tolerance_test.cpp": {
+      "role": "observe",
+      "sha256": "b2975a7300ddb69a19dc3171e653a7477dc54371fd69130a21301eae99fddd68",
+      "size": 6757,
+      "normalized_sha256": "b2975a7300ddb69a19dc3171e653a7477dc54371fd69130a21301eae99fddd68"
     },
     "cpp/third_party/DEPENDENCIES.md": {
       "role": "index",
@@ -1116,33 +2156,63 @@
     },
     "docs/C++项目图解.md": {
       "role": "index",
-      "sha256": "56d95b65e10685bdde7c31733919a4b2fb7adb1a272e1ff86f404e121b61f879",
-      "size": 36389,
-      "normalized_sha256": "56d95b65e10685bdde7c31733919a4b2fb7adb1a272e1ff86f404e121b61f879"
+      "sha256": "1f5ee437d25fe59877288f9401b152961c292ca2e180c179f4cacf7fb8ac82e2",
+      "size": 51553,
+      "normalized_sha256": "1f5ee437d25fe59877288f9401b152961c292ca2e180c179f4cacf7fb8ac82e2"
     },
     "docs/pc端使用指南.md": {
       "role": "index",
-      "sha256": "ef15651d37dc789654ab2112038f0d3c2fb5d23c6b1edf58ce21201f29ac3ec4",
-      "size": 10133,
-      "normalized_sha256": "e62eda009522b039141f91ed18966ca052cfb06f29b743fc2b6b4db77f6034aa"
+      "sha256": "6bb39653cddadfe49e72bb114786498ea957aaa9481bff205b0ca47b8a7472bc",
+      "size": 12218,
+      "normalized_sha256": "79c079009901dcf6ee7e497c42a4b94d9cefd7f8028f606958d5cd1df1df01ca"
     },
     "scripts/benchmark_disa.py": {
       "role": "index",
-      "sha256": "b30595812861da433628094aea1b14f37dfd1f7f06078452459e8de3938da8c6",
-      "size": 15630,
-      "normalized_sha256": "b30595812861da433628094aea1b14f37dfd1f7f06078452459e8de3938da8c6"
+      "sha256": "018afb45a92cf342608bf25737759fdbeabfd8935ea46031e963cf645f2dab10",
+      "size": 15862,
+      "normalized_sha256": "018afb45a92cf342608bf25737759fdbeabfd8935ea46031e963cf645f2dab10"
+    },
+    "scripts/corpus_fidelity_report.py": {
+      "role": "index",
+      "sha256": "dd8fe5666df27cedcc2fc859243bc086629c92b8fa63738fa7bc967af17710f1",
+      "size": 6399,
+      "normalized_sha256": "dd8fe5666df27cedcc2fc859243bc086629c92b8fa63738fa7bc967af17710f1"
     },
     "scripts/disa_perf_cases.py": {
       "role": "index",
-      "sha256": "d050952dd68ceb266dd3affe5eff5797bb30efe2b0d5ff71d545db898b3d4e2c",
-      "size": 7011,
-      "normalized_sha256": "d050952dd68ceb266dd3affe5eff5797bb30efe2b0d5ff71d545db898b3d4e2c"
+      "sha256": "12a6325ae24787b36e2b343c56efeef89639c258b601e2195578992972ac68db",
+      "size": 7259,
+      "normalized_sha256": "12a6325ae24787b36e2b343c56efeef89639c258b601e2195578992972ac68db"
     },
     "scripts/extract-disa-standard-schema.py": {
       "role": "index",
       "sha256": "3b47200027a67590ec664f0ab0791f3b7f7d6d9175fc1655fa4f8936a35a0c4e",
       "size": 3858,
       "normalized_sha256": "3b47200027a67590ec664f0ab0791f3b7f7d6d9175fc1655fa4f8936a35a0c4e"
+    },
+    "scripts/fidelity_arc_cases.py": {
+      "role": "index",
+      "sha256": "30f01639d79a15ca3ccac6dc8f1fdc348e3d413d746dde59ae5256928edc7b6f",
+      "size": 12639,
+      "normalized_sha256": "30f01639d79a15ca3ccac6dc8f1fdc348e3d413d746dde59ae5256928edc7b6f"
+    },
+    "scripts/fidelity_chamfer_cases.py": {
+      "role": "index",
+      "sha256": "0202cb4aaf5601f47cc5dd08ac66ea3a2c358bcb79725a570f1fa35003ffd309",
+      "size": 8061,
+      "normalized_sha256": "0202cb4aaf5601f47cc5dd08ac66ea3a2c358bcb79725a570f1fa35003ffd309"
+    },
+    "scripts/fidelity_manufacturing_cases.py": {
+      "role": "index",
+      "sha256": "bb1930129c0115d2bcebd376a8df6476f176424f052322286e94b4207f16cf5e",
+      "size": 10183,
+      "normalized_sha256": "bb1930129c0115d2bcebd376a8df6476f176424f052322286e94b4207f16cf5e"
+    },
+    "scripts/fidelity_text_cases.py": {
+      "role": "index",
+      "sha256": "b8a48ccde3b0cda26487331d2a2be53fd1e58a622ccb9f10b892736032042850",
+      "size": 5610,
+      "normalized_sha256": "b8a48ccde3b0cda26487331d2a2be53fd1e58a622ccb9f10b892736032042850"
     },
     "scripts/linux-cpp-release-smoke.sh": {
       "role": "index",
@@ -1152,27 +2222,117 @@
     },
     "scripts/test-disa-semantics.py": {
       "role": "index",
-      "sha256": "257efd7ce408b3a2858f0b491604b831a602c33e37a6f02c5685b17b6f38239e",
-      "size": 11842,
-      "normalized_sha256": "665119582c82696bb20761adc83452a1133f165c0d6c62e196092a25155de2c4"
+      "sha256": "9a2b0e523638a369413e63a89749d2a936d570f05f30a517a474e7e9353a14f3",
+      "size": 14158,
+      "normalized_sha256": "3e60f572df44d45072100023a231f946684ec636f9530fb7879faa8049c7fbef"
+    },
+    "scripts/test-fidelity-readback.py": {
+      "role": "index",
+      "sha256": "ff881a760a633f79ed079ac25990fdc08ca1f5d82c822194864ccb2bd1abcbdb",
+      "size": 24319,
+      "normalized_sha256": "ff881a760a633f79ed079ac25990fdc08ca1f5d82c822194864ccb2bd1abcbdb"
     },
     "scripts/test-forward-corpus.py": {
       "role": "index",
-      "sha256": "3f0b9ba75cb5228ee2c5a7eb7006d6c1696547ca0bb762b92e9a52ab702c88a1",
-      "size": 3842,
-      "normalized_sha256": "3f0b9ba75cb5228ee2c5a7eb7006d6c1696547ca0bb762b92e9a52ab702c88a1"
+      "sha256": "ce733fd4d5c9a8d21207caea7d60f18997ab73c9ae516898fe4905838aa15ed2",
+      "size": 4932,
+      "normalized_sha256": "ce733fd4d5c9a8d21207caea7d60f18997ab73c9ae516898fe4905838aa15ed2"
+    },
+    "scripts/test-graphic-readback.py": {
+      "role": "index",
+      "sha256": "7f33e77f97fa756bd09c34d1589f22a48d762cbd289abbab91e976e1f8459719",
+      "size": 13876,
+      "normalized_sha256": "7f33e77f97fa756bd09c34d1589f22a48d762cbd289abbab91e976e1f8459719"
     },
     "scripts/verify-forward-corpus.py": {
       "role": "index",
-      "sha256": "0515b89551a3591fa3d599925550e5bcfbe2d273786da0c7b9a9f397efdaf685",
-      "size": 15156,
-      "normalized_sha256": "da10f2d6012f77ee6e1c5520a06e55745ee06a628b4bb479335f70d32451e70f"
+      "sha256": "f2424f54f9ad65c50bad23435215dc278746ae5651482d7b8e05199c74f1beaf",
+      "size": 20437,
+      "normalized_sha256": "eda4e54c147c4a476b8f95f73c02d3f0c2d44fa3b0a47ef1c3b224bc1de9bff4"
+    },
+    "scripts/verify_arc_graphics.py": {
+      "role": "index",
+      "sha256": "802d7e25baf50cf961fa135e04f4af37542c088995b9a993e76908a05053da84",
+      "size": 15940,
+      "normalized_sha256": "802d7e25baf50cf961fa135e04f4af37542c088995b9a993e76908a05053da84"
+    },
+    "scripts/verify_chamfer_graphics.py": {
+      "role": "index",
+      "sha256": "4309c867ece1b96d3963d2b3731a1200b10abf3da9fbd0967364b8e162beb03c",
+      "size": 5223,
+      "normalized_sha256": "4309c867ece1b96d3963d2b3731a1200b10abf3da9fbd0967364b8e162beb03c"
+    },
+    "scripts/verify_curve_source.py": {
+      "role": "index",
+      "sha256": "41fc03746197a55024b08cceb98fc0a18c2a858c33780833565b919d484cd345",
+      "size": 5506,
+      "normalized_sha256": "41fc03746197a55024b08cceb98fc0a18c2a858c33780833565b919d484cd345"
+    },
+    "scripts/verify_curve_topology.py": {
+      "role": "index",
+      "sha256": "0d3c684edd0ca0667e5379abd7db9d9a38d4fd59a0e5715c5ca7deb4e0ed0cb5",
+      "size": 2896,
+      "normalized_sha256": "0d3c684edd0ca0667e5379abd7db9d9a38d4fd59a0e5715c5ca7deb4e0ed0cb5"
     },
     "scripts/verify_disa_semantics.py": {
       "role": "index",
-      "sha256": "f18fe872ad43181a532b28872ed7749d03628fcec0d601ee9b1064d163e77119",
-      "size": 12734,
-      "normalized_sha256": "7bf758145e5a2107b2fbf6030a1ddb445ba5696ef4fc509cb44f7ed1f5d6cc3d"
+      "sha256": "199e443f417073d4d671a0ed1d2dd691c075bd309547171535d5255bbf010661",
+      "size": 18376,
+      "normalized_sha256": "fced264034c3bfac7dca76f72b7155cebffc6f4416cf46577d24faaf0134df6c"
+    },
+    "scripts/verify_fidelity_fields.py": {
+      "role": "index",
+      "sha256": "934431434e63a04518e3323f22195ee646d41f6d8ea4189c98a51481e1654445",
+      "size": 1582,
+      "normalized_sha256": "934431434e63a04518e3323f22195ee646d41f6d8ea4189c98a51481e1654445"
+    },
+    "scripts/verify_pad_fields.py": {
+      "role": "index",
+      "sha256": "858a77195919333d40f020f62f765cd214449f76dedc5ac93283322d2472bcfc",
+      "size": 17733,
+      "normalized_sha256": "858a77195919333d40f020f62f765cd214449f76dedc5ac93283322d2472bcfc"
+    },
+    "scripts/verify_rectangle_geometry.py": {
+      "role": "index",
+      "sha256": "2cbb346de593fba92bda2ad20000aa4db618f645465ad2c3f5216eba97c52b19",
+      "size": 7057,
+      "normalized_sha256": "2cbb346de593fba92bda2ad20000aa4db618f645465ad2c3f5216eba97c52b19"
+    },
+    "scripts/verify_region_band.py": {
+      "role": "index",
+      "sha256": "a8e2b8b827744cb2508cbe325874865d5f1eaaeb037f917fc38faf29d1667cf5",
+      "size": 4454,
+      "normalized_sha256": "a8e2b8b827744cb2508cbe325874865d5f1eaaeb037f917fc38faf29d1667cf5"
+    },
+    "scripts/verify_region_fields.py": {
+      "role": "index",
+      "sha256": "ec97060a45e44268d5d286ddc4f3d780bbf16a810c1ec0de18db7666d06aa7af",
+      "size": 10832,
+      "normalized_sha256": "ec97060a45e44268d5d286ddc4f3d780bbf16a810c1ec0de18db7666d06aa7af"
+    },
+    "scripts/verify_region_geometry.py": {
+      "role": "index",
+      "sha256": "bfc6111539404a3391e3f6ab9fc806d53cb51369d32b25ad49043b1a57e54717",
+      "size": 15811,
+      "normalized_sha256": "bfc6111539404a3391e3f6ab9fc806d53cb51369d32b25ad49043b1a57e54717"
+    },
+    "scripts/verify_semantic_fields.py": {
+      "role": "index",
+      "sha256": "cab712c5a99c7e1fd9de21ede7c3097a4b8c3fb892a75073bdc36c73ab129d2e",
+      "size": 4796,
+      "normalized_sha256": "cab712c5a99c7e1fd9de21ede7c3097a4b8c3fb892a75073bdc36c73ab129d2e"
+    },
+    "scripts/verify_semantic_properties.py": {
+      "role": "index",
+      "sha256": "26036f538f13ad4cd8f75ee6b2b73daec92aa25ad523ae53c92edc1e9e077fa9",
+      "size": 19380,
+      "normalized_sha256": "26036f538f13ad4cd8f75ee6b2b73daec92aa25ad523ae53c92edc1e9e077fa9"
+    },
+    "scripts/verify_text_styles.py": {
+      "role": "index",
+      "sha256": "6cd4b60206ac49cc4408b94712a826acb0371015d580bbfd27e3d33ec6632a56",
+      "size": 14725,
+      "normalized_sha256": "6cd4b60206ac49cc4408b94712a826acb0371015d580bbfd27e3d33ec6632a56"
     },
     "scripts/windows-cpp-release-smoke.ps1": {
       "role": "index",
@@ -1188,9 +2348,9 @@
     },
     "scripts/xml-forward-conversion-smoke.sh": {
       "role": "index",
-      "sha256": "87152e6f5bccae0f6ed1b850683a3b7e022967c38fdeee1018d35d14fbfaa988",
-      "size": 5737,
-      "normalized_sha256": "d01dcdbdd5661960d5d079445a45b78a801d846b6f2a9a52034125b98dfbf99f"
+      "sha256": "ba00e354351f2afa5750154c94f54e05911cff0777fde16b0c38590e4d013273",
+      "size": 6200,
+      "normalized_sha256": "0c290676a40c9e3f9a969ec955db43b7a7e1d39c61ca9ef42453e37d4badfd40"
     },
     "sys.dsym": {
       "role": "index",

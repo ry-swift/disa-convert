@@ -6,18 +6,38 @@ import argparse
 import json
 import re
 import math
+import sys
+sys.dont_write_bytecode = True
 from pathlib import Path
 from collections import Counter
 from xml.etree import ElementTree as ET
 
 MAX_BYTES = 256 * 1024 * 1024
+DEFAULT_MAX_SOURCE_BYTES = 32 * 1024 * 1024
 NS = "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage"
 
 
+def _check_byte_budget(max_bytes):
+    if type(max_bytes) is not int or not 0 <= max_bytes <= 2 * sys.maxsize + 1:
+        raise ValueError("--max-bytes 必须是本机size_t范围内的非负整数")
+
+
+def _read_bounded(path: Path, max_bytes: int, label: str) -> bytes:
+    _check_byte_budget(max_bytes)
+    raw = bytearray()
+    with path.open("rb") as stream:
+        while True:
+            chunk = stream.read(min(65536, max_bytes - len(raw) + 1))
+            if not chunk:
+                break
+            if len(chunk) > max_bytes - len(raw):
+                raise ValueError(label + "超过实际字节读取预算")
+            raw.extend(chunk)
+    return bytes(raw)
+
+
 def read_tree(path: Path) -> list:
-    if path.stat().st_size > MAX_BYTES:
-        raise ValueError("输出超过 256 MiB")
-    text = path.read_text(encoding="utf-8")
+    text = _read_bounded(path, MAX_BYTES, "目标输出256MiB").decode("utf-8")
     stack, position = [[]], 0
     tokens = re.compile(r'\s+|;[^\n]*|"(?:\\.|[^"\\])*"|[()]|[^\s();"]+')
     for match in tokens.finditer(text):
@@ -60,16 +80,24 @@ def one(node: list, key: str) -> list:
     return found[0]
 
 
-def xml_root(source: Path):
-    raw = source.read_bytes()
-    if len(raw) > 5 * 1024 * 1024 or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
-        raise ValueError("源 XML 超限或包含禁止声明")
+def _parse_xml_root(raw: bytes):
+    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+        raise ValueError("源 XML 包含禁止声明")
     root = ET.fromstring(raw)
     if root.tag != f"{{{NS}}}root":
         raise ValueError("源 XML 命名空间错误")
     for node in root.iter():
         node.tag = node.tag.removeprefix(f"{{{NS}}}")
+    from verify_semantic_properties import REFERENCES
+    for node in root.iter():
+        for field in {"ID"} | REFERENCES.get(node.tag, set()):
+            for identity in node.findall(field):
+                identity.text = (identity.text or "").strip()
     return root
+
+
+def xml_root(source: Path, max_bytes: int = DEFAULT_MAX_SOURCE_BYTES):
+    return _parse_xml_root(_read_bounded(source, max_bytes, "源 XML"))
 
 
 def symbol_parts(symbol, objects):
@@ -85,12 +113,14 @@ def symbol_parts(symbol, objects):
     return [part]
 
 
-def check_symbol_units(target, symbol, objects):
-    properties = children(target, "property")
-    keys = [p[1] for p in properties]
-    ids = [one(p, "id")[1] for p in properties]
+def check_symbol_units(target, symbol, objects, semantic_prefix=None):
+    all_properties = children(target, "property")
+    keys = [p[1] for p in all_properties]
+    ids = [one(p, "id")[1] for p in all_properties]
     if len(set(keys)) != len(keys) or len(set(ids)) != len(ids):
         raise ValueError("父级属性键或编号重复")
+    properties = [p for p in all_properties if not semantic_prefix or not p[1].startswith(semantic_prefix + "/")]
+    keys = [p[1] for p in properties]
     required = ("Reference", "Value", "Footprint", "Datasheet")
     for ordinal, key in enumerate(required):
         matched = [p for p in properties if p[1] == key]
@@ -103,8 +133,8 @@ def check_symbol_units(target, symbol, objects):
     if any(children(u, "property") for u in units):
         raise ValueError("子单元不能包含属性")
     references = [[objects[r.text.strip()] for r in part.findall("Shapes") if r.text] for part in parts]
-    pin_attributes = {p.findtext(field) for p in objects.values() if p.tag == "Pin" for field in ("PinName", "PinNumber")}
     pins = [p for refs in references for p in refs if p.tag == "Pin"]
+    pin_attributes = {p.findtext(field) for p in pins for field in ("PinName", "PinNumber")}
 
     def label(p, field):
         value = p.findtext(field, "")
@@ -112,12 +142,13 @@ def check_symbol_units(target, symbol, objects):
         return attribute, attribute.findtext("Value", "") if attribute is not None else value
 
     def visible(n):
-        return n is None or n.findtext("ValueVisible", "true").lower() != "false"
+        return n is None or n.findtext("ValueVisible", "true").strip() not in ("false", "0")
 
     def positioned(field):
-        labels = [label(p, field) for p in pins if p.findtext("PinVisible", "true").lower() != "false"]
+        labels = [label(p, field) for p in pins if p.findtext("PinVisible", "true").strip() not in ("false", "0")]
         labels = [(a, text) for a, text in labels if text]
-        return bool(labels) and all(a is not None and a.findtext("Text") in objects for a, _ in labels)
+        return bool(labels) and all(not visible(a) or (a is not None and a.findtext("Text") in objects)
+                                    for a, _ in labels)
 
     modes = {field: positioned(field) for field in ("PinName", "PinNumber")}
     for field, head in (("PinName", "pin_names"), ("PinNumber", "pin_numbers")):
@@ -150,22 +181,34 @@ def check_symbol_units(target, symbol, objects):
         if Counter(pin_key(p) for p in source_pins) != Counter(pin_key(p, True) for p in native_pins):
             raise ValueError("逐单元引脚名称或编号归属错误")
         if len(parts) <= 1:
+            attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
+            expected = {"Reference": "U", "Value": target[1], "Footprint": "", "Datasheet": ""}
+            source_properties = {a.findtext("Key", ""): a for a in attributes}
+            expected.update({key: a.findtext("Value", "") for key, a in source_properties.items()})
+            if set(keys) != set(expected) or any(p[2] != expected[p[1]] for p in properties):
+                raise ValueError("单部件属性键或值与源属性不一致")
+            for p in properties:
+                attribute = source_properties.get(p[1])
+                expected_hidden = not visible(attribute) if attribute is not None else p[1] in ("Footprint", "Datasheet")
+                effects = children(p, "effects")
+                if bool(effects and "hide" in effects[0]) != expected_hidden:
+                    raise ValueError("单部件属性可见性与源属性或默认值不一致")
             continue
         unit = selected[0]
         attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
         expected_texts = []
         for attribute in attributes:
-            if attribute.findtext("Key") in required:
-                canonical.setdefault(attribute.findtext("Key"), attribute.findtext("Value", ""))
-            text = objects.get(attribute.findtext("Text"))
-            expected_texts.append(source_text(text if text is not None else ET.Element("Text2D"),
-                                               attribute.findtext("Value", ""), not visible(attribute)))
+            key, value = attribute.findtext("Key"), attribute.findtext("Value", "")
+            if key not in required or visible(attribute) or (key in canonical and canonical[key] != value):
+                raise ValueError("源含不能提升为共同父属性的独立子件属性")
+            canonical.setdefault(key, value)
+            # 共同隐藏标准属性已提升为父级元数据，不再生成单元静态文字。
         for obj in refs:
             if obj.tag in ("SymbolText", "Text2D"):
                 text = objects[obj.findtext("Text")] if obj.tag == "SymbolText" else obj
                 expected_texts.append(source_text(text, text.findtext("Text", "")))
         for p in source_pins:
-            if p.findtext("PinVisible", "true").lower() == "false":
+            if p.findtext("PinVisible", "true").strip() in ("false", "0"):
                 continue
             for field in modes:
                 attribute, value = label(p, field)
@@ -186,7 +229,23 @@ def check_symbol_units(target, symbol, objects):
                 raise ValueError("多部件父级属性隐藏策略与源投影或默认值不一致")
 
 
-def verify(output: Path, sources: list[Path]) -> dict:
+def validate_source_pins(root):
+    # 验证入口复核显式标准约束；通用 XML 解析仍可用于失败语料的事实盘点。
+    for pin in root.findall("Pin"):
+        for field in ("PinLength", "Rotation"):
+            element = pin.find(field)
+            if element is None:
+                continue
+            value = float(element.text or "")
+            if not math.isfinite(value) or (value <= 0 if field == "PinLength" else abs(value) > math.tau):
+                raise ValueError("源 Pin." + field + " 不符合严格正长度或正负2pi范围约束")
+
+
+def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SOURCE_BYTES) -> dict:
+    from verify_fidelity_fields import (verify_keepout_fields, verify_padstack_fields,
+                                        verify_pin_types, verify_symbol_font_thickness, verify_semantic_properties,
+                                        verify_footprint_text_styles)
+    _check_byte_budget(max_bytes)
     tree = read_tree(output)
     if tree[0] not in ("gsch_symbol_lib", "footprint"):
         raise ValueError("目标文件根类型非法")
@@ -195,10 +254,16 @@ def verify(output: Path, sources: list[Path]) -> dict:
         node = pending.pop()
         if node and node[0] == "disa_semantics":
             raise ValueError("输出含已移除的自定义扩展")
-        if node and node[0] == "fill" and one(node, "type")[1] == "none" and children(node, "color"):
+        if node and node[0] == "fill" and children(node, "type") and one(node, "type")[1] == "none" and children(node, "color"):
             raise ValueError("无填充节点仍带颜色")
         pending.extend(n for n in node if isinstance(n, list))
-    roots = [xml_root(source) for source in sources]
+    roots, remaining = [], max_bytes
+    for source in sources:
+        raw = _read_bounded(source, remaining, "源 XML 累计输入")
+        remaining -= len(raw)
+        root = _parse_xml_root(raw)
+        validate_source_pins(root)
+        roots.append(root)
     if tree[0] == "gsch_symbol_lib":
         expected = [(root, symbol) for root in roots for symbol in root.findall("Symbol")]
         actual = children(tree, "symbol")
@@ -208,6 +273,10 @@ def verify(output: Path, sources: list[Path]) -> dict:
             if target[1] != (symbol.findtext("Name") or symbol.findtext("ID")):
                 raise ValueError("源与目标符号名称不一致")
             objects = {n.findtext("ID"): n for n in root if n.findtext("ID")}
+            from verify_chamfer_graphics import verify_symbol_chamfers
+            verify_symbol_chamfers(target, symbol_parts(symbol, objects), objects)
+            from verify_arc_graphics import verify_symbol_arcs
+            verify_symbol_arcs(target, symbol_parts(symbol, objects), objects)
             pins = [objects[ref.text.strip()] for part in symbol_parts(symbol, objects) for ref in part.findall("Shapes")
                     if ref.text and objects[ref.text.strip()].tag == "Pin"]
             native_pins = [p for unit in children(target, "symbol") for p in children(unit, "pin")]
@@ -216,7 +285,10 @@ def verify(output: Path, sources: list[Path]) -> dict:
             numbers = [objects[p.findtext("PinNumber")].findtext("Value", "") for p in pins if p.findtext("PinNumber")]
             if len(numbers) == len(pins) and Counter(numbers) != Counter(one(p, "number")[1] for p in native_pins):
                 raise ValueError("源与目标引脚编号不一致")
-            check_symbol_units(target, symbol, objects)
+            semantic_prefix = verify_semantic_properties(target, root, symbol)
+            check_symbol_units(target, symbol, objects, semantic_prefix)
+            verify_pin_types(pins, native_pins, objects)
+            verify_symbol_font_thickness(target, symbol, objects)
     else:
         if len(roots) != 1:
             raise ValueError("每份 GFTP 应对应一份源文件")
@@ -230,21 +302,44 @@ def verify(output: Path, sources: list[Path]) -> dict:
         objects = {n.findtext("ID"): n for n in roots[0] if n.findtext("ID")}
         numbers = [objects[ref.text.strip()].findtext("PadNumber", "") for ref in footprint.findall("Pad")]
         pads = children(tree, "pad")
+        if any(len(pad) < 3 or not isinstance(pad[2], str) for pad in pads):
+            raise ValueError("目标焊盘缺少标量编号")
         if Counter(numbers) != Counter(p[2] for p in pads):
             raise ValueError("源与目标焊盘数量或编号不一致")
         stacks = {one(stack, "name")[1] for stack in children(tree, "gpadstack")}
         if any(one(pad, "padstack_name")[1] not in stacks for pad in pads):
             raise ValueError("目标焊盘缺少焊盘栈")
+        verify_padstack_fields(tree, footprint, objects)
+        from verify_chamfer_graphics import verify_footprint_chamfers
+        verify_footprint_chamfers(tree, footprint, objects)
+        from verify_arc_graphics import verify_footprint_graphics
+        verify_footprint_graphics(tree, footprint, objects)
+        verify_semantic_properties(tree, roots[0], footprint)
+        verify_footprint_text_styles(tree, footprint, objects)
+        verify_keepout_fields(tree, footprint, objects)
     return {"ok": True, "output": str(output), "sources": [str(p) for p in sources],
-            "checks": "native syntax, no extension, fill encoding, per-unit pins/text/properties, unique property keys", "visualVerified": False}
+            "checks": "native syntax, source pin constraints, no extension, per-unit pins/text/properties, electrical type, complete footprint line traces/layers/widths/ownership, global pad contours/anchors/roles, drill centers/plating, manufacturing properties, region rules/layers/fragment coverage and stroke font thickness", "visualVerified": False}
 
 
 def main():
+    def byte_budget(value):
+        if not value or any(character < "0" or character > "9" for character in value):
+            raise argparse.ArgumentTypeError("--max-bytes 必须是非负整数")
+        digits = value.lstrip("0") or "0"
+        if len(digits) > len(str(2 * sys.maxsize + 1)):
+            raise argparse.ArgumentTypeError("--max-bytes 超过本机size_t范围")
+        parsed = int(digits)
+        try:
+            _check_byte_budget(parsed)
+        except ValueError as error:
+            raise argparse.ArgumentTypeError(str(error)) from error
+        return parsed
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("sources", type=Path, nargs="+")
+    parser.add_argument("--max-bytes", type=byte_budget, default=DEFAULT_MAX_SOURCE_BYTES)
     args = parser.parse_args()
-    print(json.dumps(verify(args.output, args.sources), ensure_ascii=False))
+    print(json.dumps(verify(args.output, args.sources, max_bytes=args.max_bytes), ensure_ascii=False))
 
 
 if __name__ == "__main__":

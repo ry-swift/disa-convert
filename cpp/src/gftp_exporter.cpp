@@ -1,5 +1,10 @@
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/footprint.hpp"
+#include "gftp_exporter_helpers.hpp"
+#include "gftp_pad_shape_exporter.hpp"
+#include "gftp_semantic_bindings.hpp"
+#include "disa_text_effects.hpp"
+#include "footprint_geometry.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -11,23 +16,11 @@
 #include <unordered_map>
 namespace disa_converter {
 namespace {
-SExprNode atom(std::string value, SExprAtomType type = SExprAtomType::Symbol) {
-  SExprNode node;
-  node.kind = SExprNodeKind::Atom;
-  node.atom_type = type;
-  node.value = std::move(value);
-  node.raw = node.atom_type == SExprAtomType::String ? "" : node.value;
-  return node;
-}
-SExprNode symbol_atom(std::string value) { return atom(std::move(value)); }
-SExprNode string_atom(std::string value) { return atom(std::move(value), SExprAtomType::String); }
-SExprNode number_atom(double value) { return atom(format_s_expr_decimal(value), SExprAtomType::Number); }
-SExprNode list(std::vector<SExprNode> items) {
-  SExprNode node;
-  node.kind = SExprNodeKind::List;
-  node.items = std::move(items);
-  return node;
-}
+using detail::symbol_atom;
+using detail::string_atom;
+using detail::number_atom;
+using detail::list;
+using detail::source_stamp_atom;
 std::string gftp_layer_name(std::string_view layer) {
   if (layer == "F.Cu") return "TopLayer";
   if (layer == "B.Cu") return "BottomLayer";
@@ -52,24 +45,27 @@ std::string gftp_line_subclass_layer_name(std::string_view layer) {
   if (layer == "F.SilkS") return "Silkscreen_Top";
   return gftp_layer_name(layer);
 }
-SExprNode gftp_effects_to_list(double font_size) {
-  const double size = font_size > 0.0 ? font_size : 1.0;
-  return list({
-      symbol_atom("effects"),
-      list({
-          symbol_atom("font"),
-          list({symbol_atom("size"), number_atom(size), number_atom(size)}),
-          list({symbol_atom("thickness"), number_atom(0.15)}),
-      }),
-  });
+SExprNode gftp_effects_to_list(const FootprintTextIR& text) {
+  const double size = text.font_size > 0.0 ? text.font_size : 1.0;
+  const DisaFontDefinitionRecord fallback{.align = text.align};
+  const auto projected = text.effects ? text.effects : detail::project_disa_text_effects(size, &fallback);
+  const auto font = projected && projected->font ? *projected->font : TextEffects::Font{};
+  const auto dimensions = font.size.value_or(Point2D{size, size});
+  std::vector<SExprNode> fields{symbol_atom("font"),
+      list({symbol_atom("size"), number_atom(dimensions.x), number_atom(dimensions.y)}),
+      list({symbol_atom("thickness"), number_atom(font.thickness.value_or(0.15))})};
+  if (font.bold) fields.push_back(list({symbol_atom("bold"), symbol_atom(*font.bold ? "yes" : "no")}));
+  if (font.italic) fields.push_back(list({symbol_atom("italic"), symbol_atom(*font.italic ? "yes" : "no")}));
+  if (font.face) fields.push_back(list({symbol_atom("face"), string_atom(*font.face)}));
+  auto effects = list({symbol_atom("effects"), list(std::move(fields))});
+  if (projected && !projected->justify.empty()) {
+    std::vector<SExprNode> justify{symbol_atom("justify")};
+    for (const auto& align : projected->justify) justify.push_back(symbol_atom(align));
+    effects.items.push_back(list(std::move(justify)));
+  }
+  return effects;
 }
 double gftp_y(double value) { return -value; }
-bool is_safe_stamp_symbol(std::string_view value) {
-  if (value.empty()) return false;
-  return std::all_of(value.begin(), value.end(), [](unsigned char ch) {
-    return std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == ':';
-  });
-}
 std::uint64_t fnv1a64(std::string_view value, std::uint64_t seed) {
   std::uint64_t hash = seed;
   for (const unsigned char ch : value) {
@@ -96,9 +92,6 @@ std::string stable_uuid(std::string_view seed) {
   }
   return out.str();
 }
-SExprNode source_stamp_atom(const std::string& value) {
-  return is_safe_stamp_symbol(value) ? symbol_atom(value) : string_atom(value);
-}
 void append_tstamp(std::vector<SExprNode>& items, const std::optional<std::string>& source_stamp) {
   if (!source_stamp || source_stamp->empty()) return;
   items.push_back(list({symbol_atom("tstamp"), source_stamp_atom(*source_stamp)}));
@@ -110,12 +103,16 @@ SExprNode gftp_text_to_list(std::string kind, std::string value, const Footprint
       symbol_atom("fp_text"),
       symbol_atom(std::move(kind)),
       string_atom(std::move(value)),
-      list({symbol_atom("at"), number_atom(text.at.x), number_atom(gftp_y(text.at.y)), number_atom(text.at.rotation)}),
+      list({symbol_atom("at"), number_atom(text.at.x), number_atom(gftp_y(text.at.y)),
+            number_atom(std::round(text.at.rotation * 10000.0) / 10000.0)}),
       list({symbol_atom("layer"), string_atom(layer)}),
       list({symbol_atom("subclass"), number_atom(static_cast<double>(subclass)), number_atom(197.0)}),
       list({symbol_atom("subclass_des"), string_atom(std::move(subclass_name)), string_atom(layer)}),
-      gftp_effects_to_list(text.font_size),
   };
+  // 原生 C0402/SOP8 gftp 的 fp_text 以直属 hide 原子控制可见性。
+  if (text.hidden) items.push_back(symbol_atom("hide"));
+  if (text.mirrored) items.push_back(list({symbol_atom("mirror"), number_atom(1)}));
+  items.push_back(gftp_effects_to_list(text));
   append_tstamp(items, text.source_stamp);
   return list(std::move(items));
 }
@@ -180,12 +177,6 @@ FootprintPadStackIR stack_from_pad(const FootprintPadIR& pad, std::string name) 
           .drill_plated = pad.type != "np_thru_hole",
           .layers = pad.layers};
 }
-Point2D gftp_pad_stack_offset(const FootprintPadStackIR& stack) {
-  const auto primary = std::find_if(stack.layer_shapes.begin(), stack.layer_shapes.end(), [](const auto& layer) {
-    return layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu";
-  });
-  return primary == stack.layer_shapes.end() ? Point2D{} : primary->offset;
-}
 GftpPadStacks referenced_gftp_pad_stacks(const FootprintIR& footprint) {
   GftpPadStacks stacks;
   for (const auto& stack : footprint.pad_stacks) {
@@ -200,23 +191,9 @@ GftpPadStacks referenced_gftp_pad_stacks(const FootprintIR& footprint) {
   return stacks;
 }
 SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
+  const auto frame = detail::common_pad_stack_frame(stack).value_or(detail::FootprintPadFrame{});
   const auto raw_units = [](double millimetres) {
     return static_cast<double>(std::llround(millimetres * 1000000.0));
-  };
-  const auto shape_node = [](const FootprintPadStackLayerIR& layer) {
-    const auto raw = [](double millimetres) {
-      return static_cast<double>(std::llround(millimetres * 1000000.0));
-    };
-    if (layer.shape == "circle") {
-      return list({symbol_atom("circle"), list({symbol_atom("diameter"), number_atom(raw(layer.size.x))}),
-                   list({symbol_atom("offsetX"), number_atom(raw(layer.offset.x))}),
-                   list({symbol_atom("offsetY"), number_atom(raw(-layer.offset.y))})});
-    }
-    const auto shape = layer.shape == "square" || layer.shape == "oval" ? layer.shape : "rectangle";
-    return list({symbol_atom(shape), list({symbol_atom("width"), number_atom(raw(layer.size.x))}),
-                 list({symbol_atom("height"), number_atom(raw(layer.size.y))}),
-                 list({symbol_atom("offsetX"), number_atom(raw(layer.offset.x))}),
-                 list({symbol_atom("offsetY"), number_atom(raw(-layer.offset.y))})});
   };
   auto layer_shapes = stack.layer_shapes;
   if (layer_shapes.empty()) {
@@ -274,12 +251,19 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
     if (layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu") {
       const bool top = layer.layer == "F.Cu";
       const bool bottom = layer.layer == "B.Cu";
-      items.push_back(list({symbol_atom("design_layer"),
-                            list({symbol_atom("name"), string_atom(top ? "BEGIN LAYER" : bottom ? "END LAYER" : "DEFAULT INTERNAL")}),
-                            list({symbol_atom("layer"), number_atom(top ? 0.0 : bottom ? 2.0 : 1.0)}),
-                            list({symbol_atom("mappedname"), string_atom(top ? "TOP" : bottom ? "BOTTOM" : "")}),
-                            list({symbol_atom("mappedlayer"), number_atom(top ? 0.0 : bottom ? 127.0 : -1.0)}),
-                            list({symbol_atom("regularpad"), shape_node(layer)})}));
+      std::vector<SExprNode> design{symbol_atom("design_layer"),
+        list({symbol_atom("name"), string_atom(top ? "BEGIN LAYER" : bottom ? "END LAYER" : "DEFAULT INTERNAL")}),
+        list({symbol_atom("layer"), number_atom(top ? 0.0 : bottom ? 2.0 : 1.0)}),
+        list({symbol_atom("mappedname"), string_atom(top ? "TOP" : bottom ? "BOTTOM" : "")}),
+        list({symbol_atom("mappedlayer"), number_atom(top ? 0.0 : bottom ? 127.0 : -1.0)}),
+        list({symbol_atom("regularpad"), layer.regular_present ? detail::gftp_pad_shape_to_node(layer, frame)
+                                                              : list({symbol_atom("none")})})};
+      // 真实 Genesis gpad 文件使用此拼写，不得改写成 thermalpad。
+      if (layer.thermal_pad)
+        design.push_back(list({symbol_atom("theramlpad"), detail::gftp_pad_shape_to_node(*layer.thermal_pad, frame)}));
+      if (layer.anti_pad)
+        design.push_back(list({symbol_atom("antipad"), detail::gftp_pad_shape_to_node(*layer.anti_pad, frame)}));
+      items.push_back(list(std::move(design)));
       continue;
     }
     std::string type;
@@ -289,7 +273,7 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
     else if (layer.layer == "B.Paste") type = "mask_past_bottom";
     if (!type.empty()) items.push_back(list({symbol_atom("mask_layer"),
                                              list({symbol_atom("type"), string_atom(type)}),
-                                             shape_node(layer)}));
+                                             detail::gftp_pad_shape_to_node(layer, frame)}));
   }
   if (stack.drill_size) {
     items.push_back(list({symbol_atom("drill"), list({symbol_atom("type"), number_atom(0.0)}),
@@ -301,13 +285,18 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
   }
   return list(std::move(items));
 }
-SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name, Point2D stack_offset) {
+SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name, detail::FootprintPadFrame frame) {
+  constexpr double radians_to_degrees = 57.2957795130823208768;
+  const double radians = pad.at.rotation / radians_to_degrees;
+  // 共心层整体重基准；局部中心只随源 Pad 放置角旋转一次。
+  const Point2D center{pad.at.x + std::cos(radians) * frame.center.x - std::sin(radians) * frame.center.y,
+                       pad.at.y + std::sin(radians) * frame.center.x + std::cos(radians) * frame.center.y};
   std::vector<SExprNode> items{
       symbol_atom("pad"),
       list({symbol_atom("padstack_name"), string_atom(std::move(pad_stack_name))}),
       string_atom(pad.number),
-      list({symbol_atom("at"), number_atom(pad.at.x - stack_offset.x),
-            number_atom(gftp_y(pad.at.y - stack_offset.y)), number_atom(pad.at.rotation)}),
+      list({symbol_atom("at"), number_atom(center.x), number_atom(gftp_y(center.y)),
+            number_atom(std::round((pad.at.rotation + frame.rotation * radians_to_degrees) * 10000.0) / 10000.0)}),
   };
   append_tstamp(items, pad.source_stamp);
   return list(std::move(items));
@@ -325,9 +314,13 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   value_text.kind = "value";
   value_text.value = footprint.value.empty() ? name : footprint.value;
   value_text.layer = "F.SilkS";
+  const FootprintAttributeIR* reference_source = nullptr;
+  const FootprintAttributeIR* value_source = nullptr;
   for (const auto& attribute : footprint.attributes) {
-    if (is_reference_attribute(attribute.key)) reference_text = attribute.text;
-    else if (is_value_attribute(attribute.key)) value_text = attribute.text;
+    auto text = attribute.text;
+    text.hidden = text.hidden || !attribute.value_visible;
+    if (is_reference_attribute(attribute.key)) { reference_text = text; reference_source = &attribute; }
+    else if (is_value_attribute(attribute.key)) { value_text = text; value_source = &attribute; }
   }
   if (!reference_text.source_stamp) reference_text.source_stamp = stable_uuid("reference|" + name + "|" + footprint.id);
   if (!value_text.source_stamp) value_text.source_stamp = stable_uuid("value|" + name + "|" + footprint.id);
@@ -340,11 +333,13 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   const auto pad_stacks = referenced_gftp_pad_stacks(footprint);
   for (const auto& stack : pad_stacks.values) root.push_back(gftp_pad_stack_to_list(stack));
   root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
-  root.push_back(gftp_text_to_list("value", value_text.value.empty() ? name : value_text.value, value_text, 1,
+  root.push_back(gftp_text_to_list("value", value_text.value, value_text, 1,
                                    "Component Value"));
   for (const auto& attribute : footprint.attributes) {
-    if (is_reference_attribute(attribute.key) || is_value_attribute(attribute.key)) continue;
+    // 标准角色只有一个位置；其余同名属性仍作为可编辑user文字保留，不覆盖其值与样式。
+    if (&attribute == reference_source || &attribute == value_source) continue;
     auto text = attribute.text;
+    text.hidden = text.hidden || !attribute.value_visible;
     if (text.layer.empty()) text.layer = attribute.layer;
     if (!text.source_stamp) text.source_stamp = stable_uuid("user-text|" + name + "|" + attribute.id);
     const auto value = text.value.empty() ? attribute.value : text.value;
@@ -361,14 +356,25 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
     root.push_back(gftp_property_to_list({.key = attribute.key, .value = attribute.value}));
   }
   for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
+  std::vector<detail::SemanticBinding> region_bindings;
+  for (const auto& region : footprint.keepouts)
+    for (auto& node : detail::gftp_region_to_nodes(region)) {
+      detail::gftp_bind(region_bindings, "FootprintRegion", region.id, "$/" + std::to_string(root.size()));
+      root.push_back(std::move(node));
+    }
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
     const auto requested_name = gftp_pad_stack_name(footprint.pads[index], index);
     const auto* stack = pad_stacks.find(requested_name);
     const auto exported_name = stack ? stack_export_name(*stack) : requested_name;
-    root.push_back(gftp_pad_to_list(footprint.pads[index], exported_name,
-                                    stack ? gftp_pad_stack_offset(*stack) : Point2D{}));
+    const auto frame = stack ? detail::common_pad_stack_frame(*stack).value_or(detail::FootprintPadFrame{})
+                              : detail::FootprintPadFrame{};
+    detail::validate_native_pad_precision(footprint.pads[index], stack, frame);
+    root.push_back(gftp_pad_to_list(footprint.pads[index], exported_name, frame));
   }
-  return print_s_expr_document({.expressions = {list(std::move(root))}},
+  auto document = list(std::move(root));
+  const auto bindings = detail::collect_gftp_semantic_bindings(document, footprint, region_bindings);
+  detail::append_semantic_properties(document, footprint.semantics, bindings);
+  return print_s_expr_document({.expressions = {std::move(document)}},
                                {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Expanded});
 }
 

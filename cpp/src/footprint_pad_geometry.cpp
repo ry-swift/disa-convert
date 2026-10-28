@@ -1,0 +1,227 @@
+#include "footprint_geometry.hpp"
+#include "disa_geometry.hpp"
+#include "disa_rectangle_geometry.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace disa_converter::detail {
+namespace {
+constexpr double half_pi = 1.57079632679489661923;
+FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
+  return {"blocking", std::move(code), std::move(message), std::move(path)};
+}
+bool same_center(Point2D first, Point2D second) {
+  return std::hypot(first.x - second.x, first.y - second.y) <= kGeometryTolerance - 1e-8;
+}
+bool round_shape(std::string_view shape, Point2D size) {
+  return shape == "circle" || (shape == "oval" && std::abs(size.x - size.y) <= 1e-12);
+}
+}  // namespace
+
+std::optional<Point2D> drill_size_from_stack(const DisaPadStackRecord& stack,
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
+    std::vector<FootprintDiagnostic>& diagnostics, Point2D& offset) {
+  if (!stack.drill) return std::nullopt;
+  const auto path = "$.PadStack." + stack.id + ".Drill";
+  const auto& drill = *stack.drill;
+  if (drill.positions.empty()) {
+    diagnostics.push_back(blocking("INVALID_DISA_CARDINALITY", "钻孔必须声明至少一个 DrillArray 位置", path));
+    return std::nullopt;
+  }
+  if (drill.positions.size() != 1) {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "多孔阵列尚无原生 GFTP 单栈表达", path));
+    return std::nullopt;
+  }
+  if (const auto circle = circles.find(drill.hole_shape); circle != circles.end()) {
+    offset = {circle->second->center.x + drill.positions.front().x,
+              circle->second->center.y + drill.positions.front().y};
+    const auto diameter = circle->second->radius * 2;
+    return Point2D{diameter, diameter};
+  }
+  const bool rectangle = rectangles.contains(drill.hole_shape);
+  diagnostics.push_back(blocking(rectangle ? "TARGET_SEMANTICS_UNCONFIRMED" : "UNSUPPORTED_DFOO_PAD_SHAPE",
+      rectangle ? "真矩形孔的原生GFTP孔形类型未证实，禁止按圆孔或长圆槽孔输出"
+                : "异形孔尚无已证实的原生GFTP孔形表达，禁止用外接尺寸替代",
+      path + ".HoleShape"));
+  return std::nullopt;
+}
+
+std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& shape,
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
+    const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
+    const DisaSymbolMaps& curves, std::vector<FootprintDiagnostic>& diagnostics) {
+  const auto path = "$.PadShape." + shape.id;
+  const auto fail = [&](std::string message) -> std::optional<FootprintPadShapeIR> {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", std::move(message), path));
+    return std::nullopt;
+  };
+  if (shape.shapes.size() != 1) return fail("组合焊盘面尚无已验证的 GFTP 表达");
+  const auto& reference = shape.shapes.front();
+  try {
+    if (const auto rectangle = rectangles.find(reference); rectangle != rectangles.end()) {
+      const auto& r = *rectangle->second;
+      validate_rectangle_chamfer(r);
+      std::string native_shape = "rect";
+      double chamfer_radius = 0;
+      if (rectangle_has_chamfer(r)) {
+        (void)rectangle_outline(r, curves.max_curve_segments);
+        const auto all_corners = [&](DisaRectangleCorner corner) {
+          return std::all_of(r.corners.begin(), r.corners.end(), [&](auto value) { return value == corner; });
+        };
+        if (all_corners(DisaRectangleCorner::LineSegment) && r.chamfer_x == r.chamfer_y) {
+          native_shape = "chamferedrect";
+          chamfer_radius = r.chamfer_x;
+        } else if (all_corners(DisaRectangleCorner::Elliptic) && r.chamfer_x == r.chamfer_y &&
+                   r.chamfer_x == std::min(r.width, r.height) / 2) {
+          native_shape = r.width == r.height ? "circle" : "oval";
+        } else return fail("此倒角焊盘不能等价为已取证的原生切角或长圆形状");
+      }
+      const auto corners = rectangle_corners(r.position, r.width, r.height, r.rotation);
+      const auto quarter = std::round(r.rotation / half_pi);
+      const bool swap = std::abs(std::remainder(quarter, 2.0)) > 0.5;
+      return FootprintPadShapeIR{.size = swap ? Point2D{r.height, r.width} : Point2D{r.width, r.height},
+          .offset = {(corners[0].x + corners[2].x) / 2, (corners[0].y + corners[2].y) / 2},
+          .shape = std::move(native_shape), .source_id = shape.id, .rotation = r.rotation - quarter * half_pi,
+          .chamfer_radius = chamfer_radius};
+    }
+    if (const auto circle = circles.find(reference); circle != circles.end()) {
+      const auto& c = *circle->second;
+      return FootprintPadShapeIR{.size = {c.radius * 2, c.radius * 2}, .offset = c.center,
+                                 .shape = "circle", .source_id = shape.id};
+    }
+    const auto stroke = strokes.find(reference);
+    if (stroke == strokes.end()) return fail("焊盘面尚无已验证的 GFTP 原生形状映射");
+    std::size_t work = kGeometryMaxWork;
+    if (!is_linear_symbol_curve(stroke->second->curve, curves, work))
+      return fail("弯曲 Stroke 焊盘尚无原生等价形状");
+    const auto points = sample_symbol_curve(stroke->second->curve, curves, curves.max_curve_segments, 0, &work);
+    if (points.empty() || !std::isfinite(stroke->second->width) || stroke->second->width <= 0)
+      return fail("Stroke 焊盘需要正笔画宽度与有效曲线");
+    const auto origin = points.front();
+    const auto far = std::find_if(points.begin(), points.end(), [&](Point2D point) {
+      return std::hypot(point.x - origin.x, point.y - origin.y) > 1e-12;
+    });
+    if (far == points.end())
+      return FootprintPadShapeIR{.size = {stroke->second->width, stroke->second->width},
+                                 .offset = origin, .shape = "circle", .source_id = shape.id};
+    const auto length = std::hypot(far->x - origin.x, far->y - origin.y);
+    const Point2D axis{(far->x - origin.x) / length, (far->y - origin.y) / length};
+    double low = 0, high = 0;
+    for (const auto point : points) {
+      const Point2D delta{point.x - origin.x, point.y - origin.y};
+      if (std::abs(delta.x * axis.y - delta.y * axis.x) > 1e-10)
+        return fail("非共线 Stroke 不能替换为原生 oval 焊盘");
+      const auto position = delta.x * axis.x + delta.y * axis.y;
+      low = std::min(low, position);
+      high = std::max(high, position);
+    }
+    const auto center = (low + high) / 2;
+    return FootprintPadShapeIR{.size = {high - low + stroke->second->width, stroke->second->width},
+        .offset = {origin.x + center * axis.x, origin.y + center * axis.y}, .shape = "oval",
+        .source_id = shape.id, .rotation = std::atan2(axis.y, axis.x)};
+  } catch (const GeometryResourceLimit& error) {
+    diagnostics.push_back(blocking("RESOURCE_LIMIT_EXCEEDED", error.what(), path));
+  } catch (const GeometryPrecisionLimit& error) {
+    diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), path));
+  } catch (const std::exception& error) {
+    diagnostics.push_back(blocking("INVALID_FOOTPRINT_GEOMETRY", error.what(), path));
+  }
+  return std::nullopt;
+}
+
+std::optional<FootprintPadFrame> common_pad_stack_frame(const FootprintPadStackIR& stack) {
+  FootprintPadFrame frame;
+  bool center_found = false, rotation_found = false;
+  std::optional<Point2D> copper_center;
+  const auto accept = [&](Point2D size, Point2D offset, std::string_view shape, double rotation) {
+    if (!std::isfinite(offset.x) || !std::isfinite(offset.y) || !std::isfinite(rotation)) return false;
+    if (!center_found) { frame.center = offset; center_found = true; }
+    if (!same_center(frame.center, offset)) frame.shape_offsets = true;
+    if (round_shape(shape, size)) return true;
+    if (!rotation_found) { frame.rotation = rotation; rotation_found = true; return true; }
+    return std::abs(std::remainder(rotation - frame.rotation, half_pi)) <= 1e-12;
+  };
+  for (const auto& layer : stack.layer_shapes) {
+    if (!copper_center && layer.regular_present &&
+        (layer.layer == "F.Cu" || layer.layer == "B.Cu" || layer.layer == "*.Cu")) copper_center = layer.offset;
+    if (layer.regular_present && !accept(layer.size, layer.offset, layer.shape, layer.rotation)) return std::nullopt;
+    for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
+      if (*negative && !accept((*negative)->size, (*negative)->offset, (*negative)->shape, (*negative)->rotation))
+        return std::nullopt;
+  }
+  if (stack.drill_size) {
+    if (!std::isfinite(stack.drill_offset.x) || !std::isfinite(stack.drill_offset.y)) return std::nullopt;
+    if (!same_center(stack.drill_offset, frame.center)) frame.shape_offsets = true;
+  }
+  // 原共心路径不增加偏移字段；独立中心使用孔心或首个正铜形状作为实际锚点。
+  if (frame.shape_offsets) frame.center = stack.drill_size ? stack.drill_offset : copper_center.value_or(frame.center);
+  return frame;
+}
+
+Point2D native_pad_shape_offset(Point2D offset, FootprintPadFrame frame) {
+  if (!frame.shape_offsets) return {};
+  const auto x = offset.x - frame.center.x, y = offset.y - frame.center.y;
+  Point2D local{std::cos(frame.rotation) * x + std::sin(frame.rotation) * y,
+                -std::sin(frame.rotation) * x + std::cos(frame.rotation) * y};
+  constexpr double limit = static_cast<double>(std::numeric_limits<long long>::max()) / 1000000.0;
+  if (!std::isfinite(local.x) || !std::isfinite(local.y) || std::abs(local.x) >= limit || std::abs(local.y) >= limit)
+    throw GeometryPrecisionLimit("焊盘局部偏移超出原生制造整数范围");
+  return {std::round(local.x * 1000000.0) / 1000000.0, std::round(local.y * 1000000.0) / 1000000.0};
+}
+
+void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPadStackIR* stack,
+                                   FootprintPadFrame frame) {
+  constexpr double degrees_per_radian = 57.2957795130823208768;
+  const double source_angle = pad.at.rotation / degrees_per_radian;
+  const Point2D center{pad.at.x + std::cos(source_angle) * frame.center.x - std::sin(source_angle) * frame.center.y,
+                       pad.at.y + std::sin(source_angle) * frame.center.x + std::cos(source_angle) * frame.center.y};
+  // 放置坐标与目标六位输出一致；角度仍保留原四位量化。
+  const double native_degrees = std::round((pad.at.rotation + frame.rotation * degrees_per_radian) * 10000.0) / 10000.0;
+  const double native_angle = native_degrees / degrees_per_radian;
+  const double position_error = std::hypot(center.x - quantize_s_expr_decimal(center.x),
+                                          center.y - quantize_s_expr_decimal(center.y));
+  const auto check = [&](std::string_view shape, Point2D size, Point2D offset, double local_rotation,
+                         double chamfer_radius = 0.0) {
+    const Point2D delta{std::round(size.x * 1000000.0) / 1000000.0 - size.x,
+                         std::round(size.y * 1000000.0) / 1000000.0 - size.y};
+    double size_error = std::hypot(delta.x, delta.y) / 2;
+    if (shape == "circle") size_error = std::abs(delta.x) / 2;
+    if (shape == "oval")
+      size_error = size.x >= size.y ? std::abs(delta.x) / 2 + std::abs(delta.y)
+                                    : std::abs(delta.y) / 2 + std::abs(delta.x);
+    if (shape == "chamferedrect")
+      size_error += std::sqrt(2.0) * std::abs(std::round(chamfer_radius * 1000000.0) / 1000000.0 - chamfer_radius);
+    const double angle_error = std::remainder(native_degrees / degrees_per_radian - source_angle - local_rotation,
+                                               half_pi);
+    const double rotation_error = round_shape(shape, size) ? 0 :
+        std::hypot(size.x, size.y) * std::abs(std::sin(angle_error / 2));
+    double center_error = position_error + std::hypot(offset.x - frame.center.x, offset.y - frame.center.y);
+    if (frame.shape_offsets) {
+      const auto local = native_pad_shape_offset(offset, frame);
+      const Point2D actual{quantize_s_expr_decimal(center.x) + std::cos(native_angle) * local.x - std::sin(native_angle) * local.y,
+                            quantize_s_expr_decimal(center.y) + std::sin(native_angle) * local.x + std::cos(native_angle) * local.y};
+      const Point2D expected{pad.at.x + std::cos(source_angle) * offset.x - std::sin(source_angle) * offset.y,
+                              pad.at.y + std::sin(source_angle) * offset.x + std::cos(source_angle) * offset.y};
+      center_error = std::hypot(actual.x - expected.x, actual.y - expected.y);
+    }
+    // 偏移、放置角及尺寸量化合并计费，远离锚点的形状也不能累计超出0.001mm。
+    const double total = center_error + size_error + rotation_error;
+    if (!std::isfinite(native_degrees) || !std::isfinite(total) || total > kGeometryTolerance - 1e-8)
+      throw GeometryPrecisionLimit("焊盘原生位置、角度与制造尺寸量化后的轮廓误差超过0.001mm");
+  };
+  if (!stack) { check(pad.shape, pad.size, frame.center, 0); return; }
+  // 隐式层形状仍以源锚点为中心，孔心重基准不能改变其源位置。
+  if (stack->layer_shapes.empty()) check(stack->shape, stack->size, {}, 0);
+  for (const auto& layer : stack->layer_shapes) {
+    if (layer.regular_present) check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius);
+    for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
+      if (*negative) check((*negative)->shape, (*negative)->size, (*negative)->offset, (*negative)->rotation,
+                           (*negative)->chamfer_radius);
+  }
+  if (stack->drill_size) check("circle", *stack->drill_size, stack->drill_offset, 0);
+}
+}  // namespace disa_converter::detail

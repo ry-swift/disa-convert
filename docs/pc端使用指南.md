@@ -44,9 +44,9 @@ ctest --preset cpp-default
 
 `--input-format auto` 可通过上述后缀识别 XML 输入，`--format auto` 会选择对应的唯一输出格式。普通 `.xml` 文件和 stdin 没有可用后缀，必须显式传入 `--input-format disa-xml-dsym` 或 `disa-xml-dfoo`。
 
-JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或其他格式路线。单个 DFOO 多个 Footprint 按源顺序拆成 `<源名>__fp_1.gftp`、`<源名>__fp_2.gftp` 等，每份含完整源模型与当前封装 ID。
+JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或其他格式路线。单个DFOO多个Footprint按源顺序拆成 `<源名>__fp_1.gftp`、`<源名>__fp_2.gftp` 等，每份只包含当前封装的原生目标节点，不含完整源模型或源XML载荷。
 
-DFOO 的线、区域轮廓、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续按原规则映射，其余名称保留完整大小写、空格及 `/`，不根据名称猜测层用途。空层、纯空白层和未知焊盘制造层仍会阻断转换。此支持覆盖 GFTP 层名输出，目标编辑器的自定义层创建、显示和保存需另行验收。
+DFOO线、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续映射，其余保留大小写、空格及 `/`，不猜层用途。空白层和未知焊盘制造层阻断。区域规则尚无完整映射，不能因为其层名可编码就降级为轮廓成功。Genesis自定义层创建、显示和保存未验收。
 
 ## 3. 调用示例
 
@@ -91,9 +91,12 @@ Linux 上的调用参数不变：
 | `--output` / `-o` | 未指定 | 目标文件、目录或 `-` |
 | `--input-format` | `auto` | `auto`、`disa-xml-dsym` 或 `disa-xml-dfoo` |
 | `--format` / `-f` | `auto` | `auto`、`gsch-symbol-lib` 或 `gftp-footprint` |
-| `--max-bytes` | `33554432` | CLI 读取上限，默认 32 MiB |
+| `--max-bytes` | `33554432` | 非负整数字节预算，贯通CLI、核心及XML；默认32 MiB |
+| `--max-curve-segments` | `4096` | 正整数1..1048576，单曲线及组合轮廓段数预算 |
 
-不传 `--input` 等价于 `--input -`，此时必须显式指定输入格式。`--max-bytes` 限制单文件或 stdin 的读取量；目录输入同时限制每个候选文件和所选文件总量。此外，每份 XML 的解析上限是 5 MiB。
+不传 `--input` 等价于 `--input -`，必须显式指定输入格式。--max-bytes限制单文件/stdin，目录同时限制每文件及所选输入总量；生产链不再额外固定5 MiB。XML深度128、节点/属性各100万和总输出256 MiB仍有独立边界；Bezier每次采样有8M工作预算。超曲线/工作预算报告RESOURCE_LIMIT_EXCEEDED，非法段数参数退出2，不降低精度重试。
+
+需要更大预算时显式传参，例如 `--max-bytes 67108864 --max-curve-segments 8192`；增加曲线预算不会放宽0.001 mm精度、安全或目标表达门禁。
 
 目录输入按文件名稳定排序，并且：
 
@@ -132,7 +135,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
 4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-成功表示目标节点已生成。`diagnostics` 中 warning 说明已知默认处理或有界近似；blocking 阻止转换。调用方应留存诊断，不要仅通过 stderr 判定结果。输出不再包含 `disa_semantics`，无需实现该扩展读取协议；具体显示仍需目标编辑器验收，详见 [兼容输出合同](C++项目图解.md#10-兼容输出合同与验收)。
+成功表示当前已支持语义完成目标输出；未表达的电气、制造、用途或模式不能仅告警后丢弃。warning可说明有界绘图近似和已确认缺省兼容，blocking阻止整批产物发布。保留完整诊断，不能只看stderr。stdout仍为2.0，但ok语义比历史版本更严格；区域、复合面焊盘、附件/图像、内嵌字形等尚未完成，详见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
 ## 7. 调用方的进程处理流程
 
@@ -151,12 +154,16 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 开发机上的构建、CTest、schema 和转换验收只证明通用合同，不能替代目标机 release 证据。正式发布前必须在对应的真实 Windows 10/11、UOS V20 桌面版或银河麒麟 V10 桌面版主机上运行仓库提供的 release smoke，并确认操作系统、CPU 架构和解压后交付包均匹配。
 
-## 2026-09-21 标准覆盖与兼容变化
+## 2026-10-27 标准覆盖与兼容变化
 
-依据 DISA 4001.11、4001.22、4001.23—2025 建立字段和枚举基线。逐字段清单及复现方法见 [标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。非法 XML、非有限数值、断链、重复 ID、输入安全及资源检查仍生效；未知扩展不能等价表达时阻断。
+依据4001.1、11、21、22、23五份2025规范核对，211字段/13枚举/45根声明是识别基线。全部对象及字段组的实现、代码缺口、目标证据和源约束见[标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-CLI 参数、stdout 2.0 和退出码分类不变。两类输出只包含目标格式节点；无法生成目标图形时返回失败，不写入空壳。关闭或全透明填充使用不带颜色的 `type none`；完全不可见图形在校验后省略，正常实心填充保留。读取端仍需留意警告，不能把区域轮廓当作完整的禁布/限布规则。
+stdout 2.0、退出码分类和产物命名保留，输入默认32MiB、总输出256MiB。圆/矩形/直线Stroke及四角等距切角焊盘使用共同角度基准；共轴时各层与圆孔可有独立中心，使用原有offsetX/offsetY输出，量化后全局位置、方向和尺寸合计误差不超过0.001mm。Fill保留原五层zone，PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer及顶底阻焊层使用源层名实心fp_poly与面洞分片。GSYM/GFTP坐标、半径和字体尺寸统一六位小数并去尾零；角度四位、制造整数和符号文字编码不变。计算接缝仅在明确闭环身份和机器误差界内处理，开放曲线与真实短边不自动修复。真正非共轴旋转、多孔、真矩形孔仍明确失败。DFOO文字及原生property合同保持；本轮只构建CLI并全库生成，目标软件消费效果未验收。
 
-当 `LineVisible=false` 与非透明线色冲突时，按官方源样式导入的实测行为保留轮廓，并报告 `SYMBOL_LINE_VISIBILITY_CONFLICT`。这项通用兼容规则已由用户确认，不依赖器件名称。
+LineVisible=false不再被非透明线色覆盖；关闭或全透明填充使用不带颜色的type none，全隐藏图形先校验再省略。Fill曲面允许总轮廓误差不超过0.001mm并验证孔洞和连通性；Keepin输出中性边界与完整规则property，不生成相反禁布或实心填充。真实源原样验收，保留精确诊断及源哈希，不清洗输入或把拒绝计作转换成功。
 
-上面的成功示例使用仓库 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`。可运行 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>` 独立核对目标语法、对象和端子数量。所有指定样本需在嘉立创官方网站导入原始 DISA 建立基准，GSYM/GFTP 的目标端解析和显示由调用方验收；CLI 返回成功不等于视觉一致。
+历史Arc2D/EllipticArc2D按原始有符号扫角兼容，负扫角保留顺时针轨迹；越界角仅两端整体平移整数周，不能分别取模或补终角。兼容通过DISA_LEGACY_COMPATIBILITY及源路径提示，原始XML和记录角值不改写；零扫角、多周、非有限或精度不可靠输入继续阻断。此兼容不表示历史方言符合规范正文，不增加参数或改变stdout 2.0。
+
+独立回读入口仍为 `python scripts/verify_disa_semantics.py <输出文件> <源文件...>`，读取代码已同步新节点，但本轮按用户确认不执行。上一轮Arc程序的53/53 CTest、smoke及259/1058回读成功只作为历史基线；本轮只构建CLI和执行1058份全库批量生成，不运行测试、回读、smoke或编辑器验收。生成数量和剩余问题见[任务摘要](../.planning/quick/261027-quj-fill-cli/261027-quj-SUMMARY.md)，生成成功不表示目标软件已验收。
+
+本轮生成923/1058份（91 DSYM、832 DFOO），相对基线新增664份，原259份仍全部生成成功；余135份明确失败。产物、逐文件日志及汇总位于`C:/Users/86177/AppData/Local/Temp/disa-generated-5f9_59n7/`。新CLI位于`cpp/build-fill-offset-20261027/disa-converter.exe`，未执行目标回读或工具验收。

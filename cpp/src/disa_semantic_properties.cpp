@@ -1,0 +1,296 @@
+#include "disa_semantic_properties.hpp"
+
+#include "disa_geometry.hpp"
+#include "disa_standard.hpp"
+#include "disa_tolerance.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <cctype>
+#include <cmath>
+#include <deque>
+#include <limits>
+#include <set>
+#include <unordered_set>
+
+namespace disa_converter::detail {
+namespace {
+std::string escaped(std::string_view value) {
+  std::string result;
+  for (const auto ch : value) result += ch == '~' ? "~0" : ch == '/' ? "~1" : std::string(1, ch);
+  return result;
+}
+std::string precise(double value) {
+  if (!std::isfinite(value)) throw std::runtime_error("语义数值必须有限");
+  if (value == 0) return std::signbit(value) ? "-0" : "0";
+  char buffer[64];
+  const auto converted = std::to_chars(buffer, buffer + sizeof(buffer), value,
+      std::chars_format::general, std::numeric_limits<double>::max_digits10);
+  if (converted.ec != std::errc{}) throw std::runtime_error("语义数值无法无损编码");
+  return {buffer, converted.ptr};
+}
+SExprNode atom(std::string value, bool quoted = false) {
+  SExprNode node;
+  node.atom_type = quoted ? SExprAtomType::String : SExprAtomType::Symbol;
+  node.value = std::move(value);
+  return node;
+}
+SExprNode list(std::vector<SExprNode> items) {
+  SExprNode node;
+  node.kind = SExprNodeKind::List;
+  node.items = std::move(items);
+  return node;
+}
+std::string text(const DisaXmlDocument& doc, std::size_t node) {
+  std::string result;
+  for (const auto child : doc.nodes[node].children)
+    if (doc.nodes[child].type == DisaXmlNodeType::Text || doc.nodes[child].type == DisaXmlNodeType::CData)
+      result += doc.nodes[child].text;
+  const auto first = result.find_first_not_of(" \r\n\t");
+  return first == result.npos ? "" : result.substr(first, result.find_last_not_of(" \r\n\t") - first + 1);
+}
+bool has_values(const SemanticObject& object) {
+  return object.depth || object.fill_line_width || object.pin_color || !object.tolerances.empty() ||
+      object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
+      object.pad_stack_type || object.drill || object.region;
+}
+void validate_path(const SExprNode& root, const std::string& path) {
+  const auto* node = &root;
+  if (path.empty() || path.front() != '$') throw std::runtime_error("语义绑定缺少目标根路径");
+  std::size_t offset = 1;
+  while (offset < path.size()) {
+    if (path[offset++] != '/') throw std::runtime_error("语义目标路径分隔符非法");
+    const auto end = path.find('/', offset);
+    const auto limit = end == std::string::npos ? path.size() : end;
+    std::size_t index = 0;
+    const auto parsed = std::from_chars(path.data() + offset, path.data() + limit, index);
+    if (parsed.ec != std::errc{} || parsed.ptr != path.data() + limit || !node->is_list() || index >= node->items.size())
+      throw std::runtime_error("语义目标路径不存在");
+    node = &node->items[index];
+    offset = limit;
+  }
+  if (!node->is_list()) throw std::runtime_error("语义目标必须是原生对象节点");
+}
+std::size_t quoted_bytes(std::string_view text) {
+  std::size_t bytes = 2;
+  for (const unsigned char ch : text)
+    bytes += ch == '\\' || ch == '"' || ch == '\n' || ch == '\r' || ch == '\t' ? 2 :
+        ch < 0x20 || ch == 0x7f ? 4 : 1;
+  return bytes;
+}
+void consume(std::size_t& budget, std::size_t amount) {
+  if (amount > budget) throw GeometryResourceLimit("目标原生对象及语义属性超过256MiB编码预算");
+  budget -= amount;
+}
+void count_native(const SExprNode& root, std::size_t& budget) {
+  std::vector<std::pair<const SExprNode*, std::size_t>> pending{{&root, 0}};
+  while (!pending.empty()) {
+    const auto [node, depth] = pending.back();
+    pending.pop_back();
+    // 覆盖括号、换行和最坏缩进，不先分配完整输出再检查上限。
+    consume(budget, 8 + 2 * depth);
+    if (node->is_atom()) consume(budget, node->atom_type == SExprAtomType::String ?
+        quoted_bytes(node->value) : node->raw.empty() ? node->value.size() : node->raw.size());
+    else for (const auto& item : node->items) pending.emplace_back(&item, depth + 1);
+  }
+}
+std::vector<std::string> references(const DisaXmlDocument& doc, std::size_t object, std::size_t& work) {
+  std::vector<std::string> refs;
+  std::vector<std::pair<std::size_t, std::string>> pending{{object, doc.nodes[object].name}};
+  while (!pending.empty()) {
+    const auto [node, type] = std::move(pending.back());
+    pending.pop_back();
+    for (const auto child : doc.nodes[node].children) {
+      if (work == 0) throw GeometryResourceLimit("语义属性引用遍历超过8M工作预算");
+      --work;
+      if (doc.nodes[child].type != DisaXmlNodeType::Element) continue;
+      const auto fields = standard_fields();
+      const auto field = std::find_if(fields.begin(), fields.end(), [&](const auto& f) {
+        return f.owner == type && f.name == doc.nodes[child].name;
+      });
+      if (field == fields.end()) continue;
+      if (field->type == "xs:IDREF") refs.push_back(text(doc, child));
+      else if (std::any_of(fields.begin(), fields.end(), [&](const auto& f) { return f.owner == field->type; }))
+        pending.emplace_back(child, field->type);
+    }
+  }
+  return refs;
+}
+}  // namespace
+
+std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
+    const DisaXmlDocument& doc, bool footprint) {
+  std::unordered_map<std::string, SemanticProperties> result;
+  if (!doc.root_index) return result;
+  std::unordered_map<std::string, std::size_t> ids;
+  std::vector<std::size_t> objects;
+  for (const auto node : doc.nodes[*doc.root_index].children) {
+    if (doc.nodes[node].type != DisaXmlNodeType::Element) continue;
+    objects.push_back(node);
+    if (const auto id = disa_xml_text(doc, node, "ID")) ids.emplace(*id, node);
+  }
+  std::size_t work = kGeometryMaxWork;
+  const std::string root_type = footprint ? "Footprint" : "Symbol";
+  for (const auto root : objects) {
+    if (doc.nodes[root].name != root_type) continue;
+    const auto root_id = disa_xml_text(doc, root, "ID").value_or("");
+    if (root_id.empty()) continue;
+    SemanticProperties properties{.root_type = root_type, .root_id = root_id};
+    std::deque<std::size_t> pending{root};
+    std::unordered_set<std::size_t> visited;
+    if (!footprint && disa_xml_children(doc, root, "SubPart").empty())
+      for (const auto node : objects)
+        if (doc.nodes[node].name != "Symbol" && doc.nodes[node].name != "Footprint") pending.push_back(node);
+    std::set<std::string> business_keys;
+    while (!pending.empty()) {
+      const auto node = pending.front();
+      pending.pop_front();
+      if (!visited.insert(node).second) continue;
+      const auto id = disa_xml_text(doc, node, "ID");
+      if (!id) continue;
+      SemanticObject object{.source_type = doc.nodes[node].name, .source_id = *id,
+          .depth = disa_xml_number(doc, node, "Depth"),
+          .fill_line_width = disa_xml_number(doc, node, "FillLineWidth"),
+          .pin_color = disa_xml_text(doc, node, "PinColor"),
+          .tolerances = read_disa_tolerances(doc, node)};
+      if (object.source_type == "FootprintAttribute") {
+        object.attribute_key = disa_xml_text(doc, node, "Key").value_or("");
+        object.attribute_value = disa_xml_text(doc, node, "Value").value_or("");
+        object.key_visible = disa_xml_bool(doc, node, "KeyVisible");
+        object.value_visible = disa_xml_bool(doc, node, "ValueVisible");
+      }
+      if (object.source_type == "PadStack") {
+        object.pad_stack_type = disa_xml_text(doc, node, "PadStackType");
+        const auto drills = disa_xml_children(doc, node, "Drill");
+        if (!drills.empty()) {
+          SemanticDrillMetadata metadata;
+          const auto tolerance = disa_xml_children(doc, drills.front(), "HoleTolerance");
+          if (!tolerance.empty()) {
+            metadata.tolerance_x = disa_xml_number(doc, tolerance.front(), "X");
+            metadata.tolerance_y = disa_xml_number(doc, tolerance.front(), "Y");
+          }
+          const auto figures = disa_xml_children(doc, drills.front(), "DrillFigure");
+          if (!figures.empty()) metadata.figure = SemanticDrillFigure{
+            .type = disa_xml_text(doc, figures.front(), "DrillFigureType").value_or(""),
+            .characters = disa_xml_text(doc, figures.front(), "Characters").value_or(""),
+            .width = disa_xml_number(doc, figures.front(), "Width"),
+            .height = disa_xml_number(doc, figures.front(), "Height")};
+          if (metadata.tolerance_x || metadata.tolerance_y || metadata.figure)
+            object.drill = std::move(metadata);
+        }
+      }
+      if (object.source_type == "FootprintRegion") {
+        SemanticRegionRules rules{
+          .type = disa_xml_text(doc, node, "RegionType").value_or(""),
+          .layer = disa_xml_text(doc, node, "Layer").value_or("")};
+        for (const auto option : disa_xml_children(doc, node, "ProhibitedOption"))
+          rules.prohibited_options.push_back(text(doc, option));
+        object.region = std::move(rules);
+      }
+      if (object.pin_color)
+        std::transform(object.pin_color->begin(), object.pin_color->end(), object.pin_color->begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+      if (has_values(object)) properties.objects.push_back(std::move(object));
+      if (doc.nodes[node].name == "SymbolAttribute" || doc.nodes[node].name == "FootprintAttribute")
+        business_keys.insert(disa_xml_text(doc, node, "Key").value_or(""));
+      for (const auto& ref : references(doc, node, work))
+        if (const auto found = ids.find(ref); found != ids.end()) pending.push_back(found->second);
+    }
+    while (std::any_of(business_keys.begin(), business_keys.end(), [&](const auto& key) {
+      return key == properties.prefix || key.starts_with(properties.prefix + "/");
+    })) properties.prefix += '_';
+    result.emplace(properties.root_id, std::move(properties));
+  }
+  return result;
+}
+
+void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
+                               std::span<const SemanticBinding> bindings, bool symbol_format,
+                               std::size_t* remaining_output_bytes) {
+  std::size_t local_budget = 256U * 1024U * 1024U;
+  auto& output_budget = remaining_output_bytes ? *remaining_output_bytes : local_budget;
+  count_native(target, output_budget);
+  if (properties.objects.empty()) return;
+  std::unordered_map<std::string, std::set<std::string>> targets_by_owner;
+  for (const auto& binding : bindings) {
+    validate_path(target, binding.target_path);
+    targets_by_owner[binding.source_type + "/" + escaped(binding.source_id)].insert(binding.target_path);
+  }
+  std::set<std::string> keys;
+  std::size_t next_id = 0;
+  for (const auto& child : target.items) {
+    if (!child.is_list() || child.items.size() < 3 || child.items[0].value != "property") continue;
+    keys.insert(child.items[1].value);
+    for (const auto& field : child.items)
+      if (field.is_list() && field.items.size() == 2 && field.items[0].value == "id") {
+        std::size_t id = 0;
+        const auto parsed = std::from_chars(field.items[1].value.data(),
+            field.items[1].value.data() + field.items[1].value.size(), id);
+        if (parsed.ec == std::errc{}) next_id = std::max(next_id, id + 1);
+      }
+  }
+  const auto append = [&](const std::string& key, const std::string& value) {
+    if (keys.contains(key)) throw std::runtime_error("源业务属性与语义属性键冲突: " + key);
+    std::vector<SExprNode> items{atom("property"), atom(key, true), atom(value, true)};
+    if (symbol_format) {
+      items.push_back(list({atom("id"), atom(std::to_string(next_id++))}));
+      items.push_back(list({atom("at"), atom("0"), atom("0"), atom("0")}));
+      items.push_back(list({atom("effects"), atom("hide")}));
+    }
+    target.items.push_back(list(std::move(items)));
+  };
+  const auto emit_all = [&](const auto& emit) {
+  emit(properties.prefix + "/Version", "1");
+  for (const auto& object : properties.objects) {
+    const auto base = properties.prefix + "/" + object.source_type + "/" + escaped(object.source_id) + "/";
+    auto paths = targets_by_owner[object.source_type + "/" + escaped(object.source_id)];
+    if (object.source_type == properties.root_type && object.source_id == properties.root_id) paths.insert("$");
+    std::string targets;
+    for (const auto& path : paths) { if (!targets.empty()) targets += ' '; targets += path; }
+    emit(base + "Target", targets.empty() ? "-" : targets);
+    if (object.depth) emit(base + "Depth", precise(*object.depth));
+    if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
+    if (object.pin_color) emit(base + "PinColor", *object.pin_color);
+    if (object.attribute_key) emit(base + "Key", *object.attribute_key);
+    if (object.attribute_value) emit(base + "Value", *object.attribute_value);
+    if (object.key_visible) emit(base + "KeyVisible", *object.key_visible ? "true" : "false");
+    if (object.value_visible) emit(base + "ValueVisible", *object.value_visible ? "true" : "false");
+    if (object.pad_stack_type) emit(base + "PadStackType", *object.pad_stack_type);
+    if (object.drill) {
+      const auto& drill = *object.drill;
+      if (drill.tolerance_x) emit(base + "Drill/HoleTolerance/X", precise(*drill.tolerance_x));
+      if (drill.tolerance_y) emit(base + "Drill/HoleTolerance/Y", precise(*drill.tolerance_y));
+      if (drill.figure) {
+        emit(base + "Drill/Figure/Type", drill.figure->type);
+        emit(base + "Drill/Figure/Characters", drill.figure->characters);
+        if (drill.figure->width) emit(base + "Drill/Figure/Width", precise(*drill.figure->width));
+        if (drill.figure->height) emit(base + "Drill/Figure/Height", precise(*drill.figure->height));
+      }
+    }
+    if (object.region) {
+      emit(base + "RegionType", object.region->type);
+      emit(base + "Layer", object.region->layer);
+      for (std::size_t i = 0; i < object.region->prohibited_options.size(); ++i)
+        emit(base + "ProhibitedOption/" + std::to_string(i), object.region->prohibited_options[i]);
+    }
+    for (std::size_t index = 0; index < object.tolerances.size(); ++index) {
+      const auto& tolerance = object.tolerances[index];
+      const auto prefix = base + "Tolerance/" + std::to_string(index) + "/";
+      emit(prefix + "Type", tolerance.type);
+      emit(prefix + "IsZero", tolerance.is_zero ? "true" : "false");
+      emit(prefix + "Limit", precise(tolerance.limit));
+    }
+  }
+  };
+  std::unordered_set<std::string> owners;
+  for (const auto& object : properties.objects)
+    if (!owners.insert(object.source_type + "/" + escaped(object.source_id)).second)
+      throw std::runtime_error("语义所属对象重复");
+  emit_all([&](const std::string& key, const std::string& value) {
+    if (key.size() > 1024U * 1024U || value.size() > 1024U * 1024U)
+      throw GeometryResourceLimit("语义属性键或值超过目标单atom预算");
+    consume(output_budget, 128 + quoted_bytes(key) + quoted_bytes(value));
+  });
+  emit_all(append);
+}
+}  // namespace disa_converter::detail

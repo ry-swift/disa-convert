@@ -6,6 +6,54 @@
 
 namespace disa_converter {
 
+struct GeometryTolerance {
+  std::string type;
+  bool is_zero = false;
+  double limit = 0;
+};
+
+struct SemanticDrillFigure {
+  std::string type;
+  std::string characters;
+  std::optional<double> width;
+  std::optional<double> height;
+};
+
+struct SemanticDrillMetadata {
+  std::optional<double> tolerance_x;
+  std::optional<double> tolerance_y;
+  std::optional<SemanticDrillFigure> figure;
+};
+
+struct SemanticRegionRules {
+  std::string type;
+  std::string layer;
+  std::vector<std::string> prohibited_options;
+};
+
+struct SemanticObject {
+  std::string source_type;
+  std::string source_id;
+  std::optional<double> depth;
+  std::optional<double> fill_line_width;
+  std::optional<std::string> pin_color;
+  std::vector<GeometryTolerance> tolerances;
+  std::optional<std::string> attribute_key;
+  std::optional<std::string> attribute_value;
+  std::optional<bool> key_visible;
+  std::optional<bool> value_visible;
+  std::optional<std::string> pad_stack_type;
+  std::optional<SemanticDrillMetadata> drill;
+  std::optional<SemanticRegionRules> region;
+};
+
+struct SemanticProperties {
+  std::string root_type;
+  std::string root_id;
+  std::string prefix = "DISA.Semantics";
+  std::vector<SemanticObject> objects;
+};
+
 struct Point2D {
   double x = 0.0;
   double y = 0.0;
@@ -23,6 +71,8 @@ struct TextEffects {
     std::optional<bool> bold;
     std::optional<bool> italic;
     std::optional<std::string> face;
+    std::optional<double> thickness;
+    std::vector<double> color;
   };
 
   std::optional<Font> font;
@@ -70,12 +120,15 @@ struct PropertyIR {
   std::optional<bool> hidden;
   std::optional<TextEffects> effects;
   bool synthesized = false;
+  std::string source_id;
 };
 
 struct GraphicItemIR {
   std::string id;
   std::string kind;
   SymbolGraphic graphic;
+  std::string source_id;
+  std::string source_type;
 };
 
 struct PinIR {
@@ -91,6 +144,9 @@ struct PinIR {
   std::optional<TextEffects> number_effects;
   std::optional<Placement2D> name_at;
   std::optional<Placement2D> number_at;
+  std::string source_id;
+  std::string name_source_id;
+  std::string number_source_id;
 };
 
 struct SymbolUnitIR {
@@ -109,6 +165,7 @@ struct SymbolIR {
   std::vector<SymbolUnitIR> units;
   std::optional<PinDisplayOptions> pin_names;
   std::optional<PinDisplayOptions> pin_numbers;
+  SemanticProperties semantics;
 };
 
 struct SymbolLibraryIR {

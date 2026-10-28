@@ -1,6 +1,7 @@
 #pragma once
 
 #include "disa_converter/footprint.hpp"
+#include "disa_symbol_geometry.hpp"
 
 #include <optional>
 #include <string>
@@ -13,22 +14,27 @@ std::string stamp_or_stable_uuid(const std::optional<std::string>& uuid, std::st
                                  std::string_view kind, std::string_view id);
 std::optional<std::string> derived_stamp(const std::optional<std::string>& source_stamp,
                                          std::string_view suffix);
-void append_region_lines(FootprintIR& footprint, const DisaFootprintRegionRecord& region,
-                         const DisaFootprintRecordSet& records, const std::string& layer,
-                         std::vector<FootprintDiagnostic>& diagnostics);
+std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& shape,
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
+    const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
+    const DisaSymbolMaps& curves,
+    std::vector<FootprintDiagnostic>& diagnostics);
 std::optional<Point2D> drill_size_from_stack(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
-    std::vector<FootprintDiagnostic>& diagnostics);
-void append_arc_segments(FootprintIR& footprint, const DisaArcRecord& arc, std::string owner_id,
-                         std::optional<std::string> owner_stamp, std::string layer, double width, std::vector<FootprintDiagnostic>& diagnostics);
-void append_circle_segments(FootprintIR& footprint, const DisaCircleRecord& circle, std::string owner_id,
-                            std::optional<std::string> owner_stamp, std::string layer, double width, std::vector<FootprintDiagnostic>& diagnostics);
-void append_polycurve_lines(FootprintIR& footprint, const DisaPolycurveRecord& polycurve,
-                            const std::unordered_map<std::string, const DisaLineSegmentRecord*>& segments,
-                            const std::unordered_map<std::string, const DisaArcRecord*>& arcs,
-                            const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
-                            std::string owner_id, std::optional<std::string> owner_stamp, std::string layer,
-                            double width, std::vector<FootprintDiagnostic>& diagnostics);
-
+    std::vector<FootprintDiagnostic>& diagnostics, Point2D& offset);
+struct FootprintPadFrame {
+  Point2D center;
+  double rotation = 0.0;
+  bool shape_offsets = false;
+};
+std::optional<FootprintPadFrame> common_pad_stack_frame(const FootprintPadStackIR& stack);
+Point2D native_pad_shape_offset(Point2D offset, FootprintPadFrame frame);
+void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPadStackIR* stack,
+                                   FootprintPadFrame frame);
+void append_footprint_curve_lines(FootprintIR& footprint, const std::string& reference,
+    const DisaSymbolMaps& maps, const std::string& owner_id, const std::optional<std::string>& owner_stamp,
+    const std::string& layer, double width, std::vector<FootprintDiagnostic>& diagnostics,
+    std::size_t max_curve_segments, std::size_t& projected_identity_bytes);
 }  // namespace disa_converter::detail

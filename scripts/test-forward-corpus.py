@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from verify_disa_semantics import children, read_tree, verify
+from corpus_fidelity_report import compare_baseline, remaining_issues
 
 
 def main() -> None:
@@ -53,6 +54,17 @@ def main() -> None:
             corpus.verify_recursive(cli, sources, baseline)
         summary = json.loads(printed.getvalue())
         assert summary["total"] == summary["success"] == 4 and summary["sourceUnchanged"]
+        assert summary["sourceFacts"]["objects"] == summary["verifiedFacts"]["objects"] == 6
+        assert summary["verifiedFacts"]["artifacts"] == 5
+        assert summary["verifiedFacts"]["footprintsWithPads"] == summary["verifiedFacts"]["pads"] == 3
+        records = json.loads((Path(summary["outputRoot"]) / "results.json").read_text(encoding="utf-8"))
+        previous = {record["source"]: copy.deepcopy(record) for record in records}
+        previous[records[0]["source"]]["ok"] = False
+        comparison = compare_baseline(records, previous)
+        assert comparison["counts"]["newlyConverted"] == 1 and comparison["counts"]["unchangedConverted"] == 3
+        diagnostic = {"severity": "blocking", "code": "TARGET_SEMANTICS_UNCONFIRMED", "message": "缺少制造语义 ($.PadStack.a)"}
+        issues = remaining_issues([{"source": "one", "ok": False, "blocking": [diagnostic, diagnostic]}])
+        assert issues["fileCount"] == issues["filesByCode"][diagnostic["code"]] == issues["issues"][0]["files"] == 1
         batches = {item["family"]: item for item in summary["batches"]}
         assert batches["disa-xml-dsym"]["objects"] == batches["disa-xml-dfoo"]["objects"] == 3
         assert batches["disa-xml-dsym"]["artifacts"] == 1 and batches["disa-xml-dfoo"]["artifacts"] == 3

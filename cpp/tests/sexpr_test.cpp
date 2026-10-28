@@ -18,7 +18,11 @@ void parses_prints_and_rejects_invalid_input() {
   require(document.expressions.size() == 1U, "Expected one expression.");
   const auto printed = disa_converter::print_s_expr_document(document);
   require(printed.find("\\n") != std::string::npos, "Expected escaped newline.");
-  require(disa_converter::format_s_expr_decimal(-0.00001) == "0", "Expected normalized zero.");
+  require(disa_converter::format_s_expr_decimal(-0.0000001) == "0", "六位量化须规范负零。");
+  require(disa_converter::format_s_expr_decimal(-0.00001) == "-0.00001", "可表达的五位小数不能归零。");
+  require(disa_converter::format_s_expr_decimal(1.2345674) == "1.234567", "坐标须保留六位小数。");
+  require(disa_converter::format_s_expr_decimal(1.2345678) == "1.234568", "六位后的数值须统一舍入。");
+  require(disa_converter::format_s_expr_decimal(1.23) == "1.23", "六位格式不得增加无效尾零。");
 
   bool rejected = false;
   try {

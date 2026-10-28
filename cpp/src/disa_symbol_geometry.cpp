@@ -1,34 +1,51 @@
 #include "disa_symbol_geometry.hpp"
 #include "disa_geometry.hpp"
 #include "disa_symbol_ellipse.hpp"
+#include "disa_rectangle_geometry.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace disa_converter::detail {
 std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeRecord& source,
-    const DisaSymbolMaps& maps, std::vector<DisaDiagnostic>* diagnostics, std::string path) {
+    const DisaSymbolMaps& maps, std::vector<DisaDiagnostic>* diagnostics, std::string path,
+    std::size_t max_curve_segments) {
   SymbolGraphic graphic;
   bool approximated = false;
   try {
     const auto arc_graphic = [](const DisaSymbolArcRecord& arc) {
       SymbolGraphic g;
-      const auto sweep = arc.end_angle - arc.start_angle;
-      if (!std::isfinite(sweep) || sweep == 0 || std::abs(sweep) > 2 * 3.14159265358979323846 + 1e-12)
-        throw std::runtime_error("圆弧范围非法");
-      if (std::abs(std::abs(sweep) - 2 * 3.14159265358979323846) <= 1e-12) {
+      const auto angles = normalize_arc_angles(arc.start_angle, arc.end_angle, arc.radius, arc.center);
+      const auto sweep = angles.sweep;
+      if (angles.full_circle) {
         (void)circle_point(arc.center, arc.radius, 0);
         g.kind = "circle"; g.center = arc.center; g.radius = arc.radius;
         return g;
       }
       g.kind = "arc";
-      g.start = circle_point(arc.center, arc.radius, arc.start_angle);
-      g.mid = circle_point(arc.center, arc.radius, (arc.start_angle + arc.end_angle) / 2);
-      g.end = circle_point(arc.center, arc.radius, arc.end_angle);
+      const auto end = angles.start == arc.start_angle ? arc.end_angle : angles.start + sweep;
+      g.start = circle_point(arc.center, arc.radius, angles.start);
+      g.mid = circle_point(arc.center, arc.radius, (angles.start + end) / 2);
+      g.end = circle_point(arc.center, arc.radius, end);
       return g;
     };
     if (const auto found = maps.rectangles.find(source.shape); found != maps.rectangles.end()) {
       const auto& r = *found->second;
       const auto corners = rectangle_corners(r.position, r.width, r.height, r.rotation);
-      if (std::abs(r.rotation) <= 1e-12) {
+      validate_rectangle_chamfer(r);
+      if (r.width == 0 && r.height == 0) {
+        if (diagnostics) diagnostics->push_back({"blocking", "TARGET_SEMANTICS_UNCONFIRMED",
+            "零宽零高矩形退化为点，尚无已证实的目标点图元", path});
+        return std::nullopt;
+      }
+      if (!rectangle_has_chamfer(r) && r.width > 0 && r.height > 0) validate_target_polyline(corners);
+      if (rectangle_has_chamfer(r)) {
+        graphic.kind = "polyline";
+        graphic.points = rectangle_outline(r, max_curve_segments);
+        approximated = std::find(r.corners.begin(), r.corners.end(), DisaRectangleCorner::Elliptic) != r.corners.end();
+      } else if (r.width == 0 || r.height == 0) {
+        graphic.kind = "polyline";
+        graphic.points = {corners[0], corners[2]};
+      } else if (std::abs(r.rotation) <= 1e-12) {
         graphic.kind = "rectangle";
         graphic.start = corners[3]; graphic.end = corners[1];
       } else {
@@ -40,48 +57,56 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
       (void)circle_point(found->second->center, found->second->radius, 0);
       graphic.kind = "circle"; graphic.center = found->second->center; graphic.radius = found->second->radius;
     } else if (const auto found = maps.ellipses.find(source.shape); found != maps.ellipses.end()) {
-      auto g = ellipse_graphic(*found->second, diagnostics, path);
+      auto g = ellipse_graphic(*found->second, diagnostics, path, max_curve_segments);
       if (!g) return std::nullopt;
       graphic = std::move(*g);
     } else if (const auto found = maps.line_segments.find(source.shape); found != maps.line_segments.end()) {
       graphic.kind = "polyline"; graphic.points = {found->second->start, found->second->end};
     } else if (const auto found = maps.arcs.find(source.shape); found != maps.arcs.end()) {
       graphic = arc_graphic(*found->second);
+    } else if (maps.elliptic_arcs.contains(source.shape)) {
+      graphic.kind = "polyline";
+      graphic.points = sample_symbol_curve(source.shape, maps, max_curve_segments);
+      approximated = true;
+    } else if (const auto found = maps.ngons.find(source.shape); found != maps.ngons.end()) {
+      graphic.kind = "polyline";
+      graphic.points = ngon_points(*found->second, max_curve_segments);
     } else if (const auto found = maps.beziers.find(source.shape); found != maps.beziers.end()) {
       if (found->second->points.size() == 4) {
         graphic.kind = "bezier"; graphic.points = found->second->points;
       } else {
-        graphic.kind = "polyline"; graphic.points = sample_bezier(found->second->points); approximated = true;
+        graphic.kind = "polyline";
+        graphic.points = sample_bezier(found->second->points, max_curve_segments);
+        approximated = true;
       }
     } else if (const auto found = maps.polycurves.find(source.shape); found != maps.polycurves.end()) {
-      graphic.kind = "polyline";
-      for (const auto& ref : found->second->curves) {
-        if (const auto line = maps.line_segments.find(ref); line != maps.line_segments.end()) {
-          const std::array<Point2D, 2> points{line->second->start, line->second->end};
-          append_connected(graphic.points, points);
-        } else if (const auto arc = maps.arcs.find(ref); arc != maps.arcs.end()) {
-          if (found->second->curves.size() == 1) { graphic = arc_graphic(*arc->second); break; }
-          append_connected(graphic.points, sample_arc(arc->second->center, arc->second->radius,
-                                                      arc->second->start_angle, arc->second->end_angle));
-          approximated = true;
-        } else if (const auto bezier = maps.beziers.find(ref); bezier != maps.beziers.end()) {
-          append_connected(graphic.points, sample_bezier(bezier->second->points)); approximated = true;
-        } else throw std::runtime_error("组合曲线缺少已支持的引用: " + ref);
+      const auto& refs = found->second->curves;
+      if (refs.size() == 1 && maps.arcs.contains(refs.front())) graphic = arc_graphic(*maps.arcs.at(refs.front()));
+      else {
+        graphic.kind = "polyline";
+        graphic.points = sample_symbol_curve(source.shape, maps, max_curve_segments);
+        approximated = true;
       }
-      if (graphic.kind == "polyline" && graphic.points.size() < 2) throw std::runtime_error("组合曲线为空");
     } else throw std::runtime_error("缺少已支持的几何引用: " + source.shape);
+    if (graphic.kind == "circle") validate_target_circle(*graphic.radius);
+    else if (graphic.kind == "arc") {
+      const std::array<Point2D, 3> points{*graphic.start, *graphic.mid, *graphic.end};
+      validate_target_polyline(points);
+    } else if (graphic.kind == "polyline" || graphic.kind == "bezier")
+      validate_target_polyline(graphic.points);
+  } catch (const GeometryPrecisionLimit& e) {
+    if (diagnostics) diagnostics->push_back({"blocking", "TARGET_PRECISION_LIMIT", e.what(), path});
+    return std::nullopt;
+  } catch (const GeometryResourceLimit& e) {
+    if (diagnostics) diagnostics->push_back({"blocking", "RESOURCE_LIMIT_EXCEEDED", e.what(), path});
+    return std::nullopt;
   } catch (const std::exception& e) {
     if (diagnostics) diagnostics->push_back({"blocking", "INVALID_SYMBOL_GEOMETRY", e.what(), path});
     return std::nullopt;
   }
   if (approximated && diagnostics) diagnostics->push_back({"warning", "SYMBOL_CURVE_APPROXIMATED",
-      "曲线转换为折线，总轮廓误差不超过 0.001 mm，最多 4096 段", path});
-  // 官方源样式导入在 LineVisible=false 与不透明颜色冲突时仍显示轮廓。
-  const bool opaque_line = source.line_color.size() == 4 && source.line_color[3] > 0;
-  const auto line_visible = opaque_line ? std::optional<bool>(true) : source.line_visible;
-  if (source.line_visible == false && opaque_line && diagnostics)
-    diagnostics->push_back({"warning", "SYMBOL_LINE_VISIBILITY_CONFLICT",
-        "LineVisible=false 与非透明线色冲突，按官方导入保留轮廓", path});
+      "曲线转换为折线，总轮廓误差不超过 0.001 mm", path});
+  const auto line_visible = source.line_visible;
   if (source.line_width || source.line_style || source.line_visible || !source.line_color.empty()) {
     StrokeStyle stroke;
     stroke.width = line_visible == false ? std::optional<double>(0) : source.line_width;
@@ -90,7 +115,8 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
       stroke.type = style == "Solid" ? "solid" : style == "Dash" ? "dash" : style == "Dot" ? "dot" : "dash_dot";
     }
     stroke.visible = line_visible;
-    stroke.color = source.line_color;
+    // 目标读取器可能把零线宽恢复为默认值，同时清除轮廓透明度才能保留隐藏语义。
+    stroke.color = line_visible == false ? std::vector<double>{0, 0, 0, 0} : source.line_color;
     graphic.stroke = std::move(stroke);
   }
   if (source.fill_style || !source.fill_color.empty() || source.fill_visible) {

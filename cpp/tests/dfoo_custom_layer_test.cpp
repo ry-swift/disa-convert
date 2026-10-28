@@ -42,10 +42,6 @@ std::string source_for(std::string_view layer) {
   require(bool(file), "必须读取标准封装夹具");
   std::string source{std::istreambuf_iterator<char>(file), {}};
   const std::string objects =
-      "<Polycurve2D><ID>region-curve</ID><Curve>r</Curve></Polycurve2D>"
-      "<Polygon2D><ID>polygon</ID><Outline>region-curve</Outline></Polygon2D>"
-      "<FootprintRegion><ID>region</ID><Layer>DocumentLayer</Layer>"
-      "<RegionType>Fill</RegionType><Shape>polygon</Shape></FootprintRegion>"
       "<Text2D><ID>label-text</ID><Text>LABEL</Text><OriginPoint><X>1</X><Y>2</Y></OriginPoint>"
       "<FontSize>1.1</FontSize></Text2D>"
       "<Text2D><ID>reference-text</ID><Text>U1</Text><OriginPoint><X>3</X><Y>4</Y></OriginPoint>"
@@ -54,8 +50,8 @@ std::string source_for(std::string_view layer) {
       "<FootprintAttribute><ID>attribute</ID><Key>Designator</Key><Value>U1</Value>"
       "<Layer>DocumentLayer</Layer><Text>reference-text</Text><ValueVisible>true</ValueVisible></FootprintAttribute>";
   source.insert(source.find("<Footprint>"), objects);
-  source.insert(source.find("</Footprint>"), "<Shapes>region</Shapes><Shapes>label</Shapes><Shapes>attribute</Shapes>");
-  for (const auto* object : {"FootprintLine", "FootprintRegion", "FootprintText", "FootprintAttribute"})
+  source.insert(source.find("</Footprint>"), "<Shapes>label</Shapes><Shapes>attribute</Shapes>");
+  for (const auto* object : {"FootprintLine", "FootprintText", "FootprintAttribute"})
     set_layer(source, object, layer);
   return source;
 }
@@ -116,7 +112,7 @@ void check_layers(const SExprNode& root, std::string_view line_layer, std::strin
     }
     if (headed(node, "pad")) ++pads;
   }
-  require(lines == 5 && texts == 2 && pads == 1, "必须保留线、区域轮廓、文字、属性及焊盘数量");
+  require(lines == 1 && texts == 2 && pads == 1, "必须保留线、文字、属性及焊盘数量");
 }
 
 void preserves_custom_layers() {
@@ -146,7 +142,7 @@ void blocked(const CliResult& result) {
 }
 
 void rejects_invalid_layers() {
-  for (const auto* object : {"FootprintLine", "FootprintRegion", "FootprintText", "FootprintAttribute"}) {
+  for (const auto* object : {"FootprintLine", "FootprintText", "FootprintAttribute"}) {
     for (const auto* layer : {"", " \t\r\n"}) {
       auto source = source_for("MECHANICAL15");
       set_layer(source, object, layer);

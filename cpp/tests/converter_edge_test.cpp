@@ -2,6 +2,7 @@
 #include "disa_converter/core_contract.hpp"
 #include "disa_converter/disa.hpp"
 #include "disa_converter/footprint.hpp"
+#include "disa_converter/sexpr.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -52,21 +53,46 @@ std::string minimal_symbol(std::string objects, std::string shapes = {}) {
                   std::move(shapes) + "</SubPart></Symbol>");
 }
 
-void projects_ellipses_and_accepts_attribute_shapes() {
+bool has_native_hidden_property(const std::string& content, std::string_view key, std::string_view value) {
+  const auto parsed = disa_converter::parse_s_expr_document(content);
+  for (const auto& symbol : parsed.expressions.front().items) {
+    if (!symbol.is_list() || symbol.items.empty() || symbol.items.front().value != "symbol") continue;
+    for (const auto& property : symbol.items) {
+      if (!property.is_list() || property.items.size() < 3 || property.items[0].value != "property" ||
+          property.items[1].value != key || property.items[2].value != value) continue;
+      for (const auto& effects : property.items) {
+        if (!effects.is_list() || effects.items.empty() || effects.items.front().value != "effects") continue;
+        if (std::any_of(effects.items.begin(), effects.items.end(), [](const auto& item) {
+          return item.is_atom() && item.value == "hide";
+        })) return true;
+      }
+    }
+  }
+  return false;
+}
+
+void projects_ellipses_and_blocks_static_attributes() {
   const auto equal = minimal_symbol(
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
-      "<RadiusY>3</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>"
-      "<SymbolAttribute><ID>a</ID><Key>Part Number</Key><Value>ABC</Value><ValueVisible>false</ValueVisible>"
-      "</SymbolAttribute>",
-      "<Shapes>sh</Shapes><Shapes>a</Shapes>");
+      "<RadiusY>3</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>",
+      "<Shapes>sh</Shapes>");
   const auto result = disa_converter::run_conversion({.input_name = "equal.dsym",
                                                        .input_format = "disa-xml-dsym",
                                                        .output_format = "auto",
                                                        .source_bytes = equal.size()},
                                                       equal);
-  require(result.ok && result.artifacts.size() == 1U, "Equal-radius ellipse and attribute shape must convert.");
+  require(result.ok && result.artifacts.size() == 1U, "Equal-radius ellipse must convert.");
   require(result.artifacts.front().content.find("(circle") != std::string::npos,
           "Equal-radius ellipse must produce a GSYM circle.");
+
+  const auto attributed = minimal_symbol(
+      "<SymbolAttribute><ID>a</ID><Key>Part Number</Key><Value>ABC</Value><ValueVisible>false</ValueVisible>"
+      "</SymbolAttribute>", "<Shapes>a</Shapes>");
+  const auto static_property = disa_converter::run_conversion(
+      {.input_name = "static.dsym", .input_format = "disa-xml-dsym"}, attributed);
+  require(static_property.ok && static_property.artifacts.size() == 1 &&
+              has_native_hidden_property(static_property.artifacts.front().content, "Part Number", "ABC"),
+          "单部件属性已有原生可编辑表达，不应误作静态部件属性阻断");
 
   const auto unequal = minimal_symbol(
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
@@ -157,7 +183,7 @@ void blocks_unknown_or_invalid_active_semantics() {
           "Non-circular ellipse must produce a complete artifact with a warning.");
 }
 
-void exports_extended_dfoo_geometry() {
+void blocks_lossy_extended_dfoo_geometry() {
   const auto source = xml_root(
       "<Rectangle><ID>slot</ID><Position><X>0</X><Y>0</Y></Position><Width>0.5</Width><Height>0.25</Height>"
       "<Rotation>1.5707963267948966</Rotation></Rectangle>"
@@ -170,7 +196,8 @@ void exports_extended_dfoo_geometry() {
       "<PadStack><ID>stack</ID><Name>stack</Name><PadStackType>through-pin</PadStackType>"
       "<LayerPadShape><Layer>TopLayer</Layer><RegularPad>shape</RegularPad></LayerPadShape>"
       "<LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>noPaste</RegularPad></LayerPadShape>"
-      "<Drill><HoleShape>slot</HoleShape><Plated>false</Plated></Drill></PadStack>"
+      "<Drill><HoleShape>slot</HoleShape><Plated>false</Plated><DrillArray><X>0</X><Y>0</Y></DrillArray>"
+      "</Drill></PadStack>"
       "<Pad><ID>pad</ID><Location><X>0</X><Y>0</Y></Location><PadNumber>1</PadNumber>"
       "<PadStack>stack</PadStack></Pad><Text2D><ID>text</ID><Text>LABEL</Text><OriginPoint><X>1</X><Y>2</Y>"
       "</OriginPoint><FontSize>1</FontSize></Text2D><FootprintText><ID>label</ID>"
@@ -185,16 +212,7 @@ void exports_extended_dfoo_geometry() {
                                                        .input_format = "disa-xml-dfoo",
                                                        .source_bytes = source.size()},
                                                       source);
-  require(result.ok && result.artifacts.size() == 1U, "历史矩形孔、零锡膏及区域必须转换");
-  const auto& content = result.artifacts.front().content;
-  require(content.find("(plating 1)") != content.npos && content.find("(size 500000 1000000)") != content.npos,
-          "矩形非镀孔的直角旋转与尺寸必须保留");
-  require(content.find("mask_past_top") == content.npos, "零锡膏不得输出");
-  require(content.find("\"LABEL\"") != content.npos && content.find("\"ComponentBodyLayer\"") != content.npos &&
-          content.find("\"PinSolderingLayer\"") != content.npos && content.find("\"MultipleLayer\"") != content.npos,
-          "文字和历史图形层必须保留");
-  require(count_code(result.diagnostics, "DFOO_RECTANGULAR_DRILL_APPROXIMATED") > 0 &&
-          count_code(result.diagnostics, "DFOO_REGION_OUTLINE_ONLY") > 0, "历史近似必须告警");
+  require_blocked(result, "TARGET_SEMANTICS_UNCONFIRMED");
 }
 
 void maps_standard_physical_graphic_layers() {
@@ -203,12 +221,9 @@ void maps_standard_physical_graphic_layers() {
         "<LineSegment2D><ID>segment</ID><StartPoint><X>0</X><Y>0</Y></StartPoint>"
         "<EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>"
         "<Polycurve2D><ID>curve</ID><Curve>segment</Curve></Polycurve2D>"
-        "<Polygon2D><ID>polygon</ID><Outline>curve</Outline></Polygon2D>"
         "<FootprintLine><ID>line</ID><Layer>" + std::string(layer) +
         "</Layer><LineWidth>0.1</LineWidth><Shape>curve</Shape></FootprintLine>"
-        "<FootprintRegion><ID>region</ID><Layer>" + std::string(layer) +
-        "</Layer><RegionType>Fill</RegionType><Shape>polygon</Shape></FootprintRegion>"
-        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
+        "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes></Footprint>");
     return disa_converter::run_conversion({.input_name = "layer-map.dfoo",
                                            .input_format = "disa-xml-dfoo",
                                            .source_bytes = source.size()},
@@ -330,7 +345,8 @@ void detects_xml_kind_from_suffix() {
 void rejects_oversized_input_before_format_detection() {
   std::string source(5U * 1024U * 1024U + 1U, ' ');
   source.front() = '{';
-  const auto result = disa_converter::run_conversion({.input_name = "large.json", .source_bytes = source.size()}, source);
+  const auto result = disa_converter::run_conversion({.input_name = "large.json", .source_bytes = source.size(),
+                                                       .max_bytes = 5U * 1024U * 1024U}, source);
   require(!result.ok && !result.diagnostics.empty() && result.diagnostics.front().code == "DISA_INPUT_TOO_LARGE",
           "Oversized input must stop before document parsing.");
 }
@@ -344,11 +360,11 @@ int main() {
     keeps_stdout_small();
     detects_xml_kind_from_suffix();
     rejects_oversized_input_before_format_detection();
-    projects_ellipses_and_accepts_attribute_shapes();
+    projects_ellipses_and_blocks_static_attributes();
     validates_only_declared_symbol_references();
     blocks_arbitrary_xml();
     blocks_unknown_or_invalid_active_semantics();
-    exports_extended_dfoo_geometry();
+    blocks_lossy_extended_dfoo_geometry();
     maps_standard_physical_graphic_layers();
     blocks_mixed_batches_atomically();
     return 0;

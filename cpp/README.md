@@ -2,11 +2,23 @@
 
 生产树只执行 XML DSYM→GSYM 与 XML DFOO→GFTP。XML 格式只读，GSYM/GFTP 格式只写；`auto` 不接受 GSYM/GFTP 输入。
 
-CLI 成功表示目标节点已生成；不携带自定义语义扩展，也不以空壳文件替代失败。未知扩展、无法表达的图形、非法输入、断链、重复 ID、安全及资源限制均明确阻断。已支持的默认处理和近似仍有 warning。stdout 使用 schemaVersion 2.0，详见 [项目图解第10节](../docs/C++项目图解.md#10-兼容输出合同与验收)。
+CLI成功表示目标节点已生成，且没有忽略已声明、不可表达的活动语义；未知扩展、未完成投影、目标表达缺口、非法输入及安全/资源限制均阻断。只允许有界绘图近似，不能用warning替代电气/制造语义保真。stdout结构仍为2.0，但成功语义收紧；不携带完整源模型或自定义载荷。全部45根对象及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-DSYM `Ellipse2D` 等半径时输出圆，非等半径按 `AxisX` 方向输出闭合折线，轮廓误差不超过 0.001 mm（含舍入），并给出 `SYMBOL_ELLIPSE_APPROXIMATED`。非法半径、零方向、超出数值精度预算或 4096 段均阻断且不写盘。
+DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持EllipticArc2D、NGON和嵌套Polycurve。DFOO的椭圆、Bezier、椭圆弧、NGON轮廓复用共用几何；圆、矩形及直线/共线Stroke胶囊焊盘输出原生circle/rectangle/oval，按共同局部基准与角度投影，实例源旋转只应用一次。单圆孔中心为HoleShape圆心加唯一DrillArray位置，孔与层中心差受总轮廓误差约束，保留孔径和金属化。原PadStackType、HoleTolerance与DrillFigure用既有property保留，原生type按实际几何表达，不宣称盲埋孔制造行为。
 
-## Build
+历史Arc保留原始有符号扫角，越界角仅两端整体平移整数周并给出兼容告警；标准正向角不改写，非法或精度不可靠输入仍阻断。正负整椭圆至少四段并验证量化闭环，拓扑检查保留8M工作预算。独立回读核对方向、完整轨迹和全部来源分段，包含微小弧线及额外线段篡改。
+
+DFOO区域保留顶铜、顶锡膏、顶装配及顶底丝印五层Fill原生zone；PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer沿用现有 GFTP 语法生成保留源层名的实心fp_poly，不猜subclass编号。顶/底/全层Keepout保持。Polygon2D内洞和Donut区域分解为真实简单面，复核内外环拓扑及量化网格面积。Keepin保留全部中性边界，八种禁止选项及区域原类型/层用property保存。DFOO文本镜像仍使用fp_text直属mirror 1，GSYM镜像边界不变。曲线总误差不超过0.001mm（含舍入）；本轮不做工具软件消费验收。
+
+坐标、半径与字体尺寸共用六位量化并去尾零，打印、边界拓扑、孔关系及分解面积一致；角度仍四位，制造整数与符号文字十分之一度编码不变。闭环吸附限于明确的面环、严格整周曲线或首末源端点身份相同的Polycurve及计算端点，界限min(1e-7mm,64×epsilon×S)，首末对称且只移动计算端，位移计入原0.001mm总预算。源Line严格起终点相等的混合Polycurve子段可省略无操作边，接点须严格一致或有前端计算误差证据；固定1e-9连续性容差不能作为吞点依据。独立点图形、量化会吞掉真实短边或把开放曲线误闭合时继续阻断。六位网格面积保留整数溢出保护，不使用宽松面积误差掩盖丢孔。
+
+Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封装线及区域共用逐角直线/椭圆轮廓。原生焊盘支持四角等距chamferedrect，全部圆角严格等价circle/oval时才归约；一般圆角焊盘不作近似成功。共轴形状允许各层及孔中心不同，使用已有offsetX/offsetY保存相对基准的局部偏移，实例放置旋转只应用一次；量化后全局中心、方向和尺寸共用0.001mm总预算，原共心输出路径保留。
+
+复合/带洞/自定义轮廓焊盘、非共线Stroke、多孔阵列、真矩形或异形孔、真正非共轴角度、其余Fill层及内嵌字形等仍明确失败；不把矩形孔当槽孔，不用property几何描述替代实际对象。本轮CLI生成结果与独立回读、工具软件验收分开记录，不把生成成功标成保真验证通过。
+
+默认输入32 MiB，--max-bytes经ConversionRequest贯通XML；--max-curve-segments默认4096，可调1..1048576，Bezier每次采样另有8M工作预算。封装轮廓、区域分片和Keepin逐边身份/绑定复制共用跨封装128 MiB预检；总输出256 MiB，GFTP回读按实际输出预算。资源不足使用RESOURCE_LIMIT_EXCEEDED，量化损拓扑或整数网格面积无法精确核对使用TARGET_PRECISION_LIMIT；独立原parser的5 MiB默认不再成为生产链二次限制。
+
+## 构建
 
 ```bash
 cmake --preset cpp-default -DDISA_CONVERTER_CPP_FETCH_DEPS=ON
@@ -34,4 +46,8 @@ ctest --test-dir build-strict --output-on-failure
 python scripts/benchmark_disa.py --baseline <旧CLI> --candidate <新CLI> --output-dir <空临时目录>
 ```
 
-脚本固定使用真实 LOGO、TQFP、160 引脚语料和临时合成边界样本；默认每轮预热 3 次、实测 10 次，共 2 轮。逐字节比较产物、stdout、stderr、诊断与指标，独立回读在计时外执行；Windows 采集系统 `PeakWorkingSetSize`。报告写入临时目录，采集失败或源码/输入/二进制发生变化时不通过。容量仍为单 XML 5 MiB、默认目录累计 32 MiB、总输出 256 MiB；字节上限不保证恒定内存。
+脚本包含真实LOGO、TQFP、160引脚语料和合成边界；三个真实文件在当前合同下是明确拒绝回归，不纳入成功转换耗时。可保真的合成样本默认每轮预热3次、实测10次，共2轮。脚本比较产物、stdout/stderr、诊断和指标，独立回读在计时外执行；Windows采集PeakWorkingSetSize。5 MiB容量样本显式指定5 MiB预算。报告只写临时目录，输入/源码/程序漂移时失败；字节上限不保证恒定内存。
+
+显式PinLength必须为正且Pin.Rotation限于正负2π，CLI源校验与独立回读分别执行；字段缺省兼容不变。圆弧闭环必须有严格原角度证明，近整周不能以epsilon吞掉开口。全部封装线均执行轨迹、层、宽、数量、开放/闭合和对象归属回读；区域以0.001mm减去独立参考误差为验收预算，并验证整个差异条带。
+
+旧合同曾成功的真实样本可能被严格源校验拒绝，需查看兼容矩阵和精确诊断。最新fresh构建、CTest、stdout schema、smoke、1058份语料及14 DSYM/BUSPCI结果见[本次摘要](../.planning/quick/261028-due-disa/261028-due-SUMMARY.md)。所有真实产物仅写临时目录，源样本保持原样；外部编辑器与制造行为未验收。

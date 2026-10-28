@@ -1,22 +1,31 @@
 ---
 gsd_state_version: 1.0
 milestone: disa-converter
-status: ready
-last_updated: "2026-10-14"
+status: partial
+last_updated: "2026-10-28"
 ---
 
 # Project State
 
 ## Current Position
 
+- 2026-10-28：五份DISA 2025规范兼容整体仍为partial。本轮修复显式Pin长度/旋转源约束、完整封装线及区域回读、近整周/计算端碰撞误闭合，并修正过时测试。fresh Release串行构建、56/56 CTest、stdout schema、smoke和历史14 DSYM/BUSPCI均通过；video最终956/1058份转换及独立回读通过（84 DSYM、872 DFOO），102份明确拒绝、生成后回读失败0。最新记录见quick/261028-due-disa/261028-due-SUMMARY.md；外部编辑器行为未验收。
+- 已落地请求级输入/曲线预算、必要源约束、有损字段阻断、符号椭圆弧/NGON/嵌套曲线及封装轮廓；增补内置字体比例线粗、封装左右对齐、Keepout四规则与顶/底/全层范围、无孔简单边界拓扑检查及独立篡改回读；支持hide、theramlpad/antipad等子集。
+- Stroke/Donut/面洞/复合焊盘、FontSubsetting、附件/图像、用途/模式及部分电气/文本/制造语义仍有本仓库代码缺口；共轴独立offset本轮已输出，非共轴旋转、真矩形孔及区域规则执行等仍有边界。不能将全部缺口标成外部阻塞，也不能把新增拒绝保护算作该转换功能已完成。
+- 本轮补齐Depth、PinColor、FillLineWidth、完整Tolerance/ZeroDomain及封装属性原始键值/显示标记的IR与原生property，含逐对象Target绑定和独立篡改回读；普通文字颜色直接映射字体。符号/封装共用九种对齐、字宽比例、字体名、斜体和支持的字重；前置重复标准属性保留为独立user文字。ID/IDREF及布尔外围空白归一，保留业务字符串；资源预检防长ID×容差/分段内存放大。
+- 修复前审计基线为963成功/95拒绝。本轮955份保持成功，HC-49US新增1份成功；7份旧成功因零长度Pin改为规范拒绝，LED_TH-3mm因计算吞掉微隙改为精度拒绝，纠正旧版错误成功。原95份仍有94份未兼容，不把正确拒绝计入通过。新CLI SHA256=6b7c227843f46f3e71ce3aacb514261419c86e01fd7a6b115b0e53d4dd1337c5，构建、报告和产物位于C:/Users/86177/AppData/Local/Temp/disa-repair-20261028-qv9co8ho。1532项保护输入未变；暂存区同期28项变化已留证并保留，未查明写入者，不能宣称暂存区不变。
+- 上轮Arc程序的53/53 CTest、schema、smoke及259/1058独立回读结果保留为历史基线；不复用为新程序验证证据。
+
+### 历史记录（对应当时程序与旧成功合同）
+
 - 2026-10-14：复杂文件性能优化完成：单次 XML 解析、规范名视图、符号验证投影复用、焊盘栈及封装根索引、无 AST 语法自检与移动所有权；Windows 文件身份及流宿主保护、实际读取计数、完整写入/关闭检查通过。容量、精度、stdout 2.0 与退出码不变。fresh Release、27/27 CTest、smoke、14 DSYM/BUSPCI、1057 文件及10组目录独立回读通过；最终程序与优化前归档版本的1057份完整字节/诊断/metrics对照、28组边界对照和双轮性能门禁全部通过。
 - 2026-10-09：按用户选择删除多部件 DISA.SubPart.* 额外隐藏字段与原点堆叠，只保留四个标准父属性；fresh Release、23/23 CTest、stdout schema、smoke、14 DSYM/BUSPCI 与 A0924 回读通过。A0924 仅减少 12 个额外字段，其余节点完全不变；标准隐藏父属性仍可能被 Genesis 显示，实际切换/重开未验收。
 - 生产合同只保留 XML DSYM→GSYM 与 XML DFOO→GFTP；GSYM/GFTP 作为 auto 或显式输入均在写盘前拒绝。
-- 当前输出为原生目标节点，不再追加 disa_semantics；输入非法、安全/资源超限仍阻断，未支持字段的阻断/告警政策沿用当前实现。多 Footprint 按源顺序拆分。
+- 当时输出已收敛为原生目标节点，无完整源模型载荷；现行保真门禁以2026-10-27记录为准。多Footprint按源顺序拆分。
 - 2026-10-09：符号文本角度改按十分之一度编码；23项CTest、stdout schema、smoke、14 DSYM/BUSPCI 与 A0924 回读通过。以嘉立创截图为显示基准；Genesis 青色隐藏字段显示仍需其源码排查，目标切换/重开未验收。
 - 2026-10-08：A/B 子件属性及引脚标签隔离修复完成；23项CTest、stdout schema、smoke、14 DSYM/BUSPCI、video 1057文件及10组目录回归通过。部件属性文本不随父属性编辑联动，Genesis 实际切换/重开未验收。
 - 2026-09-21：Windows fresh Release build、22/22 CTest、stdout 2.0、前向 smoke、禁用词与 diff 检查通过。原14 DSYM/BUSPCI、113 DSYM+943 DFOO及10组目录批处理全部成功并独立回读一致；1056份历史关键几何/数量一致，客户源文件和sys.dsym未改动。
-- 标准211字段、13组枚举、45根声明与读取协议见 docs/C++项目图解.md 第9/10节。独立读取器不复用生产 XML 树或编码器；176个CLI用例、5类篡改、命名空间/组合能力/大小/深度/文件名冲突通过。编辑器适配在本次交付范围之外。
+- 旧版本记录的211字段、13组枚举、45根声明是识别基线；旧176个CLI用例等数量仅对应旧版本。当前矩阵与独立回读范围见docs/C++项目图解.md第9/10/11节，外部编辑器验收按用户最新指示暂不纳入本轮。
 
 ## Public Contract
 
@@ -25,13 +34,26 @@ last_updated: "2026-10-14"
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
 - stdout: schemaVersion 2.0 JSON
-- Completeness: exit 0 表示目标转换成功；已知兼容投影损失通过告警说明，输入转换失败不进入写盘
+- Completeness: exit0表示当前已支持且不丢弃已声明活动语义的目标转换成功；只允许有界绘图近似，不能告警后丢弃电气/制造语义。尚有代码和目标表达缺口，不宣称任意DISA全面兼容
+- Budgets: 输入默认32MiB，--max-bytes贯通核心/XML；--max-curve-segments默认4096、范围1..1048576；Bezier每次采样8M工作量；总输出256MiB
 - Exit codes: 0/1/2/3
+
+### 本次任务（未完成）
+
+| 任务 | 日期 | 状态 | 记录 |
+| --- | --- | --- | --- |
+| 261028-due 源校验、回读修复及全量复验 | 2026-10-28 | 门禁通过；兼容partial，原95仍有94未解；未提交 | [计划](./quick/261028-due-disa/261028-due-PLAN.md)、[摘要](./quick/261028-due-disa/261028-due-SUMMARY.md) |
+| 261027-gui 五份规范保真补齐 | 2026-10-27 | partial；优先字段已落地；未提交 | [计划](./quick/261027-gui-disa2025/261027-gui-PLAN.md)、[摘要](./quick/261027-gui-disa2025/261027-gui-SUMMARY.md) |
 
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261028-cdy | 真矩形孔/Purpose取证及剩余精度根因修复 | 2026-10-28 | 未提交 | 963/1058生成；新增14、原949无回退；孔形/Purpose仍阻断；未测试/回读 | [261028-cdy-rectangular-drill-purpose-precision-cli](./quick/261028-cdy-rectangular-drill-purpose-precision-cli/) |
+| 261027-rh0 | 多层/顶底阻焊Fill及六位坐标统一量化 | 2026-10-27 | 未提交 | 949/1058生成；新增26、原923无回退；未运行测试/回读 | [261027-rh0-fill-precision-cli](./quick/261027-rh0-fill-precision-cli/) |
+| 261027-quj | 三类Fill及共轴独立偏移，全库批量生成 | 2026-10-27 | 未提交 | 923/1058生成；未运行测试/回读；兼容仍partial | [261027-quj-fill-cli](./quick/261027-quj-fill-cli/) |
+| 261027-qlg | 精简 AOCI 执行策略，业务优先并集中维护 | 2026-10-27 | 未提交 | 规则五场景与diff检查通过；AOCI结果见摘要 | [261027-qlg-disa-aoci](./quick/261027-qlg-disa-aoci/) |
+| 261027-oka | 历史有向Arc兼容与1058份全库回归 | 2026-10-27 | 未提交 | Arc本轮Verified；整体兼容partial | [261027-oka-arc-1058](./quick/261027-oka-arc-1058/) |
 | 260828-nli | 收缩为 DISA 到 GSYM/GFTP 单向转换器 | 2026-08-28 | b930b4d |  | [260828-nli-disa-gsym-gftp](./quick/260828-nli-disa-gsym-gftp/) |
 | 260831-d79 | 重构 XML DISA 完整对象树并下线 JSON 输入 | 2026-08-31 | e68f0c1 |  | [260831-d79-xml-disa-json](./quick/260831-d79-xml-disa-json/) |
 | 260831-fls | 任意安全 XML AST 内嵌 GSYM/GFTP，支持 partial/strict 与受信恢复 | 2026-08-31 | 439f8b8 |  | [260831-fls-xml-ast-gsym-gftp-partial-strict](./quick/260831-fls-xml-ast-gsym-gftp-partial-strict/) |
@@ -52,13 +74,14 @@ last_updated: "2026-10-14"
 
 ### Blockers/Concerns
 
-- 2026-10-14 最新测试报告：`C:/Users/86177/AppData/Local/Temp/disa-perf-20261014-abc5f406/perf-final/report.json`，最终 CLI SHA256 `221dcbb7bd5823ad67b77ad466b01bc94a200f97f9c7c822668de88f8e03c351`。4000独立栈中位耗时下降46.6%–48.3%，300椭圆下降14.9%–16.6%，两轮热点峰值工作集均下降。Windows符号链接创建因权限1314跳过；其它别名及真实CLI源保护通过。AOCI收尾证据以本轮Verify/Check/Guide记录为准。
-- 最终验收记录：`C:/Users/86177/AppData/Local/Temp/disa-video-verified-8jc4h_kn/validation-report.json`。CLI SHA256：`6c495e5530c4836270407e76ebb4cbc11d1817a278fa456de1b2ae129a9d9107`。GCC16既有聚合初始化告警仅构建参数豁免，其余使用 Werror；新增生产依赖为零。
+- 2026-10-14历史性能报告：`C:/Users/86177/AppData/Local/Temp/disa-perf-20261014-abc5f406/perf-final/report.json`，CLI SHA256 `221dcbb7bd5823ad67b77ad466b01bc94a200f97f9c7c822668de88f8e03c351`。4000独立栈、300椭圆的耗时/内存结论仅针对该程序及旧合同，不证明2026-10-27版本。Windows符号链接当时因权限1314跳过。
+- 历史语料验收记录：`C:/Users/86177/AppData/Local/Temp/disa-video-verified-8jc4h_kn/validation-report.json`，CLI SHA256 `6c495e5530c4836270407e76ebb4cbc11d1817a278fa456de1b2ae129a9d9107`；非本轮结果。
 
-- 目标 PC 软件须实现第10节完整模型读取协议；未知扩展必须明确报告，不得从兼容节点重复生成对象。实际编辑器适配/导入另行进行，旧编辑器无需升级即可完整使用不属于本次承诺。
+- 输出没有完整源模型或源XML载荷；本轮新增DISA.Semantics原生property合同供集成方读取数值及对象归属，外部编辑后需重建Target绑定。148个目标格式样例只提供结构证据；Genesis界面和制造行为尚未验收，按用户补充不纳入本轮。
+- 本轮必须原样执行14份DSYM/BUSPCI及扩展语料；规范保真门禁可能拒绝旧版有损成功样本，需保留精确诊断和源哈希，不能清洗源文件或沿用旧版全部成功声明。
 - Windows、UOS、银河麒麟不能用 macOS 开发证据代替真实目标机验证。
 - 历史规划资料只用于追溯，不得重新进入活动构建或发布路径。
 
 ## Session Continuity
 
-Last activity: 2026-10-14 - 完成 quick task 261014-dqw：性能及兼容门禁通过，真实输入与sys.dsym摘要保持不变；使用Codex原生AOCI MCP完成上下文压缩后的Whole-Index交付与Challenge校验，并在源码最终稳定后统一维护认知。未发布、未push；目标编辑器与UOS/麒麟实际目标机仍需独立验收。
+Last activity: 2026-10-28 - 完成Polygon首末计算残差对称处理、混合Polycurve源零长Line严格拼接；保留1e-9连续性并额外检查计算误差来源，真实短边、点和开放曲线继续阻断。用户指定目录49个钻孔块只证实圆/槽孔，无特殊Purpose GSYM例子；矩形孔及用途保留精确诊断，不降级。CLI已fresh串行构建及必要增量；1058份仅批量生成963成功（91 DSYM、872 DFOO），新增14、原949无回退，余95失败；源集合及摘要不变。不运行测试、schema验收、独立回读、smoke或软件验收。产物及报告在C:/Users/86177/AppData/Local/Temp/disa-generated-native-gap-z_m1i686；AOCI收尾见本次摘要。保留用户已有工作区/暂存区，不stage/commit/push。

@@ -1,4 +1,7 @@
 #include "disa_standard.hpp"
+#include "disa_tolerance.hpp"
+#include "disa_rectangle_geometry.hpp"
+#include "disa_source_constraints.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -21,43 +24,40 @@ bool member(std::string_view values, std::string_view item) {
 }
 struct Fields { std::string_view owner, names; };
 constexpr Fields mapped[] = {
-    {"Symbol", "Name|SubPart"}, {"SubPart", "Name|Shapes"},
-    {"SymbolAttribute", "Key|Value|Text|ValueVisible"},
-    {"SymbolText", "Text"},
-    {"SymbolShape", "Shape|LineWidth|LineStyle|LineVisible|FillStyle|FillVisible|FillColor|LineColor"},
-    {"Pin", "ElectricalType|PinShape|Location|Rotation|PinLength|PinVisible|PinName|PinNumber"},
-    {"FontDefinition", "Align|FontFamily|Italic|Weight"},
+    {"Symbol", "Name|SubPart|Tolerance"}, {"SubPart", "Name|Shapes"},
+    {"SymbolAttribute", "Key|Value|Text|ValueVisible|FillColor|Depth"},
+    {"SymbolText", "Text|FillColor|Depth"},
+    {"SymbolShape", "Shape|LineWidth|LineStyle|LineVisible|FillStyle|FillVisible|FillColor|LineColor|Depth|FillLineWidth"},
+    {"Pin", "ElectricalType|PinShape|Location|Rotation|PinLength|PinVisible|PinName|PinNumber|PinColor|Depth"},
+    {"FontDefinition", "Align|FontFamily|Italic|Weight|Width"},
     {"Text2D", "FontDefinition|FontSize|OriginPoint|Rotation|Text"},
-    {"Rectangle", "Position|Width|Height|Rotation"},
+    {"Rectangle", "Position|Width|Height|Rotation|ChamferX|ChamferY|ChamferUL|ChamferUR|ChamferLL|ChamferLR"},
     {"Circle2D", "CenterPoint|Radius"}, {"Ellipse2D", "CenterPoint|AxisX|RadiusX|RadiusY"},
+    {"Donut", "CenterPoint|InnerRadius|OuterRadius"}, {"Stroke", "Curve|Width"},
+    {"EllipticArc2D", "CenterPoint|AxisX|RadiusX|RadiusY|StartAngle|EndAngle"},
+    {"NGON", "CenterPoint|Radius|Sides|Rotation|IsCircumscribed"},
     {"Arc2D", "CenterPoint|Radius|StartAngle|EndAngle"},
     {"LineSegment2D", "StartPoint|EndPoint"}, {"Polycurve2D", "Curve"},
     {"BezierCurve2D", "ControlPoint"}, {"Polygon2D", "Outline|Hole"},
     {"Position2D", "X|Y"}, {"Direction2D", "X|Y"}, {"Vector2Dd", "X|Y"},
-    {"Footprint", "Name|Pad|Shapes"}, {"Pad", "Location|Rotation|PadNumber|PadStack"},
-    {"PadStack", "Name|PadStackType|LayerPadShape|Drill"}, {"PadShape", "Shape"},
+    {"Footprint", "Name|Pad|Shapes|Tolerance"}, {"Pad", "Location|Rotation|PadNumber|PadStack"},
+    {"PadStack", "Name|PadStackType|LayerPadShape|Drill|Tolerance"}, {"PadShape", "Shape|Tolerance"},
+    {"ZeroDomain", "IsZero|LimitsValue|ToleranceType"},
     {"LayerPadShape", "Layer|RegularPad|ThermalPad|AntiPad"},
     {"Drill", "HoleShape|Plated|DrillArray|HoleTolerance|DrillFigure"},
     {"DrillFigure", "Characters|DrillFigureType|Width|Height"},
-    {"FootprintLine", "Layer|Shape|LineWidth"}, {"FootprintText", "Layer|Text"},
-    {"FootprintAttribute", "Layer|Key|Value|Text|ValueVisible"},
-    {"FootprintRegion", "Layer|RegionType|Shape|ProhibitedOption"},
+    {"FootprintLine", "Layer|Shape|LineWidth|Depth"}, {"FootprintText", "Layer|Text|Depth"},
+    {"FootprintAttribute", "Layer|Key|Value|Text|KeyVisible|ValueVisible|Depth"},
+    {"FootprintRegion", "Layer|RegionType|Shape|ProhibitedOption|Depth"},
 };
 constexpr Fields neutral[] = {
-    {"FontDefinition", "CharSpace|LineSpace|Width|Overline|Strikenout|Underline"},
+    {"FontDefinition", "CharSpace|LineSpace|Overline|Strikenout|Underline"},
     {"Text2D", "Mirror"}, {"SymbolShape", "Mirror"},
-    {"SymbolAttribute", "KeyVisible"}, {"FootprintAttribute", "KeyVisible"},
-    {"Rectangle", "ChamferX|ChamferY"},
+    {"SymbolAttribute", "KeyVisible"},
 };
 // 历史转换合同已接受这些字段；未映射内容必须告警，不能误作格式错误。
 constexpr Fields legacy[] = {
-    {"Symbol", "IsHomogeneous|Purpose|Tolerance"}, {"Footprint", "Purpose|Tolerance"},
-    {"SymbolAttribute", "Depth|FillColor"}, {"SymbolText", "Depth|FillColor"},
-    {"SymbolShape", "Depth|FillLineWidth"}, {"Pin", "Depth|PinColor"},
-    {"FootprintAttribute", "Depth"}, {"FootprintText", "Depth"},
-    {"FootprintLine", "Depth"}, {"FootprintRegion", "Depth"},
-    {"PadShape", "Tolerance"}, {"PadStack", "Tolerance"},
-    {"ZeroDomain", "IsZero|LimitsValue|ToleranceType"},
+    {"Symbol", "IsHomogeneous|Purpose"}, {"Footprint", "Purpose"},
 };
 bool listed(std::span<const Fields> rules, std::string_view owner, std::string_view field) {
   return std::any_of(rules.begin(), rules.end(), [&](const auto& r) {
@@ -105,13 +105,15 @@ std::string_view standard_field_policy(std::string_view owner, std::string_view 
 }
 bool standard_object_supported(std::string_view type, bool footprint) {
   return footprint
-      ? member("Footprint|Pad|PadStack|PadShape|Rectangle|Circle2D|Arc2D|LineSegment2D|Polycurve2D|Polygon2D|Text2D|FontDefinition|FootprintAttribute|FootprintText|FootprintLine|FootprintRegion", type)
-      : member("Symbol|Pin|SymbolAttribute|FontDefinition|Text2D|SymbolText|SymbolShape|LineSegment2D|Polycurve2D|Circle2D|Ellipse2D|Arc2D|Rectangle|BezierCurve2D", type);
+      ? member("Footprint|Pad|PadStack|PadShape|Rectangle|Circle2D|Arc2D|Ellipse2D|BezierCurve2D|EllipticArc2D|NGON|LineSegment2D|Polycurve2D|Polygon2D|Donut|Stroke|Text2D|FontDefinition|FootprintAttribute|FootprintText|FootprintLine|FootprintRegion", type)
+      : member("Symbol|Pin|SymbolAttribute|FontDefinition|Text2D|SymbolText|SymbolShape|LineSegment2D|Polycurve2D|Circle2D|Ellipse2D|EllipticArc2D|NGON|Arc2D|Rectangle|BezierCurve2D", type);
 }
 
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& doc,
                                                       std::size_t node, bool footprint, bool empty_paste_rectangle) {
-  std::vector<DisaXmlDiagnostic> out;
+  (void)empty_paste_rectangle;  // 图形允许退化矩形；焊盘和孔的物理尺寸由其用途单独校验。
+  auto out = doc.nodes[node].name == "Pin" ? validate_source_constraints(doc, node, "Pin")
+                                          : validate_disa_tolerances(doc, node);
   const auto id = disa_xml_text(doc, node, "ID").value_or("?");
   const auto emit = [&](std::string code, std::string message, std::size_t at) {
     out.push_back({"blocking", std::move(code),
@@ -157,24 +159,27 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         emit("INVALID_DISA_COLOR", "颜色必须为八位 RGBA 十六进制值", child);
       if ((name == "FillStyle" && value != "None" && value != "Solid") ||
           (name == "LineStyle" && value == "Phantom"))
-        warn("填充或线型沿用历史默认样式: " + value, child);
-      if (name == "LineVisible" && disa_xml_bool(doc, parent, name) == false)
-        warn("轮廓可见性按线色与填充共同映射，目标读取端仍须核验", child);
+        emit("TARGET_SEMANTICS_UNCONFIRMED", "目标尚无经证实的填充或线型表达: " + value, child);
       if (owner == "FontDefinition" && name == "Weight") {
         const auto weight = disa_xml_number(doc, parent, name);
-        if (weight != 0.0 && weight != 400.0 && weight != 700.0)
-          warn("字重沿用历史常规/粗体近似", child);
+        const auto family = disa_xml_text(doc, parent, "FontFamily").value_or("");
+        // 内置字体采用线粗/字号比例；不能把比例值当成 TrueType 的数百级字重。
+        const bool stroke_ratio = (family.empty() || family == "default") &&
+            weight && *weight > 0.0 && *weight <= 0.2;
+        if (!stroke_ratio && weight != 0.0 && weight != 400.0 && weight != 700.0)
+          emit("TARGET_SEMANTICS_UNCONFIRMED", "目标不能通过常规/粗体等价表达此字重", child);
       }
       const bool empty_chamfer = is_empty_rectangle_chamfer(owner, name, value);
       if (empty_chamfer) warn("空倒角按未指定处理，采用默认值 0: " + name, child);
       else if (member("xs:double|xs:float|xs:integer|xs:int|xs:positiveInteger", field->type)) {
         const auto number = disa_xml_number(doc, parent, name);
         if (!number || !std::isfinite(*number)) emit("INVALID_DISA_NUMBER", "数值必须有限: " + name, child);
-        else if ((member("Radius|RadiusX|RadiusY|Height|FontSize", name) ||
-                  (owner == "Rectangle" && name == "Width")) && *number <= 0 &&
-                 !(empty_paste_rectangle && owner == "Rectangle" && member("Width|Height", name) && *number == 0))
+        else if (((member("Radius|RadiusX|RadiusY|FontSize", name) && *number <= 0) ||
+                  (owner == "Rectangle" && member("Width|Height", name) && *number < 0) ||
+                  (owner != "Rectangle" && name == "Height" && *number <= 0)))
           emit(owner == "Ellipse2D" ? "INVALID_SYMBOL_ELLIPSE" : "INVALID_DISA_GEOMETRY", "尺寸必须大于零: " + name, child);
-        else if (member("LineWidth|PinLength", name) && *number < 0)
+        else if ((member("LineWidth|PinLength", name) ||
+                  (owner == "Rectangle" && member("ChamferX|ChamferY", name))) && *number < 0)
           emit("INVALID_DISA_GEOMETRY", "尺寸不得为负: " + name, child);
       }
       if (field->type == "xs:boolean" && !disa_xml_bool(doc, parent, name))
@@ -187,31 +192,51 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
           emit("UNSUPPORTED_DISA_FIELD", "标量字段包含未声明子节点", nested);
       const auto policy = standard_field_policy(owner, name);
       if (policy == "blocked") {
-        const bool corner = owner == "Rectangle" && member("ChamferUL|ChamferUR|ChamferLL|ChamferLR", name);
-        // 仅两个尺寸都显式为零才不改变矩形；非零、缺失或非法尺寸不得靠忽略角类型通过。
-        const bool zero_chamfer = corner && disa_xml_number(doc, parent, "ChamferX") == 0.0 &&
-                                           disa_xml_number(doc, parent, "ChamferY") == 0.0;
-        if (!zero_chamfer) emit("TARGET_SEMANTICS_UNCONFIRMED",
-            corner ? "矩形圆角/切角尚无已证实的目标表达，仅双零倒角尺寸可等价为普通矩形: " + name
-                   : "尚无等价目标表达: " + name, child);
+        emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
       }
-      else if (policy == "legacy-warning") warn("历史兼容字段未映射: " + name, child);
-      else if (policy == "neutral-only" && !empty_chamfer) {
+      else if (policy == "legacy-warning") {
+        // 中性值没有可观察的语义变化；其余内容不能继续告警后丢弃。
+        const bool neutral_purpose = name == "Purpose" && (value.empty() || value == "Component");
+        const bool neutral_homogeneous = name == "IsHomogeneous" &&
+            (disa_xml_bool(doc, parent, name) == false || disa_xml_children(doc, parent, "SubPart").size() <= 1);
+        const bool neutral_number = member("Depth|FillLineWidth", name) && disa_xml_number(doc, parent, name) == 0.0;
+        if (!neutral_purpose && !neutral_homogeneous && !neutral_number) {
+          // 用途属于电气连接或图纸模板行为，不能仅改BOM/上板标记后当成普通符号。
+          const std::string_view requirement = owner == "Symbol" && name == "Purpose"
+              ? value == "Netflag" ? "全局关键网络名连接"
+                : value == "Netport" ? "层次原理图输入输出端口连接"
+                : value == "Drawing" ? "图纸模板信息与绘图用途" : ""
+              : "";
+          if (!requirement.empty())
+            emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value + "需要" +
+                std::string(requirement) + "的原生语义，当前GSYM表达未证实，禁止降级为普通元件", child);
+          else
+            emit("TARGET_SEMANTICS_UNCONFIRMED", "字段尚无保真目标表达，禁止丢弃后成功: " + name, child);
+        }
+      }
+      else if (policy == "neutral-only" && !empty_chamfer &&
+               !(footprint && owner == "Text2D" && name == "Mirror")) {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false
                                                      : disa_xml_number(doc, parent, name) == 0.0;
-        if (!zero) warn("沿用历史默认值，未映射: " + name, child);
+        if (!zero) emit("TARGET_SEMANTICS_UNCONFIRMED", "非中性字段尚无保真目标表达: " + name, child);
       }
-      if (footprint && ((owner == "FontDefinition" &&
-          ((name == "Align" && value != "Center") || (name == "FontFamily" && !value.empty()) ||
-           (name == "Italic" && disa_xml_bool(doc, parent, name) == true) ||
-           (name == "Weight" && disa_xml_number(doc, parent, name) != 0.0))) ||
-          (owner == "FootprintAttribute" && name == "ValueVisible" && disa_xml_bool(doc, parent, name) == false)))
-        warn("GFTP 沿用历史字体/可见性默认表达: " + name, child);
+      if (owner == "FontDefinition" && name == "Width" && disa_xml_number(doc, parent, name).value_or(0) < 0)
+        emit("INVALID_DISA_GEOMETRY", "字体字宽比例不得为负", child);
     }
     if (member("Position2D|Direction2D|Vector2Dd", owner) && (counts["X"] != 1 || counts["Y"] != 1))
       emit("INVALID_DISA_GEOMETRY", "二维数值必须同时给出 X 和 Y", parent);
   };
   check(node, doc.nodes[node].name);
+  if (doc.nodes[node].name == "Rectangle") {
+    const DisaSymbolRectangleRecord rectangle{
+        .width = disa_xml_number(doc, node, "Width").value_or(0),
+        .height = disa_xml_number(doc, node, "Height").value_or(0),
+        .chamfer_x = disa_xml_number(doc, node, "ChamferX").value_or(0),
+        .chamfer_y = disa_xml_number(doc, node, "ChamferY").value_or(0),
+        .corners = read_rectangle_corners(doc, node)};
+    try { validate_rectangle_chamfer(rectangle); }
+    catch (const std::exception& error) { emit("INVALID_DISA_GEOMETRY", error.what(), node); }
+  }
   if (!footprint && doc.nodes[node].name == "Pin") {
     const auto type = disa_xml_text(doc, node, "ElectricalType").value_or("Power");
     if (type == "Ground" || type == "Terminator")
@@ -220,7 +245,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
   if (footprint && doc.nodes[node].name == "PadStack") {
     const auto type = disa_xml_text(doc, node, "PadStackType").value_or("");
     if (type != "SMDPad" && type != "ThroughPad")
-      warn("焊盘栈沿用历史孔和层几何推导，不保留类型语义: " + type, node);
+      warn("原始焊盘栈类型由原生property保留；目标节点按已声明孔和层几何表达，不代表目标自动执行该类型: " + type, node);
   }
   return out;
 }

@@ -366,8 +366,12 @@ std::optional<double> disa_xml_number(const DisaXmlDocument& document, std::size
 
 std::optional<bool> disa_xml_bool(const DisaXmlDocument& document, std::size_t parent, std::string_view name) {
   const auto text = disa_xml_text(document, parent, name);
-  if (text == "true" || text == "1") return true;
-  if (text == "false" || text == "0") return false;
+  if (!text) return std::nullopt;
+  const auto first = text->find_first_not_of(" \r\n\t");
+  if (first == std::string::npos) return std::nullopt;
+  const auto value = std::string_view(*text).substr(first, text->find_last_not_of(" \r\n\t") - first + 1);
+  if (value == "true" || value == "1") return true;
+  if (value == "false" || value == "0") return false;
   return std::nullopt;
 }
 

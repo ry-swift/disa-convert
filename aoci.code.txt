@@ -8,11 +8,11 @@
 4xxx[TH3L]: F:保存含14529等器件的历史 GSch 符号库对照样本 | R:code:4xxx.kicad_sym | A:- | S:该格式当前不支持输入
 4xxx.kicad_sym[TH3L]: F:保存14529等器件的 KiCad 符号库历史语义对照 | R:code:4xxx | A:- | S:不得改动非交付样本
 74xGxx[TH3L]: F:保存单门逻辑器件的历史 GSch 符号库样本 | R:- | A:- | S:当前不能作为CLI输入
-AGENTS.md[SC8S]: F:约束 XML 专用转换范围、验证门禁与 AOCI 证据创作维护 | R:code:.gitignore,code:cpp/CMakeLists.txt | A:- | S:内部头不承诺SDK；sys.dsym和非交付硬件资产保持原样
+AGENTS.md[SC8S]: F:约束 XML 专用转换、验收门禁与业务优先的 AOCI 执行策略 | R:code:.gitignore,code:cpp/CMakeLists.txt | A:- | S:全量认知按需，最终态完整分批维护，异常不阻塞独立业务；内部头非SDK；sys.dsym和非交付硬件资产禁改；CAS/Recovery边界保留
 BUSPCI.json.dfoo[TH3L]: F:保存 PCI 连接器的带注释 JSON DFOO 历史样本 | R:code:BUSPCI.xml.dfoo | A:- | S:JSON输入已退役
 BUSPCI.kicad_mod[TH3L]: F:保存 BUSPCI 原生封装几何对照资产 | R:code:BUSPCI.xml.dfoo | A:- | S:不参与当前输入路由
 BUSPCI.xml.dfoo[TH6L]: F:提供 PCI 封装对象池、形状和焊盘的真实前向验收输入 | R:code:scripts/verify-forward-corpus.py | A:- | S:使用旧SymbolPackage命名空间，兼容规则以parser为准
-README.md[SB7T]: F:说明 XML 单向支持范围、转换成功边界和源码阅读入口 | R:code:docs/C++项目图解.md,code:docs/pc端使用指南.md | A:- | S:成功不携带自定义完整语义块；近似通过warning公开
+README.md[SB7T]: F:说明XML单向CLI的调用、标准覆盖入口与成功边界 | R:code:docs/C++项目图解.md,code:docs/pc端使用指南.md | A:- | S:property保留不代表编辑器执行；只可吸附经源身份证明的计算闭环，矩形孔和特殊Purpose不得近似替代
 ROHS.gftp[TH3L]: F:保存含TOP与Silkscreen_Top层标注的目标封装参考样本 | R:- | A:- | S:GFTP只允许输出
 sys.dsym[TH4L]: F:保存客户XML符号对象池及几何、引脚引用样本 | R:- | A:- | S:受保护样本只读，不修改或纳入交付提交
 tlp250.kicad_sym[TH3L]: F:保存TLP250的历史KiCad符号几何和显示参考 | R:- | A:- | S:当前不能作为生产输入
@@ -25,7 +25,7 @@ PROJECT.md[SB5T]: F:记录 2026年8月单向 C++ CLI 收缩的项目定位和进
 REQUIREMENTS.md[SB5T]: F:记录转换、安全和六个平台交付的需求完成状态 | R:code:.planning/STATE.md | A:- | S:JSON 与 stdout 1.0 是旧合同
 RETROSPECTIVE.md[SW3T]: F:归档 TypeScript 工具包及 Web 互通工作的复盘和维护经验 | R:- | A:- | S:记录历史架构，不决定活动构建
 ROADMAP.md[SW5T]: F:规划单向 CLI 收缩及 Windows、UOS、麒麟六平台验收 | R:code:.planning/STATE.md | A:- | S:旧四种输入描述须服从当前 XML 专用合同
-STATE.md[SW7T]: F:记录现行转换合同、任务提交、性能验收与目标机证据边界 | R:code:AGENTS.md,code:scripts/benchmark_disa.py | A:- | S:本机CTest、回读和性能不证明编辑器导入或其它目标机；符号链接因Windows权限跳过
+STATE.md[SW7T]: F:记录DISA修复进度、已验证合同与未完成兼容项 | R:code:docs/C++项目图解.md,code:AGENTS.md | A:- | S:当前956/1058转换及回读通过，原95仍有94未解；7零Pin与1微隙纠错新增拒绝；原样本不变，暂存区28项变化未归因；外部编辑器未验收
 
 ===E:/ry/disa/kicad_symbol_converter/.planning/milestones/===
 v2.0-MILESTONE-AUDIT.md[TQ3S]: F:归档原理图 Web 互通的需求、集成与端到端审计 | R:- | A:- | S:历史验证不构成当前 CLI 验收
@@ -131,9 +131,9 @@ TLP250.svg[TH3L]: F:保存 Eeschema 生成的 TLP250 符号视觉对照 | R:code
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/===
 .clang-tidy[FC4T]: F:声明可选的 C++ unused、include 与静态分析检查集 | R:code:cpp/CMakeLists.txt | A:- | S:旧注释开关名以当前CMake选项为准
-CMakeLists.txt[FV8M]: F:构建C++20静态核心、CLI及转换、安全和独立回读测试 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:scripts/test-forward-corpus.py,code:cpp/tests/rectangle_chamfer_test.cpp,code:cpp/tests/dfoo_custom_layer_test.cpp | A:DisaConverter::Core,disa-converter | S:同时启用CLI和测试时Python必需，不能静默跳过回读；默认不启用clang-tidy
+CMakeLists.txt[FV8M]: F:声明C++20核心、CLI及源约束、几何和独立回读测试构建 | R:code:cpp/cmake/DisaConverterDependencies.cmake,code:cpp/cli/main.cpp,code:scripts/test-graphic-readback.py | A:disa_converter_configure_warnings,disa_converter_add_test,disa_converter_add_conversion_smoke | S:CLI和测试同时启用时Python必需；core仅供内部使用；回读与stdout门禁属于构建测试合同，不能因缺依赖静默省略
 CMakePresets.json[FV5T]: F:提供离线默认与显式拉取固定依赖的构建测试预设 | R:code:cpp/CMakeLists.txt | A:cpp-default,cpp-fetch-deps | S:网络拉取只在显式fetch预设启用
-README.md[SB6T]: F:说明C++构建、椭圆精度、双程序性能验收及目标机交付 | R:code:cpp/CMakeLists.txt,code:scripts/benchmark_disa.py | A:- | S:内部core不承诺SDK或ABI；Python仅用于验收；字节上限不保证恒定内存
+README.md[SB6T]: F:说明C++构建、资源预算、几何表达和回读验收边界 | R:code:cpp/CMakeLists.txt,code:docs/C++项目图解.md | A:- | S:生成、独立回读与编辑器验收分开；真实输入不清洗，拒绝也须留精确诊断；性能历史证据不代表新程序
 THIRD-PARTY-NOTICES.txt[SV5T]: F:保留生产 nlohmann_json 与 pugixml 的许可证声明 | R:code:cpp/third_party/DEPENDENCIES.md | A:- | S:二进制交付须包含NOTICE
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/cli/===
@@ -141,7 +141,7 @@ artifact_filename.cpp[ES8T]: F:校验 artifact 文件名并拒绝 Windows 设备
 artifact_filename.hpp[ES6T]: F:声明按 Windows 交付规则校验输出名称的内部接口 | R:code:cpp/cli/artifact_filename.cpp | A:artifact_filename_error,safe_artifact_filename | S:所有开发平台共用Windows命名边界
 input_loader.cpp[ES8M]: F:把文件、stdin和同类型目录按实际读取量加载为受限输入 | R:code:cpp/cli/input_loader.hpp,code:cpp/cli/io_helpers.hpp | A:load_input_bounded | S:读取前stat不替代实际限额与错误检查；目录第一层稳定排序，最多4096普通文件；auto拒绝混合家族并排除JSON后缀
 input_loader.hpp[ES6T]: F:声明受限输入参数、错误分类和批处理加载结果 | R:code:cpp/cli/input_loader.cpp | A:InputLoadOptions,LoadedInput,load_input_bounded | S:核心只接收已受限文本与文件列表
-main.cpp[ES9M]: F:处理CLI参数、受限输入、转换、目标预检、受检写盘和stdout JSON | R:code:cpp/cli/input_loader.cpp,code:cpp/cli/io_helpers.hpp,code:cpp/src/converter.cpp | A:main | S:Windows宽参数转UTF-8；全部名称及源别名先检查；写盘清空artifact内容；write、flush、close失败为IO错误，逐文件写入非事务
+main.cpp[ES9M]: F:解析CLI预算与路径参数并编排受限读取、转换和受检写盘 | R:code:cpp/cli/input_loader.cpp,code:cpp/cli/io_helpers.hpp,code:cpp/src/converter.cpp | A:main | S:默认32MiB输入及4096段，段数只接受1至1048576；预算传核心；所有名称和源别名先预检，写盘逐文件非事务
 path_utf8.hpp[CL6T]: F:在 UTF-8 文本与 filesystem 原生路径之间转换 | R:code:cpp/cli/main.cpp,code:cpp/cli/input_loader.cpp | A:path_from_utf8,path_to_utf8 | S:使用char8_t路径避免Windows窄字符代码页损失
 io_helpers.hpp[ES8S]: F:提供分块限额读取、受检写入及输入输出同文件预检 | R:code:cpp/cli/main.cpp,code:cpp/cli/input_loader.cpp | A:read_stream_bounded,write_stream_checked,reject_input_aliases | S:Windows按文件身份判同，NTFS流先查宿主；全部目标先预检；流状态检查不保证整批事务或断电持久化
 
@@ -153,67 +153,109 @@ ExpectCliResult.cmake[TQ6S]: F:执行 CLI 进程并检查退出码、stdout、st
 pc-stdout.schema.json[FO8T]: F:冻结 PC stdout 2.0 的必选字段、诊断、指标与artifact结构 | R:code:cpp/src/core_contract.cpp | A:schemaVersion=2.0 | S:顶层及嵌套关键对象禁止额外字段，退出码仅0/1/2/3
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/include/disa_converter/===
-converter.hpp[AB7T]: F:声明单文件与批量转换请求及核心调用入口 | R:code:cpp/src/converter.cpp | A:ConversionRequest,run_conversion | S:无完整性双模式和反向参数
+converter.hpp[AB7T]: F:声明转换请求、默认资源预算及核心单文件批处理入口 | R:code:cpp/src/converter.cpp | A:ConversionRequest,run_conversion | S:预算为请求级值，无完整性双模式或反向路线；内部接口不承诺SDK
 core_contract.hpp[CO8T]: F:定义诊断、指标、artifact、批量源和 CLI 结果内部合同 | R:code:cpp/src/core_contract.cpp | A:CliResult,Diagnostic,Artifact,result_to_json | S:失败结果默认exit1；空format与kind输出null
-disa.hpp[DB7S]: F:定义 DSYM 对象记录、图形文本属性和符号解析投影接口 | R:code:cpp/src/disa_xml.cpp,code:cpp/src/disa_symbol_package.cpp | A:DisaSymbolPackage,parse_disa_symbol_package_xml,to_symbol_library_ir | S:源属性ValueVisible与部件形状顺序进入记录
-footprint.hpp[DB7M]: F:定义 DFOO对象记录、封装IR、焊盘栈和GFTP导出结果 | R:code:cpp/src/disa_footprint_xml.cpp,code:cpp/src/footprint_ir.cpp | A:DisaFootprintPackage,FootprintIR,export_gftp | S:IR可含多封装，单产物导出限制由exporter处理
+disa.hpp[DB7M]: F:定义符号记录、逐角矩形及角色颜色和逐根语义承载 | R:code:cpp/src/disa_xml.cpp,code:cpp/src/disa_symbol_package.cpp | A:DisaSymbolPackage,DisaRectangleCorner,to_symbol_library_ir | S:四角顺序UL/UR/LR/LL，未声明为直角，尺寸缺省0；角色颜色不改共享文字，语义按根隔离
+footprint.hpp[DB7M]: F:定义分层焊盘切角、孔偏移、区域面和镜像文字的记录及IR | R:code:cpp/src/footprint_ir.cpp,code:cpp/src/footprint_exporter.cpp | A:DisaFootprintRecordSet,FootprintIR,export_gftp | S:Pad.at为源锚点，局部rotation为弧度、chamfer_radius为毫米；同源区域可一对多，FontSize可缺省
 formats.hpp[FC7T]: F:声明两种只读XML与两种只写目标格式的方向合同 | R:code:cpp/src/formats.cpp | A:FormatInfo,is_allowed_conversion_route,detect_input_format | S:JSON退役诊断保持显式
-sexpr.hpp[CB7T]: F:定义受限S-expression token、节点、语法验证及打印接口 | R:code:cpp/src/sexpr_parser.cpp,code:cpp/src/sexpr_printer.cpp | A:SExprParseLimits,parse_s_expr_document,validate_s_expr_document,print_s_expr_document | S:默认5MiB、深度128、百万token、单atom1MiB；仅验证与完整解析使用相同限制
-symbol.hpp[DB7S]: F:定义符号库、单元、属性、图形和引脚IR及GSYM序列化入口 | R:code:cpp/src/gsym_exporter.cpp | A:SymbolLibraryIR,SymbolIR,SymbolUnitIR,serialize_gsym | S:单元保留独立properties和source_name；synthesized区分补齐属性
+sexpr.hpp[CB7S]: F:定义受限S表达式节点、解析打印及共用六位量化接口 | R:code:cpp/src/sexpr_parser.cpp,code:cpp/src/sexpr_printer.cpp | A:SExprParseLimits,parse_s_expr_document,validate_s_expr_document,quantize_s_expr_decimal,print_s_expr_document | S:仅语法验证与完整解析同限；默认5MiB、深度128、百万token及单atom1MiB，不承诺SDK稳定性
+symbol.hpp[DB7S]: F:定义符号、共用文字样式及逐对象制造规则语义IR | R:code:cpp/src/gsym_exporter.cpp,code:cpp/src/disa_semantic_properties.cpp | A:SymbolLibraryIR,SemanticProperties,TextEffects,serialize_gsym | S:几何容差与孔公差分开；制造符号显式宽高可缺省，metadata数值不能按图形四位小数量化
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/src/===
-converter.cpp[AB9M]: F:共享XML解析与符号投影，编排DSYM合并、DFOO拆分及整批成功判定 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/disa_parse_internal.hpp,code:cpp/src/footprint_exporter.cpp | A:run_conversion | S:单源5MiB，总输出256MiB；标准校验先于业务目标检查；根ID索引拥有键，封装按源根序移动；任何blocking不发布整批artifact
-core_contract.cpp[CO8S]: F:序列化唯一stdout JSON并生成help、version和参数IO错误 | R:code:cpp/contracts/pc-stdout.schema.json | A:result_to_json,argument_error_result,io_error_result,help_result,version_result | S:stderr由CLI独立发摘要；写盘模式保留artifact元数据但content清空
-disa_footprint_xml.cpp[DB8M]: F:接管安全XML树，检查DFOO活动引用并投影封装记录和IR | R:code:cpp/src/disa_parse_internal.hpp,code:cpp/src/footprint_ir.cpp | A:parse_disa_footprint_package_xml,parse_disa_footprint_package_document | S:字符串入口仍单独解析；接管树仍执行业务namespace规则；只有全部活动用途为锡膏RegularPad的矩形可零尺寸，铜层及孔保持正尺寸
-disa_geometry.cpp[KB8T]: F:实现旋转矩形、圆弧及Bezier采样与有序曲线连接 | R:code:cpp/src/disa_geometry.hpp | A:rectangle_corners,sample_arc,sample_bezier,append_connected | S:弦误差0.0009mm留舍入预算；4096段上限；组合端点须连续
-disa_geometry.hpp[KB6T]: F:声明共用几何计算及精度、分段上限 | R:code:cpp/src/disa_geometry.cpp | A:kGeometryTolerance,kGeometryMaxSegments | S:旋转输入为弧度，容差0.001mm
+converter.cpp[AB9M]: F:按请求预算编排源校验、符号合并、封装拆分和整批产物判定 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/footprint_exporter.cpp,code:cpp/src/gsym_exporter.cpp | A:run_conversion | S:任何blocking不发布部分产物；累计输出256MiB，序列化及累计超限统一RESOURCE_LIMIT_EXCEEDED；IO写盘由CLI执行
+core_contract.cpp[CO8S]: F:序列化stdout2.0并产生包含预算参数的帮助和标准错误 | R:code:cpp/contracts/pc-stdout.schema.json | A:result_to_json,help_result,argument_error_result | S:写盘后artifact保留元数据但content为空；stderr摘要不替代stdout结果
+disa_footprint_xml.cpp[DB8M]: F:解析DFOO活动面、逐角矩形、焊盘及制造文字语义并投影 | R:code:cpp/src/disa_semantic_properties.cpp,code:cpp/src/footprint_ir.cpp,code:cpp/src/disa_rectangle_geometry.cpp | A:parse_disa_footprint_package_document | S:namespace和身份先归一，仅激活可达对象；Donut及Stroke引用合法不等于目标支持；blocking清空IR
+disa_geometry.cpp[KB8M]: F:计算有界曲线采样、严格有向圆弧及六位量化拓扑校验 | R:code:cpp/src/disa_geometry.hpp,code:cpp/src/sexpr_printer.cpp | A:normalize_arc_angles,sample_arc,sample_bezier,validate_target_polyline,snap_computed_ring_endpoints,append_connected | S:TwoSum源角差精确为正负一周才闭合，近整周拒绝；0.0009弦差留出0.001总预算；吸附调用方先证明闭环，不能凭距离消除开口；Bezier共享8M工作量
+disa_geometry.hpp[KB6T]: F:声明内部几何预算、异常、圆弧证明与采样接口 | R:code:cpp/src/disa_geometry.cpp | A:ArcAngles,GeometryResourceLimit,GeometryPrecisionLimit,sample_arc,sample_bezier,append_connected | S:角度为弧度；full_circle来自源端角严格证明；默认接点无权删除零段或吸附，调用方须显式提供来源证据
 disa_reference_graph.cpp[DS8T]: F:按标准IDREF声明构建对象边并检查活动根可达循环 | R:code:cpp/src/disa_standard.cpp | A:validate_standard_cycles | S:重复同名引用逐个读取；迭代DFS避免递归图深度风险
-disa_semantic_validation.cpp[DS9M]: F:用节点规范名视图检查整份XML标准对象、命名空间、字段、引用和扩展 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_xml_document.cpp | A:read_semantic_document | S:规范名不改原QName和路径；未引用对象也查断链循环；未知扩展阻断，源合法与目标表达分开；数字0/1兼容只限矩形四角
-disa_semantics.hpp[CS7T]: F:声明完整语义文档和转换产物重解析的资源预算 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/converter.cpp | A:SemanticDocument,conversion_read_limits | S:输出上限256MiB，合并重解析按字节调整token预算而保留深度和atom限制
-disa_standard.cpp[DC8M]: F:按标准字段枚举、客户角类型别名和映射策略验证目标兼容语义 | R:code:cpp/src/disa_standard_schema.inc | A:standard_field_policy,validate_standard_object,legacy_rectangle_chamfer_type | S:矩形四角0/1按客户约定识别并告警；两倒角尺寸均显式为0才免目标阻断；空尺寸兼容仅限ChamferX/Y；其它未证实目标表达仍blocking
-disa_standard.hpp[DC7T]: F:声明标准字段、根、枚举、角类型兼容、namespace和循环校验接口 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_reference_graph.cpp | A:standard_fields,standard_enums,normalize_disa_namespace,legacy_rectangle_chamfer_type | S:maximum为0表示无界，必选项不机械照搬XSD；客户角类型别名不改正式枚举表
+disa_semantic_validation.cpp[DS9M]: F:在规范名视图检查整份XML、正文约束、引用角色与扩展 | R:code:cpp/src/disa_source_constraints.cpp,code:cpp/src/disa_xml_document.cpp | A:read_semantic_document | S:请求字节预算覆盖解析；未引用对象也检查断链循环；环与面引用分开，合法Donut或Stroke目标缺口不得冒充源错类型；QName与路径不改
+disa_semantics.hpp[CS7T]: F:声明语义文档及输入和目标回读资源合同 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/converter.cpp | A:SemanticDocument,conversion_read_limits | S:目标256MiB超限抛资源异常；token预算随实际输出字节，深度和单atom限制不放宽
+disa_standard.cpp[DC8M]: F:执行标准字段、枚举、基数及目标语义保真策略 | R:code:cpp/src/disa_standard_schema.inc,code:cpp/src/disa_source_constraints.cpp,code:cpp/src/disa_tolerance.cpp | A:standard_field_policy,standard_object_supported,validate_standard_object | S:直接Pin解析也执行源约束；mapped可能仅property保留，不能证明行为执行；特殊Purpose无原生连接或模板证据时阻断，BOM标记不能替代；未知字段不静默丢弃
+disa_standard.hpp[DC7T]: F:声明标准目录、命名空间与身份归一及兼容验证接口 | R:code:cpp/src/disa_standard.cpp,code:cpp/src/disa_xml_namespace.cpp | A:standard_fields,normalize_disa_namespace,normalize_disa_identifiers | S:ID归一只作用于schema声明的身份字段；maximum零为无界，客户角类型别名不扩正式枚举
 disa_standard_schema.inc[FC6M]: F:保存从DISA2025两份标准抽出的字段、枚举与根对象清单 | R:code:scripts/extract-disa-standard-schema.py | A:kStandardFields,kStandardEnums,kStandardRoots | S:生成数据不替代正文必选项兼容政策
 disa_symbol_common.cpp[CB6T]: F:提供blocking诊断、ASCII规范化及引脚属性引用取值 | R:code:cpp/src/disa_symbol_common.hpp | A:disa_blocking,lower_ascii,disa_attribute_value | S:缺失或空引脚属性引用产生明确blocking
 disa_symbol_common.hpp[CB6T]: F:声明符号共用诊断辅助、圆周率及输入大小常量 | R:code:cpp/src/disa_symbol_common.cpp | A:kMaxDisaSymbolPackageBytes,disa_attribute_value | S:单DSYM解析限制5MiB
-disa_symbol_defaults.cpp[DB8S]: F:投影部件必需属性、决定原生引脚标签和补齐标准父属性 | R:code:cpp/src/disa_symbol_package.cpp | A:project_subpart_properties,apply_pin_display_options,apply_required_symbol_properties | S:只隐藏重复父副本，部件保留源可见性；标签完整定位才全局隐藏原生标签；标准属性固定0至3
+disa_symbol_defaults.cpp[DB8S]: F:提升共同隐藏部件属性并补齐父属性和原生标签策略 | R:code:cpp/src/disa_symbol_fidelity.cpp,code:cpp/src/disa_symbol_package.cpp | A:project_subpart_properties,apply_pin_display_options | S:仅同键同值隐藏部件副本可删除；标签全部定位或全隐藏才隐藏原生标签，四个必需属性编号固定0至3
 disa_symbol_defaults.hpp[DB6T]: F:声明符号属性补齐和部件、引脚显示策略 | R:code:cpp/src/disa_symbol_defaults.cpp | A:apply_required_symbol_properties,project_subpart_properties,apply_pin_display_options | S:不得在补齐层覆盖源部件样式
-disa_symbol_ellipse.cpp[KB8T]: F:把等半径椭圆转圆、非等半径转有界误差闭合折线 | R:code:cpp/src/disa_symbol_geometry.cpp | A:ellipse_graphic | S:总误差不超过0.001mm含舍入；超精度预算或4096段阻断，成功近似给warning
-disa_symbol_ellipse.hpp[KB6T]: F:声明椭圆目标图形及诊断投影接口 | R:code:cpp/src/disa_symbol_ellipse.cpp | A:ellipse_graphic | S:失败返回空图形并通过诊断解释
-disa_symbol_geometry.cpp[KB8S]: F:把符号形状引用投影为原生图形并映射线色、填充和可见性 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_ellipse.cpp | A:graphic_from_symbol_shape | S:非透明线色优先于LineVisible=false且告警；全隐藏仍先验证几何，随后不导出
-disa_symbol_geometry.hpp[DB6T]: F:声明DSYM各类对象的ID映射及形状投影接口 | R:code:cpp/src/disa_symbol_geometry.cpp | A:DisaSymbolMaps,graphic_from_symbol_shape | S:映射指向包内记录，不拥有其生命周期
-disa_symbol_package.cpp[DB8M]: F:验证符号引用并把属性、引脚和逐次图形结果投影到IR | R:code:cpp/src/disa_symbol_defaults.cpp,code:cpp/src/disa_symbol_geometry.cpp | A:validate_disa_symbol_package,to_symbol_library_ir,validate_and_project_disa_symbol_package | S:组合路径共用映射并按引用顺序移动含隐藏空结果；重复告警不合并；独立投影保留手工包优先级及即时修改；缺省部件集合一致
-disa_xml.cpp[DS8M]: F:接管安全XML树并解析DSYM活动根、声明引用和图形记录 | R:code:cpp/src/disa_xml_document.cpp,code:cpp/src/disa_symbol_package.cpp | A:parse_disa_symbol_package_xml,parse_disa_symbol_package_document | S:业务namespace校验不省略；无SubPart显式激活受支持对象；重复ID、断链、错类型及不支持对象阻断；独立入口不强加全对象标准检查
-disa_xml_document.cpp[CS9M]: F:严格解码XML并保存有序节点、路径，提供原名或规范名视图读取 | R:code:cpp/src/disa_xml_document.hpp | A:parse_disa_xml_document,rebuild_disa_xml_paths,disa_xml_children | S:先限原始字节再解码扫描；DTD、非首位PI、未知实体拒绝；递归复制前检查深度节点属性上限；规范名视图不改原树
+disa_symbol_ellipse.cpp[KB8T]: F:将等半径椭圆转圆或按请求预算采样闭合折线 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_geometry.cpp | A:ellipse_graphic | S:方向先缩放归一化；弦差、六位舍入及浮点总界小于0.001mm，量化塌缩仍由调用方校验
+disa_symbol_ellipse.hpp[KB6T]: F:声明带请求分段预算的椭圆图形投影 | R:code:cpp/src/disa_symbol_ellipse.cpp | A:ellipse_graphic | S:失败用空图形及诊断表示，不得用空壳替代
+disa_symbol_geometry.cpp[KB8S]: F:将符号Shape投影为原生图形并应用线填充样式 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_curves.cpp,code:cpp/src/disa_rectangle_geometry.cpp | A:graphic_from_symbol_shape | S:仅严格整周Arc变圆，未平移源终角保持原值；隐藏图形先校验几何；LineVisible=false同时清轮廓透明度；点矩形阻断，单零边矩形可成线
+disa_symbol_geometry.hpp[DB6T]: F:声明符号对象索引、源端点来源、曲线采样与保真验证 | R:code:cpp/src/disa_symbol_curves.cpp,code:cpp/src/disa_symbol_fidelity.cpp | A:DisaSymbolMaps,CurveEndpoint,curve_endpoint,sample_symbol_curve,is_linear_symbol_curve,validate_symbol_fidelity | S:索引借用包内记录，端点来源与无操作标志来自源对象；请求预算沿调用树传递，无全局状态
+disa_symbol_package.cpp[DB8M]: F:将符号记录按作用域投影为带颜色、字体与来源语义的IR | R:code:cpp/src/disa_text_effects.cpp,code:cpp/src/disa_symbol_fidelity.cpp | A:validate_disa_symbol_package,to_symbol_library_ir | S:保真诊断blocking后不继续几何投影，以免异常覆盖原诊断；角色颜色不改共享Text2D；逐根复制语义属性
+disa_xml.cpp[DS8M]: F:接管符号XML并解析逐角矩形、角色颜色与根隔离语义记录 | R:code:cpp/src/disa_xml_namespace.cpp,code:cpp/src/disa_semantic_properties.cpp,code:cpp/src/disa_symbol_package.cpp,code:cpp/src/disa_rectangle_geometry.cpp | A:parse_disa_symbol_package_document | S:namespace后归一ID/IDREF且仍查重复ID；无SubPart显式激活支持对象，整份源约束由核心入口先执行
+disa_xml_document.cpp[CS9M]: F:安全解析XML为有序节点并提供标量和规范名视图读取 | R:code:cpp/src/disa_xml_document.hpp | A:parse_disa_xml_document,disa_xml_text,disa_xml_bool | S:原始字节及结构预算先于递归复制；拒绝DTD和危险实体或PI；xs:boolean仅修剪XML外围空白，文本读取不修剪业务值
 disa_xml_document.hpp[CS7T]: F:定义安全XML通用对象树、诊断、资源限制及可选规范名读取视图 | R:code:cpp/src/disa_xml_document.cpp,code:cpp/src/disa_semantic_validation.cpp | A:DisaXmlDocument,DisaXmlLimits,disa_xml_text | S:通用层不推断业务引用，保留QName、混合内容与源序；非空名称视图必须与节点下标对齐
-disa_xml_namespace.cpp[DS8T]: F:按作用域URI归一化DISA前缀并重建节点路径 | R:code:cpp/src/disa_standard.hpp | A:normalize_disa_namespace | S:同名但不同URI的元素拒绝；未声明普通XML属性阻断
-footprint_exporter.cpp[DB8S]: F:索引检查GFTP焊盘栈可表达性并验证序列化文本语法 | R:code:cpp/src/gftp_exporter.cpp,code:cpp/src/sexpr_parser.cpp | A:export_gftp | S:校验选vector中最早名称或ID匹配，不采用serializer名称优先；通孔需正孔与铜形状；语法验证保留默认5MiB上限
-footprint_geometry.cpp[KB7M]: F:映射封装曲线和区域轮廓并生成稳定来源标识 | R:code:cpp/src/disa_geometry.cpp | A:append_polycurve_lines,append_region_lines,stamp_or_stable_uuid | S:图形矩形Position是左上角旋转原点，独立于焊盘偏移约定；制造层近似需告警
-footprint_geometry.hpp[KB6T]: F:声明封装图形、区域与来源标识投影辅助函数 | R:code:cpp/src/footprint_geometry.cpp | A:append_arc_segments,append_circle_segments,append_polycurve_lines,append_region_lines | S:曲线诊断由调用者汇集
-footprint_ir.cpp[DB8M]: F:用局部名称索引把DFOO引用图投影为焊盘栈、层、焊盘、文字和图形IR | R:code:cpp/src/footprint_geometry.cpp | A:footprint_package_from_disa_records | S:记录ID映射保留last-wins；异ID栈重名阻断且诊断源序不变；热焊盘、隔离形状与独立层旋转不能静默丢弃；空锡膏省略；自定义图形层保留全名，空白层阻断，焊盘仍限物理层
+disa_xml_namespace.cpp[DS8T]: F:按URI归一DISA名称并按schema规范化身份token | R:code:cpp/src/disa_standard.hpp | A:normalize_disa_namespace,normalize_disa_identifiers | S:仅ID/IDREF修剪外围空白，不改Key/Value；重复同名引用逐节点读取；错误URI及普通未声明属性仍阻断
+footprint_exporter.cpp[DB8M]: F:复核焊盘基准、制造形状、区域和文字并导出检查GFTP语法 | R:code:cpp/src/gftp_exporter.cpp,code:cpp/src/footprint_pad_geometry.cpp,code:cpp/src/footprint_region_geometry.cpp | A:export_gftp | S:直接IR同查制造整数和切角量化；Fill不能携禁止项，非共轴或缺RegularPad层阻断；资源和精度异常清空内容
+footprint_geometry.cpp[KB8M]: F:将封装轮廓采样为带来源身份的线段并证明闭环 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_curves.cpp,code:cpp/src/footprint_geometry.hpp | A:append_footprint_curve_lines,stamp_or_stable_uuid,derived_stamp | S:源端点身份与TwoSum精确相加证明优先于浮点坐标；计算首尾碰撞无源闭环证据则拒绝；末尾零Line仍是源锚点；只吸附计算残差，身份复制跨封装128MiB预检
+footprint_geometry.hpp[KB6T]: F:声明封装曲线身份及共轴焊盘基准、偏移量化与精度接口 | R:code:cpp/src/footprint_geometry.cpp,code:cpp/src/footprint_pad_geometry.cpp | A:project_pad_shape,drill_size_from_stack,common_pad_stack_frame,native_pad_shape_offset,validate_native_pad_precision,append_footprint_curve_lines | S:偏移逆转基准弧度角并返回量化毫米值；实例度数角只应用一次
+footprint_ir.cpp[DB8M]: F:按根引用投影含切角的分层焊盘、区域和镜像文字并传递语义 | R:code:cpp/src/footprint_pad_geometry.cpp,code:cpp/src/footprint_region_geometry.cpp,code:cpp/src/disa_text_effects.cpp | A:footprint_package_from_disa_records | S:Pad保留源锚点，切角半径逐层传递；原始栈类别不等于实际孔类型；空锡膏省略，重复层和异ID栈重名阻断，身份预算跨封装共享
 formats.cpp[FC8S]: F:实现四格式能力表、输入检测、命名及两条允许路由 | R:code:cpp/include/disa_converter/formats.hpp | A:detect_input_format,is_allowed_conversion_route,default_artifact_base | S:普通XML和stdin需要显式家族；JSON内容优先拒绝；原生S-expression不作输入
-gftp_exporter.cpp[DB8M]: F:借用封装IR并索引焊盘栈，编码目标封装、层、焊盘与文字节点 | R:code:cpp/src/sexpr_printer.cpp | A:serialize_gftp | S:仅序列化首封装；名称先于ID且各键首项wins，vector决定输出序；翻转Y轴，栈尺寸为百万分之一毫米整数，pad扣除主铜层偏移
-gsym_exporter.cpp[DB8M]: F:把符号库IR编码为父属性、子单元图形和引脚目标节点 | R:code:cpp/src/sexpr_printer.cpp,code:cpp/src/disa_symbol_defaults.cpp | A:serialize_gsym | S:图形文本角度是十分之一度，父属性和引脚为度；部件属性输出静态文本；ValueVisible为true不加hide
+gftp_exporter.cpp[DB8M]: F:编排分层焊盘、六位坐标文字和区域编码及语义绑定 | R:code:cpp/src/gftp_pad_shape_exporter.hpp,code:cpp/src/footprint_pad_geometry.cpp,code:cpp/src/gftp_region_exporter.cpp,code:cpp/src/gftp_semantic_bindings.hpp | A:serialize_gftp | S:文字及焊盘角度仍四位；中心随源Pad角旋转一次，共轴角合入实例；旧共心不加offset，mask继承主铜，hide/mirror直属；实际节点先绑定再追加property
+gsym_exporter.cpp[DB8M]: F:编码六位符号几何及字体并追加逐根隔离语义属性 | R:code:cpp/src/disa_semantic_properties.cpp,code:cpp/src/sexpr_printer.cpp | A:serialize_gsym | S:角度与颜色保留四位，图形文本角为十分之一度，其它为度；透明黑避开主题色哨兵；隐藏元数据的Target在追加前固定，输出预算跨所有symbol累计
 sexpr_parser.cpp[CB7T]: F:提供token流完整树解析及不建AST的文档语法验证 | R:code:cpp/src/sexpr_tokenizer.cpp | A:parse_s_expr_document,validate_s_expr_document | S:两条入口先用同一tokenizer执行括号、编码及资源检查且均拒绝空文档；不开放原生格式输入
-sexpr_printer.cpp[CB7S]: F:稳定打印目标S-expression并转义文本和规范数字 | R:code:cpp/include/disa_converter/sexpr.hpp | A:print_s_expr_document,print_s_expr_node,format_s_expr_decimal | S:新数字保留四位小数；旧atom优先raw；控制字节安全转义
+sexpr_printer.cpp[CB7S]: F:打印稳定S表达式并提供共用六位数值量化和转义 | R:code:cpp/include/disa_converter/sexpr.hpp | A:print_s_expr_document,print_s_expr_node,format_s_expr_decimal,quantize_s_expr_decimal | S:新数字统一六位舍入且去尾零和负零，非有限或乘法溢出拒绝；旧atom优先raw，控制字节安全转义
 sexpr_tokenizer.cpp[CS8M]: F:扫描S-expression字符串、数字与括号并执行UTF-8和资源边界 | R:code:cpp/include/disa_converter/sexpr.hpp | A:tokenize_s_expr | S:括号匹配与深度统一检查；hex转义拒绝非ASCII字节；保留raw和来源位置
-disa_parse_internal.hpp[DB7T]: F:声明接管XML文档及符号验证投影组合的私有入口 | R:code:cpp/src/disa_xml.cpp,code:cpp/src/disa_footprint_xml.cpp,code:cpp/src/disa_symbol_package.cpp | A:parse_disa_symbol_package_document,parse_disa_footprint_package_document,validate_and_project_disa_symbol_package | S:文档按值转移所有权；组合图形复用限定XML核心路线，不向可变package保存缓存
+disa_parse_internal.hpp[DB7T]: F:声明接管XML树并显式传递曲线预算的组合解析投影入口 | R:code:cpp/src/disa_xml.cpp,code:cpp/src/disa_footprint_xml.cpp,code:cpp/src/disa_symbol_package.cpp | A:parse_disa_symbol_package_document,parse_disa_footprint_package_document | S:按值转移树所有权；组合投影只用于核心XML路线，不向可变package保留缓存
+disa_source_constraints.cpp[DS8S]: F:执行DISA正文跨字段源约束并输出带源路径诊断 | R:code:cpp/src/disa_semantic_validation.cpp,code:cpp/src/disa_standard.cpp,code:cpp/src/disa_geometry.cpp | A:validate_source_constraints | S:显式PinLength须正、Rotation限正负2π，省略沿用兼容；历史有向Arc告警而不改方向；正文对组成数量、反相扩展四值及子件名称模式唯一性优先于宽松XSD
+disa_source_constraints.hpp[DS6T]: F:声明保留XML路径的正文约束验证入口 | R:code:cpp/src/disa_source_constraints.cpp | A:validate_source_constraints | S:可使用规范名视图，返回源错误而不判断目标表达能力
+disa_symbol_curves.cpp[KB8S]: F:采样符号椭圆弧、正多边形和嵌套曲线并追踪计算端点来源 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_geometry.hpp | A:curve_endpoint,is_linear_symbol_curve,ngon_points,sample_symbol_curve | S:整椭圆须严格整周证明并验证量化闭环；递归深度128且共享8M工作量；起始零Line保留精确锚点，末尾无操作段不替换实际计算端来源
+disa_symbol_fidelity.cpp[DS8T]: F:校验共同字体投影及符号属性与引脚标签保真边界 | R:code:cpp/src/disa_text_effects.cpp,code:cpp/src/disa_symbol_defaults.cpp | A:validate_symbol_fidelity | S:字体失败先产生结构化源或精度诊断；混合定位标签不得近似，仅同值隐藏标准属性可跨子件提升
+disa_polygon_validation.cpp[KB8T]: F:验证闭合面面积、自交接触及六位目标绕向 | R:code:cpp/src/disa_geometry.hpp,code:cpp/src/footprint_geometry.cpp | A:validate_simple_polygon | S:源与六位目标轮廓共享8M边对预算；近共线保守拒绝，目标量化损拓扑与源几何错误分别报告
+gftp_exporter_helpers.hpp[CB6T]: F:共享GFTP节点、数字、来源标识及区域编码辅助 | R:code:cpp/src/gftp_exporter.cpp,code:cpp/src/gftp_region_exporter.cpp,code:cpp/src/sexpr_printer.cpp | A:atom,list,number_atom,source_stamp_atom,gftp_region_to_nodes | S:字符串清空raw交打印器转义；仅安全来源标识可不加引号，数字沿用四位小数编码
+gftp_region_exporter.cpp[DB8S]: F:编码区域zone、源层名实心多边形、禁布及中性边界 | R:code:cpp/src/footprint_region_geometry.cpp,code:cpp/src/gftp_exporter_helpers.hpp,code:cpp/src/disa_geometry.cpp | A:gftp_keepout_to_list,gftp_region_to_nodes | S:六层fp_poly保留源名且无subclass；圆参数共用六位量化，直接IR圆默认4096段；Keepin只输出零宽中性线，额外规则由property保留
+disa_semantic_properties.cpp[DB8M]: F:收集根可达语义并写入绑定原生对象的制造及规则property | R:code:cpp/src/disa_tolerance.cpp,code:cpp/src/disa_standard.cpp | A:collect_semantic_properties,append_semantic_properties | S:Drill嵌套元数据归PadStack，区域规则保留顺序；前缀避让业务键，ID作JSON Pointer转义；目标路径先绑定，属性AST展开前预检预算
+disa_semantic_properties.hpp[DB7T]: F:声明逐根语义收集与目标对象路径绑定导出接口 | R:code:cpp/src/disa_semantic_properties.cpp,code:cpp/include/disa_converter/symbol.hpp | A:SemanticBinding,collect_semantic_properties,append_semantic_properties | S:绑定相对当前根的零基AST路径；GSYM可跨根共享输出预算，外部编辑后须重建绑定
+disa_text_effects.cpp[DB8T]: F:共用符号与封装的对齐、六位字体尺寸和字重投影 | R:code:cpp/include/disa_converter/disa.hpp,code:cpp/src/disa_geometry.hpp | A:project_disa_text_effects,supported_text_align | S:原生size顺序HEIGHT WIDTH；正字宽及内置比例字重需显式字号，乘积量化后仍须正；default不写成外部字体名
+disa_text_effects.hpp[DB6T]: F:声明两条转换链共用的字体效果与对齐检查接口 | R:code:cpp/src/disa_text_effects.cpp | A:project_disa_text_effects,supported_text_align | S:缺字号不先补默认，避免掩盖字宽或比例字重所需源声明
+disa_tolerance.cpp[DS8T]: F:验证并按源顺序读取完整几何容差声明 | R:code:cpp/src/disa_xml_document.cpp,code:cpp/include/disa_converter/symbol.hpp | A:validate_disa_tolerances,read_disa_tolerances | S:每条恰有三标量；允许有限负LimitsValue，IsZero不使Limit失效；非法声明不能默认替代，不等同制造孔公差
+disa_tolerance.hpp[DS6T]: F:声明容差源诊断与有序读取入口 | R:code:cpp/src/disa_tolerance.cpp | A:validate_disa_tolerances,read_disa_tolerances | S:验证可接受规范名视图，读取要求namespace归一并保留重复类型与顺序
+gftp_semantic_bindings.hpp[DB7S]: F:把源对象绑定到已生成GFTP节点和制造角色真实路径 | R:code:cpp/src/gftp_exporter.cpp,code:cpp/src/disa_semantic_properties.hpp | A:collect_gftp_semantic_bindings | S:区域实际一对多路径由序列化者传入；PadShape区分三个铜层角色，补全mask沿用真实来源，前置属性绑定自身user文字
+disa_face_geometry.cpp[KB8M]: F:采样带洞面并校验六位拓扑与精确面积分片 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_symbol_curves.cpp,code:cpp/src/disa_polygon_validation.cpp | A:sample_disa_face,validate_disa_face,decompose_disa_face | S:仅明确Polygon环按共用来源追溯首末圆弧，只移动计算端；X精确去重，内外环共享预算，平移整数面积须精确相等且溢出阻断
+disa_face_geometry.hpp[KB7T]: F:声明带内洞二维面的采样、拓扑验证和分解接口 | R:code:cpp/src/disa_face_geometry.cpp | A:DisaFaceGeometry,sample_disa_face,validate_disa_face,decompose_disa_face | S:分解产物无洞，调用者按来源保留一对多归属；工作预算由调用链共享
+footprint_pad_geometry.cpp[KB8M]: F:投影原生焊盘圆孔并计算共轴偏移和合计轮廓误差 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_rectangle_geometry.cpp,code:cpp/src/footprint_geometry.hpp | A:project_pad_shape,drill_size_from_stack,common_pad_stack_frame,native_pad_shape_offset,validate_native_pad_precision | S:六位位置、四位角度和制造整数共守0.001mm；矩形孔因原生孔形未证实阻断，不推断软件不支持；独立中心取孔心或首正铜，旧共心不加偏移
+footprint_region_geometry.cpp[DB8S]: F:统一十一层Fill策略并投影有来源的区域分片 | R:code:cpp/src/disa_face_geometry.cpp,code:cpp/src/gftp_region_exporter.cpp | A:footprint_fill_layer,project_footprint_regions | S:旧五层保留zone圆快路；三业务层和多层顶底阻焊按源层名实心多边形，不猜subclass；Keepin中性边界及跨包128MiB身份预算保持
+footprint_region_geometry.hpp[DB7T]: F:声明Fill双编码策略、区域分片投影及序列化接口 | R:code:cpp/src/footprint_region_geometry.cpp,code:cpp/src/gftp_region_exporter.cpp | A:FootprintFillLayer,footprint_fill_layer,project_footprint_regions,gftp_region_to_nodes | S:polygon策略不消费subclass；来源须绑定全部分片，身份预算跨封装共享
+disa_rectangle_geometry.cpp[KB8S]: F:解析逐角声明并生成预算内的矩形直线和椭圆倒角闭环 | R:code:cpp/src/disa_geometry.cpp,code:cpp/src/disa_standard.cpp,code:cpp/include/disa_converter/disa.hpp | A:read_rectangle_corners,validate_rectangle_chamfer,rectangle_outline | S:未声明角为直角；任一倒角轴零保持普通矩形，相邻活动角不得重叠；椭圆采样留0.0009mm弦误差预算并复核拓扑
+disa_rectangle_geometry.hpp[KB7T]: F:声明矩形角类型读取、有效性和共享闭环采样接口 | R:code:cpp/src/disa_rectangle_geometry.cpp | A:read_rectangle_corners,rectangle_has_chamfer,validate_rectangle_chamfer,rectangle_outline | S:四角按UL/UR/LR/LL；轮廓闭合，可选工作预算沿组合调用共享，名称视图不改源QName
+gftp_pad_shape_exporter.hpp[DB8T]: F:共用编码常规、热、隔离及掩膜焊盘的原生形状和局部偏移 | R:code:cpp/src/gftp_exporter_helpers.hpp,code:cpp/src/footprint_pad_geometry.cpp | A:gftp_pad_shape_to_node | S:尺寸及偏移用百万分之一毫米整数；offsetY取反，共心不写offset；90度轴差交换宽高，切角四标记全true，不添加层内旋转字段
 
 ===E:/ry/disa/kicad_symbol_converter/cpp/third_party/===
 DEPENDENCIES.md[SV6T]: F:记录生产nlohmann_json与pugixml固定版本、用途和发布审计 | R:code:cpp/cmake/DisaConverterDependencies.cmake | A:- | S:JSON依赖保留但不恢复JSON输入，默认configure不联网
 
 ===E:/ry/disa/kicad_symbol_converter/docs/===
-C++项目图解.md[SB7L]: F:以调用、数据流和标准覆盖图表说明共享解析投影与转换验收 | R:code:cpp/src/converter.cpp,code:docs/pc端使用指南.md | A:- | S:目标语法回读不等于编辑器或自定义层显示验收；双零尺寸才能免倒角阻断；输出无自定义扩展，写盘不承诺整批IO回滚
-pc端使用指南.md[SB7S]: F:说明CLI参数、输入筛选、多根产物、受检写盘、客户进程合同及自定义层边界 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:DFOO按根拆分，不能用文件数当对象数；写盘artifact内容清空，stdout模式保留全文；调用方核对进程退出码和JSON并负责最终发布
+C++项目图解.md[SB7L]: F:图解转换架构、错误边界、标准覆盖及原生语义属性合同 | R:code:cpp/cli/main.cpp,code:cpp/src/converter.cpp,code:cpp/src/disa_standard.cpp | A:- | S:字段识别不等于功能完成，property保留不等于规则执行；当前与历史验收分开记录，严格拒绝不能计入兼容
+pc端使用指南.md[SB7S]: F:说明CLI预算及六位精度、Fill和偏移生成的消费合同 | R:code:cpp/cli/main.cpp,code:cpp/contracts/pc-stdout.schema.json | A:- | S:调用方须核JSON并临时发布，IO非整批事务；坐标六位、角度四位和制造整数分开，本轮未回读验收
 
 ===E:/ry/disa/kicad_symbol_converter/scripts/===
 extract-disa-standard-schema.py[XQ6T]: F:从已下载标准文本提取XSD字段枚举和根对象并生成基线 | R:code:cpp/src/disa_standard_schema.inc | A:read_schema,inventory,main | S:两份标准定义冲突直接失败，不作为运行时XML验证器
 linux-cpp-release-smoke.sh[OV7L]: F:在真实UOS或麒麟桌面主机构建、审计、验证并打包CLI | R:code:cpp/CMakeLists.txt | A:- | S:主机发行版和架构须匹配；检查ELF及禁止动态依赖；UOSx64要求客户Java进程示例验证
-test-disa-semantics.py[TQ8M]: F:用真实CLI验证独立回读、篡改拒绝、部件归属及文件源保护 | R:code:scripts/verify_disa_semantics.py | A:main | S:全部样例写TemporaryDirectory；后续目标别名必须在首份写入前拒绝；同文件、硬链接和Windows流/扩展路径失败须为exit3且源字节不变
-verify-forward-corpus.py[TQ8M]: F:执行14份DSYM、BUSPCI及递归语料的多根转换和逐产物独立回读 | R:code:scripts/verify_disa_semantics.py | A:convert,check_outputs,verify_recursive,main | S:按XML实际根计metrics并映射DFOO拆分输出；源、保护目录及sys.dsym前后状态摘要不变；产物只进临时目录，编辑器证据保持pending
-verify_disa_semantics.py[TQ8M]: F:独立读取目标S-expression并对照XML根、端子和部件属性显示归属 | R:code:scripts/test-disa-semantics.py,code:scripts/test-forward-corpus.py | A:read_tree,xml_root,symbol_parts,verify | S:不使用生产parser；缺省SubPart按对象分类源序激活且不包含裸Text2D；拒绝退役扩展，单元无property，多部件父级仅四标准属性
+test-disa-semantics.py[TB8M]: F:通过真实CLI检查独立回读、子件隔离、篡改与源文件保护 | R:code:scripts/verify_disa_semantics.py | A:main | S:旧有损夹具原样拒绝，成功双单元样例在临时目录生成；同文件和后续输出别名须在首份写入前拒绝；源字节不变
+verify-forward-corpus.py[TQ8M]: F:执行真实语料转换及拒绝审计并核对源保护和基线进退 | R:code:scripts/verify_disa_semantics.py,code:scripts/corpus_fidelity_report.py | A:convert,verify_recursive,main | S:默认要求全部转换；审计只接受合同正确且无产物的明确拒绝，不计成功；源与sys.dsym不变，输出仅临时目录；stdout固定UTF8
+verify_disa_semantics.py[TB8M]: F:有界独立回读源约束、对象端子及电气制造和几何保真 | R:code:scripts/verify_fidelity_fields.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_semantic_properties.py | A:read_tree,xml_root,validate_source_pins,verify,main | S:多源累计默认32MiB、目标256MiB；Pin显式长度旋转在verify入口复核，通用XML解析仍能盘点非法源；业务字符串不修剪，metadata不算业务属性；全部封装线均回读
 windows-cpp-release-smoke.ps1[OV7M]: F:在Windows目标主机构建验证CLI、依赖、压缩包及客户Java调用 | R:code:cpp/CMakeLists.txt,code:cpp/contracts/pc-stdout.schema.json | A:Invoke-Cli,Invoke-Checked | S:退出码与stdout交叉验证；x64需Java8示例实调；失败不覆盖样例输出
 windows-x86_64-cross-package.sh[OV6T]: F:交叉编译Windowsx64 EXE并审计依赖、包清单及摘要 | R:code:cpp/CMakeLists.txt | A:- | S:交叉包包含明确通知，不代替真实Windows运行验收
-xml-forward-conversion-smoke.sh[TQ8S]: F:用真实CLI验证标准和历史XML前向路线、错误退出码与无写盘失败 | R:code:cpp/contracts/pc-stdout.schema.json | A:run_cli,forward_known | S:只在临时目录生成产物并自动清理；schema必须2.0且不得出现退役完整性指标
-benchmark_disa.py[TP8M]: F:对照两个Release程序的完整输出合同、回读、双轮耗时与峰值内存 | R:code:scripts/disa_perf_cases.py,code:scripts/verify_disa_semantics.py | A:run,compare,gate,main | S:只归一化输出目录；回读在计时外；Windows采集系统PeakWorkingSetSize；不同摘要程序测量期间源码或输入漂移、热点采集失败均不通过
-disa_perf_cases.py[TP6S]: F:定义固定真实语料及临时生成的查询、几何、多根和容量对照样本 | R:code:scripts/benchmark_disa.py | A:Case,make_cases | S:固定真实文件缺失直接失败；源样本只读；大输出略超5MiB，不逼近256MiB；负例保持预期失败与无产物
-test-forward-corpus.py[TQ7T]: F:用真实CLI回归多根语料计数、产物映射和缺省部件独立回读 | R:code:scripts/verify-forward-corpus.py,code:scripts/verify_disa_semantics.py | A:main | S:区分文件、对象和artifact数量；故意误用文件数及删除缺省部件引脚必须被拒绝；样本只在临时目录
+xml-forward-conversion-smoke.sh[TQ8S]: F:验证XML前向转换、真实焊盘回读及失败无写盘合同 | R:code:cpp/contracts/pc-stdout.schema.json,code:scripts/verify_disa_semantics.py | A:run_cli,forward_known | S:VCC原样运行因零Pin先拒绝，须核对精确源诊断且无产物；BUSPCI须成功回读；仅临时目录写输出，拒绝原生输入和退役参数，stdout固定2.0
+benchmark_disa.py[TP8M]: F:比较同合同CLI完整产物、预算化独立回读及双轮性能 | R:code:scripts/disa_perf_cases.py,code:scripts/verify_disa_semantics.py | A:run,compare,gate,main | S:Case.max_bytes同时传生产与独立回读；回读在计时外，Windows采集峰值工作集；源码程序漂移拒绝，不跨成功合同宣称提速
+disa_perf_cases.py[TP6S]: F:定义真实拒绝样本与合成几何、多根、容量及查询性能用例 | R:code:scripts/benchmark_disa.py | A:Case,make_cases | S:真实文件缺失失败且只读；焊盘按标准居中；5MiB边界显式传预算，拒绝样本不得留下产物
+test-forward-corpus.py[TQ7S]: F:回归多根语料、制造计数、问题去重与基线比较合同 | R:code:scripts/verify-forward-corpus.py,code:scripts/corpus_fidelity_report.py | A:main | S:文件、对象和artifact数量必须分开；故意误用文件数或删除缺省单元引脚须失败，源样本只进临时目录
+test-fidelity-readback.py[TB8M]: F:实跑CLI核对电气制造、Arc与倒角及区域原生语义篡改 | R:code:scripts/verify_disa_semantics.py,code:scripts/fidelity_manufacturing_cases.py,code:scripts/fidelity_text_cases.py,code:scripts/fidelity_arc_cases.py | A:main | S:正例独立回读通过后才测篡改；保留32MiB与扩容、零锡膏及无property图形，并核tiny方向和混合区域归属，不用生产投影自证
+verify_fidelity_fields.py[TB8T]: F:独立核对引脚电气类型并汇出制造区域与语义验证入口 | R:code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py,code:scripts/verify_semantic_properties.py,code:scripts/verify_text_styles.py | A:verify_pin_types,verify_padstack_fields,verify_keepout_fields | S:引脚名称、编号、电气类型和隐藏状态按多重集合比较，禁止数量相同但身份或类型被替换
+fidelity_text_cases.py[TB6S]: F:提供字体、重复封装属性与原生镜像的临时回读用例 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_text_styles.py | A:footprint_font_source,footprint_attribute_source,run_mirror_cases | S:保留业务字符串原空白；镜像含隐藏底层Designator，删改或嵌套mirror及false缺省误改为true均须失败
+verify_semantic_fields.py[TB7T]: F:独立构造所属对象的制造、区域及其它语义字段期望 | R:code:scripts/verify_semantic_properties.py | A:_expected_fields | S:孔公差与符号归PadStack，区域禁止项按原序编号；业务字符串不修剪，数值有限，容差保留重复项及顺序
+verify_semantic_properties.py[TB8M]: F:独立核对逐根语义property数值及真实几何Target归属 | R:code:scripts/verify_semantic_fields.py,code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py,code:scripts/verify_rectangle_geometry.py | A:semantic_property_prefix,verify_semantic_properties | S:double精确核值且前缀避让业务键；线性Target仅计非零源边，全零活动图形拒绝；六位网格与角度容差分离，区域核完整Target集合而非逐片
+verify_text_styles.py[TB8M]: F:独立核对符号封装文字的六位尺寸位置、颜色及镜像 | R:code:scripts/verify_disa_semantics.py | A:verify_symbol_font_thickness,verify_footprint_text_styles,footprint_text_roles | S:字号线粗按六位半量化界，坐标与角度容差分离，RGBA保持四位；DFOO镜像直属mirror且拒绝重复嵌套，标准角色逐项消费且拒额外user文字
+corpus_fidelity_report.py[TQ7S]: F:分别汇总源对象、已回读制造产物及逐文件基线进退 | R:code:scripts/verify_disa_semantics.py,code:scripts/verify-forward-corpus.py | A:source_facts,verified_facts,remaining_issues,compare_baseline | S:只有独立回读成功才累计verifiedFacts；源摘要变更直接失败，问题按文件去重且类别可重叠，新增和移除文件单列
+fidelity_manufacturing_cases.py[TB7S]: F:提供焊盘及zone与六层源名Fill的正例和篡改用例 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_pad_fields.py,code:scripts/verify_region_fields.py | A:run_manufacturing_cases | S:样本只写临时目录；实心多边形与zone分支分别篡改，删孔错位错层、重复丢片和规则属性须被独立回读拒绝
+verify_curve_source.py[TB7S]: F:按源解析式和Bezier控制多边形生成独立曲线参考 | R:code:scripts/verify_pad_fields.py,code:scripts/verify_curve_topology.py | A:curve_endpoint_source,curved_outline,donut_rings | S:整周用精确源角差；Bezier距弦小仍须控制投影单调才能平直化；参考误差可由调用方收紧，Arc最多65536段，递归与工作量有界
+verify_pad_fields.py[TB8M]: F:独立核对含切角焊盘的全局轮廓、层角色与单圆孔 | R:code:scripts/verify_disa_semantics.py,code:scripts/verify_semantic_properties.py,code:scripts/verify_rectangle_geometry.py | A:verify_padstack_fields,verify_pad_shape,pad_shape_targets | S:显式计数并消费候选；解析整周支撑函数核0.001mm总轮廓误差且拒绝非有限值，孔心/孔径合并校验；不把矩形孔作槽孔
+verify_region_fields.py[TB8M]: F:按完整Target集合核对Fill、Keepout与Keepin的层规则及几何分片 | R:code:scripts/verify_region_geometry.py,code:scripts/verify_pad_fields.py,code:scripts/verify_semantic_properties.py | A:verify_keepout_fields,region_targets,verify_region_group | S:五层zone与六层实心fp_poly分开；Target限封装根且互斥，关闭填充或无源片拒绝；Keepin仅中性边界，仍扣独立参考误差验证完整覆盖，property不代表规则执行
+verify_region_geometry.py[TB8M]: F:独立重建区域轮廓并证明完整边界、孔洞和分片覆盖 | R:code:scripts/verify_curve_source.py,code:scripts/verify_region_band.py,code:scripts/verify_rectangle_geometry.py | A:source_outline,region_reference_error,verify_face,verify_coverage,verify_ellipse | S:0.001预算扣独立参考误差；全部截面用Fraction保留区间身份，极窄条带精确求交而不略过；默认不吸附，仅显式面环可移动计算端；8M边对预算及孔不被填平约束保持
+fidelity_chamfer_cases.py[TB7S]: F:以临时CLI源和篡改检验倒角、微差及共享图形回读 | R:code:scripts/fidelity_manufacturing_cases.py,code:scripts/verify_chamfer_graphics.py,code:scripts/test-fidelity-readback.py | A:run_chamfer_cases | S:无property、同形和跨子件共享均须验轮廓归属；一般圆角焊盘不能归约成功，正例先回读再篡改
+verify_chamfer_graphics.py[TB8T]: F:不依赖property核对活动倒角图形轮廓、数量与对象归属 | R:code:scripts/verify_rectangle_geometry.py,code:scripts/verify_pad_fields.py,code:scripts/verify_semantic_properties.py | A:verify_symbol_chamfers,verify_footprint_chamfers | S:符号按子件可见图形顺序、封装按来源tstamp组核验，需消费共享及同形使用次数；外部编辑后须重建身份
+verify_rectangle_geometry.py[TB8S]: F:独立重建逐角矩形轮廓并核对完整原生图形集合 | R:code:scripts/verify_curve_source.py,code:scripts/verify_pad_fields.py | A:rectangle_parameters,rectangle_outline,has_curved_rectangle,verify_rectangle_targets,verify_closed_contour | S:未声明角为直角、任一轴零为普通矩形；新圆角用0.000005mm参考并扣除比较余量，不复用生产采样；逐双向轮廓验证且计工作预算
+fidelity_arc_cases.py[TB8M]: F:定义有向Arc轨迹篡改及源无操作边和计算闭环对照用例 | R:code:scripts/test-fidelity-readback.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_region_geometry.py | A:arc_source,run_arc_cases | S:先验证正例再篡改，源零边与近点拒绝均有对照；高分段8M、微小反向弧及额外新UUID线不可漏验，样本只入临时目录
+verify_arc_graphics.py[TB8M]: F:独立核对符号圆弧及全部封装线的完整有向轨迹和来源消费 | R:code:scripts/verify_curve_source.py,code:scripts/verify_curve_topology.py,code:scripts/verify_region_fields.py | A:verify_symbol_arcs,verify_footprint_graphics | S:全部封装线不以Arc存在为开关；0.001扣除独立参考误差后双向核验；普通线派生身份按需计算但须全消费，Keepin混合保留排他检查；共享次数与开闭身份独立校验
+test-graphic-readback.py[TB7M]: F:回归源Pin约束、封装图形篡改和连续区域误差证明 | R:code:scripts/verify_disa_semantics.py,code:scripts/verify_arc_graphics.py,code:scripts/verify_region_geometry.py | A:self_tests,cli_tests | S:无CLI只执行纯数学自测；CTest传CLI覆盖真实转换篡改，测试样本均在临时目录；无语义property用例防止绑定检查掩盖几何漏检
+verify_curve_topology.py[TB8T]: F:从源端点与曲线参数独立判定精确整周和闭环身份 | R:code:scripts/verify_pad_fields.py,code:scripts/verify_arc_graphics.py | A:exact_turn,source_closed | S:Fraction精确比较已解析浮点数而非三角采样结果；四分之一圆锚点用精确相加；末尾零Line仍是源身份，天然闭环仅认可同一对象；引用深度128及8M预算
+verify_region_band.py[TB8T]: F:证明区域覆盖差异的整个线性条带位于源边界误差带 | R:code:scripts/verify_curve_source.py,code:scripts/verify_region_geometry.py | A:exact_intersection,exact_substrips,difference_intervals,verify_difference_strip | S:条带先以交点分割再外推两截面为三角形，利用线段距离邻域凸性证明整体覆盖；窄条带用Fraction求交；预算耗尽或无法证明必须失败，不能跳过小面积

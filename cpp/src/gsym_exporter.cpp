@@ -1,6 +1,8 @@
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
+#include "disa_semantic_properties.hpp"
 
+#include <cmath>
 #include <optional>
 
 namespace disa_converter {
@@ -30,6 +32,15 @@ void append(std::vector<SExprNode>& items, std::optional<SExprNode> node) {
   if (node) items.push_back(std::move(*node));
 }
 
+std::string item_path(const std::string& parent, std::size_t index) {
+  return parent + "/" + std::to_string(index);
+}
+
+void record_binding(std::vector<detail::SemanticBinding>& bindings, std::string type, const std::string& id,
+          std::string path) {
+  if (!id.empty()) bindings.push_back({std::move(type), id, std::move(path)});
+}
+
 std::optional<SExprNode> point(std::string head, const std::optional<Point2D>& value) {
   if (!value) return std::nullopt;
   return list({symbol(std::move(head)), number(value->x), number(value->y)});
@@ -37,7 +48,19 @@ std::optional<SExprNode> point(std::string head, const std::optional<Point2D>& v
 
 std::optional<SExprNode> placement(const std::optional<Placement2D>& value) {
   if (!value) return std::nullopt;
-  return list({symbol("at"), number(value->x), number(value->y), number(value->rotation)});
+  // 坐标精度升级不改变既有角度量化及文字十分之一度编码。
+  return list({symbol("at"), number(value->x), number(value->y),
+               number(std::round(value->rotation * 10000.0) / 10000.0)});
+}
+
+std::optional<SExprNode> color(const std::vector<double>& value) {
+  if (value.empty()) return std::nullopt;
+  const bool unspecified = value.size() == 4 && value[0] == 0 && value[1] == 0 && value[2] == 0 && value[3] == 0;
+  std::vector<SExprNode> items{symbol("color")};
+  // 全零是目标的主题色哨兵；全透明时 RGB 不影响合成，改蓝分量以保留透明语义。
+  for (std::size_t i = 0; i < value.size(); ++i)
+    items.push_back(number(std::round((unspecified && i == 2 ? 1.0 : value[i]) * 10000.0) / 10000.0));
+  return list(std::move(items));
 }
 
 std::optional<SExprNode> stroke(const std::optional<StrokeStyle>& value) {
@@ -48,11 +71,7 @@ std::optional<SExprNode> stroke(const std::optional<StrokeStyle>& value) {
   if (value->visible == false) items.push_back(list({symbol("width"), number(0.0)}));
   else if (value->width) items.push_back(list({symbol("width"), number(*value->width)}));
   if (value->type) items.push_back(list({symbol("type"), symbol(*value->type)}));
-  if (!value->color.empty()) {
-    std::vector<SExprNode> color{symbol("color")};
-    for (double component : value->color) color.push_back(number(component));
-    items.push_back(list(std::move(color)));
-  }
+  append(items, color(value->color));
   return list(std::move(items));
 }
 
@@ -62,11 +81,7 @@ std::optional<SExprNode> fill(const std::optional<FillStyle>& value) {
     return list({symbol("fill"), list({symbol("type"), symbol("none")})});
   std::vector<SExprNode> items{symbol("fill")};
   if (value->type) items.push_back(list({symbol("type"), symbol(*value->type)}));
-  if (!value->color.empty()) {
-    std::vector<SExprNode> color{symbol("color")};
-    for (double component : value->color) color.push_back(number(component));
-    items.push_back(list(std::move(color)));
-  }
+  append(items, color(value->color));
   return list(std::move(items));
 }
 
@@ -79,6 +94,8 @@ std::optional<SExprNode> effects(const std::optional<TextEffects>& value, bool i
     if (value->font->bold) font.push_back(list({symbol("bold"), symbol(*value->font->bold ? "yes" : "no")}));
     if (value->font->italic) font.push_back(list({symbol("italic"), symbol(*value->font->italic ? "yes" : "no")}));
     if (value->font->face) font.push_back(list({symbol("face"), quoted(*value->font->face)}));
+    if (value->font->thickness) font.push_back(list({symbol("thickness"), number(*value->font->thickness)}));
+    append(font, color(value->font->color));
     if (font.size() > 1U) items.push_back(list(std::move(font)));
   }
   if (!value->justify.empty()) {
@@ -140,19 +157,30 @@ SExprNode pin_text(std::string head, const std::optional<std::string>& value,
   return list(std::move(items));
 }
 
-SExprNode pin(const PinIR& value) {
+SExprNode pin(const PinIR& value, const std::string& path, std::vector<detail::SemanticBinding>& bindings) {
   std::vector<SExprNode> items{symbol("pin"), symbol(value.electrical_type), symbol(value.graphic_style)};
+  record_binding(bindings, "Pin", value.source_id, path);
   append(items, placement(value.at));
   if (value.length) items.push_back(list({symbol("length"), number(*value.length)}));
   if (value.hidden == true) items.push_back(symbol("hide"));
-  if (value.name) items.push_back(pin_text("name", value.name, value.name_effects));
-  if (value.number) items.push_back(pin_text("number", value.number, value.number_effects));
+  if (value.name) {
+    record_binding(bindings, "SymbolAttribute", value.name_source_id, item_path(path, items.size()));
+    items.push_back(pin_text("name", value.name, value.name_effects));
+  }
+  if (value.number) {
+    record_binding(bindings, "SymbolAttribute", value.number_source_id, item_path(path, items.size()));
+    items.push_back(pin_text("number", value.number, value.number_effects));
+  }
   return list(std::move(items));
 }
 
-SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned_numbers) {
+SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned_numbers,
+               const std::string& path, std::vector<detail::SemanticBinding>& bindings) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
-  for (const auto& entry : value.graphics) items.push_back(graphic(entry));
+  for (const auto& entry : value.graphics) {
+    record_binding(bindings, entry.source_type, entry.source_id, item_path(path, items.size()));
+    items.push_back(graphic(entry));
+  }
   // 子单元只含图形；部件属性按源位置输出普通文本。
   for (const auto& entry : value.properties) {
     SymbolGraphic text;
@@ -161,26 +189,29 @@ SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned
       if (!text.effects) text.effects = TextEffects{};
       text.effects->hidden = true;
     }
+    record_binding(bindings, "SymbolAttribute", entry.source_id, item_path(path, items.size()));
     items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
   }
-  for (const auto& entry : value.pins) items.push_back(pin(entry));
+  for (const auto& entry : value.pins) items.push_back(pin(entry, item_path(path, items.size()), bindings));
   for (const auto& entry : value.pins) {
     if (entry.hidden == true) continue;
     const auto label = [&](const std::optional<std::string>& text, const std::optional<Placement2D>& at,
-                           const std::optional<TextEffects>& text_effects) {
+                           const std::optional<TextEffects>& text_effects, const std::string& source_id) {
       if (!text || text->empty() || !at || (text_effects && text_effects->hidden == true)) return;
       SymbolGraphic g;
       g.kind = "text"; g.value = text; g.at = at; g.effects = text_effects;
+      record_binding(bindings, "SymbolAttribute", source_id, item_path(path, items.size()));
       items.push_back(graphic({.kind = "text", .graphic = std::move(g)}));
     };
-    if (positioned_names) label(entry.name, entry.name_at, entry.name_effects);
-    if (positioned_numbers) label(entry.number, entry.number_at, entry.number_effects);
+    if (positioned_names) label(entry.name, entry.name_at, entry.name_effects, entry.name_source_id);
+    if (positioned_numbers) label(entry.number, entry.number_at, entry.number_effects, entry.number_source_id);
   }
   return list(std::move(items));
 }
 
-SExprNode symbol_node(const SymbolIR& value) {
+SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
+  std::vector<detail::SemanticBinding> bindings;
   if (value.pin_names) {
     std::vector<SExprNode> options{symbol("pin_names")};
     if (value.pin_names->offset) options.push_back(list({symbol("offset"), number(*value.pin_names->offset)}));
@@ -190,11 +221,17 @@ SExprNode symbol_node(const SymbolIR& value) {
   if (value.pin_numbers && value.pin_numbers->hidden == true) items.push_back(list({symbol("pin_numbers"), symbol("hide")}));
   items.push_back(list({symbol("in_bom"), symbol("yes")}));
   items.push_back(list({symbol("on_board"), symbol("yes")}));
-  for (std::size_t index = 0; index < value.properties.size(); ++index) items.push_back(property(value.properties[index], index));
+  for (std::size_t index = 0; index < value.properties.size(); ++index) {
+    record_binding(bindings, "SymbolAttribute", value.properties[index].source_id, item_path("$", items.size()));
+    items.push_back(property(value.properties[index], index));
+  }
   for (const auto& entry : value.units)
     items.push_back(unit(entry, value.pin_names && value.pin_names->hidden == true,
-                        value.pin_numbers && value.pin_numbers->hidden == true));
-  return list(std::move(items));
+                        value.pin_numbers && value.pin_numbers->hidden == true,
+                        item_path("$", items.size()), bindings));
+  auto node = list(std::move(items));
+  detail::append_semantic_properties(node, value.semantics, bindings, true, &output_budget);
+  return node;
 }
 
 }  // namespace
@@ -202,7 +239,8 @@ SExprNode symbol_node(const SymbolIR& value) {
 std::string serialize_gsym(const SymbolLibraryIR& library, bool trailing_newline) {
   std::vector<SExprNode> root{symbol("gsch_symbol_lib"), list({symbol("version"), number(20211014.0)}),
                               list({symbol("generator"), symbol("gsch_symbol_toolkit_cpp")})};
-  for (const auto& entry : library.symbols) root.push_back(symbol_node(entry));
+  std::size_t output_budget = 256U * 1024U * 1024U - 4096;
+  for (const auto& entry : library.symbols) root.push_back(symbol_node(entry, output_budget));
   return print_s_expr_document({.expressions = {list(std::move(root))}}, {.trailing_newline = trailing_newline});
 }
 

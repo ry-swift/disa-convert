@@ -79,7 +79,7 @@ std::vector<Point2D> output_points(const CliResult& result) {
 }
 
 void check_contour(double rx, double ry, Point2D axis, bool omit_axis = false, bool fallback = false,
-                   Point2D center = {3.937, -2.286}) {
+                   Point2D center = {3.937, -2.286}, double error_budget = 0.001) {
   const auto result = convert(source_xml(rx, ry, center, omit_axis ? "" : point_xml("AxisX", axis), fallback));
   const auto points = output_points(result);
   const double angle0 = std::atan2(axis.y, axis.x);
@@ -95,9 +95,10 @@ void check_contour(double rx, double ry, Point2D axis, bool omit_axis = false, b
       const auto target = exact(2.0 * pi * (static_cast<double>(index) + fraction) / static_cast<double>(segments));
       const auto& start = points[index];
       const auto& end = points[index + 1U];
+      require(start.x != end.x || start.y != end.y, "Serialized ellipse edge collapsed");
       const Point2D actual{start.x + fraction * (end.x - start.x), start.y + fraction * (end.y - start.y)};
-      require(std::hypot(actual.x - target.x, actual.y - target.y) <= 0.001,
-              "Serialized contour exceeds 0.001 mm");
+      require(std::hypot(actual.x - target.x, actual.y - target.y) <= error_budget,
+              "Serialized contour exceeds its geometric error budget");
     }
   }
   const auto major_start = exact(0.0);
@@ -119,8 +120,7 @@ void circle_and_style() {
                        std::string(visible ? "true" : "false") + "</LineVisible><FillStyle>Solid</FillStyle>";
     const auto result = convert(source_xml(0.889, 1.016, {}, {}, false, style));
     if (!visible) {
-      require(result.ok, "历史隐藏轮廓必须恢复兼容");
-      diagnostic(result, "DISA_LEGACY_COMPATIBILITY", "warning");
+      require(result.ok, "隐藏轮廓与可见填充必须分别保留");
     }
     (void)output_points(result);
     const auto styled = parse_s_expr_document(result.artifacts.front().content);
@@ -149,7 +149,7 @@ void invalid_parameters() {
     blocked(source_xml(1, 2, {}, "<AxisX><X>1e309</X><Y>0</Y></AxisX>", fallback), "INVALID_DISA_NUMBER");
     blocked(source_xml(1e308, 1e308, {1e308, 0}, {}, fallback), "SYMBOL_ELLIPSE_PRECISION_LIMIT");
     blocked(source_xml(1, 2, {1e15, 0}, {}, fallback), "SYMBOL_ELLIPSE_PRECISION_LIMIT");
-    blocked(source_xml(4000, 1, {}, {}, fallback), "SYMBOL_ELLIPSE_SEGMENT_LIMIT");
+    blocked(source_xml(4000, 1, {}, {}, fallback), "RESOURCE_LIMIT_EXCEEDED");
   }
   for (const std::string invalid : {"nan", "inf", "1e309", "bad"}) {
     auto source = source_xml(3, 4);
@@ -180,7 +180,8 @@ int main() {
     check_contour(3, 4, {3, 4});
     check_contour(3, 4, {0, -2});
     check_contour(0.00001, 20, {-7, 3});
-    check_contour(0.00003, 0.00001, {1, 0});
+    check_contour(0.00003, 0.00001, {1, 0}, false, false, {3.937, -2.286}, 0.000002);
+    blocked(source_xml(0.00000003, 0.00000001), "TARGET_PRECISION_LIMIT");
     check_contour(3000, 1, {1, 0});
     check_contour(1, 2, {1e308, 1e308});
     check_contour(1, 2, {1e-300, 1e-300});
@@ -188,7 +189,7 @@ int main() {
     const double boundary = 0.0018 * (4096.0 / pi) * (4096.0 / pi);
     require(output_points(convert(source_xml(boundary * (1.0 - 1e-12), 1))).size() == 4097U,
             "4096-segment boundary must succeed");
-    blocked(source_xml(boundary * (1.0 + 1e-12), 1), "SYMBOL_ELLIPSE_SEGMENT_LIMIT");
+    blocked(source_xml(boundary * (1.0 + 1e-12), 1), "RESOURCE_LIMIT_EXCEEDED");
     circle_and_style();
     invalid_parameters();
     batch_contract();

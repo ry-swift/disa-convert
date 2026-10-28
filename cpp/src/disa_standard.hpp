@@ -23,6 +23,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
                                                       bool empty_paste_rectangle = false);
 // 按 URI 归一化前缀，不接受同名但属于其它命名空间的元素。
 void normalize_disa_namespace(DisaXmlDocument& document);
+void normalize_disa_identifiers(DisaXmlDocument& document);
 std::vector<double> disa_color(const DisaXmlDocument& document, std::size_t node, std::string_view field);
 std::vector<DisaXmlDiagnostic> validate_standard_cycles(const DisaXmlDocument& document, std::string_view root_type);
 }  // namespace disa_converter::detail
