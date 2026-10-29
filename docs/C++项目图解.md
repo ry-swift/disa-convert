@@ -375,7 +375,7 @@ flowchart TD
 | FontSubsetting | C/T | 内嵌字形匹配、复合面与目标投影未实现 |
 | Footprint | N/P、C/T | Name、Pad/Shapes及多根拆分；Tolerance用property保留，Mechanical等用途仍有门禁 |
 | FootprintAttribute | N/P、C/T | 原生键值/文字及直属hide、共用字体；Key/Value/显式可见性及Depth用property保留；重复标准角色保留前置user文字 |
-| FootprintImage | C/T | Source/Board/KeepRatio/Mirror及图像导出未实现；23的Source声明差异需裁决 |
+| FootprintImage | N/A/P、C/T | 单一Polygon2D Source、显式Mirror=false/KeepRatio=false及正尺寸无旋转/活跃倒角Rectangle Board的等框静态子集；复用真实面洞分解，保留Depth/Layer/Target，不重复缩放；一般变换和其它Source仍阻断 |
 | FootprintLine | N/A/P | 直线及有界曲线轮廓、LineWidth和完整层名；Depth用property绑定所有输出分段 |
 | FootprintRegion | N/A/P、C/T | Fill保留五层zone，PinSolderingLayer/DocumentLayer/ComponentBodyLayer/MultipleLayer/顶底阻焊层使用源层名实心fp_poly及带洞分片；Keepout保留四flags与顶/底/全层，Keepin保持中性边界和规则property；其它尚无映射的Fill层仍阻断；property不等于工具执行行为 |
 | FootprintText | N/P、C/T | 文字、位置、旋转、共用字体、层、直属hide与mirror 1；Depth用property，完整排版未完成 |
@@ -422,7 +422,7 @@ flowchart TD
 | Via/MicroVia/BlindBuriedVia/SlotHole/TestPoint等栈类型 | 已识别正式枚举，原PadStackType存property，原生type按实际几何取smd/through-pin/slot | P与N几何子集分开；不因保留BlindBuriedVia字符串就宣称盲埋孔制造或指定起止层已实现；多孔/异形孔等继续阻断 |
 | FootprintRegion.RegionType/ProhibitedOption/Shape | Fill为原五层zone或六层源层名fp_poly；Keepout/Keepin及八种规则property保持 | 六层为PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer，保留实心填充和完整来源Target，无需猜subclass；面洞继续分片。Keepin不伪装成反向Keepout或Fill；本轮不做目标软件验收 |
 | FootprintAttribute.ValueVisible/FootprintText隐藏 | 目标text节点直属hide | N；真实压缩GFTP已发现hide，不使用未经证明的effects hide |
-| 附件/图像/分类关联 | 无完整记录→IR→目标链路 | C/T；保留输入实际属性不等于实现Part/MPN/Classification平台或外部链接交换 |
+| 附件/图像/分类关联 | FootprintImage静态等框几何已有记录→IR→目标链路；SymbolAttachment的BLOB及分类关联仍未完成 | N/A/P子集及C/T；图片一般变换、附件内容/原生节点仍需补证；保留输入实际属性不等于实现Part/MPN/Classification平台或外部链接交换 |
 
 目标归档为 `E:/ry/disa/DISA_XML/DISA_XML/video/needSupportSymbols/lib_dra_nova.fps.zip`，其中148个GFTP/GPAD样例是hide、theramlpad/antipad、原五层zone及Keepout的既有结构依据。2026-10-27用户补充确认GFTP以KiCad footprint语法为基底、个别字段变化；三类业务Fill及本轮MultipleLayer、顶底阻焊Fill均沿用实心fp_poly及源层名，不把Place_Bound/Dfa_Bound猜成这些层，也不猜subclass编号。MultipleLayer名称保留不代表已验收全铜层执行，阻焊制造行为同样需工具方消费验收。独立偏移复用仓库历史offsetX/Y写出形式；本轮不以目标样例或本机回读作为实施前置。
 
@@ -431,6 +431,12 @@ flowchart TD
 2026-10-28按用户指定的`needSupportSymbols/lib_dra_nova.fps/lib_dra_nova.fps`完成静态格式取证：72份GPAD中23个钻孔块、76份压缩GFTP中26个内嵌钻孔块，合计49块仅有圆孔type 0和槽孔type 1。rectangle/square出现于铜形状及掩膜，301份gfsm也是热焊盘图形，均不能补证矩形孔类型。目录无GSYM及特殊Purpose目标例子；这只说明样例未涵盖，不能推断目标软件不支持。原生矩形孔枚举/节点或目标解析代码、特殊Purpose的实际网络/层次/模板合同仍需提供；本轮细化诊断，未以新增拒绝宣称功能完成。
 
 2026-10-28用户补充`video/needsupportFootprints/padWithCircle/`下三份Genesis参考，补齐矩形孔节点证据：`PWC3-RF-A`内嵌三个type 1槽孔，原始制造整数尺寸依次为2438400×762000、762000×2946400、660400×2438400；两份`WBC0104-49T_RECTANGULAR_*`内嵌数据除封装名称外相同，均为type 3、size 400000×600000，不能按文件名后缀推断不同孔型。按用户选择以内嵌gpadstack为准，两份WBC旁边独立.gpad中的type 0、size 508000×508000为冲突版本，不用于修复取值。figure及width/height是钻孔符号字段，不覆盖制造size；本次仍按既有property合同保留DISA孔符号。源HoleShape保持Circle2D/Rectangle，四角均为Elliptic且ChamferX=ChamferY=min(Width,Height)/2时才精确归约circle/oval，直角矩形使用独立type 3。此处记录格式证据，生成、独立回读与Genesis编辑器消费验收分别报告；上述旧样本缺少矩形孔证据不再构成当前阻断理由。
+
+2026-10-28全量兼容工作补齐FootprintImage静态内嵌几何子集，等框判断在源全局坐标中完成，保留真实面洞与对象归属；不把一般缩放/镜像或坏拓扑当成已支持。独立离线工具`scripts/repair_disa_corpus.py`将7082份原始DISA复制到临时目录并留存摘要；仅39份中的124个直角矩形曲线引用精确展开为496条线段，另2份中的4个零尺寸、四角缺省Rectangle的非活跃负倒角规范化为0，共41份有依据副本修复。此统计是源副本修复记录，不是转换或最终门禁通过数，不增加生产CLI的XML输出。特殊Purpose、独立子件属性、一般圆角焊盘、未匹配BLOB及Genesis实际消费仍需证据或目标环境。
+
+2026-10-29继续处理时，新增独立几何副本工具`scripts/repair_disa_geometric_copies.py`。DISA 4001.23—2025 §4.1.2.3的封装线按Stroke面积解释，结合4001.11—2025 §4.6.1/§4.6.2.4的距离集定义，严格同点且正宽的顶丝印笔画可规范化为半径等于线宽一半的圆盘：原FootprintLine改为同ID Fill区域，保留Layer、Depth及原曲线对象，仅新增圆与面记录。规则要求字段与引用关系满足已取证子集，不按距离把近零边当点，不推广到DSYM点或引脚；原始生产入口仍拒绝独立零长线。
+
+同一工具仅对窄模式的精确互逆重复回走规范化：被消去的前缀有向净链为零，且原边界点集仍被保留边覆盖；无洞Fill的剩余轮廓还须在写副本前通过既有CLI的简单闭环检查和独立回读。不以一般自交、相反边或近距离重合作为自动修复许可，逐对象修改及输入/副本摘要留在审核清单中。
 
 ### 9.6 资源、安全与验证状态
 
@@ -442,6 +448,7 @@ flowchart TD
 | 曲线 | --max-curve-segments默认4096，可选正整数1..1048576，请求级显式传递；组合曲线合计段数同样受限 |
 | CPU | 单次采样/组合曲线递归共享8M控制点处理/插值预算；子曲线使用剩余段数，资源不足为RESOURCE_LIMIT_EXCEEDED |
 | 拓扑 | 已检查连续/闭合、采样环及六位量化后自交/洞包含/接触；带洞区域分片共享交点并精确核对整数网格面积，网格面积核对溢出或量化损拓扑为TARGET_PRECISION_LIMIT；连续曲线近自交/相切仍无穷尽证明 |
+| 环边候选 | 保守AABB索引仅剔除严格分离的环边；接触、共线、相交及量化后关系仍用原谓词检查，构建/查询与后续几何工作共用8M预算；不以生成成功替代大面独立回读 |
 | 输出 | 单次转换总输出256 MiB；原生节点和property先估算编码预算，超限在展开语义属性前拒绝；GSYM/GFTP语法回读按实际输出预算，不再因默认5 MiB拒绝预算内产物 |
 | 身份复制 | 封装轮廓分段、区域分片及Keepin逐边的来源ID/层名/时间戳/规则和绑定存储共用跨封装128 MiB预算，长身份乘多分片在复制前拒绝；独立于几何精度及标准对象支持 |
 | 写盘 | 所有转换blocking先于写盘；全部目标名/源别名先预检，IO写盘不是整批事务回滚 |

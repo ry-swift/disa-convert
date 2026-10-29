@@ -12,11 +12,19 @@ DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持Elliptic
 
 DFOO区域保留顶铜、顶锡膏、顶装配及顶底丝印五层Fill原生zone；PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer沿用现有 GFTP 语法生成保留源层名的实心fp_poly，不猜subclass编号。顶/底/全层Keepout保持。Polygon2D内洞和Donut区域分解为真实简单面，复核内外环拓扑及量化网格面积。Keepin保留全部中性边界，八种禁止选项及区域原类型/层用property保存。DFOO文本镜像仍使用fp_text直属mirror 1，GSYM镜像边界不变。曲线总误差不超过0.001mm（含舍入）；本轮不做工具软件消费验收。
 
+FootprintImage仅投影已取证的静态内嵌几何：单一Polygon2D Source、显式KeepRatio=false和Mirror=false，Rectangle Board须正尺寸、无旋转和活跃倒角，Source全局轮廓须与Board等框。复用区域分解与真实面洞，以源坐标输出，不再次按Board拟合；Depth、Layer及各分片Target归属保留。非等框、一般变换或不支持的Source仍阻断。
+
 坐标、半径与字体尺寸共用六位量化并去尾零，打印、边界拓扑、孔关系及分解面积一致；角度仍四位，制造整数与符号文字十分之一度编码不变。闭环吸附限于明确的面环、严格整周曲线或首末源端点身份相同的Polycurve及计算端点，界限min(1e-7mm,64×epsilon×S)，首末对称且只移动计算端，位移计入原0.001mm总预算。源Line严格起终点相等的混合Polycurve子段可省略无操作边，接点须严格一致或有前端计算误差证据；固定1e-9连续性容差不能作为吞点依据。独立点图形、量化会吞掉真实短边或把开放曲线误闭合时继续阻断。六位网格面积保留整数溢出保护，不使用宽松面积误差掩盖丢孔。
 
 Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封装线及区域共用逐角直线/椭圆轮廓。原生焊盘支持四角等距chamferedrect，全部圆角严格等价circle/oval时才归约；一般圆角焊盘不作近似成功。共轴形状允许各层及孔中心不同，使用已有offsetX/offsetY保存相对基准的局部偏移，实例放置旋转只应用一次；量化后全局中心、方向和尺寸共用0.001mm总预算，原共心输出路径保留。
 
 复合/带洞/自定义轮廓焊盘、非共线Stroke、多孔阵列、一般圆角或切角孔、异形孔、真正非共轴角度、其余Fill层及内嵌字形等仍明确失败；直角矩形孔与长圆槽孔使用各自已取证的原生孔型，不用property几何描述替代实际对象。本轮CLI生成结果与独立回读、工具软件验收分开记录，不把生成成功标成保真验证通过。
+
+`scripts/repair_disa_corpus.py`是独立的离线副本修复工具，不进入C++生产转换链。它保留原件及一一对应的摘要清单，仅精确展开满足条件的直角矩形曲线引用，或将零尺寸且四角缺省时未参与几何的负倒角规范化为0；不猜补零长度引脚、字号或真实坏拓扑。用法和审核产物见[PC端指南](../docs/pc端使用指南.md#9-离线源副本修复)。
+
+`scripts/repair_disa_geometric_copies.py`继续在独立副本中规范化两类可证明的绘图：按Stroke距离集定义，将严格同点、正宽的顶丝印笔画写成半径为线宽一半的同ID Fill圆盘；对窄规则的精确互逆重复回走，只有边界点集、有向净链不变且剩余简单闭环通过CLI和独立回读时才写入。它不修改原曲线对象、层或Depth，不推广DSYM点、引脚、一般自交或微隙闭合；生产入口的原始零长线守卫保持。
+
+大面关系检查使用保守环边包围盒索引排除严格分离的边，可能接触、共线或相交的候选仍交给原谓词；索引构建、查询和后续验证继续计入同一8M工作预算。生成、独立回读和Genesis实际消费分别验收。
 
 默认输入32 MiB，--max-bytes经ConversionRequest贯通XML；--max-curve-segments默认4096，可调1..1048576，Bezier每次采样另有8M工作预算。封装轮廓、区域分片和Keepin逐边身份/绑定复制共用跨封装128 MiB预检；总输出256 MiB，GFTP回读按实际输出预算。资源不足使用RESOURCE_LIMIT_EXCEEDED，量化损拓扑或整数网格面积无法精确核对使用TARGET_PRECISION_LIMIT；独立原parser的5 MiB默认不再成为生产链二次限制。
 

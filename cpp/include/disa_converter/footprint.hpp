@@ -121,6 +121,7 @@ struct FootprintKeepoutIR {
   Point2D center;
   double radius = 0;
   std::string region_type = "Keepout";
+  std::string source_type = "FootprintRegion";
 };
 
 struct FootprintIR {
@@ -252,6 +253,16 @@ struct DisaFootprintRecord {
   std::vector<std::string> shapes;
 };
 
+struct DisaFootprintImageRecord {
+  std::string id;
+  std::optional<std::string> uuid;
+  std::string layer;
+  std::string board;
+  std::vector<std::string> sources;
+  std::optional<bool> keep_ratio;
+  std::optional<bool> mirrored;
+};
+
 struct DisaFootprintRecordSet {
   std::vector<DisaFootprintRecord> footprints;
   std::vector<DisaPadRecord> pads;
@@ -270,6 +281,7 @@ struct DisaFootprintRecordSet {
   std::vector<DisaPolygonRecord> polygons;
   std::vector<DisaDonutRecord> donuts;
   std::vector<DisaFootprintRegionRecord> regions;
+  std::vector<DisaFootprintImageRecord> images;
   std::vector<DisaTextRecord> texts;
   std::vector<DisaFootprintAttributeRecord> attributes;
   std::vector<DisaFootprintLineRecord> lines;

@@ -22,6 +22,7 @@ TARGET_TYPES = {
     "SymbolAttribute": {"property", "name", "number", "text"}, "SymbolText": {"text"},
     "FootprintAttribute": {"property", "fp_text"}, "FootprintText": {"fp_text"},
     "FootprintLine": {"fp_line", "fp_arc", "fp_circle", "fp_poly"}, "FootprintRegion": {"keepout", "zone", "fp_line", "fp_poly"},
+    "FootprintImage": {"zone", "fp_poly"},
     "PadStack": {"gpadstack"}, "PadShape": {"regularpad", "theramlpad", "antipad", "circle", "rectangle", "square", "oval", "chamferedrect"},
 }
 
@@ -258,7 +259,7 @@ def _bind_target(target, source, objects, current_target, geometry_cache=None):
     elif source.tag == "PadStack":
         if _one(target, "name")[1] != (source.findtext("Name") or source.findtext("ID")):
             raise ValueError("语义 Target 绑定了其它焊盘栈")
-    elif source.tag == "FootprintRegion":
+    elif source.tag in ("FootprintRegion", "FootprintImage"):
         pass  # 区域可拆为多片，必须在完整Target集合上核对覆盖，不能逐片冒充完整源面。
     elif source.tag == "PadShape":
         from verify_pad_fields import pad_shape_targets
@@ -336,6 +337,9 @@ def verify_semantic_properties(target, source_root, source_owner):
         if source.tag == "FootprintRegion":
             from verify_region_fields import verify_region_group
             verify_region_group(natives, source, objects)
+        elif source.tag == "FootprintImage":
+            from verify_image_fields import verify_image_group
+            verify_image_group(natives, source, objects)
         elif source.tag == "PadShape":
             from verify_pad_fields import pad_shape_targets
             if {id(node) for node in natives} != pad_shape_targets(target, source, objects):

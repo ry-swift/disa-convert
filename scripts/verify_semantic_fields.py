@@ -73,6 +73,11 @@ def _expected_fields(active):
                     for field in ("Width", "Height"):
                         if figure.findall(field):
                             fields["Drill/Figure/" + field] = ("number", _number(_scalar(figure, field)))
+        if node.tag == "FootprintImage":
+            fields["Layer"] = ("string", node.findtext("Layer", ""))
+            for field in ("Mirror", "KeepRatio"):
+                if node.findall(field):
+                    fields[field] = ("string", _boolean(_scalar(node, field)))
         if node.tag == "FootprintRegion":
             for field in ("RegionType", "Layer"):
                 fields[field] = ("string", node.findtext(field, ""))

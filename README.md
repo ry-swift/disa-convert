@@ -52,6 +52,12 @@ GSYM/GFTP坐标、半径及字体尺寸统一六位小数并去尾零，转换�
 
 显式PinLength必须大于零，Pin.Rotation须在[-2π,2π]内；未声明字段保留既有兼容行为。独立回读同时检查这些源约束，并对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 
+FootprintImage支持已取证的静态内嵌几何子集：唯一Polygon2D Source、显式Mirror=false和KeepRatio=false、正尺寸且无旋转/活跃倒角的Rectangle Board，并要求Source全局轮廓与Board等框。复用真实面洞分解，不重复缩放，保留Depth、Layer和Target归属；一般变换、真实坏拓扑及符号附件BLOB继续阻断。
+
+离线工具`scripts/repair_disa_corpus.py`保留原件并生成可审查的DISA副本，只执行有证据的等价规范化，输出原件/副本摘要、逐对象修改及未决清单；它不是生产CLI的XML输出功能。特殊Purpose、一般圆角焊盘及附件内容仍需补证，不能宣称全量兼容；Genesis实际消费验收需要目标环境。
+
+后续几何规范化使用独立工具`scripts/repair_disa_geometric_copies.py`：仅将严格同点、正宽的顶丝印笔画改写为同ID的实心圆盘区域，或在边界点集及有向净链不变时消去窄规则覆盖的互逆重复回走。原曲线对象、层和Depth保留；回走候选写入前须通过CLI与独立回读。用法见[离线源副本修复](docs/pc端使用指南.md#9-离线源副本修复)，不推广到DSYM点、引脚或一般自交，也不放宽原始输入的零长线和闭环守卫。
+
 stdout 2.0、退出码和多封装命名保留，成功语义收紧。输入预算默认32 MiB并贯通核心与XML；新增 `--max-curve-segments`，默认4096、范围1..1048576，Bezier每次采样另有8M工作预算，总输出仍为256 MiB。`LineVisible=false` 不再被非透明线色覆盖。
 
 上面的示例对应 `cpp/tests/fixtures/standard-symbol.dsym` 和 `standard-smd.dfoo`，请先复制到示例目录。真实源文件保持原样。GFTP 沿用现有 S 表达式封装语法及本项目原生差异；生成、独立回读与目标编辑器验收分别记录。语义 property 需集成方读取并应用。

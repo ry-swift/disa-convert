@@ -6,6 +6,7 @@
 #include "disa_semantic_properties.hpp"
 #include "disa_geometry.hpp"
 #include "disa_rectangle_geometry.hpp"
+#include "footprint_image_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -94,7 +95,7 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   if (object.type == "Footprint") {
     append_refs(document, object.node, "Pad", {"Pad"}, result);
     append_refs(document, object.node, "Shapes",
-                {"FootprintLine", "FootprintRegion", "FootprintAttribute", "FootprintText"}, result);
+                {"FootprintLine", "FootprintRegion", "FootprintAttribute", "FootprintText", "FootprintImage"}, result);
   } else if (object.type == "Pad") append_refs(document, object.node, "PadStack", {"PadStack"}, result);
   else if (object.type == "PadStack") {
     append_nested_refs(document, object.node, "LayerPadShape", "RegularPad", {"PadShape"}, result);
@@ -107,6 +108,10 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
     append_refs(document, object.node, "Shape", {"Polycurve2D", "Circle2D", "Ellipse2D", "Arc2D",
         "EllipticArc2D", "LineSegment2D", "Rectangle", "BezierCurve2D", "NGON"}, result);
   else if (object.type == "FootprintRegion") append_refs(document, object.node, "Shape", {"Polygon2D", "Donut", "Stroke"}, result);
+  else if (object.type == "FootprintImage") {
+    append_refs(document, object.node, "Board", {"Rectangle"}, result);
+    append_refs(document, object.node, "Source", {"Polygon2D", "Donut", "Stroke"}, result);
+  }
   else if (object.type == "FootprintAttribute" || object.type == "FootprintText")
     append_refs(document, object.node, "Text", {"Text2D"}, result);
   else if (object.type == "Text2D") append_refs(document, object.node, "FontDefinition", {"FontDefinition"}, result);
@@ -245,6 +250,8 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
     if (object.type == "Footprint") records.footprints.push_back(
         {.id = id, .name = detail::disa_xml_text(*document, node, "Name").value_or(id),
          .pads = child_texts(*document, node, "Pad"), .shapes = child_texts(*document, node, "Shapes")});
+    else if (object.type == "FootprintImage") records.images.push_back(
+        detail::read_footprint_image_record(*document, node, id, uuid(*document, node)));
     else if (object.type == "Rectangle") records.rectangles.push_back(
         {.id = id, .position = point(*document, node, "Position"),
          .width = detail::disa_xml_number(*document, node, "Width").value_or(0.0),

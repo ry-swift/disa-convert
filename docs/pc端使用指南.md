@@ -135,7 +135,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
 4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-成功表示当前已支持语义完成目标输出；未表达的电气、制造、用途或模式不能仅告警后丢弃。warning可说明有界绘图近似和已确认缺省兼容，blocking阻止整批产物发布。保留完整诊断，不能只看stderr。stdout仍为2.0，但ok语义比历史版本更严格；区域、复合面焊盘、附件/图像、内嵌字形等尚未完成，详见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
+成功表示当前已支持语义完成目标输出；未表达的电气、制造、用途或模式不能仅告警后丢弃。warning可说明有界绘图近似和已确认缺省兼容，blocking阻止整批产物发布。保留完整诊断，不能只看stderr。stdout仍为2.0，但ok语义比历史版本更严格；区域、复合面焊盘、附件、内嵌字形等仍有缺口。FootprintImage已支持静态等框Polygon2D子集，限定显式Mirror=false/KeepRatio=false及正尺寸无旋转/活跃倒角的Rectangle Board；保留面洞、图层和对象归属，不作额外拟合缩放，一般图片变换仍阻断，详见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
 ## 7. 调用方的进程处理流程
 
@@ -153,6 +153,29 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 ## 8. 目标机验证边界
 
 开发机上的构建、CTest、schema 和转换验收只证明通用合同，不能替代目标机 release 证据。正式发布前必须在对应的真实 Windows 10/11、UOS V20 桌面版或银河麒麟 V10 桌面版主机上运行仓库提供的 release smoke，并确认操作系统、CPU 架构和解压后交付包均匹配。
+
+## 9. 离线源副本修复
+
+从仓库根目录运行以下独立工具，四个参数依次为原件目录、副本目录、逐文件失败报告和审核目录：
+
+```bash
+python scripts/repair_disa_corpus.py "<原件目录>" "<临时副本目录>" "<failures.json>" "<审核目录>"
+```
+
+原件与副本目录不得重叠，审核目录也不能位于原件内；建议使用新临时目录。工具复制全部DSYM/DFOO，只精确展开满足条件的直角矩形曲线引用，或将零尺寸且四角缺省时未参与几何的负倒角规范化为0。它不会猜补引脚长度、字号或删除坏拓扑；无法证明等价的项目保留在未决清单中。
+
+审核产物为`copy-manifest.json`、`repairs.json`和`pending-source-repairs.json`，记录原件/副本摘要、对象ID、旧新值及依据。用副本再执行常规CLI转换和独立回读；这不是生产CLI新增XML输出或新的成功标准。Genesis运行环境、特殊用途原生样例和未匹配BLOB仍需补齐，不能仅凭修复副本数量宣称100%可用。
+
+如需继续规范化有依据的笔画面积及重复回走，以前一步副本为输入，另建第二份副本；四个位置参数依次为输入副本目录、下一阶段副本目录、对应输入全集的`results.json`和审核目录：
+
+```bash
+python scripts/repair_disa_geometric_copies.py "<输入副本目录>" "<下一阶段副本目录>" "<results.json>" "<几何审核目录>" \
+  --cli "<disa-converter可执行文件>"
+```
+
+这里必须提供全量逐文件结果，不能只传`failures.json`。工具保持基线成功输入字节不变，只对失败项检查窄规则：严格同点、正线宽且满足字段及引用条件的顶丝印`FootprintLine`，按规范Stroke面积改为同ID的实心圆盘区域，保留Layer、Depth和原曲线对象；精确互逆回走只在边界点集及有向净链不变、仍保留覆盖边且剩余简单闭环通过`--cli`和完整独立回读时消去。不传`--cli`时不写入回走修复。
+
+几何审核产物为`copy-manifest.json`、`repairs.json`和`pending-geometric-repairs.json`。原件、输入副本、输出副本和审核目录须满足工具的隔离检查；已有不安全链接或不同内容的审核文件不会被覆盖。修复后仍须执行常规转换和全量独立回读，不把副本修复数量等同成功数；DSYM点、引脚、近零线段、一般自交及开放微隙不按此规则修复。
 
 ## 2026-10-27 标准覆盖与兼容变化
 

@@ -4,6 +4,7 @@ from fractions import Fraction
 from verify_pad_fields import children, one, close, point
 from verify_rectangle_geometry import rectangle_outline, rectangle_curved, has_curved_rectangle
 from verify_region_band import difference_intervals, verify_difference_strip, exact_intersection, exact_substrips
+from verify_region_sweep import edge_pairs, PolygonProfiles, EdgeIndex
 
 
 # 独立参考误差必须从0.001mm合同扣除，不能与目标误差相加后放宽验收。
@@ -203,46 +204,50 @@ def _subtract(outer, holes):
 def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 - REFERENCE_ERROR):
     """顶点和交点切成线性条带后比较区间并集，检测漏片、补洞和重叠。"""
     edges = _edges([outer, *holes, *targets])
-    if len(edges) * len(edges) > 16000000:
-        raise ValueError("独立面覆盖校验超过8M边对预算")
     xs = {p[0] for edge in edges for p in edge}
-    for i, (a, b) in enumerate(edges):
-        for c, d in edges[i + 1:]:
-            ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]
-            determinant = ux * vy - uy * vx
-            if abs(determinant) < 1e-14:
-                x = exact_intersection(a, b, c, d)
-                if x is not None:
-                    xs.add(x)
-                continue
-            dx, dy = c[0] - a[0], c[1] - a[1]
-            t, u = (dx * vy - dy * vx) / determinant, (dx * uy - dy * ux) / determinant
-            if 0 < t < 1 and 0 < u < 1:
-                xs.add(a[0] + t * ux)
+    for (a, b), (c, d) in edge_pairs(edges, [8000000]):
+        ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]
+        determinant = ux * vy - uy * vx
+        if abs(determinant) < 1e-14:
+            x = exact_intersection(a, b, c, d)
+            if x is not None:
+                xs.add(x)
+            continue
+        dx, dy = c[0] - a[0], c[1] - a[1]
+        t, u = (dx * vy - dy * vx) / determinant, (dx * uy - dy * ux) / determinant
+        if 0 < t < 1 and 0 < u < 1:
+            xs.add(a[0] + t * ux)
     source_edges = _edges([outer, *holes])
+    source_index = EdgeIndex(source_edges)
     budget = [8000000]
+    outer_profiles, hole_profiles, target_profiles = (PolygonProfiles(polygons)
+        for polygons in ([outer], holes, targets))
     values = sorted(xs)
     def profiles_for(low, high):
         profiles = []
         # 极薄差异可能在浮点截面交替消失，导致错配相隔很远的条带；全部截面精确保留区间身份。
         positions = [Fraction(low) + (Fraction(high) - Fraction(low)) * fraction / 3 for fraction in (1, 2)]
         for x in positions:
-            expected = _subtract(_intervals([outer], x), _intervals(holes, x))
-            intervals = _intervals(targets, x)
+            expected = _subtract(outer_profiles.intervals(x, budget), hole_profiles.intervals(x, budget))
+            intervals = target_profiles.intervals(x, budget)
             actual = _union(intervals)
             profiles.append(difference_intervals(expected, actual))
             if abs(sum(b - a for a, b in intervals) - sum(b - a for a, b in actual)) > 0.0003:
                 raise ValueError("区域分片相互重叠")
         return profiles
     for low, high in zip(values, values[1:]):
+        for index in (outer_profiles, hole_profiles, target_profiles):
+            index.advance(low)
         profiles = profiles_for(low, high) if high - low >= 1e-9 else None
         if profiles is None or [row[2] for row in profiles[0]] != [row[2] for row in profiles[1]]:
             # 极窄条带或浮点截面出现拓扑歧义时，精确重算局部交点与截面，不略过任何面积。
-            for a, b in exact_substrips(low, high, edges, budget):
-                verify_difference_strip(a, b, *profiles_for(a, b), source_edges,
+            candidates = [edge for index in (outer_profiles, hole_profiles, target_profiles)
+                          for edge in index.strip_edges(low, high)]
+            for a, b in exact_substrips(low, high, candidates, budget):
+                verify_difference_strip(a, b, *profiles_for(a, b), source_index,
                                         curved_tolerance if curved else 0.00011, budget)
         else:
-            verify_difference_strip(low, high, *profiles, source_edges,
+            verify_difference_strip(low, high, *profiles, source_index,
                                     curved_tolerance if curved else 0.00011, budget)
     for hole in holes:
         hole_x = sorted({p[0] for p in hole})

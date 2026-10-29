@@ -52,7 +52,7 @@ std::string text(const DisaXmlDocument& doc, std::size_t node) {
 bool has_values(const SemanticObject& object) {
   return object.depth || object.fill_line_width || object.pin_color || !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
-      object.pad_stack_type || object.drill || object.region;
+      object.pad_stack_type || object.drill || object.region || object.image_layer;
 }
 void validate_path(const SExprNode& root, const std::string& path) {
   const auto* node = &root;
@@ -187,6 +187,11 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
           rules.prohibited_options.push_back(text(doc, option));
         object.region = std::move(rules);
       }
+      if (object.source_type == "FootprintImage") {
+        object.image_layer = disa_xml_text(doc, node, "Layer").value_or("");
+        object.image_mirrored = disa_xml_bool(doc, node, "Mirror");
+        object.image_keep_ratio = disa_xml_bool(doc, node, "KeepRatio");
+      }
       if (object.pin_color)
         std::transform(object.pin_color->begin(), object.pin_color->end(), object.pin_color->begin(),
                        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
@@ -273,6 +278,9 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
       for (std::size_t i = 0; i < object.region->prohibited_options.size(); ++i)
         emit(base + "ProhibitedOption/" + std::to_string(i), object.region->prohibited_options[i]);
     }
+    if (object.image_layer) emit(base + "Layer", *object.image_layer);
+    if (object.image_mirrored) emit(base + "Mirror", *object.image_mirrored ? "true" : "false");
+    if (object.image_keep_ratio) emit(base + "KeepRatio", *object.image_keep_ratio ? "true" : "false");
     for (std::size_t index = 0; index < object.tolerances.size(); ++index) {
       const auto& tolerance = object.tolerances[index];
       const auto prefix = base + "Tolerance/" + std::to_string(index) + "/";

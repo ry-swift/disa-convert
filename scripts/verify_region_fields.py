@@ -18,7 +18,7 @@ FLAGS = {"Route": "tracks", "Via": "vias", "Pad": "pads", "Pour": "copperpour"}
 
 def region_targets(tree, region):
     identity = region.findtext("ID", "").replace("~", "~0").replace("/", "~1")
-    suffix = "/FootprintRegion/" + identity + "/Target"
+    suffix = "/" + region.tag + "/" + identity + "/Target"
     values = [prop[2] for prop in children(tree, "property") if len(prop) >= 3 and prop[1].endswith(suffix)]
     if len(values) != 1:
         raise ValueError("区域缺少唯一的逐对象Target归属")
@@ -182,7 +182,8 @@ def verify_neutral_boundary(targets, polygon, objects, layer):
 def verify_keepout_fields(tree, footprint, objects):
     regions = [objects[(ref.text or "").strip()] for ref in footprint.findall("Shapes")
                if ref.text and objects[ref.text.strip()].tag == "FootprintRegion"]
-    consumed = set()
+    from verify_image_fields import verify_image_fields
+    consumed = verify_image_fields(tree, footprint, objects)
     root_nodes = {id(node) for node in tree if isinstance(node, list)}
     for region in regions:
         targets = region_targets(tree, region)

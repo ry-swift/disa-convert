@@ -2,17 +2,19 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-10-28"
+last_updated: "2026-10-29"
 ---
 
 # Project State
 
 ## Current Position
 
+- 2026-10-29：继续处理661份的本轮结果为6457/7082份新副本转换及独立回读通过、625份明确拒绝，新增36=35份有规范/代数依据的几何副本修复+1份最大图预算修复；原6421份成功基线无回退，回读失败/运行异常0，原件及前阶段副本未改。33份44个严格同点正宽顶丝印线规范化为实心圆盘，2份AC220V精确消去覆盖不变的互逆回走；C++环边索引和独立源边证明提示保留8M预算及全部几何判据。fresh Release/Werror、62/62 CTest、schema、smoke、14 DSYM/BUSPCI和扫描通过；最大图全量回读125.565秒通过、使用65536分段参数。全量兼容及Genesis行为仍partial，AOCI待收尾维护；见quick/261029-cx5-661/261029-cx5-SUMMARY.md。保留上轮31项已暂存内容，不stage/commit/push。
+- 2026-10-29：全量保真推进保持partial。只修有依据的41份副本、128处，38份通过；新增静态几何图片及受8M预算约束的大面生成/独立回读，另2份大图通过。7082份副本最终6421通过、661明确拒绝，回读失败/运行异常0，原6381成功基线无回退；原件及成功基线副本字节未变。fresh Release/Werror、61/61 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；1份成功大图使用65536分段参数，最大图仍真实8M拒绝。用户确认无Genesis环境，特殊用途/BLOB/一般圆角等证据边界及AOCI待维护状态见quick/261028-pk5-disa/261028-pk5-SUMMARY.md；未提交，不能宣称7082份原件或目标软件全部正常。
 - 2026-10-28：依据用户Genesis内嵌数据补齐单圆孔、精确长圆槽孔和直角矩形孔，原生孔型0/1/3及through-pin/slot贯通IR、共同局部角、90°换轴、偏心与独立回读，误差预算0.001mm。fresh Release严格构建、58/58 CTest、stdout schema、smoke、14 DSYM/BUSPCI及两份真实矩形孔DFOO回读通过；本次未复跑video全库，AOCI收尾与外部软件未验收边界见quick/261028-nzm-disa-gftp/261028-nzm-SUMMARY.md；未提交。
 - 2026-10-28：五份DISA 2025规范兼容整体仍为partial。本轮修复显式Pin长度/旋转源约束、完整封装线及区域回读、近整周/计算端碰撞误闭合，并修正过时测试。fresh Release串行构建、56/56 CTest、stdout schema、smoke和历史14 DSYM/BUSPCI均通过；video最终956/1058份转换及独立回读通过（84 DSYM、872 DFOO），102份明确拒绝、生成后回读失败0。最新记录见quick/261028-due-disa/261028-due-SUMMARY.md；外部编辑器行为未验收。
 - 已落地请求级输入/曲线预算、必要源约束、有损字段阻断、符号椭圆弧/NGON/嵌套曲线及封装轮廓；增补内置字体比例线粗、封装左右对齐、Keepout四规则与顶/底/全层范围、无孔简单边界拓扑检查及独立篡改回读；支持hide、theramlpad/antipad等子集。
-- Stroke/Donut/面洞/复合焊盘、FontSubsetting、附件/图像、用途/模式及部分电气/文本/制造语义仍有本仓库代码缺口；共轴独立offset已输出，非共轴旋转、一般圆角/切角/异形孔及区域规则执行等仍有边界。不能将全部缺口标成外部阻塞，也不能把新增拒绝保护算作该转换功能已完成。
+- Stroke/Donut/面洞/复合焊盘、FontSubsetting、附件/一般图像变换、用途/模式及部分电气/文本/制造语义仍有本仓库代码缺口；静态等框Polygon2D图片子集和共轴独立offset已输出，非共轴旋转、一般圆角/切角/异形孔及区域规则执行等仍有边界。不能将全部缺口标成外部阻塞，也不能把新增拒绝保护算作该转换功能已完成。
 - 本轮补齐Depth、PinColor、FillLineWidth、完整Tolerance/ZeroDomain及封装属性原始键值/显示标记的IR与原生property，含逐对象Target绑定和独立篡改回读；普通文字颜色直接映射字体。符号/封装共用九种对齐、字宽比例、字体名、斜体和支持的字重；前置重复标准属性保留为独立user文字。ID/IDREF及布尔外围空白归一，保留业务字符串；资源预检防长ID×容差/分段内存放大。
 - 修复前审计基线为963成功/95拒绝。本轮955份保持成功，HC-49US新增1份成功；7份旧成功因零长度Pin改为规范拒绝，LED_TH-3mm因计算吞掉微隙改为精度拒绝，纠正旧版错误成功。原95份仍有94份未兼容，不把正确拒绝计入通过。新CLI SHA256=6b7c227843f46f3e71ce3aacb514261419c86e01fd7a6b115b0e53d4dd1337c5，构建、报告和产物位于C:/Users/86177/AppData/Local/Temp/disa-repair-20261028-qv9co8ho。1532项保护输入未变；暂存区同期28项变化已留证并保留，未查明写入者，不能宣称暂存区不变。
 - 上轮Arc程序的53/53 CTest、schema、smoke及259/1058独立回读结果保留为历史基线；不复用为新程序验证证据。
@@ -43,6 +45,8 @@ last_updated: "2026-10-28"
 
 | 任务 | 日期 | 状态 | 记录 |
 | --- | --- | --- | --- |
+| 261029-cx5 继续处理661份 | 2026-10-29 | 6457/7082副本回读通过、原6421无回退；62/62及其他门禁通过；新增36、剩625；兼容/Genesis仍partial；AOCI待维护；未提交 | [计划](./quick/261029-cx5-661/261029-cx5-PLAN.md)、[摘要](./quick/261029-cx5-661/261029-cx5-SUMMARY.md) |
+| 261028-pk5 全量DISA保真推进 | 2026-10-29 | 6421/7082副本回读通过、原6381无回退；61/61及其他门禁通过；全量兼容/Genesis仍partial；AOCI待维护；未提交 | [计划](./quick/261028-pk5-disa/261028-pk5-PLAN.md)、[摘要](./quick/261028-pk5-disa/261028-pk5-SUMMARY.md) |
 | 261028-due 源校验、回读修复及全量复验 | 2026-10-28 | 门禁通过；兼容partial，原95仍有94未解；未提交 | [计划](./quick/261028-due-disa/261028-due-PLAN.md)、[摘要](./quick/261028-due-disa/261028-due-SUMMARY.md) |
 | 261027-gui 五份规范保真补齐 | 2026-10-27 | partial；优先字段已落地；未提交 | [计划](./quick/261027-gui-disa2025/261027-gui-PLAN.md)、[摘要](./quick/261027-gui-disa2025/261027-gui-SUMMARY.md) |
 
@@ -87,4 +91,4 @@ last_updated: "2026-10-28"
 
 ## Session Continuity
 
-Last activity: 2026-10-28 - 完成用户Genesis内嵌样本取证及DISA→GFTP三类单孔几何修复，保留钻孔符号与制造孔尺寸边界。fresh Release严格构建、58/58 CTest、schema、smoke、14 DSYM/BUSPCI和两份真实矩形孔DFOO回读通过；CLI及证据目录见quick/261028-nzm-disa-gftp/261028-nzm-SUMMARY.md。本次未复跑video全库，Genesis编辑器与制造行为未验收；AOCI收尾单独记录，不宣称当前完整仓库认知可靠。保留用户已有工作区/暂存区，不stage/commit/push。
+Last activity: 2026-10-29 - 继续处理661份：35份几何副本修复加1份最大图通过，本轮最终6457/7082转换及独立回读通过、625明确拒绝，0回读失败/运行异常，原6421成功基线无回退，原件及前阶段输入未改。fresh Release/Werror、62/62 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过。全部兼容仍partial，用户无Genesis环境，剩余源参数/原生证据边界未补齐；AOCI待收尾维护，不宣称索引对齐或完整认知可靠。详情见quick/261029-cx5-661/261029-cx5-SUMMARY.md。保留已有工作区及31项暂存内容，不stage/commit/push。

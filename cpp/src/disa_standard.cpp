@@ -49,6 +49,7 @@ constexpr Fields mapped[] = {
     {"FootprintLine", "Layer|Shape|LineWidth|Depth"}, {"FootprintText", "Layer|Text|Depth"},
     {"FootprintAttribute", "Layer|Key|Value|Text|KeyVisible|ValueVisible|Depth"},
     {"FootprintRegion", "Layer|RegionType|Shape|ProhibitedOption|Depth"},
+    {"FootprintImage", "Layer|Source|Board|Mirror|KeepRatio|Depth"},
 };
 constexpr Fields neutral[] = {
     {"FontDefinition", "CharSpace|LineSpace|Overline|Strikenout|Underline"},
@@ -105,7 +106,7 @@ std::string_view standard_field_policy(std::string_view owner, std::string_view 
 }
 bool standard_object_supported(std::string_view type, bool footprint) {
   return footprint
-      ? member("Footprint|Pad|PadStack|PadShape|Rectangle|Circle2D|Arc2D|Ellipse2D|BezierCurve2D|EllipticArc2D|NGON|LineSegment2D|Polycurve2D|Polygon2D|Donut|Stroke|Text2D|FontDefinition|FootprintAttribute|FootprintText|FootprintLine|FootprintRegion", type)
+      ? member("Footprint|Pad|PadStack|PadShape|Rectangle|Circle2D|Arc2D|Ellipse2D|BezierCurve2D|EllipticArc2D|NGON|LineSegment2D|Polycurve2D|Polygon2D|Donut|Stroke|Text2D|FontDefinition|FootprintAttribute|FootprintText|FootprintLine|FootprintRegion|FootprintImage", type)
       : member("Symbol|Pin|SymbolAttribute|FontDefinition|Text2D|SymbolText|SymbolShape|LineSegment2D|Polycurve2D|Circle2D|Ellipse2D|EllipticArc2D|NGON|Arc2D|Rectangle|BezierCurve2D", type);
 }
 

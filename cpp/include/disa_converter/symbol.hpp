@@ -45,6 +45,9 @@ struct SemanticObject {
   std::optional<std::string> pad_stack_type;
   std::optional<SemanticDrillMetadata> drill;
   std::optional<SemanticRegionRules> region;
+  std::optional<std::string> image_layer;
+  std::optional<bool> image_mirrored;
+  std::optional<bool> image_keep_ratio;
 };
 
 struct SemanticProperties {

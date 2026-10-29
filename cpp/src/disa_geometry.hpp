@@ -27,7 +27,7 @@ ArcAngles normalize_arc_angles(double begin, double end, double max_radius, Poin
 void validate_geometry_segments(std::size_t max_segments);
 void validate_target_polyline(std::span<const Point2D> points);
 void validate_target_circle(double radius);
-void validate_simple_polygon(std::span<const Point2D> points);
+void validate_simple_polygon(std::span<const Point2D> points, std::size_t* shared_work = nullptr);
 bool snap_computed_ring_endpoints(std::vector<Point2D>& points, double scale, bool computed_start = false);
 Point2D rotate_translate(Point2D local, Point2D origin, double radians);
 std::array<Point2D, 4> rectangle_corners(Point2D origin, double width, double height, double radians);

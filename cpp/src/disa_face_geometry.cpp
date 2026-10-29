@@ -2,11 +2,13 @@
 #include "disa_geometry.hpp"
 #include "disa_symbol_ellipse.hpp"
 #include "disa_rectangle_geometry.hpp"
+#include "disa_ring_edge_index.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <numeric>
 
 namespace disa_converter::detail {
@@ -113,18 +115,34 @@ bool inside(Point2D p, const std::vector<Point2D>& ring, std::size_t& work) {
   return result;
 }
 void separate(const std::vector<Point2D>& a, const std::vector<Point2D>& b, std::size_t& work) {
-  for (std::size_t i = 1; i < a.size(); ++i)
-    for (std::size_t j = 1; j < b.size(); ++j) {
-      consume(work);
-      if (touches(a[i - 1], a[i], b[j - 1], b[j])) throw std::runtime_error("二维面内外环相交或接触");
-    }
+  DisaRingEdgeIndex index(b, work);
+  for (std::size_t i = 1; i < a.size(); ++i) {
+    consume(work);
+    index.overlapping(a[i - 1], a[i], [&](Point2D first, Point2D second) {
+      if (touches(a[i - 1], a[i], first, second)) throw std::runtime_error("二维面内外环相交或接触");
+    });
+  }
 }
 void validate_relations(const DisaFaceGeometry& face, std::size_t& work) {
+  std::vector<std::pair<Point2D, Point2D>> bounds;
+  for (const auto& ring : face.holes) {
+    Point2D low = ring.front(), high = ring.front();
+    for (const auto p : ring) {
+      consume(work);
+      low = {std::min(low.x, p.x), std::min(low.y, p.y)};
+      high = {std::max(high.x, p.x), std::max(high.y, p.y)};
+    }
+    bounds.emplace_back(low, high);
+  }
   for (std::size_t i = 0; i < face.holes.size(); ++i) {
     const auto& hole = face.holes[i];
     separate(face.outline, hole, work);
     if (!inside(hole.front(), face.outline, work)) throw std::runtime_error("二维面内洞必须完全位于外轮廓内");
     for (std::size_t j = 0; j < i; ++j) {
+      consume(work);
+      const auto& [a, b] = bounds[i];
+      const auto& [c, d] = bounds[j];
+      if (b.x < c.x || d.x < a.x || b.y < c.y || d.y < a.y) continue;
       separate(hole, face.holes[j], work);
       if (inside(hole.front(), face.holes[j], work) || inside(face.holes[j].front(), hole, work))
         throw std::runtime_error("二维面内洞不能重叠或嵌套");
@@ -136,7 +154,7 @@ long double area(const std::vector<Point2D>& ring) {
   for (std::size_t i = 1; i < ring.size(); ++i) result += cross(ring.front(), ring[i - 1], ring[i]);
   return std::abs(result) / 2;
 }
-std::uint64_t grid_area(const std::vector<Point2D>& ring) {
+std::uint64_t grid_area(const std::vector<Point2D>& ring, std::size_t& work) {
   const auto coordinate = [](double value) {
     const auto scaled = std::round(static_cast<long double>(quantize_s_expr_decimal(value)) * kSExprDecimalScale);
     const auto bound = std::ldexp(1.0L, std::numeric_limits<std::int64_t>::digits);
@@ -159,6 +177,7 @@ std::uint64_t grid_area(const std::vector<Point2D>& ring) {
   const auto ox = coordinate(ring.front().x), oy = coordinate(ring.front().y);
   std::int64_t sum = 0;
   for (std::size_t i = 1; i < ring.size(); ++i) {
+    consume(work);
     const auto ax = subtract(coordinate(ring[i - 1].x), ox), ay = subtract(coordinate(ring[i - 1].y), oy);
     const auto bx = subtract(coordinate(ring[i].x), ox), by = subtract(coordinate(ring[i].y), oy);
     // 平移到首点避免绝对坐标放大；整数溢出时不能用相对面积容差掩盖丢孔。
@@ -206,18 +225,17 @@ DisaFaceGeometry sample_disa_face(const std::string& ref, const DisaFootprintRec
 }
 
 void validate_disa_face(const DisaFaceGeometry& face, std::size_t& work) {
-  const auto check_ring = [&](const auto& ring) {
-    if (ring.size() > 1 && ring.size() - 1 > work / (ring.size() - 1))
-      throw GeometryResourceLimit("二维面轮廓拓扑耗尽共享工作预算");
-    consume(work, ring.size() > 1 ? (ring.size() - 1) * (ring.size() - 1) : 1);
-    validate_simple_polygon(ring);
-  };
-  check_ring(face.outline);
-  for (const auto& hole : face.holes) check_ring(hole);
+  validate_simple_polygon(face.outline, &work);
+  for (const auto& hole : face.holes) validate_simple_polygon(hole, &work);
   validate_relations(face, work);
+  consume(work, face.outline.size());
+  for (const auto& hole : face.holes) consume(work, hole.size());
   auto target = face;
-  for (auto& p : target.outline) p = rounded(p);
-  for (auto& hole : target.holes) for (auto& p : hole) p = rounded(p);
+  bool changed = false;
+  const auto quantize = [&](Point2D& p) { const auto q = rounded(p); changed = changed || !same(p, q); p = q; };
+  for (auto& p : target.outline) quantize(p);
+  for (auto& hole : target.holes) for (auto& p : hole) quantize(p);
+  if (!changed) return;
   try { validate_relations(target, work); }
   catch (const GeometryResourceLimit&) { throw; }
   catch (const std::runtime_error& error) {
@@ -233,14 +251,26 @@ std::vector<std::vector<Point2D>> decompose_disa_face(const DisaFaceGeometry& fa
   std::vector<double> xs;
   const auto add_ring = [&](const std::vector<Point2D>& ring, std::size_t index) {
     for (std::size_t i = 1; i < ring.size(); ++i) {
+      consume(work);
       edges.push_back({ring[i - 1], ring[i], index, {ring[i - 1]}});
       xs.push_back(ring[i - 1].x);
     }
   };
   add_ring(face.outline, 0);
   for (std::size_t i = 0; i < face.holes.size(); ++i) add_ring(face.holes[i], i + 1);
-  std::sort(xs.begin(), xs.end());
-  xs.erase(std::unique(xs.begin(), xs.end()), xs.end());
+  std::sort(xs.begin(), xs.end(), [&](double a, double b) { consume(work); return a < b; });
+  xs.erase(std::unique(xs.begin(), xs.end(), [&](double a, double b) { consume(work); return a == b; }), xs.end());
+  std::vector<std::size_t> starts, active;
+  for (std::size_t i = 0; i < edges.size(); ++i) {
+    consume(work);
+    if (edges[i].a.x != edges[i].b.x) starts.push_back(i);
+  }
+  std::sort(starts.begin(), starts.end(), [&](std::size_t a, std::size_t b) {
+    consume(work);
+    const auto x = std::min(edges[a].a.x, edges[a].b.x), y = std::min(edges[b].a.x, edges[b].b.x);
+    return x != y ? x < y : a < b;
+  });
+  std::size_t next_edge = 0;
   const auto ordinate = [](const Edge& edge, double x) {
     return edge.a.y + (static_cast<long double>(x) - edge.a.x) *
         (edge.b.y - edge.a.y) / (edge.b.x - edge.a.x);
@@ -251,53 +281,87 @@ std::vector<std::vector<Point2D>> decompose_disa_face(const DisaFaceGeometry& fa
   };
   std::vector<std::vector<Point2D>> pieces;
   std::size_t output_segments = 0;
+  struct Strip { std::size_t low, high; double left, right; };
+  std::vector<Strip> strips;
+  using Pair = std::pair<std::size_t, std::size_t>;
+  const auto pair_order = [&](const Pair& a, const Pair& b) { consume(work); return a < b; };
+  std::map<Pair, std::size_t, decltype(pair_order)> last_strip(pair_order);
   for (std::size_t column = 1; column < xs.size(); ++column) {
+    consume(work);
     const auto left = xs[column - 1], right = xs[column];
+    while (next_edge < starts.size() && std::min(edges[starts[next_edge]].a.x, edges[starts[next_edge]].b.x) <= left) {
+      consume(work);
+      active.push_back(starts[next_edge++]);
+    }
+    std::erase_if(active, [&](std::size_t index) {
+      consume(work);
+      return std::max(edges[index].a.x, edges[index].b.x) <= left;
+    });
     std::vector<std::pair<long double, std::size_t>> crossings;
-    for (std::size_t i = 0; i < edges.size(); ++i) {
+    // 仅扫描跨过当前条带的活动边；不再为每列重复遍历所有远处边。
+    for (const auto i : active) {
       consume(work);
       const auto& edge = edges[i];
       if (edge.a.x != edge.b.x && left >= std::min(edge.a.x, edge.b.x) &&
           right <= std::max(edge.a.x, edge.b.x))
         crossings.emplace_back((ordinate(edge, left) + ordinate(edge, right)) / 2, i);
     }
-    std::sort(crossings.begin(), crossings.end());
+    std::sort(crossings.begin(), crossings.end(), [&](const auto& a, const auto& b) {
+      consume(work);
+      return a < b;
+    });
     if (crossings.size() % 2) throw std::runtime_error("二维面条带交点不能形成闭合覆盖");
     for (std::size_t i = 0; i < crossings.size(); i += 2) {
-      auto& low = edges[crossings[i].second];
-      auto& high = edges[crossings[i + 1].second];
-      const auto a = at(low, left), b = at(low, right), c = at(high, right), d = at(high, left);
-      low.cuts.insert(low.cuts.end(), {a, b});
-      high.cuts.insert(high.cuts.end(), {c, d});
-      std::vector<Point2D> piece;
-      for (const auto p : {a, b, c, d}) {
-        const auto point = rounded(p);
-        if (piece.empty() || !same(piece.back(), point)) piece.push_back(point);
+      consume(work);
+      const Pair pair{crossings[i].second, crossings[i + 1].second};
+      const auto previous = last_strip.find(pair);
+      // 上下两条源边不变时，跨列延长同一梯形，不制造无意义的内部切线。
+      if (previous != last_strip.end() && strips[previous->second].right == left)
+        strips[previous->second].right = right;
+      else {
+        last_strip.insert_or_assign(pair, strips.size());
+        strips.push_back({pair.first, pair.second, left, right});
       }
-      if (piece.size() > 1 && same(piece.front(), piece.back())) piece.pop_back();
-      if (piece.size() < 3) continue;
-      piece.push_back(piece.front());
-      if (area(piece) == 0) continue;
-      try { validate_simple_polygon(piece); }
-      catch (const GeometryResourceLimit&) { throw; }
-      catch (const std::runtime_error& error) {
-        throw GeometryPrecisionLimit(std::string("分片量化后不能保留简单边界: ") + error.what());
-      }
-      output_segments += piece.size() - 1;
-      if (output_segments > max_segments) throw GeometryResourceLimit("二维面分解产物超过分段预算");
-      pieces.push_back(std::move(piece));
     }
+  }
+  for (const auto& strip : strips) {
+    consume(work);
+    auto& low = edges[strip.low];
+    auto& high = edges[strip.high];
+    const auto a = at(low, strip.left), b = at(low, strip.right),
+               c = at(high, strip.right), d = at(high, strip.left);
+    low.cuts.insert(low.cuts.end(), {a, b});
+    high.cuts.insert(high.cuts.end(), {c, d});
+    std::vector<Point2D> piece;
+    for (const auto p : {a, b, c, d}) {
+      const auto point = rounded(p);
+      if (piece.empty() || !same(piece.back(), point)) piece.push_back(point);
+    }
+    if (piece.size() > 1 && same(piece.front(), piece.back())) piece.pop_back();
+    if (piece.size() < 3) continue;
+    piece.push_back(piece.front());
+    if (area(piece) == 0) continue;
+    try { validate_simple_polygon(piece, &work); }
+    catch (const GeometryResourceLimit&) { throw; }
+    catch (const std::runtime_error& error) {
+      throw GeometryPrecisionLimit(std::string("分片量化后不能保留简单边界: ") + error.what());
+    }
+    output_segments += piece.size() - 1;
+    if (output_segments > max_segments) throw GeometryResourceLimit("二维面分解产物超过分段预算");
+    pieces.push_back(std::move(piece));
   }
   DisaFaceGeometry split;
   split.holes.resize(face.holes.size());
   for (auto& edge : edges) {
     edge.cuts.push_back(edge.b);
     std::sort(edge.cuts.begin(), edge.cuts.end(), [&](Point2D a, Point2D b) {
+      consume(work);
       if (edge.a.x != edge.b.x) return edge.a.x < edge.b.x ? a.x < b.x : a.x > b.x;
       return edge.a.y < edge.b.y ? a.y < b.y : a.y > b.y;
     });
     auto& ring = edge.ring == 0 ? split.outline : split.holes[edge.ring - 1];
     for (const auto p : edge.cuts) {
+      consume(work);
       const auto point = rounded(p);
       if (ring.empty() || !same(ring.back(), point)) ring.push_back(point);
     }
@@ -307,15 +371,15 @@ std::vector<std::vector<Point2D>> decompose_disa_face(const DisaFaceGeometry& fa
   catch (const std::runtime_error& error) {
     throw GeometryPrecisionLimit(std::string("分片交点量化改变面拓扑: ") + error.what());
   }
-  auto expected = grid_area(split.outline);
+  auto expected = grid_area(split.outline, work);
   for (const auto& hole : split.holes) {
-    const auto hole_area = grid_area(hole);
+    const auto hole_area = grid_area(hole, work);
     if (hole_area >= expected) throw GeometryPrecisionLimit("面分解内洞面积不能吞没外环");
     expected -= hole_area;
   }
   std::uint64_t actual = 0;
   for (const auto& piece : pieces) {
-    const auto piece_area = grid_area(piece);
+    const auto piece_area = grid_area(piece, work);
     if (piece_area > std::numeric_limits<std::uint64_t>::max() - actual)
       throw GeometryPrecisionLimit("面分解的累计量化面积超过精确整数范围");
     actual += piece_area;

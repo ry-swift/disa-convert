@@ -1,6 +1,7 @@
 #include "disa_converter/footprint.hpp"
 #include "footprint_geometry.hpp"
 #include "footprint_region_geometry.hpp"
+#include "footprint_image_geometry.hpp"
 #include "disa_geometry.hpp"
 #include "disa_text_effects.hpp"
 
@@ -123,6 +124,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
   curve_maps.elliptic_arcs = by_id(records.elliptic_arcs);
   curve_maps.ngons = by_id(records.ngons);
   const auto regions = by_id(records.regions);
+  const auto images = by_id(records.images);
   const auto texts = by_id(records.texts);
   const auto attributes = by_id(records.attributes);
   const auto lines = by_id(records.lines);
@@ -279,6 +281,10 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
               footprint.name, diagnostics, max_curve_segments, projected_identity_bytes);
           for (auto& item : projected) footprint.keepouts.push_back(std::move(item));
         }
+      } else if (const auto image = images.find(shape_ref); image != images.end()) {
+        auto projected = detail::project_footprint_image(*image->second, records, curve_maps,
+            footprint.name, diagnostics, max_curve_segments, projected_identity_bytes);
+        for (auto& item : projected) footprint.keepouts.push_back(std::move(item));
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
         FootprintTextIR text{.id = attr->second->text,
                              .source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text",

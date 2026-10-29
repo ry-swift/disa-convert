@@ -366,7 +366,7 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   std::vector<detail::SemanticBinding> region_bindings;
   for (const auto& region : footprint.keepouts)
     for (auto& node : detail::gftp_region_to_nodes(region)) {
-      detail::gftp_bind(region_bindings, "FootprintRegion", region.id, "$/" + std::to_string(root.size()));
+      detail::gftp_bind(region_bindings, region.source_type, region.id, "$/" + std::to_string(root.size()));
       root.push_back(std::move(node));
     }
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {

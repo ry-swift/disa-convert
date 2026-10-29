@@ -48,7 +48,8 @@ std::string_view reference_types(std::string_view owner, std::string_view field)
   // 4001.11 表2/表4的 Curve 仅允许 Curve2D，Loop2D 与 Face2D 是独立基类。
   if ((owner == "Polycurve2D" || owner == "Stroke") && field == "Curve")
     return "LineSegment2D|Arc2D|EllipticArc2D|BezierCurve2D";
-  if (owner == "FootprintRegion" || owner == "FontSubsetting") return "Polygon2D|Donut|Stroke";
+  if (owner == "FootprintRegion" || owner == "FootprintImage" || owner == "FontSubsetting")
+    return "Polygon2D|Donut|Stroke";
   if (owner == "Polygon2D") return "Circle2D|Ellipse2D|Polycurve2D|Rectangle|NGON";
   // 22 §4.2.4 的 Shape 使用环/曲线显示规则；不能把 Face2D 的孔面混入该角色。
   if (owner == "SymbolShape")
