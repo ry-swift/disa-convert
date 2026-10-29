@@ -48,6 +48,7 @@ struct SemanticObject {
   std::optional<std::string> image_layer;
   std::optional<bool> image_mirrored;
   std::optional<bool> image_keep_ratio;
+  std::optional<std::string> purpose;
 };
 
 struct SemanticProperties {
@@ -169,6 +170,7 @@ struct SymbolIR {
   std::optional<PinDisplayOptions> pin_names;
   std::optional<PinDisplayOptions> pin_numbers;
   SemanticProperties semantics;
+  std::string purpose;
 };
 
 struct SymbolLibraryIR {

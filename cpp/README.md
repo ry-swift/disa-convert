@@ -4,6 +4,8 @@
 
 CLI成功表示目标节点已生成，且没有忽略已声明、不可表达的活动语义；未知扩展、未完成投影、目标表达缺口、非法输入及安全/资源限制均阻断。只允许有界绘图近似，不能用warning替代电气/制造语义保真。stdout结构仍为2.0，但成功语义收紧；不携带完整源模型或自定义载荷。全部45根对象及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
+2026-10-29按用户确认支持`Symbol.Purpose=Drawing`静态绘图：保留图形、文字、已支持属性及用途，排除BOM/上板，仅隐藏合成Reference/Value；通过`DRAWING_STATIC_EXPORT`提示目标软件原生模板行为未验证。Purpose沿用隐藏原生语义property及根Target绑定，详见[语义属性合同](../docs/C++项目图解.md#11-原生语义属性合同)。`Netflag`沿用同一合同原样保留网络标识用途与源引脚信息，排除BOM/上板，仅隐藏合成Reference/Value；不猜网络名或强改引脚类型，`NETFLAG_SEMANTICS_PRESERVED`提示Genesis原生网络连接行为未验证。Netport等其它特殊用途仍阻断。
+
 未声明的字段和XML属性逐项报告`UNSUPPORTED_DISA_FIELD`，未知对象报告`UNSUPPORTED_DISA_OBJECT_TYPE`；消息包含所属类型、原始名称、可取得的对象ID和XML路径，属性路径以`/@属性名`结尾。例如：`标准未声明字段 FontDefinition/lineSpace（对象 ID=f1）；请核对名称及源文件所用标准版本。 ($.FontDefinition[0].lineSpace[0])`。扩展明细按源顺序排列，未知子树只报告入口，其内部XML安全检查仍完整执行；已知标量上的属性同样检查，命名空间声明不算扩展。每个源文件仍保留一条`DISA_EXTENSION_UNSUPPORTED`汇总。stdout 2.0的`severity/code/message/category`四字段不变，分类仍为`parser`；诊断条数及计数指标可能增加，调用方应按诊断码识别问题，不依赖固定条数或数组位置。扩展消息在复制长ID前执行256 MiB诊断预算预检，批量源诊断共用该预算；超限以`RESOURCE_LIMIT_EXCEEDED`拒绝，不截断标识后继续生成产物。
 
 DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持EllipticArc2D、NGON及标准曲线组成的Polycurve。Polycurve和Stroke的Curve引用须指向标准Curve2D，不能嵌套引用Polycurve或Rectangle等Loop2D。DFOO的椭圆、Bezier、椭圆弧、NGON轮廓复用共用几何；圆、矩形及直线/共线Stroke胶囊焊盘输出原生circle/rectangle/oval，按共同局部基准与角度投影，实例源旋转只应用一次。HoleShape仍引用Circle2D或Rectangle：圆孔、直角矩形孔及四角Elliptic且ChamferX=ChamferY=min(Width,Height)/2的精确长圆槽孔分别输出drill type 0/3/1；等宽高的精确圆角孔归约圆孔。孔中心取真实几何中心加唯一DrillArray位置，局部旋转参与共同基准与90°换轴，保留孔尺寸及金属化；圆孔原生栈为through-pin，非圆孔为slot。原PadStackType、HoleTolerance与DrillFigure用既有property保留，钻孔符号宽高不作为制造孔尺寸，不宣称盲埋孔制造行为。

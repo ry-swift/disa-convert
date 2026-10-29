@@ -9,6 +9,7 @@ last_updated: "2026-10-29"
 
 ## Current Position
 
+- 2026-10-29：按用户“不使用Genesis、只要求文件级无损转换”的范围补齐Netflag：Purpose原值以隐藏原生property及根Target保留，原引脚与显式标签不猜改，排除BOM/上板，仅隐藏合成标签，明确警告原生网络连接未验证。fresh Release/Werror、64/64 CTest、schema、smoke、14DSYM/BUSPCI与扫描通过；310份Netflag定向95份转换及回读通过、215份含显式零长引脚而按几何约束拒绝，0回读失败/运行异常/源改动。截图Ground-GND_6成功，详见quick/261029-jzq-netflag/261029-jzq-SUMMARY.md。保留并发Drawing改动，未stage/commit/push；本会话无AOCI工具或项目.mcp.json，收尾维护待办，未启动正式索引写入。
 - 2026-10-29：继续处理661份的本轮结果为6457/7082份新副本转换及独立回读通过、625份明确拒绝，新增36=35份有规范/代数依据的几何副本修复+1份最大图预算修复；原6421份成功基线无回退，回读失败/运行异常0，原件及前阶段副本未改。33份44个严格同点正宽顶丝印线规范化为实心圆盘，2份AC220V精确消去覆盖不变的互逆回走；C++环边索引和独立源边证明提示保留8M预算及全部几何判据。fresh Release/Werror、62/62 CTest、schema、smoke、14 DSYM/BUSPCI和扫描通过；最大图全量回读125.565秒通过、使用65536分段参数。全量兼容及Genesis行为仍partial，AOCI待收尾维护；见quick/261029-cx5-661/261029-cx5-SUMMARY.md。保留上轮31项已暂存内容，不stage/commit/push。
 - 2026-10-29：全量保真推进保持partial。只修有依据的41份副本、128处，38份通过；新增静态几何图片及受8M预算约束的大面生成/独立回读，另2份大图通过。7082份副本最终6421通过、661明确拒绝，回读失败/运行异常0，原6381成功基线无回退；原件及成功基线副本字节未变。fresh Release/Werror、61/61 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；1份成功大图使用65536分段参数，最大图仍真实8M拒绝。用户确认无Genesis环境，特殊用途/BLOB/一般圆角等证据边界及AOCI待维护状态见quick/261028-pk5-disa/261028-pk5-SUMMARY.md；未提交，不能宣称7082份原件或目标软件全部正常。
 - 2026-10-28：依据用户Genesis内嵌数据补齐单圆孔、精确长圆槽孔和直角矩形孔，原生孔型0/1/3及through-pin/slot贯通IR、共同局部角、90°换轴、偏心与独立回读，误差预算0.001mm。fresh Release严格构建、58/58 CTest、stdout schema、smoke、14 DSYM/BUSPCI及两份真实矩形孔DFOO回读通过；本次未复跑video全库，AOCI收尾与外部软件未验收边界见quick/261028-nzm-disa-gftp/261028-nzm-SUMMARY.md；未提交。

@@ -48,7 +48,11 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
 
 焊盘支持圆、矩形、直线Stroke胶囊原生oval及四角等距直线切角；圆角仅在严格等价circle/oval时归约。单圆孔、精确长圆槽孔及直角矩形孔分别输出drill type 0/1/3，非圆孔原生栈为slot。非圆层与孔共轴时支持各层及孔中心不同，按真实孔中心或首个正铜形状重基准，以已有offsetX/offsetY保存局部偏移，并按共同局部角处理90°换轴；位置、偏移、角度和尺寸量化合计误差仍不超过0.001mm。Fill保留原有五层静态zone；PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer使用保留源层名的实心fp_poly及带洞分片，来源归属完整保留，不猜subclass编号。DFOO文字使用原生hide/mirror。原始栈类别、孔公差/符号、Keepin与额外区域规则沿用已有property保留精确值和真实对象归属，详见[语义属性合同](docs/C++项目图解.md#11-原生语义属性合同)。非共轴旋转、多孔、一般圆角或切角孔、异形孔、一般圆角焊盘与其它尚无映射的Fill层等仍明确阻断。
 
-GSYM/GFTP坐标、半径及字体尺寸统一六位小数并去尾零，转换内部拓扑与分解面积使用同一量化规则；制造整数、角度四位和符号文字十分之一度编码保持。明确闭环且有圆弧计算来源时，对称处理首末端残差，仅移动计算端并保留精确源锚点；普通Polycurve另须证明源首末端身份相同，近整周角度不能仅按距离升级为闭环。混合Polycurve仅按源Line起终点严格相等识别无操作边，仍须验证接点一致性。独立点图形、开放曲线与真实短边不按距离清洗；0.001mm总误差及资源门禁保持。Netflag/Netport/Drawing仍需已证实的原生目标表达，不能用普通元件或BOM开关替代。
+GSYM/GFTP坐标、半径及字体尺寸统一六位小数并去尾零，转换内部拓扑与分解面积使用同一量化规则；制造整数、角度四位和符号文字十分之一度编码保持。明确闭环且有圆弧计算来源时，对称处理首末端残差，仅移动计算端并保留精确源锚点；普通Polycurve另须证明源首末端身份相同，近整周角度不能仅按距离升级为闭环。混合Polycurve仅按源Line起终点严格相等识别无操作边，仍须验证接点一致性。独立点图形、开放曲线与真实短边不按距离清洗；0.001mm总误差及资源门禁保持。Netport仍需已证实的原生目标表达，不能用普通元件或BOM开关替代。
+
+2026-10-29按用户确认的范围支持`Symbol.Purpose=Drawing`静态绘图导出：保留图形、文字、已支持属性及用途，设置`in_bom=no`、`on_board=no`，仅隐藏合成的Reference/Value。诊断`DRAWING_STATIC_EXPORT`明确提示目标软件原生模板行为未验证；用途以既有隐藏语义property保留，不新增格式或参数。
+
+`Symbol.Purpose=Netflag`支持文件级无损语义保留：用途原值写入既有隐藏语义property并绑定当前符号根，保留源引脚名称、编号、电气类型、连接点及几何，排除BOM/上板并仅隐藏合成Reference/Value。不从符号名猜网络名或作用域，不将Input改为Power。`NETFLAG_SEMANTICS_PRESERVED`提示Genesis原生网络连接行为未验证；消费端需按语义property合同读取并应用网络标识用途。
 
 显式PinLength必须大于零，Pin.Rotation须在[-2π,2π]内；未声明字段保留既有兼容行为。独立回读同时检查这些源约束，并对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 

@@ -294,6 +294,7 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
     SymbolIR symbol;
     symbol.id = "disa:symbol:" + encode_id_component(source_symbol.id);
     symbol.name = source_symbol.name.empty() ? source_symbol.id : source_symbol.name;
+    symbol.purpose = source_symbol.purpose;
     if (const auto semantics = package.semantic_properties.find(source_symbol.id);
         semantics != package.semantic_properties.end()) symbol.semantics = semantics->second;
     symbol.pin_names = PinDisplayOptions{.offset = 1.016};

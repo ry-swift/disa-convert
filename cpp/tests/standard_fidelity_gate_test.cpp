@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
-#include <utility>
 
 namespace {
 using namespace disa_converter;
@@ -34,15 +33,22 @@ void no_loss_is_success() {
   require(convert(graphic()).ok, "中性标准符号应成功");
   blocked(graphic("<FillStyle>Grid</FillStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
   blocked(graphic("<LineStyle>Phantom</LineStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
-  for (const auto& [purpose, requirement] : {std::pair{"Netflag", "全局关键网络名连接"},
-      std::pair{"Netport", "层次原理图输入输出端口连接"}, std::pair{"Drawing", "图纸模板信息与绘图用途"}}) {
-    const auto output = convert(graphic("", "<Purpose>" + std::string(purpose) + "</Purpose>"));
-    require(!output.ok && output.artifacts.empty() &&
-        std::any_of(output.diagnostics.begin(), output.diagnostics.end(), [&](const auto& diagnostic) {
-          return diagnostic.code == "TARGET_SEMANTICS_UNCONFIRMED" &&
-              diagnostic.message.find(requirement) != std::string::npos;
-        }), "特殊Purpose须指出缺少的原生行为，不能降级为普通符号");
-  }
+  const auto netport = convert(graphic("", "<Purpose>Netport</Purpose>"));
+  require(!netport.ok && netport.artifacts.empty() &&
+      std::any_of(netport.diagnostics.begin(), netport.diagnostics.end(), [](const auto& diagnostic) {
+        return diagnostic.code == "TARGET_SEMANTICS_UNCONFIRMED" &&
+            diagnostic.message.find("层次原理图输入输出端口连接") != std::string::npos;
+      }), "Netport须指出缺少的原生行为，不能降级为普通符号");
+  const auto netflag = convert(graphic("", "<Purpose>Netflag</Purpose>"));
+  require(netflag.ok && netflag.artifacts.size() == 1 &&
+      std::any_of(netflag.diagnostics.begin(), netflag.diagnostics.end(), [](const auto& diagnostic) {
+        return diagnostic.severity == "warning" && diagnostic.code == "NETFLAG_SEMANTICS_PRESERVED";
+      }), "Netflag须保留用途并明确网络连接行为未验证");
+  const auto drawing = convert(graphic("", "<Purpose>Drawing</Purpose>"));
+  require(drawing.ok && drawing.artifacts.size() == 1 &&
+      std::any_of(drawing.diagnostics.begin(), drawing.diagnostics.end(), [](const auto& diagnostic) {
+        return diagnostic.severity == "warning" && diagnostic.code == "DRAWING_STATIC_EXPORT";
+      }), "Drawing静态导出须成功并明确模板行为未验证");
   blocked(graphic("<Mirror>true</Mirror>"), "TARGET_SEMANTICS_UNCONFIRMED");
   require(convert(graphic("<Mirror>false</Mirror>", "<Purpose>Component</Purpose>")).ok,
           "中性值不得被误当作目标缺失");

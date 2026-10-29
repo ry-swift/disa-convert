@@ -114,6 +114,7 @@ def symbol_parts(symbol, objects):
 
 
 def check_symbol_units(target, symbol, objects, semantic_prefix=None):
+    non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag")
     all_properties = children(target, "property")
     keys = [p[1] for p in all_properties]
     ids = [one(p, "id")[1] for p in all_properties]
@@ -194,7 +195,7 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
                 raise ValueError("单部件属性键或值与源属性不一致")
             for p in properties:
                 attribute = source_properties.get(p[1])
-                expected_hidden = not visible(attribute) if attribute is not None else p[1] in ("Footprint", "Datasheet")
+                expected_hidden = not visible(attribute) if attribute is not None else non_component or p[1] in ("Footprint", "Datasheet")
                 effects = children(p, "effects")
                 if bool(effects and "hide" in effects[0]) != expected_hidden:
                     raise ValueError("单部件属性可见性与源属性或默认值不一致")
@@ -229,7 +230,7 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
             raise ValueError("父级必需属性未按源部件顺序取首值")
         for p in properties:
             effects = children(p, "effects")
-            expected_hidden = p[1] in canonical or p[1] in ("Footprint", "Datasheet")
+            expected_hidden = non_component or p[1] in canonical or p[1] in ("Footprint", "Datasheet")
             if bool(effects and "hide" in one(p, "effects")) != expected_hidden:
                 raise ValueError("多部件父级属性隐藏策略与源投影或默认值不一致")
 
@@ -278,6 +279,9 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             if target[1] != (symbol.findtext("Name") or symbol.findtext("ID")):
                 raise ValueError("源与目标符号名称不一致")
             objects = {n.findtext("ID"): n for n in root if n.findtext("ID")}
+            from verify_drawing import drawing_objects, verify_symbol_purpose
+            objects = drawing_objects(symbol, objects)
+            verify_symbol_purpose(target, symbol, symbol_parts(symbol, objects), objects)
             from verify_chamfer_graphics import verify_symbol_chamfers
             verify_symbol_chamfers(target, symbol_parts(symbol, objects), objects)
             from verify_arc_graphics import verify_symbol_arcs

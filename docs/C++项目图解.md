@@ -354,7 +354,7 @@ flowchart TD
 | Polygon2D | C/T | Face2D用于字形/附件等角色的投影未完成；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
 | Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
 | Stroke | C/T | Curve2D偏移/圆帽形成的真实面未实现；不能将面简单等同线宽 |
-| Symbol | N、C/T | 多符号/多子件归属、Name及已支持图元；特殊Purpose/同质单元行为未实现 |
+| Symbol | N/P、C/T | 多符号/多子件归属、Name及已支持图元；Drawing静态绘图及Netflag网络标识用途property已支持，原生模板/网络行为未验证；其它特殊Purpose/同质单元行为未实现 |
 | SymbolAttachment | C/T | BLOB、Board、KeepRatio、Mirror及附件投影未实现，不嵌入源XML兜底 |
 | SymbolAttribute | N、C/T | 可表达的父级可编辑属性、键值和隐藏；独立子件可编辑属性、键显示及颜色等仍有门禁 |
 | SymbolShape | N/A/P、C/T | 已支持几何和线/填充子集；Depth/FillLineWidth用property保留，Mirror及高级风格见字段组矩阵 |
@@ -399,7 +399,7 @@ flowchart TD
 | 所有ID、引用、命名空间、已声明标量/枚举 | 安全XML树、全声明引用图、标准目录 | N；断链、错类型、循环、重复ID和未知扩展阻断，包括未被活动根引用的坏引用 |
 | Position2D/Direction2D/Vector2Dd | X/Y、方向归一化、矩形真实中心 | N；结构需同时给X/Y，禁止零方向；完整XSD必选项未全部硬启用 |
 | SubPart.Name/Shapes/Mode | SymbolUnitIR按引用归属 | Name/Shapes为N；Name+Mode组合唯一性已检查，Mode解析/IR/目标模式切换为C/T |
-| Symbol/Footprint.Purpose | Component/缺省及已确认空值 | 特殊用途为C/T并阻断；Netflag需关键网络名连接，Netport需层次端口，Drawing需图纸模板用途，不能降为普通符号或仅改BOM开关 |
+| Symbol/Footprint.Purpose | Component/缺省及已确认空值；Symbol.Drawing静态绘图与Symbol.Netflag文件级用途保留 | 2026-10-29用户确认只验文件与回读；Drawing与Netflag以用途property及根绑定保留、排除BOM/上板，仅隐藏合成标签，分别提示模板/网络连接行为未验证；Netflag保留原始引脚且不猜网络名或作用域；Netport等其它特殊用途仍阻断 |
 | Symbol.IsHomogeneous | false或单子件中性处理 | 多子件同质实例语义为C/T；不能只丢弃后成功 |
 | Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射 | Ground/Terminator为C/T；不得降为Power/Passive；11种枚举识别不等于全部可转换 |
 | Pin.Attribute/PinColor/Depth | PinColor/Depth用原生property绑定实际pin | P；附加Attribute仍为C/T，不能误当名称/编号 |
@@ -484,10 +484,15 @@ GSYM根为gsch_symbol_lib，GFTP根为footprint；输出仅使用原生目标节
 
 原生property键以`DISA.Semantics`开头。如果当前根可达业务属性的Key与该前缀相等或以“前缀/”起始，就连续追加下划线选取无冲突前缀，不改动业务Key。存在语义字段才生成`前缀/Version="1"`。每个对象以`前缀/源类型/源ID/字段`保存；源ID按JSON Pointer规则把`~`转为`~0`、`/`转为`~1`。GSYM语义property统一隐藏，编号不与业务属性重复；GFTP使用已有键值property，不生成额外画布文字。
 
+2026-10-29用户确认Drawing支持范围为静态绘图导出。4001.22 §4.2.1表2将其定义为绘图模板信息容器，未定义动态页码或纸张配置行为。图形、文字和已支持的显式属性沿用原有投影；`in_bom=no`、`on_board=no`排除器件统计，仅合成的Reference/Value隐藏，显式源属性可见性保持。`DRAWING_STATIC_EXPORT`提示目标软件原生模板行为未验证，不将用途property保留解释为模板引擎已执行。
+
+同日用户确认Netflag仅要求GSYM文件级无损转换，不依赖本地Genesis环境。4001.22 §4.2.1表2定义Netflag为VCC、GND等关键网络名的网络标识，本条未规定具体网络名及全局作用域。保存`Purpose="Netflag"`和根Target绑定，源引脚名称、编号、电气类型、连接点、角度、长度及可见性沿既有原生节点投影；不从`Ground-GND_6`截出`GND`、不将`Pin1`猜作网络名、不将Input强改Power。`in_bom=no`、`on_board=no`及合成标签隐藏只控制非器件输出，网络标识身份由用途property保留；`NETFLAG_SEMANTICS_PRESERVED`明确告警原生网络连接行为未验证。集成方须按本合同读取并应用用途，文件回读通过不代表Genesis网络或ERC已执行。
+
 | 字段后缀 | property值 | 语义与约束 |
 | --- | --- | --- |
 | Depth、FillLineWidth | 可无损回读的有限double字符串 | 不四位量化元数据；保留原数值，不能擅自变为制造尺寸 |
 | PinColor | 大写八位RGBA | 是引脚本体颜色，不能借普通标签颜色替代 |
+| Purpose（Symbol） | Drawing或Netflag | 保存原用途到`前缀/Symbol/转义后源ID/Purpose`，Target绑定当前根`$`；分别保留静态绘图/网络标识身份，不能据此宣称目标模板或网络行为已执行 |
 | Tolerance/序号/Type | 规范五种ToleranceType之一 | 保留原声明顺序和重复类型；不是HoleTolerance |
 | Tolerance/序号/IsZero | true或false | 不推断true使LimitsValue失效 |
 | Tolerance/序号/Limit | 有限double字符串 | 保留正负和数值精度，不当作固定0.001mm导出误差预算 |

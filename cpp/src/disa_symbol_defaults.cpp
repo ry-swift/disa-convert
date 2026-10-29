@@ -130,11 +130,13 @@ void apply_required_symbol_properties(SymbolIR& symbol) {
   const double center = bounds.has ? (bounds.left + bounds.right) / 2.0 : 0.0;
   const double top = bounds.has ? bounds.top : 0.0;
   const double bottom = bounds.has ? bounds.bottom : 0.0;
+  // 图框与网络标识不额外显示合成位号/名称；显式源属性保持原可见性。
+  const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag";
   std::vector<PropertyIR> required;
   if (!has_property(symbol.properties, "Reference"))
-    required.push_back(default_property(symbol, "Reference", "U", {center, top + 1.27, 0.0}, false, 1.27));
+    required.push_back(default_property(symbol, "Reference", "U", {center, top + 1.27, 0.0}, non_component, 1.27));
   if (!has_property(symbol.properties, "Value"))
-    required.push_back(default_property(symbol, "Value", symbol.name, {center, bottom - 1.27, 0.0}, false, 1.778));
+    required.push_back(default_property(symbol, "Value", symbol.name, {center, bottom - 1.27, 0.0}, non_component, 1.778));
   if (!has_property(symbol.properties, "Footprint"))
     required.push_back(default_property(symbol, "Footprint", "", {}, true, 1.524));
   if (!has_property(symbol.properties, "Datasheet"))

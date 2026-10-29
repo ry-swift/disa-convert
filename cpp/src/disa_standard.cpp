@@ -201,12 +201,20 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         const bool neutral_homogeneous = name == "IsHomogeneous" &&
             (disa_xml_bool(doc, parent, name) == false || disa_xml_children(doc, parent, "SubPart").size() <= 1);
         const bool neutral_number = member("Depth|FillLineWidth", name) && disa_xml_number(doc, parent, name) == 0.0;
-        if (!neutral_purpose && !neutral_homogeneous && !neutral_number) {
+        if (owner == "Symbol" && name == "Purpose" && value == "Drawing") {
+          // 仅承诺用户确认的静态绘图；用途另以原生property保留，不推定模板引擎行为。
+          out.push_back({"warning", "DRAWING_STATIC_EXPORT", "对象 " + id +
+              ": Drawing按静态图形、文字与属性导出，保留用途并排除BOM/上板；目标软件原生模板行为未验证",
+              doc.nodes[child].path});
+        } else if (owner == "Symbol" && name == "Purpose" && value == "Netflag") {
+          // 保留源网络标识用途及引脚，不从符号名猜网络名或作用域。
+          out.push_back({"warning", "NETFLAG_SEMANTICS_PRESERVED", "对象 " + id +
+              ": Netflag网络标识用途以原生property保留并排除BOM/上板，引脚信息保持；目标软件原生网络连接行为未验证",
+              doc.nodes[child].path});
+        } else if (!neutral_purpose && !neutral_homogeneous && !neutral_number) {
           // 用途属于电气连接或图纸模板行为，不能仅改BOM/上板标记后当成普通符号。
           const std::string_view requirement = owner == "Symbol" && name == "Purpose"
-              ? value == "Netflag" ? "全局关键网络名连接"
-                : value == "Netport" ? "层次原理图输入输出端口连接"
-                : value == "Drawing" ? "图纸模板信息与绘图用途" : ""
+              ? value == "Netport" ? "层次原理图输入输出端口连接" : ""
               : "";
           if (!requirement.empty())
             emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value + "需要" +

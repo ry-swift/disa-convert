@@ -291,7 +291,8 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
         .name_attribute_id = detail::disa_xml_text(*document, node, "PinName").value_or(""),
         .number_attribute_id = detail::disa_xml_text(*document, node, "PinNumber").value_or("")});
     } else if (object.type == "Symbol") {
-      DisaSymbolRecord symbol{.id = id, .name = detail::disa_xml_text(*document, node, "Name").value_or(id)};
+      DisaSymbolRecord symbol{.id = id, .name = detail::disa_xml_text(*document, node, "Name").value_or(id),
+                              .purpose = detail::disa_xml_text(*document, node, "Purpose").value_or("")};
       for (const auto subpart : detail::disa_xml_children(*document, node, "SubPart"))
         symbol.subparts.push_back({.name = detail::disa_xml_text(*document, subpart, "Name").value_or("1"),
                                    .shapes = child_texts(*document, subpart, "Shapes")});

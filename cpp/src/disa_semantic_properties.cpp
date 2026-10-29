@@ -52,7 +52,7 @@ std::string text(const DisaXmlDocument& doc, std::size_t node) {
 bool has_values(const SemanticObject& object) {
   return object.depth || object.fill_line_width || object.pin_color || !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
-      object.pad_stack_type || object.drill || object.region || object.image_layer;
+      object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose;
 }
 void validate_path(const SExprNode& root, const std::string& path) {
   const auto* node = &root;
@@ -153,6 +153,10 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
           .fill_line_width = disa_xml_number(doc, node, "FillLineWidth"),
           .pin_color = disa_xml_text(doc, node, "PinColor"),
           .tolerances = read_disa_tolerances(doc, node)};
+      if (object.source_type == "Symbol") {
+        const auto purpose = disa_xml_text(doc, node, "Purpose");
+        if (purpose == "Drawing" || purpose == "Netflag") object.purpose = purpose;
+      }
       if (object.source_type == "FootprintAttribute") {
         object.attribute_key = disa_xml_text(doc, node, "Key").value_or("");
         object.attribute_value = disa_xml_text(doc, node, "Value").value_or("");
@@ -256,6 +260,7 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     if (object.depth) emit(base + "Depth", precise(*object.depth));
     if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);
+    if (object.purpose) emit(base + "Purpose", *object.purpose);
     if (object.attribute_key) emit(base + "Key", *object.attribute_key);
     if (object.attribute_value) emit(base + "Value", *object.attribute_value);
     if (object.key_visible) emit(base + "KeyVisible", *object.key_visible ? "true" : "false");

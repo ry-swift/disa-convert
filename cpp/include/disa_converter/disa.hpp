@@ -52,6 +52,7 @@ struct DisaSymbolRecord {
   std::string id;
   std::string name;
   std::vector<DisaSubPartRecord> subparts;
+  std::string purpose;
 };
 
 struct DisaFontDefinitionRecord {
