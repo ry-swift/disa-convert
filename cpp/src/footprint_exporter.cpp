@@ -50,6 +50,11 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
     return shape.rotation == 0 && shape.outline.size() >= 4 &&
         std::all_of(shape.outline.begin(), shape.outline.end(), raw_point);
   };
+  const auto valid_approximation = [](const auto& shape) {
+    return std::isfinite(shape.approximation_error_mm) && shape.approximation_error_mm >= 0 &&
+        shape.approximation_error_mm <= detail::kPadApproximationTolerance &&
+        (shape.approximation_error_mm == 0 || shape.shape == "circle" || shape.shape == "oval");
+  };
   const auto copper_layer = [](std::string_view layer) {
     return layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu";
   };
@@ -77,11 +82,12 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
         if (!supported_layer(layer.layer) ||
             (layer.regular_present && (!supported_shape(layer.shape) || !shape_size(layer.shape, layer.size) ||
                                        !raw_point(layer.offset) || !std::isfinite(layer.rotation) ||
-                                       !valid_chamfer(layer) || !valid_outline(layer)))) return true;
+                                       !valid_chamfer(layer) || !valid_outline(layer) || !valid_approximation(layer)))) return true;
         for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
           if (*negative && (!copper_layer(layer.layer) || !supported_shape((*negative)->shape) || (*negative)->shape == "custom" ||
               !shape_size((*negative)->shape, (*negative)->size) || !raw_point((*negative)->offset) ||
-              !std::isfinite((*negative)->rotation) || !valid_chamfer(**negative) || !valid_outline(**negative))) return true;
+              !std::isfinite((*negative)->rotation) || !valid_chamfer(**negative) || !valid_outline(**negative) ||
+              (*negative)->approximation_error_mm != 0)) return true;
       }
       if (stack.layer_shapes.empty() && (stack.layers.empty() || !shape_size(stack.shape, stack.size))) return true;
       const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole" ||

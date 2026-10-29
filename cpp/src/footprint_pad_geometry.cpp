@@ -72,7 +72,7 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
     const DisaSymbolMaps& curves, const DisaFootprintRecordSet& records,
-    std::vector<FootprintDiagnostic>& diagnostics) {
+    std::vector<FootprintDiagnostic>& diagnostics, bool approximate_regular_pad) {
   const auto path = "$.PadShape." + shape.id;
   const auto fail = [&](std::string message) -> std::optional<FootprintPadShapeIR> {
     diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", std::move(message), path));
@@ -103,6 +103,7 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
       validate_rectangle_chamfer(r);
       std::string native_shape = "rect";
       double chamfer_radius = 0;
+      double approximation_error = 0;
       if (rectangle_has_chamfer(r)) {
         (void)rectangle_outline(r, curves.max_curve_segments);
         const auto all_corners = [&](DisaRectangleCorner corner) {
@@ -111,9 +112,17 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
         if (all_corners(DisaRectangleCorner::LineSegment) && r.chamfer_x == r.chamfer_y) {
           native_shape = "chamferedrect";
           chamfer_radius = r.chamfer_x;
-        } else if (all_corners(DisaRectangleCorner::Elliptic) && r.chamfer_x == r.chamfer_y &&
-                   r.chamfer_x == std::min(r.width, r.height) / 2) {
+        } else if (all_corners(DisaRectangleCorner::Elliptic) && r.chamfer_x == r.chamfer_y) {
+          // 同框圆角矩形与长圆的支撑函数差在45度最大；5μm为用户选定工程容差。
+          approximation_error = (std::min(r.width, r.height) / 2 - r.chamfer_x) * (std::sqrt(2.0) - 1);
+          if (approximation_error > 0 && (!approximate_regular_pad ||
+              approximation_error > kPadApproximationTolerance))
+            return fail("此圆角焊盘不能精确归约，或形状近似误差超过0.005mm");
           native_shape = r.width == r.height ? "circle" : "oval";
+          if (approximation_error > 0)
+            diagnostics.push_back({"warning", "FOOTPRINT_PAD_APPROXIMATED",
+                "圆角矩形近似为原生" + native_shape + "，最大形状偏差约" +
+                    std::to_string(approximation_error) + "mm；与放置量化合计不得超过0.005mm", path});
         } else return fail("此倒角焊盘不能等价为已取证的原生切角或长圆形状");
       }
       const auto corners = rectangle_corners(r.position, r.width, r.height, r.rotation);
@@ -122,7 +131,7 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
       return FootprintPadShapeIR{.size = swap ? Point2D{r.height, r.width} : Point2D{r.width, r.height},
           .offset = {(corners[0].x + corners[2].x) / 2, (corners[0].y + corners[2].y) / 2},
           .shape = std::move(native_shape), .source_id = shape.id, .rotation = r.rotation - quarter * half_pi,
-          .chamfer_radius = chamfer_radius};
+          .chamfer_radius = chamfer_radius, .approximation_error_mm = approximation_error};
     }
     if (const auto circle = circles.find(reference); circle != circles.end()) {
       const auto& c = *circle->second;
@@ -240,7 +249,7 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
   const double position_error = std::hypot(center.x - quantize_s_expr_decimal(center.x),
                                           center.y - quantize_s_expr_decimal(center.y));
   const auto check = [&](std::string_view shape, Point2D size, Point2D offset, double local_rotation,
-                         double chamfer_radius = 0.0) {
+                         double chamfer_radius = 0.0, double approximation_error = 0.0) {
     const Point2D delta{std::round(size.x * 1000000.0) / 1000000.0 - size.x,
                          std::round(size.y * 1000000.0) / 1000000.0 - size.y};
     double size_error = std::hypot(delta.x, delta.y) / 2;
@@ -263,10 +272,12 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
                               pad.at.y + std::sin(source_angle) * offset.x + std::cos(source_angle) * offset.y};
       center_error = std::hypot(actual.x - expected.x, actual.y - expected.y);
     }
-    // 偏移、放置角及尺寸量化合并计费，远离锚点的形状也不能累计超出0.001mm。
-    const double total = center_error + size_error + rotation_error;
-    if (!std::isfinite(native_degrees) || !std::isfinite(total) || total > kGeometryTolerance - 1e-8)
-      throw GeometryPrecisionLimit("焊盘原生位置、角度与制造尺寸量化后的轮廓误差超过0.001mm");
+    // 形状近似与所有量化共享总预算；未近似对象仍沿用原1μm预算。
+    const double total = approximation_error + center_error + size_error + rotation_error;
+    const double limit = approximation_error > 0 ? kPadApproximationTolerance : kGeometryTolerance - 1e-8;
+    if (!std::isfinite(native_degrees) || !std::isfinite(total) || total > limit)
+      throw GeometryPrecisionLimit(approximation_error > 0 ? "焊盘形状近似与放置量化的总轮廓误差超过0.005mm" :
+          "焊盘原生位置、角度与制造尺寸量化后的轮廓误差超过0.001mm");
   };
   if (!stack) {
     check(pad.shape, pad.size, {}, 0);
@@ -288,7 +299,8 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
             std::hypot(actual.x - expected.x, actual.y - expected.y) > kGeometryTolerance - 1e-8)
           throw GeometryPrecisionLimit("多边形焊盘放置与顶点量化总误差超过0.001mm");
       }
-    } else if (layer.regular_present) check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius);
+    } else if (layer.regular_present)
+      check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius, layer.approximation_error_mm);
     for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
       if (*negative) check((*negative)->shape, (*negative)->size, (*negative)->offset, (*negative)->rotation,
                            (*negative)->chamfer_radius);

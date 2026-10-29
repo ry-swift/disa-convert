@@ -341,10 +341,16 @@ void native_chamfer_and_exact_round_caps() {
   (void)child(child(child(child(circle, "gpadstack"), "design_layer"), "regularpad"), "circle");
   rectangle.chamfer_x = rectangle.chamfer_y = 0.49;
   std::vector<FootprintDiagnostic> diagnostics;
+  const auto approximated = footprint_package_from_disa_records(source, diagnostics);
+  require(export_gftp(approximated).ok && std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) {
+    return d.severity == "warning" && d.code == "FOOTPRINT_PAD_APPROXIMATED";
+  }), "5μm内常规圆角焊盘可近似为原生圆并明确告警");
+  rectangle.chamfer_x = rectangle.chamfer_y = 0.48;
+  diagnostics.clear();
   footprint_package_from_disa_records(source, diagnostics);
   require(std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) {
     return d.code == "TARGET_SEMANTICS_UNCONFIRMED";
-  }), "一般圆角不能忽略剩余直边后伪装成圆或长圆");
+  }), "超出5μm的圆角焊盘仍须拒绝");
 }
 }  // namespace
 int main() {

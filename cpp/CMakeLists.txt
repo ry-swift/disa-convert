@@ -193,6 +193,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_footprint_font_tests tests/footprint_font_test.cpp)
   disa_converter_add_test(disa_converter_footprint_keepout_tests tests/footprint_keepout_test.cpp)
   disa_converter_add_test(disa_converter_pad_native_geometry_tests tests/pad_native_geometry_test.cpp)
+  disa_converter_add_test(disa_converter_pad_approximation_tests tests/pad_approximation_test.cpp)
   disa_converter_add_test(disa_converter_polygon_pad_guard_tests tests/polygon_pad_guard_test.cpp)
   disa_converter_add_test(disa_converter_drill_geometry_tests tests/drill_geometry_test.cpp)
   disa_converter_add_test(disa_converter_footprint_image_tests tests/footprint_image_test.cpp)
@@ -201,6 +202,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME disa_converter_pad_approximation_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pad-approximation.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_polygon_pad_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-polygon-pad-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_compatibility_readback

@@ -66,7 +66,7 @@ def straight_extent(reference, objects, depth=0, budget=None):
     return ordered[0], ordered[-1]
 
 
-def source_shape(node, objects):
+def source_shape(node, objects, approximate_regular_pad=False):
     if node.tag == "Polygon2D":
         from verify_polygon_pad import source_polygon
         return "custom", source_polygon(node, objects), (0, 0), 0.0
@@ -83,6 +83,8 @@ def source_shape(node, objects):
                 return "chamferedrect", (width, height, x), (origin[0] + shift[0], origin[1] + shift[1]), angle
             if x == y == min(width, height) / 2 and corners == ("Elliptic",) * 4:
                 return "circle" if width == height else "oval", (width, height), (origin[0] + shift[0], origin[1] + shift[1]), angle
+            if approximate_regular_pad and x == y and corners == ("Elliptic",) * 4:
+                return "rounded_rectangle", (width, height, x), (origin[0] + shift[0], origin[1] + shift[1]), angle
             raise ValueError("独立回读尚未实现此原生倒角焊盘")
         return "rectangle", (width, height), (origin[0] + shift[0], origin[1] + shift[1]), angle
     if node.tag == "Stroke":
@@ -129,6 +131,8 @@ def support(kind, size, angle, direction):
         return size[0] / 2
     if kind == "rectangle":
         return abs(axis[0]) * size[0] / 2 + abs(axis[1]) * size[1] / 2
+    if kind == "rounded_rectangle":
+        return abs(axis[0]) * (size[0] / 2 - size[2]) + abs(axis[1]) * (size[1] / 2 - size[2]) + size[2]
     if kind == "chamferedrect":
         return abs(axis[0]) * size[0] / 2 + abs(axis[1]) * size[1] / 2 - size[2] * min(map(abs, axis))
     radius = min(size) / 2
@@ -140,6 +144,8 @@ def _support_terms(kind, size, angle):
         return [], size[0] / 2
     if kind == "rectangle":
         return [rotate((size[0] / 2, 0), angle), rotate((0, size[1] / 2), angle)], 0
+    if kind == "rounded_rectangle":
+        return [rotate((size[0] / 2 - size[2], 0), angle), rotate((0, size[1] / 2 - size[2]), angle)], size[2]
     if kind == "chamferedrect":
         radius = size[2]
         return [rotate(vector, angle) for vector in ((size[0] / 2 - radius, 0),
@@ -188,12 +194,14 @@ def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
         return
     actual_kind, actual_size, actual_center, actual_angle = native_shape(actual)
     kind, size, center, angle = expected
-    if actual_kind != kind:
+    approximated = kind == "rounded_rectangle"
+    expected_kind = ("circle" if size[0] == size[1] else "oval") if approximated else kind
+    if actual_kind != expected_kind:
         raise ValueError("制造轮廓类型被改变")
     source_shift, target_shift = rotate(center, source_at[2]), rotate(actual_center, target_at[2])
     delta = tuple(target_at[axis] + target_shift[axis] - source_at[axis] - source_shift[axis] for axis in (0, 1))
     error = contour_error(actual_kind, actual_size, target_at[2] + actual_angle, kind, size, source_at[2] + angle, delta)
-    close(error, 0, "制造整周轮廓最大误差", 0.001)
+    close(error, 0, "制造整周轮廓最大误差", 0.005 if approximated else 0.001)
 
 
 def shape_child(node):
@@ -246,7 +254,7 @@ def layer_pairs(source_stack, native_stack, objects):
             if len(geometries) != 1:
                 raise ValueError("独立回读尚未实现复合焊盘")
             geometry = objects[(geometries[0].text or "").strip()]
-            expected = source_shape(geometry, objects)
+            expected = source_shape(geometry, objects, source_role == "RegularPad")
             if expected[0] != "custom" and name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
                 empty_paste = True
                 continue

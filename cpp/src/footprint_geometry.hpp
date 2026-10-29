@@ -10,6 +10,8 @@
 
 namespace disa_converter::detail {
 
+inline constexpr double kPadApproximationTolerance = 0.005;
+
 std::string stamp_or_stable_uuid(const std::optional<std::string>& uuid, std::string_view footprint_name,
                                  std::string_view kind, std::string_view id);
 std::optional<std::string> derived_stamp(const std::optional<std::string>& source_stamp,
@@ -20,7 +22,7 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
     const DisaSymbolMaps& curves,
     const DisaFootprintRecordSet& records,
-    std::vector<FootprintDiagnostic>& diagnostics);
+    std::vector<FootprintDiagnostic>& diagnostics, bool approximate_regular_pad = false);
 std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,

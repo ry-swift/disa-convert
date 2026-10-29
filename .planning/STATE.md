@@ -9,6 +9,8 @@ last_updated: "2026-10-29"
 
 ## Current Position
 
+- 2026-10-29：按用户批准补齐常规四角等半径圆角焊盘的5μm有界circle/oval近似；IR贯通解析偏差并与最终放置量化合并计费，孔/热焊/隔离维持精确规则，新增明确告警和原始圆角整周回读。真实SOP_8的8焊盘、24层轮廓通过，最大偏差0.00207106781186542mm，源未改；fresh Release、UTF-8环境最终74/74 CTest、schema、smoke、14 DSYM/BUSPCI及扫描/diff通过。初轮旧测试GBK解码失败及GCC16既有告警/内存重试见quick/261029-rounded-pad-approximation/SUMMARY.md；182项运行文件及CLI无漂移，Genesis未验，AOCI入口缺失待维护，未提交。
+
 - 2026-10-29：完成单Shape、无内洞直线凸/凹多边形焊盘，原生custom/gr_line及完整边界独立回读贯通。27项合成验证、fresh构建、schema、smoke、14 DSYM/BUSPCI与扫描通过；最终全量CTest71/72，旧诊断预算用例间歇失败后单独复跑通过，未改该用例。真实多边形生产样本/Genesis未验，AOCI入口不可用待维护；保留并行修改，未提交。见quick/261029-polygon-pad/SUMMARY.md。
 - 2026-10-29：完成本轮原始DISA兼容与全量文件验收，7085份中7007份生成及独立回读通过（2971 DSYM、4036 DFOO），剩78份逐项阻塞；相对6541基线新增466、零回退，源集合/SHA及最终CLI未变。默认兼容零长引脚、Rectangle引用、隐藏零字号、占位倒角、点笔画、窄规则回走及Netport/多子件属性。fresh构建、70/70 CTest、schema、smoke、14DSYM/BUSPCI、10组Genesis原生栈样本与扫描/diff通过。结果在`E:/ry/disa/DISA_converted/20261029-final`，详见quick/261029-mh5-disa/261029-mh5-SUMMARY.md；Genesis界面未验收，AOCI入口不可用待维护。外部流程已提交d33340e并暂存后续改动，保留其状态，不推送。
 - 2026-10-29：按用户确认支持Drawing静态绘图导出，保留图形/文字/已支持属性和用途，排除BOM/上板，仅隐藏合成Reference/Value，并明确告警原生模板行为未验证。保留并行Netflag改动后重新fresh Release/Werror，64/64 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；74份原始Drawing中39份转换及独立回读通过，35份因活动SymbolAttachment拒绝，0回读失败，源未改；两份真实图框通过。159项源码/CMake/测试/脚本路径及SHA前后0漂移，最终CLI SHA256为4d695416f8ec78b91711892d168d9e3b326e38ec88fd8164d2534b4e6b5a5c69。见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md；本任务代理未stage/commit/push，保留外部已暂存内容，Genesis行为未验证，AOCI维护因工具入口不可用待办。

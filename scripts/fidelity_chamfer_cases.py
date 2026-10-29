@@ -113,7 +113,7 @@ def run_chamfer_cases(directory, convert, rejected_tree, cli):
             tree.remove(children(tree, 'zone')[0])
         rejected_tree(output, source, missing_fragment)
     source = directory / 'non-equivalent-round-corners.dfoo'
-    source.write_text(pad_source().replace('</Rectangle>', corner_fields('0.49', '0.49', ('Elliptic',) * 4) + '</Rectangle>', 1), encoding='utf-8')
+    source.write_text(pad_source().replace('</Rectangle>', corner_fields('0.48', '0.48', ('Elliptic',) * 4) + '</Rectangle>', 1), encoding='utf-8')
     target = directory / 'non-equivalent-round-corners.gftp'
     result = subprocess.run([str(cli), 'convert', '--input', str(source), '--input-format', 'disa-xml-dfoo',
                              '--output', str(target)], capture_output=True, text=True, encoding='utf-8')

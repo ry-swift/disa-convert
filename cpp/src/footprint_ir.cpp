@@ -166,16 +166,16 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         continue;
       }
       for (const auto& layer_shape : stack->second->layer_pad_shapes) {
-        const auto projection = [&](const std::string& reference) -> std::optional<FootprintPadShapeIR> {
+        const auto projection = [&](const std::string& reference, bool approximate = false) -> std::optional<FootprintPadShapeIR> {
           if (reference.empty()) return std::nullopt;
           const auto shape = pad_shapes.find(reference);
           if (shape != pad_shapes.end())
-            return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, records, diagnostics);
+            return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, records, diagnostics, approximate);
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE", "焊盘形状引用不存在: " + reference,
                                          "$.PadStack." + stack->second->id));
           return std::nullopt;
         };
-        const auto regular = projection(layer_shape.regular_pad);
+        const auto regular = projection(layer_shape.regular_pad, true);
         const auto thermal = projection(layer_shape.thermal_pad);
         const auto anti = projection(layer_shape.anti_pad);
         if ((thermal && thermal->shape == "custom") || (anti && anti->shape == "custom")) {
@@ -208,7 +208,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const FootprintPadStackLayerIR projected{.layer = layer, .size = shape.size, .offset = shape.offset,
           .shape = shape.shape, .regular_present = regular.has_value(), .thermal_pad = thermal, .anti_pad = anti,
           .regular_source_id = shape.source_id, .rotation = shape.rotation, .chamfer_radius = shape.chamfer_radius,
-          .outline = shape.outline};
+          .outline = shape.outline, .approximation_error_mm = shape.approximation_error_mm};
         layer_shapes.push_back(projected);
         if (layer_shape.layer == "MultipleLayer") {
           for (const auto* outside : {"F.Cu", "B.Cu"}) {
