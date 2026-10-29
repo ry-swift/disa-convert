@@ -22,17 +22,35 @@ def curve_endpoint_source(reference, objects, first, budget, depth=0):
         return None, point(node, "StartPoint") == point(node, "EndPoint")
     if node.tag == "Polycurve2D":
         references = [(ref.text or "").strip() for ref in node.findall("Curve")]
-        for ref in references if first else reversed(references):
-            scale, source_noop = curve_endpoint_source(ref, objects, first, budget, depth + 1)
-            # 首项零长Line留下精确锚点；末项无操作段不改变已有计算末点。
-            if first or not source_noop:
-                return scale, source_noop
-        return None, bool(references)
+        if references:
+            scale, source_noop = curve_endpoint_source(references[0 if first else -1], objects, first, budget, depth + 1)
+            if source_noop:
+                source_noop = all(curve_endpoint_source(ref, objects, first, budget, depth + 1)[1]
+                                  for ref in references)
+            # 尾零长Line现在锚定实际末点；身份与有效端点来源不能相互替代。
+            return scale, source_noop
+        return None, False
     return None, False
+
+
+def validate_arc_parameters(center, rx, ry, angle, start, end):
+    sweep = end - start
+    if (any(not math.isfinite(value) for value in (*center, rx, ry, angle, start, end, sweep)) or
+            min(rx, ry) <= 0 or sweep == 0 or abs(sweep) > math.tau + 1e-12):
+        raise ValueError("源圆弧参数非法或扫角超过一周")
+    full = exact_turn(start, end)
+    if not full and abs(abs(sweep) - math.tau) <= 1e-12:
+        raise ValueError("源端角不能严格证明整周，不能把微开口闭合")
+    endpoints = [rotate((rx * math.cos(value), ry * math.sin(value)), angle) for value in (start, end)]
+    endpoints = [tuple(center[axis] + p[axis] for axis in (0, 1)) for p in endpoints]
+    if not full and endpoints[0] == endpoints[-1]:
+        raise ValueError("源非整周圆弧的计算端点发生碰撞")
+    return full
 
 
 def _arc(center, rx, ry, angle, start, end, error=ERROR):
     radius = max(rx, ry)
+    full = validate_arc_parameters(center, rx, ry, angle, start, end)
     step = 2 * math.acos(max(-1, 1 - error / radius)) if radius > error else math.pi / 4
     count = max(4, math.ceil(abs(end - start) / min(step, math.pi / 4)))
     if count > 65536:
@@ -42,8 +60,10 @@ def _arc(center, rx, ry, angle, start, end, error=ERROR):
         t = start + (end - start) * index / count
         x, y = rotate((rx * math.cos(t), ry * math.sin(t)), angle)
         result.append((center[0] + x, center[1] + y))
-    if exact_turn(start, end):
+    if full:
         result[-1] = result[0]
+    elif result[0] == result[-1]:
+        raise ValueError("源非整周圆弧的计算端点发生碰撞")
     return result
 
 

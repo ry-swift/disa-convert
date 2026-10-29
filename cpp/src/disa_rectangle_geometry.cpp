@@ -53,6 +53,13 @@ std::vector<Point2D> rectangle_outline(const DisaSymbolRectangleRecord& r,
     if (max_segments < 4) throw GeometryResourceLimit("矩形轮廓超过曲线分段预算");
     std::vector<Point2D> points(corners.begin(), corners.end());
     points.push_back(points.front());
+    if (r.width > 0 && r.height > 0) {
+      try { validate_simple_polygon(points, remaining_work); }
+      catch (const GeometryResourceLimit&) { throw; }
+      catch (const std::runtime_error& e) {
+        throw GeometryPrecisionLimit(std::string("矩形计算或量化不能保留二维轮廓: ") + e.what());
+      }
+    }
     return points;
   }
   const auto required = std::ceil((pi / 2) * std::sqrt(std::max(r.chamfer_x, r.chamfer_y) / (8 * 0.0009)));
@@ -65,10 +72,15 @@ std::vector<Point2D> rectangle_outline(const DisaSymbolRectangleRecord& r,
   std::size_t local_work = kGeometryMaxWork;
   auto& work = remaining_work ? *remaining_work : local_work;
   std::vector<Point2D> points;
+  Point2D first_local{}, previous_local{};
   const auto append = [&](Point2D local) {
     if (work == 0) throw GeometryResourceLimit("矩形圆角超过共享8M工作预算");
     --work;
     const auto point = rotate_translate(local, r.position, r.rotation);
+    if (points.empty()) first_local = local;
+    else if (same(points.back(), point) && !same(previous_local, local))
+      throw GeometryPrecisionLimit("矩形坐标计算吞掉非零轮廓边");
+    previous_local = local;
     if (points.empty() || !same(points.back(), point)) {
       if (points.size() > max_segments) throw GeometryResourceLimit("矩形轮廓超过曲线分段预算");
       points.push_back(point);
@@ -92,11 +104,17 @@ std::vector<Point2D> rectangle_outline(const DisaSymbolRectangleRecord& r,
     }
     append(outgoing[i]);
   }
+  if (!same(previous_local, first_local) && same(points.back(), points.front()))
+    throw GeometryPrecisionLimit("矩形坐标计算吞掉非零闭合边");
   if (!same(points.front(), points.back())) {
     if (points.size() > max_segments) throw GeometryResourceLimit("矩形闭合轮廓超过曲线分段预算");
     points.push_back(points.front());
   }
-  validate_simple_polygon(points);
+  try { validate_simple_polygon(points, &work); }
+  catch (const GeometryResourceLimit&) { throw; }
+  catch (const std::runtime_error& e) {
+    throw GeometryPrecisionLimit(std::string("矩形计算或量化不能保留二维轮廓: ") + e.what());
+  }
   return points;
 }
 }  // namespace disa_converter::detail

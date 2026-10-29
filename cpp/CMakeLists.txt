@@ -81,12 +81,14 @@ add_library(disa_converter_core STATIC
   src/disa_reference_graph.cpp
   src/disa_xml.cpp
   src/disa_symbol_package.cpp
+  src/disa_symbol_attachment.cpp
   src/disa_symbol_geometry.cpp
   src/disa_symbol_curves.cpp
   src/disa_polygon_validation.cpp
   src/disa_symbol_fidelity.cpp
   src/disa_symbol_ellipse.cpp
   src/disa_geometry.cpp
+  src/disa_curve_closure.cpp
   src/disa_rectangle_geometry.cpp
   src/gsym_exporter.cpp
   src/disa_footprint_xml.cpp
@@ -178,6 +180,9 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_resource_budget_tests tests/resource_budget_test.cpp)
   disa_converter_add_test(disa_converter_geometry_budget_tests tests/geometry_budget_test.cpp)
   disa_converter_add_test(disa_converter_geometry_precision_tests tests/geometry_precision_test.cpp)
+  disa_converter_add_test(disa_converter_outline_closure_tests tests/outline_closure_test.cpp)
+  disa_converter_add_test(disa_converter_curve_closure_core_tests tests/curve_closure_core_test.cpp)
+  disa_converter_add_test(disa_converter_natural_topology_tests tests/natural_topology_test.cpp)
   disa_converter_add_test(disa_converter_arc_compatibility_tests tests/arc_compatibility_test.cpp)
   disa_converter_add_test(disa_converter_arc_closure_identity_tests tests/arc_closure_identity_test.cpp)
   disa_converter_add_test(disa_converter_symbol_font_tests tests/symbol_font_test.cpp)
@@ -204,8 +209,12 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-fidelity-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_graphic_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-graphic-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_outline_closure_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-outline-closure-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_drawing_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-drawing-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_attachment_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attachment-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_netflag_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-netflag-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_forward_corpus_tests

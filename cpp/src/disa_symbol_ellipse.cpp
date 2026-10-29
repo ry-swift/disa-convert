@@ -63,6 +63,12 @@ std::optional<SymbolGraphic> ellipse_graphic(const DisaSymbolEllipseRecord& elli
     graphic.points.push_back(point);
   }
   graphic.points.push_back(graphic.points.front());
+  // 椭圆天然是简单二维环，首尾相同仍不足以排除计算或量化后塌成往返线。
+  try { validate_simple_polygon(graphic.points); }
+  catch (const GeometryResourceLimit& e) { return fail("RESOURCE_LIMIT_EXCEEDED", e.what()); }
+  catch (const std::runtime_error& e) {
+    return fail("TARGET_PRECISION_LIMIT", std::string("椭圆计算或量化不能保留二维轮廓: ") + e.what());
+  }
   if (diagnostics) diagnostics->push_back({"warning", "SYMBOL_ELLIPSE_APPROXIMATED",
       "Ellipse converted to a closed polyline with contour error <= 0.001 mm.", path});
   return graphic;

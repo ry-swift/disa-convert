@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -31,6 +32,16 @@ struct SemanticRegionRules {
   std::vector<std::string> prohibited_options;
 };
 
+struct SemanticAttachmentMetadata {
+  std::string source;
+  std::string board;
+  bool mirror = false;
+  bool keep_ratio = false;
+  double x = 0, y = 0, width = 0, height = 0, rotation = 0;
+  double chamfer_x = 0, chamfer_y = 0;
+  std::array<std::string, 4> corners;
+};
+
 struct SemanticObject {
   std::string source_type;
   std::string source_id;
@@ -49,6 +60,7 @@ struct SemanticObject {
   std::optional<bool> image_mirrored;
   std::optional<bool> image_keep_ratio;
   std::optional<std::string> purpose;
+  std::optional<SemanticAttachmentMetadata> attachment;
 };
 
 struct SemanticProperties {

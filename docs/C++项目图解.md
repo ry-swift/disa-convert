@@ -426,7 +426,9 @@ flowchart TD
 
 目标归档为 `E:/ry/disa/DISA_XML/DISA_XML/video/needSupportSymbols/lib_dra_nova.fps.zip`，其中148个GFTP/GPAD样例是hide、theramlpad/antipad、原五层zone及Keepout的既有结构依据。2026-10-27用户补充确认GFTP以KiCad footprint语法为基底、个别字段变化；三类业务Fill及本轮MultipleLayer、顶底阻焊Fill均沿用实心fp_poly及源层名，不把Place_Bound/Dfa_Bound猜成这些层，也不猜subclass编号。MultipleLayer名称保留不代表已验收全铜层执行，阻焊制造行为同样需工具方消费验收。独立偏移复用仓库历史offsetX/Y写出形式；本轮不以目标样例或本机回读作为实施前置。
 
-坐标、半径、字体尺寸统一六位小数量化并去尾零，折线、圆、面内外环、孔关系和分解面积与打印共用规则；制造整数、四位角度和符号文字十分之一度编码保持。闭环吸附用于严格整周曲线、明确Polygon外/内环或源首末身份相同的Polycurve，且须有计算端来源，界限为min(1e-7mm,64×epsilon×S)；仅移动计算端，位移计入0.001mm总预算，精确Line锚点保持。源角差用无损余项确认，计算后的首尾相等也不能证明原始曲线闭合。混合Polycurve按源Line起终点严格相等识别无操作子段，仍检查连续性与计算误差来源；全链退化为点、量化吞掉真实短边或把开放首尾闭合时继续阻断。固定1e-9连续性容差不能证明一个独立源点可被省略。精确整数面积继续保留平移、乘积、累加及总和溢出阻断，六位网格的保守跨度界约3037mm，不用宽松面积容差替代。
+坐标、半径、字体尺寸统一六位小数量化并去尾零，折线、圆、面内外环、孔关系和分解面积与打印共用规则；制造整数、四位角度和符号文字十分之一度编码保持。符号、Drawing和封装共用源闭环身份、显式锚点与有效采样端来源。精确源锚点优先且冲突拒绝；零长Line与嵌套链不能抹去源锚点，精确内部接点不能以固定1e-9阈值合并。每个计算端仅在其自身min(1e-7mm,64×epsilon×max(1,S))界内修正，位移计入0.001mm总预算，并检查修正不压塌非零邻边。
+
+ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer和PinSolderingLayer的FootprintLine必须闭合；仅当前实例允许机器界内的近闭合计算残差规范化，并输出含源路径、间隙、位移与上界的FOOTPRINT_CLOSURE_NORMALIZED告警。普通开放图形仍须保留源身份，非整周Arc/EllipticArc即使计算首尾相同也不能作为闭环发布。椭圆、正宽高矩形和正多边形须保留二维简单环拓扑，一般自交笔画不受此简单环限制。Polygon2D按4001.11 §4.6.3.3表19对开放的Outline/Hole自动补边，计算微隙修正与该补边语义分别处理；源Tolerance字段不据此获得新的执行含义。精确整数面积继续保留平移、乘积、累加及总和溢出阻断，六位网格的保守跨度界约3037mm，不用宽松面积容差替代。
 
 2026-10-28按用户指定的`needSupportSymbols/lib_dra_nova.fps/lib_dra_nova.fps`完成静态格式取证：72份GPAD中23个钻孔块、76份压缩GFTP中26个内嵌钻孔块，合计49块仅有圆孔type 0和槽孔type 1。rectangle/square出现于铜形状及掩膜，301份gfsm也是热焊盘图形，均不能补证矩形孔类型。目录无GSYM及特殊Purpose目标例子；这只说明样例未涵盖，不能推断目标软件不支持。原生矩形孔枚举/节点或目标解析代码、特殊Purpose的实际网络/层次/模板合同仍需提供；本轮细化诊断，未以新增拒绝宣称功能完成。
 

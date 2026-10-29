@@ -89,11 +89,12 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   std::vector<Reference> result;
   if (object.type == "Symbol")
     append_nested_refs(document, object.node, "SubPart", "Shapes",
-                       {"Pin", "SymbolShape", "SymbolText", "Text2D", "SymbolAttribute"}, result);
+                       {"Pin", "SymbolShape", "SymbolText", "Text2D", "SymbolAttribute", "SymbolAttachment"}, result);
   else if (object.type == "Pin") {
     append_refs(document, object.node, "PinName", {"SymbolAttribute"}, result);
     append_refs(document, object.node, "PinNumber", {"SymbolAttribute"}, result);
   } else if (object.type == "SymbolAttribute") append_refs(document, object.node, "Text", {"Text2D"}, result);
+  else if (object.type == "SymbolAttachment") append_refs(document, object.node, "Board", {"Rectangle"}, result);
   else if (object.type == "Text2D") append_refs(document, object.node, "FontDefinition", {"FontDefinition"}, result);
   else if (object.type == "SymbolText") append_refs(document, object.node, "Text", {"Text2D"}, result);
   else if (object.type == "SymbolShape")
@@ -279,6 +280,11 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
          .fill_visible = detail::disa_xml_bool(*document, node, "FillVisible"),
          .line_color = detail::disa_color(*document, node, "LineColor"),
          .fill_color = detail::disa_color(*document, node, "FillColor")});
+    else if (object.type == "SymbolAttachment") package.attachments.push_back({
+        .id = id, .board = detail::disa_xml_text(*document, node, "Board").value_or(""),
+        .source = detail::disa_xml_text(*document, node, "Source").value_or(""),
+        .mirror = detail::disa_xml_bool(*document, node, "Mirror").value_or(false),
+        .keep_ratio = detail::disa_xml_bool(*document, node, "KeepRatio").value_or(false)});
     else if (object.type == "Pin") {
       const auto location = point(*document, node, "Location");
       package.pins.push_back({.id = id,

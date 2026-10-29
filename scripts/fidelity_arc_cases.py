@@ -84,7 +84,8 @@ def _source_noop_cases():
         f'<Radius>1</Radius><StartAngle>{math.pi / 2}</StartAngle><EndAngle>{math.pi}</EndAngle></Arc2D>')
     objects['last'] = line('last', (-1, 0), (-1, 0))
     objects['outer'] = chain('outer', ('arc', 'last', 'last'))
-    assert source_outline('outer', objects) == source_outline('arc', objects)
+    anchored, raw = source_outline('outer', objects), source_outline('arc', objects)
+    assert anchored[:-1] == raw[:-1] and anchored[-1] == (-1, 0), '尾零长Line须保留精确源锚点'
     objects['edge'] = line('edge', (-1, 0), (0, 1))
     objects['outer'] = chain('outer', ('arc', 'edge'))
     ordinary = source_outline('outer', objects)
@@ -94,7 +95,12 @@ def _source_noop_cases():
     objects['outer'] = chain('outer', ('edge', 'last'))
     objects['edge'] = line('edge', (0, 0), (0, 1e-10))
     objects['last'] = line('last', (0, 1e-10), (0, 1e-10))
-    assert source_outline('outer', objects, explicit_closed=True) == [(0, 0), (0, 1e-10)]
+    try:
+        source_outline('outer', objects, explicit_closed=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('真实非零短边被六位网格吞掉时必须拒绝，不能由面语义消除')
 
 
 def run_arc_cases(directory, convert, rejected_tree, cli):

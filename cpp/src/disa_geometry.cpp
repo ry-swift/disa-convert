@@ -12,13 +12,6 @@ void finite(Point2D point) {
 }
 // 留出目标量化与浮点预算；禁止用固定段数承诺固定误差。
 constexpr double chord_budget = 0.0009;
-bool within_computed_endpoint_error(Point2D a, Point2D b, double scale) {
-  if (!std::isfinite(scale)) return false;
-  const auto displacement = std::hypot(b.x - a.x, b.y - a.y);
-  const auto bound = std::min(1e-7, 64 * std::numeric_limits<double>::epsilon() * std::max(1.0, scale));
-  const auto total = chord_budget + displacement + std::sqrt(2.0) * 0.5 / kSExprDecimalScale + 0.00002;
-  return displacement <= bound && total <= kGeometryTolerance;
-}
 void spend_work(std::size_t& remaining, std::size_t amount) {
   if (amount > remaining) throw GeometryResourceLimit("曲线计算超过 8M 步工作量预算");
   remaining -= amount;
@@ -30,6 +23,15 @@ double distance_to_segment(Point2D p, Point2D a, Point2D b) {
   return std::hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 }  // namespace
+double computed_endpoint_error_bound(double scale) {
+  return std::min(1e-7, 64 * std::numeric_limits<double>::epsilon() * std::max(1.0, scale));
+}
+bool within_computed_endpoint_error(Point2D point, Point2D anchor, double scale) {
+  if (!std::isfinite(scale)) return false;
+  const auto displacement = std::hypot(anchor.x - point.x, anchor.y - point.y);
+  const auto total = chord_budget + displacement + std::sqrt(2.0) * 0.5 / kSExprDecimalScale + 0.00002;
+  return displacement <= computed_endpoint_error_bound(scale) && total <= kGeometryTolerance;
+}
 ArcAngles normalize_arc_angles(double begin, double end, double max_radius, Point2D center) {
   constexpr double tau = 6.28318530717958647692;
   const auto sweep = end - begin;
@@ -87,7 +89,12 @@ bool snap_computed_ring_endpoints(std::vector<Point2D>& points, double scale, bo
   finite(points.front());
   finite(points.back());
   if (!within_computed_endpoint_error(points.front(), points.back(), scale)) return false;
-  // 调用方必须先证明闭环身份及端点来自计算，不能按距离关闭普通开放曲线。
+  const auto same = [](Point2D a, Point2D b) { return a.x == b.x && a.y == b.y; };
+  const auto moved = computed_start ? points.front() : points.back();
+  const auto anchor = computed_start ? points.back() : points.front();
+  const auto neighbor = computed_start ? points[1] : points[points.size() - 2];
+  if (!same(moved, neighbor) && same(anchor, neighbor)) return false;
+  // 调用方须证明闭合语义及计算来源；吸附不能压塌原非零邻边。
   if (computed_start) points.front() = points.back();
   else points.back() = points.front();
   return true;
@@ -130,6 +137,8 @@ std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, dou
       radius * std::max({1.0, std::abs(begin), std::abs(begin + sweep)})});
   if (full_circle && !snap_computed_ring_endpoints(out, scale))
     throw GeometryPrecisionLimit("整圆计算端点差异超出闭环吸附误差界");
+  if (!full_circle && out.front().x == out.back().x && out.front().y == out.back().y)
+    throw GeometryPrecisionLimit("开放圆弧计算端点发生碰撞，不能将源开口当作闭环");
   return out;
 }
 std::vector<Point2D> sample_bezier(std::span<const Point2D> controls, std::size_t max_segments,
@@ -192,21 +201,43 @@ std::vector<Point2D> sample_bezier(std::span<const Point2D> controls, std::size_
 }
 void append_connected(std::vector<Point2D>& result, std::span<const Point2D> segment,
                       std::size_t max_segments, bool source_zero_line,
-                      std::optional<double> previous_computed_scale) {
+                      std::optional<double> previous_computed_scale,
+                      std::optional<double> next_computed_scale,
+                      std::optional<Point2D> previous_anchor,
+                      std::optional<Point2D> next_anchor) {
   validate_geometry_segments(max_segments);
   if (segment.empty() || (!source_zero_line && segment.size() < 2)) throw std::runtime_error("曲线缺少端点");
   for (const auto p : segment) finite(p);
-  if (!result.empty() &&
-      std::hypot(result.back().x - segment.front().x, result.back().y - segment.front().y) > 1e-9)
-    throw std::runtime_error("Polycurve2D 的有序曲线端点不连续");
+  const auto same = [](Point2D a, Point2D b) { return a.x == b.x && a.y == b.y; };
   if (source_zero_line) {
     if (segment.size() > 2 || segment.front().x != segment.back().x || segment.front().y != segment.back().y)
       throw std::runtime_error("源零长Line标记不能用于非零曲线");
-    if (!result.empty() && (result.back().x != segment.front().x || result.back().y != segment.front().y) &&
-        (!previous_computed_scale ||
-         !within_computed_endpoint_error(result.back(), segment.front(), *previous_computed_scale)))
-      throw GeometryPrecisionLimit("源零长Line与前端点不严格相等，且无圆弧计算误差依据");
-    // 连续性阈值不是误差依据；仅严格同点或已证实的计算残差可省略无操作边。
+    next_computed_scale = std::nullopt;
+  }
+  if (!result.empty()) {
+    if (previous_anchor && next_anchor && !same(*previous_anchor, *next_anchor)) {
+      if (source_zero_line)
+        throw GeometryPrecisionLimit("源零长Line与前端点的可证源锚不一致，不能省略源点");
+      throw std::runtime_error("Polycurve2D 的可证源接点不一致");
+    }
+    const auto anchor = previous_anchor ? *previous_anchor : next_anchor ? *next_anchor :
+        next_computed_scale ? result.back() : segment.front();
+    const auto eligible = [&](Point2D point, std::optional<double> scale) {
+      return same(point, anchor) || (scale && within_computed_endpoint_error(point, anchor, *scale));
+    };
+    if (!eligible(result.back(), previous_computed_scale) || !eligible(segment.front(), next_computed_scale)) {
+      if (previous_computed_scale || next_computed_scale || source_zero_line)
+        throw GeometryPrecisionLimit("曲线接缝缺少匹配的计算来源或超出各端机器误差界");
+      throw std::runtime_error("Polycurve2D 的精确有序曲线端点不连续");
+    }
+    if (segment.size() > 1 && !same(segment.front(), segment[1]) && same(anchor, segment[1]))
+      throw GeometryPrecisionLimit("接缝规范化会压塌真实非零后边");
+    if (result.size() > 1 && !same(result.back(), result[result.size() - 2]) &&
+        same(anchor, result[result.size() - 2]))
+      throw GeometryPrecisionLimit("接缝规范化会压塌真实非零前边");
+    result.back() = anchor;
+  }
+  if (source_zero_line) {
     if (result.empty()) result.push_back(segment.front());
     return;
   }

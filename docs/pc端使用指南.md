@@ -185,7 +185,9 @@ python scripts/repair_disa_geometric_copies.py "<输入副本目录>" "<下一�
 
 依据4001.1、11、21、22、23五份2025规范核对，211字段/13枚举/45根声明是识别基线。全部对象及字段组的实现、代码缺口、目标证据和源约束见[标准覆盖清单](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-stdout 2.0、退出码分类和产物命名保留，输入默认32MiB、总输出256MiB。圆/矩形/直线Stroke及四角等距切角焊盘使用共同角度基准；单圆孔、精确长圆槽孔、直角矩形孔分别使用原生drill type 0/1/3，非圆孔栈为slot。共轴时各层与孔可有独立中心，使用原有offsetX/offsetY输出，并按共同局部角处理90°换轴，量化后全局位置、方向和尺寸合计误差不超过0.001mm。Fill保留原五层zone，PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer及顶底阻焊层使用源层名实心fp_poly与面洞分片。GSYM/GFTP坐标、半径和字体尺寸统一六位小数并去尾零；角度四位、制造整数和符号文字编码不变。计算接缝仅在明确闭环身份和机器误差界内处理，开放曲线与真实短边不自动修复。真正非共轴旋转、多孔、一般圆角或切角孔、异形孔仍明确失败。DFOO文字及原生property合同保持；转换生成、独立回读与目标软件消费效果分别验收。
+stdout 2.0、退出码分类和产物命名保留，输入默认32MiB、总输出256MiB。圆/矩形/直线Stroke及四角等距切角焊盘使用共同角度基准；单圆孔、精确长圆槽孔、直角矩形孔分别使用原生drill type 0/1/3，非圆孔栈为slot。共轴时各层与孔可有独立中心，使用原有offsetX/offsetY输出，并按共同局部角处理90°换轴，量化后全局位置、方向和尺寸合计误差不超过0.001mm。Fill保留原五层zone，PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer及顶底阻焊层使用源层名实心fp_poly与面洞分片。GSYM/GFTP坐标、半径和字体尺寸统一六位小数并去尾零；角度四位、制造整数和符号文字编码不变。
+
+符号、Drawing和封装统一检查源闭环身份与计算接缝，保留精确源锚点和非零短边。四个标准轮廓层ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSolderingLayer的线条必须闭合；机器误差界内的实例级规范化产生FOOTPRINT_CLOSURE_NORMALIZED告警，源文件保持。普通开放图形、非整周圆弧和二维图形退化继续阻断，Polygon2D外/内环仍按标准自动补边。真正非共轴旋转、多孔、一般圆角或切角孔、异形孔仍明确失败。DFOO文字及原生property合同保持；转换生成、独立回读与目标软件消费效果分别验收。
 
 LineVisible=false不再被非透明线色覆盖；关闭或全透明填充使用不带颜色的type none，全隐藏图形先校验再省略。Fill曲面允许总轮廓误差不超过0.001mm并验证孔洞和连通性；Keepin输出中性边界与完整规则property，不生成相反禁布或实心填充。真实源原样验收，保留精确诊断及源哈希，不清洗输入或把拒绝计作转换成功。
 

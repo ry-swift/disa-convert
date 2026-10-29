@@ -1,4 +1,5 @@
 #include "disa_symbol_geometry.hpp"
+#include "disa_curve_closure.hpp"
 #include "disa_geometry.hpp"
 
 #include <algorithm>
@@ -52,6 +53,8 @@ std::vector<Point2D> elliptic_arc_points(const DisaSymbolEllipticArcRecord& arc,
       throw GeometryPrecisionLimit(std::string("整椭圆采样不能保留闭环拓扑: ") + error.what());
     }
   }
+  if (!full_circle && points.front().x == points.back().x && points.front().y == points.back().y)
+    throw GeometryPrecisionLimit("开放椭圆弧计算端点发生碰撞，不能将源开口当作闭环");
   return points;
 }
 }  // namespace
@@ -63,7 +66,8 @@ CurveEndpoint curve_endpoint(const std::string& ref, const DisaSymbolMaps& maps,
   if (const auto found = maps.arcs.find(ref); found != maps.arcs.end()) {
     const auto& arc = *found->second;
     return {.computed_scale = std::max({1.0, std::abs(arc.center.x), std::abs(arc.center.y),
-        arc.radius * std::max({1.0, std::abs(arc.start_angle), std::abs(arc.end_angle)})})};
+        arc.radius * std::max({1.0, std::abs(arc.start_angle), std::abs(arc.end_angle)})}),
+        .anchor = curve_source_anchor(ref, maps, first, work, depth)};
   }
   if (const auto found = maps.elliptic_arcs.find(ref); found != maps.elliptic_arcs.end()) {
     const auto& arc = *found->second;
@@ -73,16 +77,25 @@ CurveEndpoint curve_endpoint(const std::string& ref, const DisaSymbolMaps& maps,
   }
   if (const auto line = maps.line_segments.find(ref); line != maps.line_segments.end())
     return {.source_zero_line = line->second->start.x == line->second->end.x &&
-                                line->second->start.y == line->second->end.y};
+                                line->second->start.y == line->second->end.y,
+            .anchor = first ? line->second->start : line->second->end};
+  if (const auto bezier = maps.beziers.find(ref); bezier != maps.beziers.end()) {
+    if (!bezier->second->points.empty())
+      return {.anchor = first ? bezier->second->points.front() : bezier->second->points.back()};
+    return {};
+  }
   const auto polycurve = maps.polycurves.find(ref);
   if (polycurve != maps.polycurves.end() && !polycurve->second->curves.empty()) {
     const auto& curves = polycurve->second->curves;
+    std::optional<Point2D> trailing_anchor;
     for (std::size_t i = 0; i < curves.size(); ++i) {
       const auto endpoint = curve_endpoint(curves[first ? i : curves.size() - 1 - i], maps, work, first, depth + 1);
-      // 起始零长Line留下精确锚点；末尾无操作段不改变前一实际端点的计算来源。
-      if (first || !endpoint.source_zero_line) return endpoint;
+      // 零长Line接点已锚定实际采样末点，不能再把它当作可移动的计算端。
+      if (first) return endpoint;
+      if (!endpoint.source_zero_line) return trailing_anchor ? CurveEndpoint{.anchor = trailing_anchor} : endpoint;
+      if (!trailing_anchor) trailing_anchor = endpoint.anchor;
     }
-    return {.source_zero_line = true};
+    return {.source_zero_line = true, .anchor = trailing_anchor};
   }
   return {};
 }
@@ -114,6 +127,12 @@ std::vector<Point2D> ngon_points(const DisaSymbolNgonRecord& ngon, std::size_t m
   for (std::size_t i = 0; i < count; ++i)
     points.push_back(circle_point(ngon.center, radius, ngon.rotation + 2 * pi * static_cast<double>(i) / ngon.sides));
   points.push_back(points.front());
+  try { validate_simple_polygon(points); }
+  catch (const GeometryResourceLimit&) { throw; }
+  catch (const GeometryPrecisionLimit&) { throw; }
+  catch (const std::runtime_error& error) {
+    throw GeometryPrecisionLimit(std::string("正多边形计算不能保留二维闭环拓扑: ") + error.what());
+  }
   return points;
 }
 
@@ -136,7 +155,7 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
     return sample_bezier(bezier->second->points, max_segments, &remaining_work);
   if (const auto polycurve = maps.polycurves.find(reference); polycurve != maps.polycurves.end()) {
     std::vector<Point2D> points;
-    std::optional<double> previous_computed_scale;
+    CurveEndpoint previous;
     for (const auto& child : polycurve->second->curves) {
       const auto used = points.empty() ? 0 : points.size() - 1;
       const auto line = maps.line_segments.find(child);
@@ -146,8 +165,11 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
                                                depth + 1, &remaining_work);
       // 单点递归结果只可能来自已核对的源零长Line链，不能按距离删除真实短边。
       const bool no_op = zero_line || segment.size() == 1;
-      append_connected(points, segment, max_segments, no_op, previous_computed_scale);
-      if (!no_op) previous_computed_scale = curve_endpoint(child, maps, remaining_work, false, depth + 1).computed_scale;
+      const auto start = curve_endpoint(child, maps, remaining_work, true, depth + 1);
+      append_connected(points, segment, max_segments, no_op, previous.computed_scale, start.computed_scale,
+          previous.anchor, start.anchor);
+      previous = no_op ? CurveEndpoint{.anchor = start.anchor} :
+          curve_endpoint(child, maps, remaining_work, false, depth + 1);
     }
     if (points.empty()) throw std::runtime_error("组合曲线不能为空");
     if (depth == 0 && points.size() == 1)

@@ -10,6 +10,7 @@ struct DisaSymbolMaps {
   std::unordered_map<std::string, const DisaSymbolTextRecord*> texts;
   std::unordered_map<std::string, const DisaSymbolTextShapeRecord*> symbol_texts;
   std::unordered_map<std::string, const DisaSymbolShapeRecord*> symbol_shapes;
+  std::unordered_map<std::string, const DisaSymbolAttachmentRecord*> attachments;
   std::unordered_map<std::string, const DisaSymbolLineSegmentRecord*> line_segments;
   std::unordered_map<std::string, const DisaSymbolPolycurveRecord*> polycurves;
   std::unordered_map<std::string, const DisaSymbolCircleRecord*> circles;
@@ -24,6 +25,7 @@ struct DisaSymbolMaps {
 struct CurveEndpoint {
   std::optional<double> computed_scale;
   bool source_zero_line = false;
+  std::optional<Point2D> anchor;
 };
 CurveEndpoint curve_endpoint(const std::string& reference, const DisaSymbolMaps& maps,
                              std::size_t& remaining_work, bool first, std::size_t depth = 0);

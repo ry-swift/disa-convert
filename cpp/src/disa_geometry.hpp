@@ -29,6 +29,8 @@ void validate_target_polyline(std::span<const Point2D> points);
 void validate_target_circle(double radius);
 void validate_simple_polygon(std::span<const Point2D> points, std::size_t* shared_work = nullptr);
 bool snap_computed_ring_endpoints(std::vector<Point2D>& points, double scale, bool computed_start = false);
+double computed_endpoint_error_bound(double scale);
+bool within_computed_endpoint_error(Point2D point, Point2D anchor, double scale);
 Point2D rotate_translate(Point2D local, Point2D origin, double radians);
 std::array<Point2D, 4> rectangle_corners(Point2D origin, double width, double height, double radians);
 Point2D circle_point(Point2D center, double radius, double angle);
@@ -39,5 +41,8 @@ std::vector<Point2D> sample_bezier(std::span<const Point2D> controls,
                                  std::size_t* remaining_work = nullptr);
 void append_connected(std::vector<Point2D>& result, std::span<const Point2D> segment,
                       std::size_t max_segments = kGeometryMaxSegments, bool source_zero_line = false,
-                      std::optional<double> previous_computed_scale = std::nullopt);
+                      std::optional<double> previous_computed_scale = std::nullopt,
+                      std::optional<double> next_computed_scale = std::nullopt,
+                      std::optional<Point2D> previous_anchor = std::nullopt,
+                      std::optional<Point2D> next_anchor = std::nullopt);
 }  // namespace disa_converter::detail

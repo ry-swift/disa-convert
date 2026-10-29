@@ -179,7 +179,9 @@ int main() {
     check_contour(0.889, 1.016, {1, 0}, true, true);
     check_contour(3, 4, {3, 4});
     check_contour(3, 4, {0, -2});
-    check_contour(0.00001, 20, {-7, 3});
+    // 原极扁椭圆的六位输出令第82/84点重合并回折，距离误差合格仍已破坏简单环。
+    blocked(source_xml(0.00001, 20, {3.937, -2.286}, point_xml("AxisX", {-7, 3})), "TARGET_PRECISION_LIMIT");
+    check_contour(0.0001, 20, {-7, 3});
     check_contour(0.00003, 0.00001, {1, 0}, false, false, {3.937, -2.286}, 0.000002);
     blocked(source_xml(0.00000003, 0.00000001), "TARGET_PRECISION_LIMIT");
     check_contour(3000, 1, {1, 0});

@@ -27,6 +27,7 @@ constexpr Fields mapped[] = {
     {"Symbol", "Name|SubPart|Tolerance"}, {"SubPart", "Name|Shapes"},
     {"SymbolAttribute", "Key|Value|Text|ValueVisible|FillColor|Depth"},
     {"SymbolText", "Text|FillColor|Depth"},
+    {"SymbolAttachment", "Source|Board|Mirror|KeepRatio|Depth"},
     {"SymbolShape", "Shape|LineWidth|LineStyle|LineVisible|FillStyle|FillVisible|FillColor|LineColor|Depth|FillLineWidth"},
     {"Pin", "ElectricalType|PinShape|Location|Rotation|PinLength|PinVisible|PinName|PinNumber|PinColor|Depth"},
     {"FontDefinition", "Align|FontFamily|Italic|Weight|Width"},
@@ -107,13 +108,14 @@ std::string_view standard_field_policy(std::string_view owner, std::string_view 
 bool standard_object_supported(std::string_view type, bool footprint) {
   return footprint
       ? member("Footprint|Pad|PadStack|PadShape|Rectangle|Circle2D|Arc2D|Ellipse2D|BezierCurve2D|EllipticArc2D|NGON|LineSegment2D|Polycurve2D|Polygon2D|Donut|Stroke|Text2D|FontDefinition|FootprintAttribute|FootprintText|FootprintLine|FootprintRegion|FootprintImage", type)
-      : member("Symbol|Pin|SymbolAttribute|FontDefinition|Text2D|SymbolText|SymbolShape|LineSegment2D|Polycurve2D|Circle2D|Ellipse2D|EllipticArc2D|NGON|Arc2D|Rectangle|BezierCurve2D", type);
+      : member("Symbol|Pin|SymbolAttribute|FontDefinition|Text2D|SymbolText|SymbolShape|SymbolAttachment|LineSegment2D|Polycurve2D|Circle2D|Ellipse2D|EllipticArc2D|NGON|Arc2D|Rectangle|BezierCurve2D", type);
 }
 
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& doc,
                                                       std::size_t node, bool footprint, bool empty_paste_rectangle) {
   (void)empty_paste_rectangle;  // 图形允许退化矩形；焊盘和孔的物理尺寸由其用途单独校验。
-  auto out = doc.nodes[node].name == "Pin" ? validate_source_constraints(doc, node, "Pin")
+  auto out = member("Pin|SymbolAttachment", doc.nodes[node].name)
+      ? validate_source_constraints(doc, node, doc.nodes[node].name)
                                           : validate_disa_tolerances(doc, node);
   const auto id = disa_xml_text(doc, node, "ID").value_or("?");
   const auto emit = [&](std::string code, std::string message, std::size_t at) {

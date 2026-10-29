@@ -96,8 +96,7 @@ def topology_self_tests():
     for start, end in ((0, math.nextafter(math.tau, 0)), (0, math.tau - 1e-14),
                        (0, math.tau + 1e-14), (1e-16, math.tau)):
         assert not exact_turn(start, end), '源端角差不能因浮点减法舍入而冒充整周'
-        points = _arc((0, 0), 1, 1, 0, start, end)
-        assert points[0] != points[-1], '近整周参考不得被epsilon闭合'
+        rejected(lambda: _arc((0, 0), 1, 1, 0, start, end), '近整周源圆弧须逐项拒绝')
     for tag in ('Circle2D', 'Ellipse2D', 'Rectangle', 'NGON'):
         assert source_closed('g', {'g': ET.fromstring(f'<{tag}><ID>g</ID></{tag}>')})
     def line(identity, a, b):
@@ -108,7 +107,7 @@ def topology_self_tests():
                'p': ET.fromstring('<Polycurve2D><ID>p</ID><Curve>a</Curve><Curve>arc</Curve><Curve>tail</Curve></Polycurve2D>')}
     assert source_closed('p', objects), '尾零长Line必须保留源闭环锚点身份'
     expected = source_outline('p', objects, reference_error=0.000005)
-    assert expected[0] != expected[-1], '正例必须实际包含三角函数计算末点残差'
+    assert expected[0] == expected[-1] == (-1, 0), '尾零长Line须把计算末点锚定到精确源点'
     actual = expected[:-1] + expected[:1]
     _verify_trace(actual, expected, closed=source_closed('p', objects))
     objects['tail'] = line('tail', (-1, 1e-10), (-1, 1e-10))

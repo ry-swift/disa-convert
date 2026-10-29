@@ -2,6 +2,7 @@
 #include "disa_tolerance.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "disa_geometry.hpp"
+#include "disa_symbol_attachment.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,7 @@ std::vector<DisaXmlDiagnostic> validate_source_constraints(
   std::vector<DisaXmlDiagnostic> out;
   if (owner == "Symbol" || owner == "Footprint" || owner == "PadStack" || owner == "PadShape")
     out = validate_disa_tolerances(doc, node, names);
+  if (owner == "SymbolAttachment") out = validate_symbol_attachment(doc, node, names);
   const auto fail = [&](std::string code, std::string message) {
     out.push_back({"blocking", std::move(code), std::move(message), doc.nodes[node].path});
   };

@@ -9,6 +9,7 @@ last_updated: "2026-10-29"
 
 ## Current Position
 
+- 2026-10-29：按用户确认支持Drawing静态绘图导出，保留图形/文字/已支持属性和用途，排除BOM/上板，仅隐藏合成Reference/Value，并明确告警原生模板行为未验证。保留并行Netflag改动后重新fresh Release/Werror，64/64 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；74份原始Drawing中39份转换及独立回读通过，35份因活动SymbolAttachment拒绝，0回读失败，源未改；两份真实图框通过。159项源码/CMake/测试/脚本路径及SHA前后0漂移，最终CLI SHA256为4d695416f8ec78b91711892d168d9e3b326e38ec88fd8164d2534b4e6b5a5c69。见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md；本任务代理未stage/commit/push，保留外部已暂存内容，Genesis行为未验证，AOCI维护因工具入口不可用待办。
 - 2026-10-29：按用户“不使用Genesis、只要求文件级无损转换”的范围补齐Netflag：Purpose原值以隐藏原生property及根Target保留，原引脚与显式标签不猜改，排除BOM/上板，仅隐藏合成标签，明确警告原生网络连接未验证。fresh Release/Werror、64/64 CTest、schema、smoke、14DSYM/BUSPCI与扫描通过；310份Netflag定向95份转换及回读通过、215份含显式零长引脚而按几何约束拒绝，0回读失败/运行异常/源改动。截图Ground-GND_6成功，详见quick/261029-jzq-netflag/261029-jzq-SUMMARY.md。保留并发Drawing改动，未stage/commit/push；本会话无AOCI工具或项目.mcp.json，收尾维护待办，未启动正式索引写入。
 - 2026-10-29：继续处理661份的本轮结果为6457/7082份新副本转换及独立回读通过、625份明确拒绝，新增36=35份有规范/代数依据的几何副本修复+1份最大图预算修复；原6421份成功基线无回退，回读失败/运行异常0，原件及前阶段副本未改。33份44个严格同点正宽顶丝印线规范化为实心圆盘，2份AC220V精确消去覆盖不变的互逆回走；C++环边索引和独立源边证明提示保留8M预算及全部几何判据。fresh Release/Werror、62/62 CTest、schema、smoke、14 DSYM/BUSPCI和扫描通过；最大图全量回读125.565秒通过、使用65536分段参数。全量兼容及Genesis行为仍partial，AOCI待收尾维护；见quick/261029-cx5-661/261029-cx5-SUMMARY.md。保留上轮31项已暂存内容，不stage/commit/push。
 - 2026-10-29：全量保真推进保持partial。只修有依据的41份副本、128处，38份通过；新增静态几何图片及受8M预算约束的大面生成/独立回读，另2份大图通过。7082份副本最终6421通过、661明确拒绝，回读失败/运行异常0，原6381成功基线无回退；原件及成功基线副本字节未变。fresh Release/Werror、61/61 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；1份成功大图使用65536分段参数，最大图仍真实8M拒绝。用户确认无Genesis环境，特殊用途/BLOB/一般圆角等证据边界及AOCI待维护状态见quick/261028-pk5-disa/261028-pk5-SUMMARY.md；未提交，不能宣称7082份原件或目标软件全部正常。
@@ -55,6 +56,7 @@ last_updated: "2026-10-29"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261029-jpr | Drawing静态绘图保真导出 | 2026-10-29 | 未提交 | 合并状态fresh Release/Werror、64/64 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；Drawing39/74转换及回读通过、35活动附件拒绝、0回读失败；159项源码无漂移；Genesis未验、AOCI待办 | [261029-jpr-disa-symbol-purpose-drawing-gsym](./quick/261029-jpr-disa-symbol-purpose-drawing-gsym/) |
 | 261028-nzm | DISA→GFTP圆孔、长圆槽孔及矩形孔几何 | 2026-10-28 | 未提交 | fresh Release、58/58 CTest、schema、smoke、14 DSYM/BUSPCI及两份真实矩形孔DFOO回读通过；AOCI独立记录见摘要 | [261028-nzm-disa-gftp](./quick/261028-nzm-disa-gftp/) |
 | 261028-mxg | DISA 扩展逐项诊断及 stdout 2.0 兼容 | 2026-10-28 | 未提交 | fresh Release、57/57 CTest、schema、smoke、14 DSYM/BUSPCI通过；AOCI历史Observed待审阻塞，未写索引 | [261028-mxg-disa-stdout-2-0](./quick/261028-mxg-disa-stdout-2-0/) |
 | 261028-cdy | 真矩形孔/Purpose取证及剩余精度根因修复 | 2026-10-28 | 未提交 | 963/1058生成；新增14、原949无回退；孔形/Purpose仍阻断；未测试/回读 | [261028-cdy-rectangular-drill-purpose-precision-cli](./quick/261028-cdy-rectangular-drill-purpose-precision-cli/) |
@@ -91,5 +93,7 @@ last_updated: "2026-10-29"
 - 历史规划资料只用于追溯，不得重新进入活动构建或发布路径。
 
 ## Session Continuity
+
+Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
 Last activity: 2026-10-29 - 继续处理661份：35份几何副本修复加1份最大图通过，本轮最终6457/7082转换及独立回读通过、625明确拒绝，0回读失败/运行异常，原6421成功基线无回退，原件及前阶段输入未改。fresh Release/Werror、62/62 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过。全部兼容仍partial，用户无Genesis环境，剩余源参数/原生证据边界未补齐；AOCI待收尾维护，不宣称索引对齐或完整认知可靠。详情见quick/261029-cx5-661/261029-cx5-SUMMARY.md。保留已有工作区及31项暂存内容，不stage/commit/push。

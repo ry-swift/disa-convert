@@ -1,5 +1,6 @@
 #include "disa_symbol_geometry.hpp"
 #include "disa_geometry.hpp"
+#include "disa_curve_closure.hpp"
 #include "disa_symbol_ellipse.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include <algorithm>
@@ -37,7 +38,15 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
             "零宽零高矩形退化为点，尚无已证实的目标点图元", path});
         return std::nullopt;
       }
-      if (!rectangle_has_chamfer(r) && r.width > 0 && r.height > 0) validate_target_polyline(corners);
+      if (!rectangle_has_chamfer(r) && r.width > 0 && r.height > 0) {
+        std::vector<Point2D> outline(corners.begin(), corners.end());
+        outline.push_back(corners.front());
+        try { validate_simple_polygon(outline); }
+        catch (const GeometryResourceLimit&) { throw; }
+        catch (const std::runtime_error& e) {
+          throw GeometryPrecisionLimit(std::string("矩形计算或量化不能保留二维轮廓: ") + e.what());
+        }
+      }
       if (rectangle_has_chamfer(r)) {
         graphic.kind = "polyline";
         graphic.points = rectangle_outline(r, max_curve_segments);
@@ -90,10 +99,22 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     } else throw std::runtime_error("缺少已支持的几何引用: " + source.shape);
     if (graphic.kind == "circle") validate_target_circle(*graphic.radius);
     else if (graphic.kind == "arc") {
-      const std::array<Point2D, 3> points{*graphic.start, *graphic.mid, *graphic.end};
+      std::vector<Point2D> points{*graphic.start, *graphic.mid, *graphic.end};
+      std::size_t work = kGeometryMaxWork;
+      normalize_curve_closure(points, source.shape, maps, work);
       validate_target_polyline(points);
-    } else if (graphic.kind == "polyline" || graphic.kind == "bezier")
+      // 原生三点弧在目标网格上仍须有曲率，非零邻边检查不能发现三点共线。
+      points.push_back(points.front());
+      try { validate_simple_polygon(points, &work); }
+      catch (const GeometryResourceLimit&) { throw; }
+      catch (const std::runtime_error& e) {
+        throw GeometryPrecisionLimit(std::string("三点圆弧计算或量化不能保留曲率: ") + e.what());
+      }
+    } else if (graphic.kind == "polyline" || graphic.kind == "bezier") {
+      std::size_t work = kGeometryMaxWork;
+      normalize_curve_closure(graphic.points, source.shape, maps, work);
       validate_target_polyline(graphic.points);
+    }
   } catch (const GeometryPrecisionLimit& e) {
     if (diagnostics) diagnostics->push_back({"blocking", "TARGET_PRECISION_LIMIT", e.what(), path});
     return std::nullopt;

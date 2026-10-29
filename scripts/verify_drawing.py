@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 from verify_pad_fields import children, one, point
 from verify_arc_graphics import GRAPHICS, REFERENCE_ERROR, _geometry, _single_arc, _verify_trace
 from verify_curve_source import _bezier
-from verify_curve_topology import source_closed
+from verify_curve_topology import normalize_reference, validate_source_curves, validate_target_ring
 from verify_rectangle_geometry import verify_closed_contour
 from verify_region_geometry import source_outline
 from verify_semantic_properties import _hidden
@@ -96,6 +96,7 @@ def verify_symbol_purpose(target, symbol, parts, objects):
         for native, source in zip(natives, sources):
             _verify_style(native, source)
             reference = (source.findtext("Shape") or "").strip()
+            validate_source_curves(reference, objects)
             if _geometry(source, objects):
                 continue  # 圆弧的方向、原始角和完整轨迹由既有回读器核对。
             geometry = objects[reference]
@@ -115,6 +116,7 @@ def verify_symbol_purpose(target, symbol, parts, objects):
                 start, end = one(native, "start", 3), one(native, "end", 3)
                 x1, y1, x2, y2 = map(float, (*start[1:], *end[1:]))
                 points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2), (x1, y1)]
+                validate_target_ring(points)
                 verify_closed_contour(points, source_outline(reference, objects, reference_error=REFERENCE_ERROR),
                                       0.001 - REFERENCE_ERROR)
                 continue
@@ -124,8 +126,10 @@ def verify_symbol_purpose(target, symbol, parts, objects):
                 raise ValueError("Drawing 原生图形类型与源轮廓不一致")
             actual = _bezier(points, [8000000], error=REFERENCE_ERROR) if native[0] == "bezier" else points
             expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR)
-            closed = source_closed(reference, objects)
+            expected, closed = normalize_reference(expected, reference, objects)
             if geometry.tag == "Rectangle" and (float(geometry.findtext("Width")) == 0 or float(geometry.findtext("Height")) == 0):
                 expected, closed = list(dict.fromkeys(expected)), False
+            if geometry.tag in ("Ellipse2D", "Rectangle", "NGON") and closed:
+                validate_target_ring(actual)
             _verify_trace(actual, expected, REFERENCE_ERROR if native[0] == "bezier" else 0,
                           closed=closed)

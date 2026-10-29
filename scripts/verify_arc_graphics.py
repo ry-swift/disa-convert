@@ -5,12 +5,15 @@ from verify_pad_fields import children, one, close, point
 from verify_curve_source import _arc, _distance
 from verify_region_geometry import source_outline
 from verify_chamfer_graphics import _uuid
-from verify_curve_topology import exact_turn, source_closed
+from verify_curve_topology import (exact_turn, normalize_reference,
+                                   CLOSED_FOOTPRINT_LAYERS, grid_point,
+                                   validate_source_curves, validate_target_ring)
 
 
 REFERENCE_ERROR = 0.000005
 TOLERANCE = 0.001 - REFERENCE_ERROR
 GRAPHICS = {'circle', 'rectangle', 'polyline', 'arc', 'bezier'}
+NATURAL = {'Circle2D', 'Ellipse2D', 'Rectangle', 'NGON'}
 
 
 def _has_arc(reference, objects, depth=0, budget=None):
@@ -157,8 +160,51 @@ def _verify_direction(actual, source):
         raise ValueError('圆弧的有向曲率或闭环绕向与源不一致')
 
 
+def _verify_natural_graphic(target, reference, source, objects):
+    if target[0] == 'circle':
+        if source.tag not in ('Circle2D', 'Ellipse2D'):
+            raise ValueError('非圆源图形被替换为原生圆')
+        radii = [float(source.findtext(field)) for field in
+                 (('Radius',) if source.tag == 'Circle2D' else ('RadiusX', 'RadiusY'))]
+        if max(radii) - min(radii) > 1e-9 or any(grid_point((radius, 0))[0] <= 0 for radius in radii):
+            raise ValueError('源圆不能保持非零二维拓扑')
+        radius = float(one(target, 'radius', 2)[1])
+        center = _coordinates(target, 'center')
+        error = math.dist(center, point(source, 'CenterPoint')) + max(abs(radius - value) for value in radii)
+        if not math.isfinite(radius) or radius <= 0 or not math.isfinite(error) or error > 0.001:
+            raise ValueError('自然圆轮廓超出误差预算或半径非法')
+        return
+    expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR)
+    if target[0] == 'rectangle':
+        if source.tag != 'Rectangle':
+            raise ValueError('非矩形源图形被替换为矩形')
+        a, b = _coordinates(target, 'start'), _coordinates(target, 'end')
+        left, right = sorted((a[0], b[0]))
+        bottom, top = sorted((a[1], b[1]))
+        actual = [(left, top), (right, top), (right, bottom), (left, bottom), (left, top)]
+    elif target[0] == 'polyline':
+        actual = [tuple(float(value) for value in item[1:]) for item in children(one(target, 'pts'), 'xy')]
+    else:
+        raise ValueError('自然图形的目标原生类型不一致')
+    if source.tag == 'Rectangle' and (float(source.findtext('Width', '0')) == 0 or float(source.findtext('Height', '0')) == 0):
+        _verify_trace(actual, list(dict.fromkeys(expected)), closed=False)
+        return
+    orientation = validate_target_ring(actual)
+    if source.tag == 'NGON' and len(actual) != int(source.findtext('Sides')) + 1:
+        raise ValueError('正多边形的真实边数被改变')
+    origin = expected[0]
+    area = math.fsum((a[0] - origin[0]) * (b[1] - origin[1]) -
+                     (a[1] - origin[1]) * (b[0] - origin[0]) for a, b in zip(expected, expected[1:]))
+    if not math.isfinite(area) or area * orientation <= 0:
+        raise ValueError('自然图形源轮廓退化或目标绕向被改变')
+    _verify_trace(actual, expected, closed=True)
+
+
 def _verify_symbol_graphic(target, reference, objects):
     source = _single_arc(reference, objects)
+    if source.tag in NATURAL:
+        _verify_natural_graphic(target, reference, source, objects)
+        return
     if target[0] == 'circle':
         if source.tag != 'Arc2D' or not exact_turn(float(source.findtext('StartAngle')),
                                                   float(source.findtext('EndAngle'))):
@@ -169,6 +215,7 @@ def _verify_symbol_graphic(target, reference, objects):
             raise ValueError('整圆弧中心与半径的组合轮廓误差超过0.001mm或半径非法')
         return
     expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR)
+    expected, closed = normalize_reference(expected, reference, objects)
     if target[0] == 'arc':
         if source.tag != 'Arc2D':
             raise ValueError('非单圆弧被替换为原生三点圆弧')
@@ -185,7 +232,7 @@ def _verify_symbol_graphic(target, reference, objects):
         raise ValueError('含圆弧图形的原生类型错误')
     _verify_direction(actual, source)
     _verify_trace(actual, expected, REFERENCE_ERROR if target[0] == 'arc' else 0,
-                  closed=source_closed(reference, objects))
+                  closed=closed)
 
 
 def verify_symbol_arcs(target, parts, objects):
@@ -194,7 +241,11 @@ def verify_symbol_arcs(target, parts, objects):
     for index, part in enumerate(parts):
         shapes = [objects[(ref.text or '').strip()] for ref in part.findall('Shapes')]
         shapes = [source for source in shapes if source.tag == 'SymbolShape' and not _hidden(source)]
-        active = [_geometry(source, objects) for source in shapes]
+        for source in shapes:
+            validate_source_curves((source.findtext('Shape') or '').strip(), objects)
+        active = [(source.findtext('Shape') or '').strip()
+                  if _single_arc((source.findtext('Shape') or '').strip(), objects).tag in NATURAL
+                  else _geometry(source, objects) for source in shapes]
         if not any(active):
             continue
         selected = units if len(parts) == 1 else units[index:index + 1]
@@ -271,7 +322,10 @@ def verify_footprint_graphics(target, footprint, objects):
                    'Dwgs.User': 'DocumentLayer', 'Edge.Cuts': 'BoardOutlineLayer', '*.Cu': 'InnerLayer'}
     for source in sources:
         reference = (source.findtext('Shape') or '').strip()
+        validate_source_curves(reference, objects)
         expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR)
+        expected, expected_closed = normalize_reference(expected, reference, objects,
+            require_closed=(source.findtext('Layer') or '') in CLOSED_FOOTPRINT_LAYERS)
         available = groups[stamp(source)]
         for index, group in enumerate(available):
             try:
@@ -287,7 +341,13 @@ def verify_footprint_graphics(target, footprint, objects):
                         raise ValueError('封装线图层被改变')
                     close(one(node, 'width', 2)[1], float(source.findtext('LineWidth', '0')), '封装线宽')
                 _verify_direction(points, _single_arc(reference, objects))
-                _verify_trace(points, expected, closed=source_closed(reference, objects))
+                primitive = _single_arc(reference, objects)
+                if primitive.tag in NATURAL and not (primitive.tag == 'Rectangle' and
+                        (float(primitive.findtext('Width', '0')) == 0 or float(primitive.findtext('Height', '0')) == 0)):
+                    validate_target_ring(points)
+                    if primitive.tag == 'NGON' and len(points) != int(primitive.findtext('Sides')) + 1:
+                        raise ValueError('正多边形的真实边数被改变')
+                _verify_trace(points, expected, closed=expected_closed)
                 available.pop(index)
                 break
             except ValueError:

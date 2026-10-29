@@ -19,22 +19,17 @@ def source_outline(reference, objects, depth=0, budget=None, reference_error=Non
     budget = [8000000] if budget is None else budget
     if explicit_closed:
         values = source_outline(reference, objects, depth, budget, reference_error)
-        if len(values) > 1 and values[0] != values[-1]:
-            from verify_curve_source import curve_endpoint_source
-            scale, _ = curve_endpoint_source(reference, objects, False, budget)
-            computed_start = scale is None
-            if computed_start:
-                scale, _ = curve_endpoint_source(reference, objects, True, budget)
-            if scale is not None and math.isfinite(scale) and math.dist(values[0], values[-1]) <= min(
-                    1e-7, 64 * math.ulp(1.0) * max(1.0, scale)):
-                values[0 if computed_start else -1] = values[-1 if computed_start else 0]
-        return values
+        from verify_curve_topology import normalize_reference
+        return normalize_reference(values, reference, objects, auto_close=True)[0]
     budget[0] -= 1
     if budget[0] < 0 or depth >= 128 or reference not in objects:
         raise ValueError("独立区域轮廓展开超过预算或引用缺失")
     node = objects[reference]
     if node.tag == "LineSegment2D":
-        return [point(node, "StartPoint"), point(node, "EndPoint")]
+        from verify_curve_topology import validate_line_precision
+        start, end = point(node, "StartPoint"), point(node, "EndPoint")
+        validate_line_precision(start, end)
+        return [start, end]
     if node.tag == "Rectangle":
         return rectangle_outline(node, reference_error or 0.00005)
     if node.tag == "NGON":
@@ -49,26 +44,42 @@ def source_outline(reference, objects, depth=0, budget=None, reference_error=Non
         return values + values[:1]
     if node.tag == "Polycurve2D":
         from verify_curve_source import curve_endpoint_source
+        from verify_curve_topology import endpoint_bound, source_anchor
         values = []
         end_scale = None
+        end_anchor = None
         for ref in node.findall("Curve"):
             child = (ref.text or "").strip()
             segment = source_outline(child, objects, depth + 1, budget, reference_error)
             source_noop = objects[child].tag == "LineSegment2D" and segment[0] == segment[-1]
             source_noop = source_noop or len(segment) == 1
             if values:
-                distance = math.dist(values[-1], segment[0])
-                if distance > 1e-9:
-                    raise ValueError("源面有序曲线端点不连续")
-                if source_noop and distance and (end_scale is None or not math.isfinite(end_scale) or
-                        distance > min(1e-7, 64 * math.ulp(1.0) * max(1.0, end_scale))):
-                    raise ValueError("源零长Line不在既有末点，不能按连续性容差省略源点")
+                next_scale, _ = curve_endpoint_source(child, objects, True, budget)
+                next_anchor = source_anchor(child, objects, True, budget)
+                if end_anchor is not None and next_anchor is not None and end_anchor != next_anchor:
+                    raise ValueError("有序曲线的可证精确源锚点冲突")
+                anchor = end_anchor if end_anchor is not None else next_anchor
+                if anchor is None:
+                    anchor = values[-1] if next_scale is not None else segment[0]
+                before, after = math.dist(values[-1], anchor), math.dist(segment[0], anchor)
+                if before and (end_scale is None or before > endpoint_bound(end_scale)):
+                    raise ValueError("前端点不能在自身计算误差界内对齐源锚")
+                if after and (next_scale is None or after > endpoint_bound(next_scale)):
+                    raise ValueError("后端点不能在自身计算误差界内对齐源锚")
+                if before and len(values) > 1 and values[-2] == anchor:
+                    raise ValueError("源接缝对齐会压塌前一非零边")
+                if after and len(segment) > 1 and segment[1] == anchor:
+                    raise ValueError("源接缝对齐会压塌后一非零边")
+                values[-1] = anchor
             if source_noop:
                 if not values:
                     values.append(segment[0])
+                end_scale = None
+                end_anchor = source_anchor(child, objects, False, budget)
                 continue
             values.extend(segment[1:] if values else segment)
             end_scale, _ = curve_endpoint_source(child, objects, False, budget)
+            end_anchor = source_anchor(child, objects, False, budget)
         if not values:
             raise ValueError("独立源组合曲线不能为空")
         return values
@@ -79,7 +90,11 @@ def source_outline(reference, objects, depth=0, budget=None, reference_error=Non
 def closed(points):
     if len(points) < 3:
         raise ValueError("面边界缺少顶点")
-    return points if points[-1] == points[0] else points + points[:1]
+    if points[-1] == points[0]:
+        return points
+    from verify_curve_topology import validate_line_precision
+    validate_line_precision(points[-1], points[0])
+    return points + points[:1]
 
 
 def native_polygon(boundary):
@@ -101,6 +116,8 @@ def native_polygon(boundary):
         values.append(end)
     if values[0] != values[-1]:
         raise ValueError("目标面边界未闭合")
+    from verify_curve_topology import validate_target_ring
+    validate_target_ring(values)
     return values
 
 

@@ -1,5 +1,6 @@
 #include "disa_face_geometry.hpp"
 #include "disa_geometry.hpp"
+#include "disa_curve_closure.hpp"
 #include "disa_symbol_ellipse.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "disa_ring_edge_index.hpp"
@@ -51,7 +52,8 @@ std::vector<Point2D> sample_loop(const std::string& ref, const DisaFootprintReco
     if (!graphic) {
       const auto message = errors.empty() ? "二维面椭圆投影失败" : errors.front().message;
       if (!errors.empty() && errors.front().code == "RESOURCE_LIMIT_EXCEEDED") throw GeometryResourceLimit(message);
-      if (!errors.empty() && errors.front().code == "SYMBOL_ELLIPSE_PRECISION_LIMIT") throw GeometryPrecisionLimit(message);
+      if (!errors.empty() && (errors.front().code == "SYMBOL_ELLIPSE_PRECISION_LIMIT" ||
+          errors.front().code == "TARGET_PRECISION_LIMIT")) throw GeometryPrecisionLimit(message);
       throw std::runtime_error(message);
     }
     points = graphic->kind == "circle" ? sample_arc(*graphic->center, *graphic->radius, 0, 2 * pi, max_segments)
@@ -78,13 +80,8 @@ std::vector<Point2D> sample_loop(const std::string& ref, const DisaFootprintReco
     approximated = approximated || !is_linear_symbol_curve(ref, maps, check_work);
     work = check_work;
   }
-  if (explicit_closed && points.size() > 1 && !same(points.front(), points.back())) {
-    // 只移动有计算来源的端点，精确Line锚点不随遍历方向变化。
-    if (const auto scale = curve_endpoint(ref, maps, work, false).computed_scale)
-      snap_computed_ring_endpoints(points, *scale);
-    else if (const auto scale = curve_endpoint(ref, maps, work, true).computed_scale)
-      snap_computed_ring_endpoints(points, *scale, true);
-  }
+  if (explicit_closed)
+    normalize_curve_closure(points, ref, maps, work, CurveClosurePolicy::AutoCloseFace);
   close_ring(points, max_segments);
   return points;
 }

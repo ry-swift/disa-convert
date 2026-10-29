@@ -52,7 +52,7 @@ std::string text(const DisaXmlDocument& doc, std::size_t node) {
 bool has_values(const SemanticObject& object) {
   return object.depth || object.fill_line_width || object.pin_color || !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
-      object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose;
+      object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose || object.attachment;
 }
 void validate_path(const SExprNode& root, const std::string& path) {
   const auto* node = &root;
@@ -130,6 +130,8 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     if (const auto id = disa_xml_text(doc, node, "ID")) ids.emplace(*id, node);
   }
   std::size_t work = kGeometryMaxWork;
+  // 同一附件可被多个根复用；在复制载荷前限制累计体积，避免小输入放大内存。
+  std::size_t attachment_source_budget = 256U * 1024U * 1024U;
   const std::string root_type = footprint ? "Footprint" : "Symbol";
   for (const auto root : objects) {
     if (doc.nodes[root].name != root_type) continue;
@@ -156,6 +158,35 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
       if (object.source_type == "Symbol") {
         const auto purpose = disa_xml_text(doc, node, "Purpose");
         if (purpose == "Drawing" || purpose == "Netflag") object.purpose = purpose;
+      }
+      if (object.source_type == "SymbolAttachment") {
+        auto source = disa_xml_text(doc, node, "Source").value_or("");
+        const auto board = disa_xml_text(doc, node, "Board").value_or("");
+        const auto found = ids.find(board);
+        if (found == ids.end() || doc.nodes[found->second].name != "Rectangle")
+          throw std::runtime_error("附件Board矩形不存在");
+        if (source.size() > attachment_source_budget || board.size() > attachment_source_budget - source.size())
+          throw GeometryResourceLimit("附件跨根载荷保留超过256MiB累计预算");
+        attachment_source_budget -= source.size() + board.size();
+        const auto at = found->second;
+        SemanticAttachmentMetadata attachment{
+          .source = std::move(source), .board = board,
+          .mirror = disa_xml_bool(doc, node, "Mirror").value_or(false),
+          .keep_ratio = disa_xml_bool(doc, node, "KeepRatio").value_or(false),
+          .width = disa_xml_number(doc, at, "Width").value_or(0),
+          .height = disa_xml_number(doc, at, "Height").value_or(0),
+          .rotation = disa_xml_number(doc, at, "Rotation").value_or(0),
+          .chamfer_x = disa_xml_number(doc, at, "ChamferX").value_or(0),
+          .chamfer_y = disa_xml_number(doc, at, "ChamferY").value_or(0)};
+        const auto position = disa_xml_children(doc, at, "Position");
+        if (!position.empty()) {
+          attachment.x = disa_xml_number(doc, position.front(), "X").value_or(0);
+          attachment.y = disa_xml_number(doc, position.front(), "Y").value_or(0);
+        }
+        constexpr std::string_view corners[]{"ChamferUL", "ChamferUR", "ChamferLR", "ChamferLL"};
+        for (std::size_t index = 0; index < attachment.corners.size(); ++index)
+          attachment.corners[index] = disa_xml_text(doc, at, corners[index]).value_or("");
+        object.attachment = std::move(attachment);
       }
       if (object.source_type == "FootprintAttribute") {
         object.attribute_key = disa_xml_text(doc, node, "Key").value_or("");
@@ -261,6 +292,23 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);
     if (object.purpose) emit(base + "Purpose", *object.purpose);
+    if (object.attachment) {
+      const auto& attachment = *object.attachment;
+      emit(base + "Source", attachment.source);
+      emit(base + "Board", attachment.board);
+      emit(base + "Mirror", attachment.mirror ? "true" : "false");
+      emit(base + "KeepRatio", attachment.keep_ratio ? "true" : "false");
+      emit(base + "Board/X", precise(attachment.x));
+      emit(base + "Board/Y", precise(attachment.y));
+      emit(base + "Board/Width", precise(attachment.width));
+      emit(base + "Board/Height", precise(attachment.height));
+      emit(base + "Board/Rotation", precise(attachment.rotation));
+      emit(base + "Board/ChamferX", precise(attachment.chamfer_x));
+      emit(base + "Board/ChamferY", precise(attachment.chamfer_y));
+      constexpr std::string_view corners[]{"ChamferUL", "ChamferUR", "ChamferLR", "ChamferLL"};
+      for (std::size_t index = 0; index < attachment.corners.size(); ++index)
+        emit(base + "Board/" + std::string(corners[index]), attachment.corners[index]);
+    }
     if (object.attribute_key) emit(base + "Key", *object.attribute_key);
     if (object.attribute_value) emit(base + "Value", *object.attribute_value);
     if (object.key_visible) emit(base + "KeyVisible", *object.key_visible ? "true" : "false");

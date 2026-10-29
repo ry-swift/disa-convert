@@ -79,6 +79,14 @@ struct DisaSymbolTextShapeRecord {
   std::vector<double> fill_color;
 };
 
+struct DisaSymbolAttachmentRecord {
+  std::string id;
+  std::string board;
+  std::string source;
+  bool mirror = false;
+  bool keep_ratio = false;
+};
+
 struct DisaSymbolShapeRecord {
   std::string id;
   std::string shape;
@@ -164,6 +172,7 @@ struct DisaSymbolRectangleRecord {
 struct DisaSymbolPackage {
   std::string format_id;
   std::vector<DisaSymbolRecord> symbols;
+  std::vector<DisaSymbolAttachmentRecord> attachments;
   std::vector<DisaPinRecord> pins;
   std::vector<DisaSymbolAttributeRecord> attributes;
   std::vector<DisaFontDefinitionRecord> font_definitions;

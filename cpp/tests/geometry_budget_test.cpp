@@ -77,8 +77,8 @@ void request_limits_do_not_leak() {
   } catch (const GeometryPrecisionLimit&) {}
   std::vector<Point2D> computed{{0, 0}, {1, -1e-15}};
   append_connected(computed, zero_line, 1, true, 1.0);
-  require(computed.size() == 2 && computed.back().y == -1e-15,
-      "有计算来源且误差界内的零长源点可省略，不能插边或改动已有末点");
+  require(computed.size() == 2 && computed.back().y == 0,
+      "误差界内的计算末点须对齐源零长Line锚点，且不增加线段");
   std::vector<Point2D> anchored;
   append_connected(anchored, zero_line, 1, true);
   require(anchored.size() == 1, "首个源零长Line只保留来源锚点");

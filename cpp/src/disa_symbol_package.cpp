@@ -4,6 +4,7 @@
 #include "disa_symbol_defaults.hpp"
 #include "disa_symbol_geometry.hpp"
 #include "disa_text_effects.hpp"
+#include "disa_symbol_attachment.hpp"
 #include <algorithm>
 #include <cassert>
 #include <cctype>
@@ -66,6 +67,7 @@ DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package, std::size_t ma
           .attributes = by_id(package.attributes), .fonts = by_id(package.font_definitions),
           .texts = by_id(package.texts), .symbol_texts = by_id(package.symbol_texts),
           .symbol_shapes = by_id(package.symbol_shapes),
+          .attachments = by_id(package.attachments),
           .line_segments = by_id(package.line_segments), .polycurves = by_id(package.polycurves),
           .circles = by_id(package.circles), .ellipses = by_id(package.ellipses),
           .arcs = by_id(package.arcs), .rectangles = by_id(package.rectangles), .beziers = by_id(package.beziers),
@@ -188,6 +190,8 @@ void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, cons
     graphic = std::move(projection->values.at(projection->next++));
   } else if (const auto shape = maps.symbol_shapes.find(shape_ref); shape != maps.symbol_shapes.end()) {
     graphic = graphic_from_symbol_shape(*shape->second, maps, nullptr, {}, maps.max_curve_segments);
+  } else if (const auto attachment = maps.attachments.find(shape_ref); attachment != maps.attachments.end()) {
+    graphic = detail::graphic_from_symbol_attachment(*attachment->second, maps, nullptr, {}, maps.max_curve_segments);
   } else if (const auto text = maps.symbol_texts.find(shape_ref); text != maps.symbol_texts.end()) {
     graphic = graphic_from_symbol_text(*text->second, maps, nullptr, {});
   } else if (const auto text = maps.texts.find(shape_ref); text != maps.texts.end()) {
@@ -196,6 +200,7 @@ void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, cons
   if (graphic) unit.graphics.push_back({.id = unit.id + "/graphic:" + encode_id_component(shape_ref),
       .kind = graphic->kind, .graphic = std::move(*graphic), .source_id = shape_ref,
       .source_type = maps.symbol_shapes.contains(shape_ref) ? "SymbolShape" :
+                     maps.attachments.contains(shape_ref) ? "SymbolAttachment" :
                      maps.symbol_texts.contains(shape_ref) ? "SymbolText" : "Text2D"});
 }
 void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
@@ -237,6 +242,7 @@ std::vector<DisaSubPartRecord> symbol_subparts(const DisaSymbolRecord& symbol, c
   for (const auto& text : package.symbol_texts) fallback.shapes.push_back(text.id);
   for (const auto& pin : package.pins) fallback.shapes.push_back(pin.id);
   for (const auto& attribute : package.attributes) fallback.shapes.push_back(attribute.id);
+  for (const auto& attachment : package.attachments) fallback.shapes.push_back(attachment.id);
   return {std::move(fallback)};
 }
 }  // namespace
@@ -270,6 +276,9 @@ void validate_package(DisaSymbolPackage& package, const DisaSymbolMaps& maps, Gr
         std::optional<SymbolGraphic> graphic;
         if (const auto text = maps.symbol_texts.find(shape_ref); text != maps.symbol_texts.end()) {
           graphic = graphic_from_symbol_text(*text->second, maps, &package.diagnostics, path);
+        } else if (const auto attachment = maps.attachments.find(shape_ref); attachment != maps.attachments.end()) {
+          graphic = detail::graphic_from_symbol_attachment(*attachment->second, maps, &package.diagnostics, path,
+                                                           maps.max_curve_segments);
         } else if (const auto text = maps.texts.find(shape_ref); text != maps.texts.end()) {
           if (projection) graphic = graphic_from_text_record(text->second, maps);
         } else {
@@ -277,7 +286,7 @@ void validate_package(DisaSymbolPackage& package, const DisaSymbolMaps& maps, Gr
           if (shape == maps.symbol_shapes.end()) {
             package.diagnostics.push_back(detail::disa_blocking(
                 "MISSING_OBJECT_REFERENCE",
-                "DISA SubPart references a missing Pin, SymbolShape or SymbolText: " + shape_ref, path));
+                "DISA SubPart references a missing Pin, SymbolShape, SymbolText or SymbolAttachment: " + shape_ref, path));
           } else graphic = graphic_from_symbol_shape(*shape->second, maps, &package.diagnostics, path,
                                                       maps.max_curve_segments);
         }
