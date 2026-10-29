@@ -152,7 +152,10 @@ void footprint_loops_need_source_endpoint_identity() {
   records.polycurves.front().curves = {"line", "arc", "short", "back"};
   precision_failure();
   records.polycurves.front().curves = {"tail"};
-  precision_failure();
+  std::vector<FootprintDiagnostic> dot_diagnostics;
+  const auto dot = footprint_package_from_disa_records(records, dot_diagnostics, 4096);
+  require(dot.footprints.front().lines.size() == 1 && dot.footprints.front().lines.front().dot_radius == 0.05,
+      "正宽零长笔画应保留为实心圆盘");
 
   // 真实HC-49US源参数：末零长Line提供身份，末Arc存在约4e-16mm计算残差。
   records.arcs.front() = {.id = "arc", .center = {-3.1424626436344467, -0.0004431203996496805},

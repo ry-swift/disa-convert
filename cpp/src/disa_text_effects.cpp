@@ -22,11 +22,12 @@ bool supported_text_align(std::string_view align) {
 }
 
 std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
-                                                    const DisaFontDefinitionRecord* definition) {
+                                                    const DisaFontDefinitionRecord* definition,
+                                                    bool hidden_zero_size) {
   TextEffects effects;
   TextEffects::Font font;
   if (size) {
-    validate_dimension(*size);
+    if (!(hidden_zero_size && *size == 0)) validate_dimension(*size);
     font.size = Point2D{*size, *size};
   }
   if (definition) {
@@ -42,7 +43,7 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
       if (*definition->width > 0) {
         if (!size) throw std::invalid_argument("字体字符宽比需要明确的正 FontSize");
         const auto width = *size * *definition->width;
-        validate_dimension(width);
+        if (!(hidden_zero_size && width == 0)) validate_dimension(width);
         // 原生 size 的顺序是 HEIGHT WIDTH，与几何 Point2D 的坐标含义无关。
         font.size->y = width;
       }
@@ -56,7 +57,7 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
       if (stroke_ratio) {
         if (!size) throw std::invalid_argument("描边字体的比例字重需要明确的正 FontSize");
         font.thickness = *size * weight;
-        validate_dimension(*font.thickness);
+        if (!(hidden_zero_size && *font.thickness == 0)) validate_dimension(*font.thickness);
       } else if (weight == 700) font.bold = true;
       else if (!std::isfinite(weight) || (weight != 0 && weight != 400))
         throw std::runtime_error("字体字重无已支持的等价表达");

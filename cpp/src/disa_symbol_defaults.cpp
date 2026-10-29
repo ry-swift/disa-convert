@@ -94,14 +94,7 @@ void project_subpart_properties(SymbolIR& symbol) {
       }
     }
   }
-  for (auto& unit : symbol.units) {
-    std::erase_if(unit.properties, [&](const auto& property) {
-      if (property.hidden != true) return false;
-      return std::any_of(symbol.properties.begin(), symbol.properties.end(), [&](const auto& parent) {
-        return parent.key == property.key && parent.value == property.value;
-      });
-    });
-  }
+  // 隐藏属性同样保留在源子件；同名同值不能证明位置、样式和归属相同。
 }
 
 void apply_pin_display_options(SymbolIR& symbol) {
@@ -131,7 +124,7 @@ void apply_required_symbol_properties(SymbolIR& symbol) {
   const double top = bounds.has ? bounds.top : 0.0;
   const double bottom = bounds.has ? bounds.bottom : 0.0;
   // 图框与网络标识不额外显示合成位号/名称；显式源属性保持原可见性。
-  const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag";
+  const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag" || symbol.purpose == "Netport";
   std::vector<PropertyIR> required;
   if (!has_property(symbol.properties, "Reference"))
     required.push_back(default_property(symbol, "Reference", "U", {center, top + 1.27, 0.0}, non_component, 1.27));

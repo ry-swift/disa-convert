@@ -171,7 +171,7 @@ void pin_text_and_property_ownership() {
       "<Symbol><ID>s1</ID><Name>A</Name><SubPart><Name>1</Name><Shapes>a</Shapes><Shapes>p</Shapes></SubPart>"
       "<SubPart><Name>2</Name><Shapes>p</Shapes></SubPart></Symbol>"
       "<Symbol><ID>s2</ID><Name>B</Name><SubPart><Name>1</Name><Shapes>b</Shapes></SubPart></Symbol>");
-  blocked(convert(source), "TARGET_SEMANTICS_UNCONFIRMED");
+  require(convert(source).ok, "子件属性应按所属子件保留并给出静态编辑告警");
   auto lossless = source;
   replace(lossless, "<SymbolAttribute><ID>a</ID><Key>OwnerA</Key><Value>A</Value></SymbolAttribute>",
       "<SymbolAttribute><ID>a</ID><Key>Reference</Key><Value>U</Value><ValueVisible>false</ValueVisible></SymbolAttribute>");
@@ -296,10 +296,6 @@ void footprint_rectangle_origin() {
       const auto source = root(rectangle + (via_curve ? "<Polycurve2D><ID>curve</ID><Curve>r</Curve></Polycurve2D>" : "") +
           "<FootprintLine><ID>line</ID>" + field("Shape", via_curve ? "curve" : "r") + field("Layer", layer) +
           "<LineWidth>0.2</LineWidth></FootprintLine><Footprint><ID>fp</ID><Name>rectangle</Name><Shapes>line</Shapes></Footprint>");
-      if (via_curve) {
-        blocked(convert(source, true), "INVALID_DISA_REFERENCE_TYPE");
-        continue;
-      }
       const auto package = parse_disa_footprint_package_xml(source);
       require(!has_blocking_footprint_diagnostic(package) && package.ir.footprints.size() == 1,
               "直接引用矩形必须可转换");

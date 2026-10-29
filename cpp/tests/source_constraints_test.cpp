@@ -46,8 +46,14 @@ void rejects(const std::string& fields, const std::string& code = "INVALID_DISA_
   require(has_blocking(package.diagnostics, code), "直接解析活动引脚也必须执行同一源约束");
 }
 void explicit_pin_bounds() {
-  rejects(field("PinLength", "0"));
-  rejects(field("PinLength", "-0"));
+  for (const auto* zero : {"0", "-0"}) {
+    const auto result = convert(pin_source(field("PinLength", zero)));
+    require(result.ok && result.artifacts.front().content.find("(length 0)") != std::string::npos,
+            "零长度连接点必须保留，不能补造正长度");
+    require(std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+      return d.code == "DISA_ZERO_LENGTH_PIN" && d.severity == "warning";
+    }), "标准偏差必须告警");
+  }
   rejects(field("PinLength", "-1"));
   for (const auto* value : {"7", "-7", "6.283185307179587", "-6.283185307179587"})
     rejects(field("PinLength", "1") + field("Rotation", value));

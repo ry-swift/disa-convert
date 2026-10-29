@@ -108,7 +108,7 @@ def main():
             raise AssertionError("独立回读未发现篡改")
 
         historical_dual = (REPO / "cpp/tests/fixtures/subparts.dsym").read_text(encoding="utf-8")
-        convert(historical_dual, success=False)
+        convert(historical_dual)
         dual = fidelity_dual_source(historical_dual)
         dual_source, dual_outputs = convert(dual)
         dual_tree = read_tree(dual_outputs[0])

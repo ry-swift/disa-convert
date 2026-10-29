@@ -4,6 +4,7 @@
 #include "disa_parse_internal.hpp"
 #include "disa_xml_document.hpp"
 #include "disa_standard.hpp"
+#include "disa_compatibility.hpp"
 #include "disa_semantic_properties.hpp"
 #include "disa_rectangle_geometry.hpp"
 
@@ -229,8 +230,8 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
          .width = detail::disa_xml_number(*document, node, "Width").value_or(0.0),
          .height = detail::disa_xml_number(*document, node, "Height").value_or(0.0),
          .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
-         .chamfer_x = detail::disa_xml_number(*document, node, "ChamferX").value_or(0.0),
-         .chamfer_y = detail::disa_xml_number(*document, node, "ChamferY").value_or(0.0),
+         .chamfer_x = detail::compatible_rectangle_chamfer(*document, node, "ChamferX"),
+         .chamfer_y = detail::compatible_rectangle_chamfer(*document, node, "ChamferY"),
          .corners = detail::read_rectangle_corners(*document, node)});
     else if (object.type == "LineSegment2D") package.line_segments.push_back(
         {.id = id, .start = point(*document, node, "StartPoint"), .end = point(*document, node, "EndPoint")});

@@ -3,6 +3,9 @@
 #include <unordered_map>
 
 namespace disa_converter::detail {
+struct DisaSymbolMaps;
+std::optional<Point2D> point_curve_center(const std::string& reference, const DisaSymbolMaps& maps,
+                                         std::size_t& work, std::size_t depth = 0);
 struct DisaSymbolMaps {
   std::unordered_map<std::string, const DisaPinRecord*> pins;
   std::unordered_map<std::string, const DisaSymbolAttributeRecord*> attributes;

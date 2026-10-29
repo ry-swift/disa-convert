@@ -237,6 +237,7 @@ def _verify_symbol_graphic(target, reference, objects):
 
 def verify_symbol_arcs(target, parts, objects):
     from verify_semantic_properties import _hidden
+    from verify_compatibility import point_curve_center
     units = children(target, 'symbol')
     for index, part in enumerate(parts):
         shapes = [objects[(ref.text or '').strip()] for ref in part.findall('Shapes')]
@@ -244,7 +245,8 @@ def verify_symbol_arcs(target, parts, objects):
         for source in shapes:
             validate_source_curves((source.findtext('Shape') or '').strip(), objects)
         active = [(source.findtext('Shape') or '').strip()
-                  if _single_arc((source.findtext('Shape') or '').strip(), objects).tag in NATURAL
+                  if (_single_arc((source.findtext('Shape') or '').strip(), objects).tag in NATURAL or
+                      point_curve_center((source.findtext('Shape') or '').strip(), objects) is not None)
                   else _geometry(source, objects) for source in shapes]
         if not any(active):
             continue
@@ -252,7 +254,10 @@ def verify_symbol_arcs(target, parts, objects):
         native = [item for unit in selected for item in unit if isinstance(item, list) and item and item[0] in GRAPHICS]
         if len(native) != len(shapes):
             raise ValueError('含圆弧子件的图形数量或共享使用次数改变')
-        for item, reference in zip(native, active):
+        for item, reference, owner in zip(native, active, shapes):
+            from verify_compatibility import verify_point_disk
+            if verify_point_disk(item, owner, objects):
+                continue
             if reference:
                 _verify_symbol_graphic(item, reference, objects)
 
@@ -268,7 +273,7 @@ def verify_footprint_graphics(target, footprint, objects):
         return next((source.findtext(field) for field in ('uuid', 'UUID', 'Uuid') if source.findtext(field)),
                     _uuid(name + '|line|' + source.findtext('ID')))
     expected_uses = Counter(stamp(source) for source in sources)
-    native = children(target, 'fp_line')
+    native = [n for n in target if isinstance(n, list) and n and n[0] in ('fp_line', 'fp_circle')]
     stamps = [one(node, 'tstamp', 2)[1] for node in native]
     positions = {}
     for index, value in enumerate(stamps):
@@ -322,6 +327,16 @@ def verify_footprint_graphics(target, footprint, objects):
                    'Dwgs.User': 'DocumentLayer', 'Edge.Cuts': 'BoardOutlineLayer', '*.Cu': 'InnerLayer'}
     for source in sources:
         reference = (source.findtext('Shape') or '').strip()
+        from verify_compatibility import point_curve_center, verify_point_disk
+        if point_curve_center(reference, objects) is not None:
+            available = groups[stamp(source)]
+            if not available or len(available[0]) != 1:
+                raise ValueError('点笔画数量或来源不一致')
+            node = available.pop(0)[0]
+            verify_point_disk(node, source, objects)
+            if one(node, 'layer', 2)[1] != layer_names.get(source.findtext('Layer'), source.findtext('Layer')):
+                raise ValueError('点笔画图层被改变')
+            continue
         validate_source_curves(reference, objects)
         expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR)
         expected, expected_closed = normalize_reference(expected, reference, objects,

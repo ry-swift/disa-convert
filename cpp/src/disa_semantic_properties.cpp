@@ -157,7 +157,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
           .tolerances = read_disa_tolerances(doc, node)};
       if (object.source_type == "Symbol") {
         const auto purpose = disa_xml_text(doc, node, "Purpose");
-        if (purpose == "Drawing" || purpose == "Netflag") object.purpose = purpose;
+        if (purpose == "Drawing" || purpose == "Netflag" || purpose == "Netport") object.purpose = purpose;
       }
       if (object.source_type == "SymbolAttachment") {
         auto source = disa_xml_text(doc, node, "Source").value_or("");

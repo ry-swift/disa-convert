@@ -117,6 +117,21 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
   try {
     bool approximated = false;
     std::size_t remaining_work = kGeometryMaxWork;
+    constexpr std::size_t identity_budget = 128U * 1024U * 1024U;
+    const auto per_segment = 3 * owner_id.size() + layer.size() + 128;
+    const auto available = identity_budget - std::min(identity_budget, projected_identity_bytes);
+    if (const auto center = point_curve_center(reference, maps, remaining_work); center && width > 0) {
+      validate_target_circle(width / 2);
+      if (per_segment > available) throw GeometryResourceLimit("封装曲线来源身份复制超过128MiB存储预算");
+      const std::vector<Point2D> radius_line{*center, {center->x + width / 2, center->y}};
+      validate_target_polyline(radius_line);
+      projected_identity_bytes += per_segment;
+      footprint.lines.push_back({.id = owner_id + "-0", .source_stamp = derived_stamp(owner_stamp, "0"),
+          .start = *center, .end = {center->x + width / 2, center->y}, .layer = layer,
+          .width = 0, .source_id = owner_id, .dot_radius = width / 2});
+      diagnostics.push_back({"warning", "DISA_POINT_STROKE", "正宽零长笔画按同位置实心圆盘表达", "$.FootprintLine." + owner_id});
+      return;
+    }
     auto points = footprint_curve_points(reference, maps, max_curve_segments, diagnostics,
                                                "$.FootprintLine." + owner_id, approximated, remaining_work);
     if (points.empty()) return;
@@ -125,9 +140,6 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
     validate_target_polyline(points);
     if (points.size() > max_curve_segments + 1) throw GeometryResourceLimit("封装图形超过分段预算");
     // 长源ID会随分段复制到IR及目标绑定；先限制复制总量，避免小XML放大内存。
-    constexpr std::size_t identity_budget = 128U * 1024U * 1024U;
-    const auto per_segment = 3 * owner_id.size() + layer.size() + 128;
-    const auto available = identity_budget - std::min(identity_budget, projected_identity_bytes);
     if (points.size() - 1 > available / per_segment)
       throw GeometryResourceLimit("封装曲线来源身份复制超过128MiB存储预算");
     projected_identity_bytes += (points.size() - 1) * per_segment;

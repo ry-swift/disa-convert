@@ -206,8 +206,8 @@ def joint_tests():
         if kind != 'half-grid':
             assert curve_endpoint_source('g', objects, False, [8000000])[0] is None, kind
     _, objects = parsed(scale_document())
-    raw = source_outline('g', objects)
-    rejected(lambda: normalize_reference(raw, 'g', objects, require_closed=True), '不得借首端大尺度放宽末端误差界')
+    rejected(lambda: normalize_reference(source_outline('g', objects), 'g', objects, require_closed=True),
+             '不得借首端大尺度放宽末端误差界')
     _, objects = parsed(document())
     objects['arc'].find('StartAngle').text = '0'
     objects['arc'].find('EndAngle').text = str(math.pi / 2)
@@ -248,7 +248,8 @@ def cli_tests(cli):
             assert status['ok'] is success and result.returncode == (0 if success else 1), name
             if not success:
                 assert not output.exists() and not status['artifacts'], '拒绝不得发布伪成功产物'
-                code = 'INVALID_DISA_REFERENCE_TYPE' if name == 'nested-tail' else 'TARGET_PRECISION_LIMIT'
+                code = ('INVALID_DISA_REFERENCE_TYPE' if name == 'nested-tail' else
+                        'INVALID_FOOTPRINT_GEOMETRY' if name == 'scale' else 'TARGET_PRECISION_LIMIT')
                 assert any(d['code'] == code for d in status['diagnostics']), name
                 continue
             assert any(d['code'] == 'FOOTPRINT_CLOSURE_NORMALIZED' for d in status['diagnostics']) is normalized

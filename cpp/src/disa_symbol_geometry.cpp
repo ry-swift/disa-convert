@@ -12,6 +12,7 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     std::size_t max_curve_segments) {
   SymbolGraphic graphic;
   bool approximated = false;
+  bool point_stroke = false;
   try {
     const auto arc_graphic = [](const DisaSymbolArcRecord& arc) {
       SymbolGraphic g;
@@ -29,7 +30,13 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
       g.end = circle_point(arc.center, arc.radius, end);
       return g;
     };
-    if (const auto found = maps.rectangles.find(source.shape); found != maps.rectangles.end()) {
+    std::size_t point_work = kGeometryMaxWork;
+    const auto point = point_curve_center(source.shape, maps, point_work);
+    if (point && source.line_width.value_or(0) > 0 &&
+        (!source.line_style || source.line_style == "Solid")) {
+      graphic.kind = "circle"; graphic.center = point; graphic.radius = *source.line_width / 2;
+      point_stroke = true;
+    } else if (const auto found = maps.rectangles.find(source.shape); found != maps.rectangles.end()) {
       const auto& r = *found->second;
       const auto corners = rectangle_corners(r.position, r.width, r.height, r.rotation);
       validate_rectangle_chamfer(r);
@@ -147,6 +154,13 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     if (fill.type != "none") fill.color = source.fill_color;
     graphic.fill = std::move(fill);
   } else graphic.fill = FillStyle{.type = "none", .color = {}};
+  if (point_stroke) {
+    // 圆盘表示笔画覆盖集合，不能再叠加原线宽造成直径翻倍。
+    graphic.stroke = StrokeStyle{.width = 0, .type = "solid", .visible = false, .color = {0, 0, 0, 0}};
+    const bool hidden = line_visible == false || (source.line_color.size() == 4 && source.line_color[3] == 0);
+    graphic.fill = FillStyle{.type = hidden ? "none" : "outline", .color = hidden ? std::vector<double>{} : source.line_color};
+    if (diagnostics) diagnostics->push_back({"warning", "DISA_POINT_STROKE", "正宽零长笔画按实心圆盘表达", path});
+  }
   // 隐藏图形仍先走几何校验；零线宽在部分读取器中会回退为默认可见线宽。
   const bool line_hidden = line_visible == false || (source.line_color.size() == 4 && source.line_color[3] == 0);
   const bool fill_hidden = !graphic.fill || graphic.fill->type == "none";

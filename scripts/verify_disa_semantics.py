@@ -114,7 +114,7 @@ def symbol_parts(symbol, objects):
 
 
 def check_symbol_units(target, symbol, objects, semantic_prefix=None):
-    non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag")
+    non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport")
     all_properties = children(target, "property")
     keys = [p[1] for p in all_properties]
     ids = [one(p, "id")[1] for p in all_properties]
@@ -180,6 +180,11 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
 
     # 单部件的公共图形/引脚拆分保持兼容；多部件逐单元核对，交换 A/B 也必须失败。
     canonical = {}
+    if len(parts) > 1:
+        for refs in references:
+            for attribute in refs:
+                if attribute.tag == 'SymbolAttribute' and attribute.findtext('ID') not in pin_attributes and attribute.findtext('Key') in required:
+                    canonical.setdefault(attribute.findtext('Key'), attribute.findtext('Value', ''))
     for index, refs in enumerate(references):
         selected = [units[index]] if len(parts) > 1 else units
         source_pins = [r for r in refs if r.tag == "Pin"]
@@ -205,10 +210,11 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
         expected_texts = []
         for attribute in attributes:
             key, value = attribute.findtext("Key"), attribute.findtext("Value", "")
-            if key not in required or visible(attribute) or (key in canonical and canonical[key] != value):
-                raise ValueError("源含不能提升为共同父属性的独立子件属性")
-            canonical.setdefault(key, value)
-            # 共同隐藏标准属性已提升为父级元数据，不再生成单元静态文字。
+            text = objects.get(attribute.findtext('Text'))
+            if text is None:
+                expected_texts.append((value, 0.0, 0.0, 0.0, not visible(attribute)))
+            else:
+                expected_texts.append(source_text(text, value, not visible(attribute)))
         for obj in refs:
             if obj.tag in ("SymbolText", "Text2D"):
                 text = objects[obj.findtext("Text")] if obj.tag == "SymbolText" else obj
@@ -236,6 +242,8 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
 
 
 def validate_source_pins(root):
+    from verify_compatibility import validate_hidden_zero_texts
+    validate_hidden_zero_texts(root)
     # 验证入口复核显式标准约束；通用 XML 解析仍可用于失败语料的事实盘点。
     for pin in root.findall("Pin"):
         for field in ("PinLength", "Rotation"):
@@ -243,8 +251,8 @@ def validate_source_pins(root):
             if element is None:
                 continue
             value = float(element.text or "")
-            if not math.isfinite(value) or (value <= 0 if field == "PinLength" else abs(value) > math.tau):
-                raise ValueError("源 Pin." + field + " 不符合严格正长度或正负2pi范围约束")
+            if not math.isfinite(value) or (value < 0 if field == "PinLength" else abs(value) > math.tau):
+                raise ValueError("源 Pin." + field + " 不符合非负长度或正负2pi范围约束")
 
 
 def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SOURCE_BYTES) -> dict:

@@ -8,6 +8,8 @@ CORNERS = ("ChamferUL", "ChamferUR", "ChamferLR", "ChamferLL")
 def rectangle_parameters(node):
     values = tuple(float((node.findtext(field, "0") or "0").strip() or "0") for field in
                    ("Width", "Height", "ChamferX", "ChamferY"))
+    if values[:2] == (0, 0) and all(node.find(field) is None for field in CORNERS):
+        values = values[:2] + tuple(0 if math.isfinite(v) and v < 0 else v for v in values[2:])
     if any(not math.isfinite(value) or value < 0 for value in values):
         raise ValueError("矩形尺寸或倒角尺寸非法")
     kinds = tuple({"0": "Elliptic", "1": "LineSgement"}.get(

@@ -176,8 +176,8 @@ def main():
         component = children(mixed[2], 'symbol')[1]
         assert all(one(component, key)[1] == 'yes' for key in ('in_bom', 'on_board'))
         mutate(mixed, '跨根用途泄漏', lambda tree: children(tree, 'symbol')[1].append(copy.deepcopy(field(tree, '/Purpose'))))
-        convert('Netport', symbol_source('Netport', 'Netport'), success=False, code='TARGET_SEMANTICS_UNCONFIRMED')
-        convert('zero-pin', symbol_source('zero', pin_length='0'), success=False, code='INVALID_DISA_GEOMETRY')
+        convert('Netport', symbol_source('Netport', 'Netport'), code='NETPORT_SEMANTICS_PRESERVED')
+        convert('zero-pin', symbol_source('zero', pin_length='0'), code='DISA_ZERO_LENGTH_PIN')
     print('Drawing 正例、混合根及篡改回读通过；拒绝篡改 ' + str(checks) + ' 项')
 
 

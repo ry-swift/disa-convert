@@ -17,7 +17,8 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   for (const auto& text : package.texts) {
     const auto font = maps.fonts.find(text.font_definition);
     try {
-      (void)project_disa_text_effects(text.font_size, font == maps.fonts.end() ? nullptr : font->second);
+      (void)project_disa_text_effects(text.font_size, font == maps.fonts.end() ? nullptr : font->second,
+                                     text.font_size == 0.0);
     } catch (const GeometryPrecisionLimit& error) {
       package.diagnostics.push_back(disa_blocking("TARGET_PRECISION_LIMIT", error.what(), "$.Text2D." + text.id));
     } catch (const std::exception& error) {
@@ -73,12 +74,12 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       if (found == maps.attributes.end()) continue;
       const auto& attribute = *found->second;
       const auto [previous, inserted] = values.emplace(attribute.key, attribute.value);
-      // 相同且隐藏的四个标准属性可提升为父属性；其余不能用静态文字代替可编辑属性。
+      // 相同隐藏标准属性可提升；其余保留子件文字和语义，并说明编辑联动边界。
       if (!parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
-        package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
-            "GSYM 尚无已证实的独立子件可编辑属性表达: " + attribute.key,
-            "$.Symbol." + symbol.id + ".SubPart." + subpart.name));
+        package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
+            "子件属性以对应子件文字与property保留，专用编辑联动未承诺: " + attribute.key,
+            "$.Symbol." + symbol.id + ".SubPart." + subpart.name});
     }
   }
 }

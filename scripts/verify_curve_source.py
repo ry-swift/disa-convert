@@ -119,6 +119,8 @@ def curved_outline(node, objects, budget, error=ERROR):
     if tag == "Stroke":
         start, end = straight_extent(node.findtext("Curve", "").strip(), objects)
         radius = float(node.findtext("Width")) / 2
+        if start == end:
+            return _arc(start, radius, radius, 0, 0, math.tau, error)
         angle = math.atan2(end[1] - start[1], end[0] - start[0])
         first = _arc(end, radius, radius, 0, angle - math.pi / 2, angle + math.pi / 2, error)
         last = _arc(start, radius, radius, 0, angle + math.pi / 2, angle + 3 * math.pi / 2, error)

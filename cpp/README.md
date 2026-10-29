@@ -4,7 +4,7 @@
 
 CLI成功表示目标节点已生成，且没有忽略已声明、不可表达的活动语义；未知扩展、未完成投影、目标表达缺口、非法输入及安全/资源限制均阻断。只允许有界绘图近似，不能用warning替代电气/制造语义保真。stdout结构仍为2.0，但成功语义收紧；不携带完整源模型或自定义载荷。全部45根对象及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-2026-10-29按用户确认支持`Symbol.Purpose=Drawing`静态绘图：保留图形、文字、已支持属性及用途，排除BOM/上板，仅隐藏合成Reference/Value；通过`DRAWING_STATIC_EXPORT`提示目标软件原生模板行为未验证。Purpose沿用隐藏原生语义property及根Target绑定，详见[语义属性合同](../docs/C++项目图解.md#11-原生语义属性合同)。`Netflag`沿用同一合同原样保留网络标识用途与源引脚信息，排除BOM/上板，仅隐藏合成Reference/Value；不猜网络名或强改引脚类型，`NETFLAG_SEMANTICS_PRESERVED`提示Genesis原生网络连接行为未验证。Netport等其它特殊用途仍阻断。
+2026-10-29按用户确认支持Drawing、Netflag、Netport库数据保真：保留用途、图形、引脚和属性，排除BOM/上板，仅隐藏合成Reference/Value。用途以原生property及根Target保留；不猜网络名或强改引脚类型。分别告警目标图纸模板、原生网络或层次连接行为未验证。多子件属性保留各子件静态文字和语义，具体见[实际语料兼容与交付](../docs/实际语料兼容与交付.md)。
 
 未声明的字段和XML属性逐项报告`UNSUPPORTED_DISA_FIELD`，未知对象报告`UNSUPPORTED_DISA_OBJECT_TYPE`；消息包含所属类型、原始名称、可取得的对象ID和XML路径，属性路径以`/@属性名`结尾。例如：`标准未声明字段 FontDefinition/lineSpace（对象 ID=f1）；请核对名称及源文件所用标准版本。 ($.FontDefinition[0].lineSpace[0])`。扩展明细按源顺序排列，未知子树只报告入口，其内部XML安全检查仍完整执行；已知标量上的属性同样检查，命名空间声明不算扩展。每个源文件仍保留一条`DISA_EXTENSION_UNSUPPORTED`汇总。stdout 2.0的`severity/code/message/category`四字段不变，分类仍为`parser`；诊断条数及计数指标可能增加，调用方应按诊断码识别问题，不依赖固定条数或数组位置。扩展消息在复制长ID前执行256 MiB诊断预算预检，批量源诊断共用该预算；超限以`RESOURCE_LIMIT_EXCEEDED`拒绝，不截断标识后继续生成产物。
 
@@ -60,6 +60,6 @@ python scripts/benchmark_disa.py --baseline <旧CLI> --candidate <新CLI> --outp
 
 脚本包含真实LOGO、TQFP、160引脚语料和合成边界；三个真实文件在当前合同下是明确拒绝回归，不纳入成功转换耗时。可保真的合成样本默认每轮预热3次、实测10次，共2轮。脚本比较产物、stdout/stderr、诊断和指标，独立回读在计时外执行；Windows采集PeakWorkingSetSize。5 MiB容量样本显式指定5 MiB预算。报告只写临时目录，输入/源码/程序漂移时失败；字节上限不保证恒定内存。
 
-显式PinLength必须为正且Pin.Rotation限于正负2π，CLI源校验与独立回读分别执行；字段缺省兼容不变。圆弧闭环必须有严格原角度证明，近整周不能以epsilon吞掉开口。全部封装线均执行轨迹、层、宽、数量、开放/闭合和对象归属回读；区域以0.001mm减去独立参考误差为验收预算，并验证整个差异条带。
+显式PinLength允许零并告警，负值或非有限值仍拒绝；Pin.Rotation限于正负2π。CLI源校验与独立回读分别执行。圆弧闭环必须有严格原角度证明，近整周不能以epsilon吞掉开口。全部封装线均执行轨迹、层、宽、数量、开放/闭合和对象归属回读；区域以0.001mm减去独立参考误差为验收预算，并验证整个差异条带。
 
 旧合同曾成功的真实样本可能被严格源校验拒绝，需查看兼容矩阵和精确诊断。最新fresh构建、CTest、stdout schema、smoke、1058份语料及14 DSYM/BUSPCI结果见[本次摘要](../.planning/quick/261028-due-disa/261028-due-SUMMARY.md)。所有真实产物仅写临时目录，源样本保持原样；外部编辑器与制造行为未验收。

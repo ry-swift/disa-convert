@@ -219,7 +219,7 @@ SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget) {
     items.push_back(list(std::move(options)));
   }
   if (value.pin_numbers && value.pin_numbers->hidden == true) items.push_back(list({symbol("pin_numbers"), symbol("hide")}));
-  const bool non_component = value.purpose == "Drawing" || value.purpose == "Netflag";
+  const bool non_component = value.purpose == "Drawing" || value.purpose == "Netflag" || value.purpose == "Netport";
   items.push_back(list({symbol("in_bom"), symbol(non_component ? "no" : "yes")}));
   items.push_back(list({symbol("on_board"), symbol(non_component ? "no" : "yes")}));
   for (std::size_t index = 0; index < value.properties.size(); ++index) {

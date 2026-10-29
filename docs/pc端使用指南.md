@@ -46,7 +46,7 @@ ctest --preset cpp-default
 
 JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或其他格式路线。单个DFOO多个Footprint按源顺序拆成 `<源名>__fp_1.gftp`、`<源名>__fp_2.gftp` 等，每份只包含当前封装的原生目标节点，不含完整源模型或源XML载荷。
 
-`Symbol.Purpose=Netflag`可导出GSYM：网络标识用途以隐藏原生property原样保留，并绑定当前符号根；引脚名称、编号、电气类型、连接点及几何保持源值，不推测网络名或作用域。输出排除BOM/上板，仅隐藏合成Reference/Value，源显式属性保持原可见性。`NETFLAG_SEMANTICS_PRESERVED`是成功时的限制告警，表示文件语义已保留、Genesis原生网络连接行为未验证；消费端需读取并应用语义property。其它源约束和保真门禁继续生效，显式零长引脚仍拒绝。
+`Symbol.Purpose=Netflag`可导出GSYM：网络标识用途以隐藏原生property原样保留，并绑定当前符号根；引脚名称、编号、电气类型、连接点及几何保持源值，不推测网络名或作用域。输出排除BOM/上板，仅隐藏合成Reference/Value，源显式属性保持原可见性。`NETFLAG_SEMANTICS_PRESERVED`表示文件语义已保留、Genesis原生网络连接行为未验证；消费端需读取并应用语义property。显式零长引脚保留0并告警，负值或非有限值拒绝。
 
 DFOO线、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续映射，其余保留大小写、空格及 `/`，不猜层用途。空白层和未知焊盘制造层阻断。区域规则尚无完整映射，不能因为其层名可编码就降级为轮廓成功。Genesis自定义层创建、显示和保存未验收。
 
@@ -139,7 +139,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 成功表示当前已支持语义完成目标输出；未表达的电气、制造、用途或模式不能仅告警后丢弃。warning可说明有界绘图近似和已确认缺省兼容，blocking阻止整批产物发布。保留完整诊断，不能只看stderr。stdout仍为2.0，但ok语义比历史版本更严格；区域、复合面焊盘、附件、内嵌字形等仍有缺口。FootprintImage已支持静态等框Polygon2D子集，限定显式Mirror=false/KeepRatio=false及正尺寸无旋转/活跃倒角的Rectangle Board；保留面洞、图层和对象归属，不作额外拟合缩放，一般图片变换仍阻断，详见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-2026-10-29按用户确认，`Symbol.Purpose=Drawing`可按静态绘图导出，无需新增参数。图形、文字、已支持属性及Drawing用途保留；输出排除BOM/上板，仅隐藏合成Reference/Value。调用方应保留`DRAWING_STATIC_EXPORT`告警：目标软件原生图纸模板行为未验证。Netflag按第2节保留文件级网络标识语义；Netport等其它未支持用途与非法零长度引脚仍会阻断。
+2026-10-29按用户确认，Drawing、Netflag和Netport均按库数据保真范围导出，无需新增参数；保留用途、图形、引脚、文字和已支持属性，并告警原生模板、网络或层次连接行为未验证。多子件属性保留各自位置和可见性，不承诺目标专用属性编辑联动。零长引脚及几何等默认兼容规则、全量交付与独立回读见[实际语料兼容与交付](实际语料兼容与交付.md)。
 
 ## 7. 调用方的进程处理流程
 

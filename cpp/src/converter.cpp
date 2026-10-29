@@ -109,9 +109,6 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
           return;
         }
         for (const auto& symbol : parsed.symbols) {
-          if (std::any_of(symbol.units.begin(), symbol.units.end(), [](const auto& unit) { return !unit.properties.empty(); }))
-            result.diagnostics.push_back({"blocking", "TARGET_SEMANTICS_UNCONFIRMED",
-                symbol.name + ": 部件可编辑属性缺少原生目标表达，不能降级为静态文字。", "export"});
           for (const bool names : {true, false}) {
             const auto& display = names ? symbol.pin_names : symbol.pin_numbers;
             if (display && display->hidden == true) continue;

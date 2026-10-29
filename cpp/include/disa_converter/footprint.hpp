@@ -109,6 +109,7 @@ struct FootprintLineIR {
   std::string layer;
   double width = 0.0;
   std::string source_id;
+  std::optional<double> dot_radius;
 };
 
 struct FootprintKeepoutIR {

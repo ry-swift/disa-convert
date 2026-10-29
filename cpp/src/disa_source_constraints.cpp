@@ -3,6 +3,7 @@
 #include "disa_rectangle_geometry.hpp"
 #include "disa_geometry.hpp"
 #include "disa_symbol_attachment.hpp"
+#include "disa_compatibility.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -28,8 +29,11 @@ std::vector<DisaXmlDiagnostic> validate_source_constraints(
   if (owner == "Pin") {
     // 4001.22 §4.2.8 约束显式引脚值；缺省字段仍沿用历史兼容行为。
     constexpr double tau = 6.28318530717958647692;
-    if (const auto length = number("PinLength"); length && std::isfinite(*length) && *length <= 0)
-      fail("INVALID_DISA_GEOMETRY", "Pin.PinLength 必须大于零");
+    if (const auto length = number("PinLength"); length && std::isfinite(*length)) {
+      if (*length < 0) fail("INVALID_DISA_GEOMETRY", "Pin.PinLength 不得为负");
+      else if (*length == 0) out.push_back({"warning", "DISA_ZERO_LENGTH_PIN",
+          "零长度引脚按点连接保留原位置、编号和电气类型，不补造引脚长度", doc.nodes[node].path});
+    }
     if (const auto rotation = number("Rotation"); rotation && std::isfinite(*rotation) &&
         (*rotation < -tau || *rotation > tau))
       fail("INVALID_DISA_GEOMETRY", "Pin.Rotation 必须在 [-2π, 2π] 内");
@@ -70,9 +74,14 @@ std::vector<DisaXmlDiagnostic> validate_source_constraints(
     catch (const std::exception& error) { fail("INVALID_DISA_GEOMETRY", error.what()); }
   }
   if (owner == "Rectangle") {
+    if (inactive_rectangle_chamfer(doc, node, names) &&
+        (number("ChamferX").value_or(0) < 0 || number("ChamferY").value_or(0) < 0))
+      out.push_back({"warning", "DISA_INACTIVE_CHAMFER",
+          "零尺寸且无角类型的占位矩形不使用负倒角，投影为0", doc.nodes[node].path});
     const DisaSymbolRectangleRecord rectangle{
         .width = number("Width").value_or(0), .height = number("Height").value_or(0),
-        .chamfer_x = number("ChamferX").value_or(0), .chamfer_y = number("ChamferY").value_or(0),
+        .chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX", names),
+        .chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY", names),
         .corners = read_rectangle_corners(doc, node, names)};
     try { validate_rectangle_chamfer(rectangle); }
     catch (const std::exception& error) { fail("INVALID_DISA_GEOMETRY", error.what()); }

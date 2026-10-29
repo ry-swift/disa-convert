@@ -2,6 +2,7 @@
 #include "disa_tolerance.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "disa_source_constraints.hpp"
+#include "disa_compatibility.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -177,6 +178,11 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       else if (member("xs:double|xs:float|xs:integer|xs:int|xs:positiveInteger", field->type)) {
         const auto number = disa_xml_number(doc, parent, name);
         if (!number || !std::isfinite(*number)) emit("INVALID_DISA_NUMBER", "数值必须有限: " + name, child);
+        else if (name == "FontSize" && *number == 0 && hidden_zero_size_text(doc, parent))
+          out.push_back({"warning", "DISA_HIDDEN_ZERO_FONT", "隐藏属性的零字号按原值保留", doc.nodes[child].path});
+        else if (owner == "Rectangle" && member("ChamferX|ChamferY", name) && *number < 0 &&
+                 inactive_rectangle_chamfer(doc, parent))
+          out.push_back({"warning", "DISA_INACTIVE_CHAMFER", "零尺寸且无角类型的占位矩形不使用负倒角，投影为0", doc.nodes[child].path});
         else if (((member("Radius|RadiusX|RadiusY|FontSize", name) && *number <= 0) ||
                   (owner == "Rectangle" && member("Width|Height", name) && *number < 0) ||
                   (owner != "Rectangle" && name == "Height" && *number <= 0)))
@@ -213,6 +219,9 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
           out.push_back({"warning", "NETFLAG_SEMANTICS_PRESERVED", "对象 " + id +
               ": Netflag网络标识用途以原生property保留并排除BOM/上板，引脚信息保持；目标软件原生网络连接行为未验证",
               doc.nodes[child].path});
+        } else if (owner == "Symbol" && name == "Purpose" && value == "Netport") {
+          out.push_back({"warning", "NETPORT_SEMANTICS_PRESERVED", "对象 " + id +
+              ": 保留端口用途、引脚和图形；库文件不承诺目标软件层次连接行为", doc.nodes[child].path});
         } else if (!neutral_purpose && !neutral_homogeneous && !neutral_number) {
           // 用途属于电气连接或图纸模板行为，不能仅改BOM/上板标记后当成普通符号。
           const std::string_view requirement = owner == "Symbol" && name == "Purpose"
@@ -242,8 +251,8 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
     const DisaSymbolRectangleRecord rectangle{
         .width = disa_xml_number(doc, node, "Width").value_or(0),
         .height = disa_xml_number(doc, node, "Height").value_or(0),
-        .chamfer_x = disa_xml_number(doc, node, "ChamferX").value_or(0),
-        .chamfer_y = disa_xml_number(doc, node, "ChamferY").value_or(0),
+        .chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX"),
+        .chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY"),
         .corners = read_rectangle_corners(doc, node)};
     try { validate_rectangle_chamfer(rectangle); }
     catch (const std::exception& error) { emit("INVALID_DISA_GEOMETRY", error.what(), node); }

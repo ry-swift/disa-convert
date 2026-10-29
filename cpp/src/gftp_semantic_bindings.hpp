@@ -93,7 +93,7 @@ inline std::vector<SemanticBinding> collect_gftp_semantic_bindings(
     const auto& node = root.items[index];
     const auto head = gftp_node_head(node);
     const auto path = "$/" + std::to_string(index);
-    if (head == "fp_line" && line_index < footprint.lines.size()) {
+    if ((head == "fp_line" || head == "fp_circle") && line_index < footprint.lines.size()) {
       const auto& line = footprint.lines[line_index++];
       gftp_bind(bindings, "FootprintLine", line.source_id, path);
     } else if (head == "pad" && pad_index < footprint.pads.size()) {

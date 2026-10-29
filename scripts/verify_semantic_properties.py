@@ -139,6 +139,9 @@ def _empty_paste_shape(source, active, objects):
 
 
 def _bind_geometry(target, source, objects, cache):
+    from verify_compatibility import verify_point_disk
+    if verify_point_disk(target, source, objects):
+        return
     geometry = objects.get(source.findtext("Shape"))
     if geometry is None:
         raise ValueError("语义 Target 的源几何缺失")
@@ -209,6 +212,13 @@ def _binding_count(source_owner, source, objects):
     if source.tag in ("FootprintText", "FootprintRegion", "FootprintLine"):
         count = sum((ref.text or "").strip() == source.findtext("ID") for ref in source_owner.findall("Shapes"))
         geometry = objects.get(source.findtext("Shape"))
+        if source.tag == "FootprintLine":
+            from verify_compatibility import point_curve_center
+            if point_curve_center(source.findtext("Shape"), objects) is not None:
+                width = float(source.findtext('LineWidth', '0'))
+                if not math.isfinite(width) or width <= 0:
+                    raise ValueError('点笔画必须有正有限线宽')
+                return count
         if source.tag == "FootprintLine" and _linear_curve(geometry, objects):
             from functools import lru_cache
             @lru_cache(maxsize=None)

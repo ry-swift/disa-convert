@@ -104,6 +104,7 @@ docs/
 docs/*
 !docs/pc端使用指南.md
 !docs/C++项目图解.md
+!docs/实际语料兼容与交付.md
 
 # GSD 交付证据准入；其它 .planning 草稿继续忽略。
 !.planning/

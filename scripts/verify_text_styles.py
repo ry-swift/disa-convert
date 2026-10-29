@@ -105,7 +105,7 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     actual_size = _children(font, "size")
     if size is not None:
         actual_size = _one(font, "size")
-        if size <= 0 or len(actual_size) != 3:
+        if size < 0 or (size == 0 and not actual_hidden) or len(actual_size) != 3:
             raise ValueError("文字字号或两维尺寸非法")
         _close(actual_size[1], size, "高度")
         _close(actual_size[2], size * width if width > 0 else size, "宽度")
@@ -163,9 +163,9 @@ def verify_symbol_font_thickness(target, symbol, objects):
         texts = [text for unit in selected for text in _children(unit, "text")]
         pins = [pin for unit in selected for pin in _children(unit, "pin")]
 
-        def graphic(text, value, role):
-            x, y = _point(text)
-            angle = float(text.findtext("Rotation", "0")) * 1800 / math.pi
+        def graphic(text, value, role, hidden=False):
+            x, y = _point(text) if text is not None else (0, 0)
+            angle = float(text.findtext("Rotation", "0")) * 1800 / math.pi if text is not None else 0
             def same(actual):
                 at = _one(actual, "at")
                 return actual[1] == value and len(at) == 4 and all(
@@ -173,7 +173,7 @@ def verify_symbol_font_thickness(target, symbol, objects):
                     for a, b, tolerance in zip(at[1:], (x, y, angle), (0.0000011, 0.0000011, 0.00011)))
             for actual in [candidate for candidate in texts if same(candidate)]:
                 try:
-                    _verify_text_style(actual, text, role, objects)
+                    _verify_text_style(actual, text, role, objects, hidden=hidden)
                 except ValueError:
                     continue
                 texts.remove(actual)
@@ -186,7 +186,10 @@ def verify_symbol_font_thickness(target, symbol, objects):
                 graphic(text, text.findtext("Text", ""), source if source.tag == "SymbolText" else None)
             elif source.tag == "SymbolAttribute" and source.findtext("ID") not in pin_attributes:
                 key = source.findtext("Key", "")
-                if key not in checked_properties:
+                if len(parts) > 1:
+                    graphic(objects.get(source.findtext('Text')), source.findtext('Value', ''), source,
+                            source.findtext('ValueVisible', 'true').strip() in ('false', '0'))
+                if key in properties and key not in checked_properties:
                     _verify_text_style(properties[key], objects.get(source.findtext("Text")), source, objects, hidden=None)
                     checked_properties.add(key)
             elif source.tag == "Pin":

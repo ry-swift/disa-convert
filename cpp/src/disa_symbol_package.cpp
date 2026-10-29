@@ -77,7 +77,8 @@ DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package, std::size_t ma
 std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps) {
   if (text == nullptr) return std::nullopt;
   const auto found = maps.fonts.find(text->font_definition);
-  return detail::project_disa_text_effects(text->font_size, found == maps.fonts.end() ? nullptr : found->second);
+  return detail::project_disa_text_effects(text->font_size, found == maps.fonts.end() ? nullptr : found->second,
+                                          text->font_size == 0.0);
 }
 void apply_text_color(std::optional<TextEffects>& effects, const std::vector<double>& color) {
   if (color.empty()) return;

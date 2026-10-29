@@ -130,14 +130,15 @@ SExprNode gftp_line_to_list(const FootprintLineIR& line_ir) {
   const auto layer = gftp_line_layer_name(line_ir.layer);
   const auto subclass_layer = gftp_line_subclass_layer_name(line_ir.layer);
   std::vector<SExprNode> items{
-      symbol_atom("fp_line"),
-      list({symbol_atom("start"), number_atom(line_ir.start.x), number_atom(gftp_y(line_ir.start.y))}),
+      symbol_atom(line_ir.dot_radius ? "fp_circle" : "fp_line"),
+      list({symbol_atom(line_ir.dot_radius ? "center" : "start"), number_atom(line_ir.start.x), number_atom(gftp_y(line_ir.start.y))}),
       list({symbol_atom("end"), number_atom(line_ir.end.x), number_atom(gftp_y(line_ir.end.y))}),
       list({symbol_atom("layer"), string_atom(layer)}),
       list({symbol_atom("subclass"), number_atom(0.0), number_atom(197.0)}),
       list({symbol_atom("subclass_des"), string_atom("Board Geometry"), string_atom(subclass_layer)}),
       list({symbol_atom("width"), number_atom(line_ir.width)}),
   };
+  if (line_ir.dot_radius) items.push_back(list({symbol_atom("fill"), symbol_atom("solid")}));
   append_tstamp(items, line_ir.source_stamp);
   return list(std::move(items));
 }

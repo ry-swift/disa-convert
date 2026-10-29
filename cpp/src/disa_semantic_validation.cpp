@@ -1,6 +1,7 @@
 #include "disa_semantics.hpp"
 #include "disa_standard.hpp"
 #include "disa_source_constraints.hpp"
+#include "disa_compatibility.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -46,7 +47,9 @@ std::string_view reference_types(std::string_view owner, std::string_view field)
   if (owner == "Pad") return "PadStack";
   if (owner == "LayerPadShape") return "PadShape";
   // 4001.11 表2/表4的 Curve 仅允许 Curve2D，Loop2D 与 Face2D 是独立基类。
-  if ((owner == "Polycurve2D" || owner == "Stroke") && field == "Curve")
+  if (owner == "Polycurve2D" && field == "Curve")
+    return "LineSegment2D|Arc2D|EllipticArc2D|BezierCurve2D|Rectangle";
+  if (owner == "Stroke" && field == "Curve")
     return "LineSegment2D|Arc2D|EllipticArc2D|BezierCurve2D";
   if (owner == "FootprintRegion" || owner == "FootprintImage" || owner == "FontSubsetting")
     return "Polygon2D|Donut|Stroke";
@@ -207,6 +210,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
         else {
           edges[object].push_back(target->second);
           const auto& type = names[target->second];
+          if (owner == "Polycurve2D" && f->name == "Curve" && type == "Rectangle")
+            result.diagnostics.push_back({"warning", "DISA_RECTANGLE_CURVE_REFERENCE",
+                "矩形曲线引用按实际闭合轮廓兼容 (" + value_node.path + ")", "compatibility"});
           if (standard[target->second] && schema.contains(type) && !member(reference_types(owner, f->name), type))
             block("INVALID_DISA_REFERENCE_TYPE", "引用对象类型与字段角色不匹配: " + type, child);
         }
@@ -249,6 +255,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
         else if ((member("Radius|RadiusX|RadiusY|InnerRadius|OuterRadius", f->name) && number <= 0) ||
                  (member("Width|Height|LineWidth|PinLength|FontSize", f->name) && number < 0))
           block(owner == "Ellipse2D" ? "INVALID_SYMBOL_ELLIPSE" : "INVALID_DISA_GEOMETRY", "几何尺寸非法", child);
+        else if (owner == "Text2D" && f->name == "FontSize" && number == 0 &&
+                 !hidden_zero_size_text(doc, node, names))
+          block("INVALID_DISA_GEOMETRY", "零字号仅兼容全部消费者显式隐藏的属性", child);
       }
     }
     if (member("Position2D|Direction2D|Vector2Dd", owner) && (counts["X"] != 1 || counts["Y"] != 1))

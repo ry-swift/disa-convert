@@ -311,7 +311,13 @@ def self_test():
         source, target = Path(directory) / 'original.dfoo', Path(directory) / 'output.json'
         source.write_bytes(original)
         for hardlink in (False, True):
-            os.link(source, target) if hardlink else target.symlink_to(source)
+            try:
+                os.link(source, target) if hardlink else target.symlink_to(source)
+            except OSError as error:
+                if not hardlink and getattr(error, 'winerror', None) == 1314:
+                    print('本机无符号链接权限，跳过实链符号链接用例；继续验证硬链接')
+                    continue
+                raise
             for preimages in ((original, b'CHANGED'), (b'CHANGED',)):
                 try:
                     safe_write(target, b'CHANGED', preimages)

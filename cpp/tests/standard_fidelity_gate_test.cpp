@@ -34,11 +34,11 @@ void no_loss_is_success() {
   blocked(graphic("<FillStyle>Grid</FillStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
   blocked(graphic("<LineStyle>Phantom</LineStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
   const auto netport = convert(graphic("", "<Purpose>Netport</Purpose>"));
-  require(!netport.ok && netport.artifacts.empty() &&
+  require(netport.ok && netport.artifacts.size() == 1 &&
       std::any_of(netport.diagnostics.begin(), netport.diagnostics.end(), [](const auto& diagnostic) {
-        return diagnostic.code == "TARGET_SEMANTICS_UNCONFIRMED" &&
-            diagnostic.message.find("层次原理图输入输出端口连接") != std::string::npos;
-      }), "Netport须指出缺少的原生行为，不能降级为普通符号");
+        return diagnostic.code == "NETPORT_SEMANTICS_PRESERVED" &&
+            diagnostic.message.find("层次连接") != std::string::npos;
+      }), "Netport保留库数据并明确层次连接行为边界");
   const auto netflag = convert(graphic("", "<Purpose>Netflag</Purpose>"));
   require(netflag.ok && netflag.artifacts.size() == 1 &&
       std::any_of(netflag.diagnostics.begin(), netflag.diagnostics.end(), [](const auto& diagnostic) {
@@ -63,6 +63,8 @@ void source_constraints() {
       "<NGON><ID>x</ID><Radius>1</Radius><Sides>4</Sides></NGON>",
       "<Polycurve2D><ID>x</ID><Curve>l</Curve></Polycurve2D>"}) {
     for (const auto* owner : {"Polycurve2D", "Stroke"}) {
+      if (std::string_view(owner) == "Polycurve2D" && std::string_view(geometry).starts_with("<Rectangle>"))
+        continue;  // 矩形作为曲线引用已由原始XML兼容测试覆盖。
       const auto object = "<" + std::string(owner) + "><ID>p</ID><Curve>x</Curve></" + owner + ">";
       blocked(root(line + geometry + object + "<Symbol><ID>s</ID><Name>x</Name></Symbol>"),
               "INVALID_DISA_REFERENCE_TYPE");

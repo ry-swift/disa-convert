@@ -220,12 +220,13 @@ void converts_extended_dfoo_with_rectangular_hole() {
 
 void maps_standard_physical_graphic_layers() {
   const auto convert_layer = [](std::string_view layer) {
-    const auto source = xml_root(
-        "<LineSegment2D><ID>segment</ID><StartPoint><X>0</X><Y>0</Y></StartPoint>"
-        "<EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>"
-        "<Polycurve2D><ID>curve</ID><Curve>segment</Curve></Polycurve2D>"
+    const std::string geometry = layer == "ComponentBodyLayer"
+        ? "<Circle2D><ID>segment</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius></Circle2D>"
+        : "<LineSegment2D><ID>segment</ID><StartPoint><X>0</X><Y>0</Y></StartPoint>"
+          "<EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>";
+    const auto source = xml_root(geometry +
         "<FootprintLine><ID>line</ID><Layer>" + std::string(layer) +
-        "</Layer><LineWidth>0.1</LineWidth><Shape>curve</Shape></FootprintLine>"
+        "</Layer><LineWidth>0.1</LineWidth><Shape>segment</Shape></FootprintLine>"
         "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes></Footprint>");
     return disa_converter::run_conversion({.input_name = "layer-map.dfoo",
                                            .input_format = "disa-xml-dfoo",

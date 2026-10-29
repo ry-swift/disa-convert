@@ -36,7 +36,7 @@ def _expected_fields(active):
     for identity, node in active.items():
         stem = node.tag + "/" + identity.replace("~", "~0").replace("/", "~1")
         fields = {}
-        if node.tag == "Symbol" and node.findtext("Purpose") in ("Drawing", "Netflag"):
+        if node.tag == "Symbol" and node.findtext("Purpose") in ("Drawing", "Netflag", "Netport"):
             fields["Purpose"] = ("string", _scalar(node, "Purpose"))
         for field in ("Depth", "PinColor", "FillLineWidth"):
             applies = field == "Depth" and node.tag in DEPTH_OWNERS or field == "PinColor" and node.tag == "Pin" or field == "FillLineWidth" and node.tag == "SymbolShape"

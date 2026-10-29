@@ -1,6 +1,7 @@
 #include "footprint_region_geometry.hpp"
 #include "footprint_geometry.hpp"
 #include "disa_geometry.hpp"
+#include "disa_face_compatibility.hpp"
 
 #include <algorithm>
 
@@ -97,7 +98,17 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
       }
     }
     std::size_t work = kGeometryMaxWork;
-    const auto face = sample_disa_face(region.shape, records, maps, max_segments, work);
+    std::optional<DisaSymbolPolycurveRecord> retraced;
+    if (region.region_type == "Fill" && polygon != records.polygons.end() && polygon->holes.empty())
+      retraced = covered_retrace(polygon->outline, maps);
+    std::optional<DisaSymbolMaps> compatible_maps;
+    if (retraced) {
+      compatible_maps = maps;
+      compatible_maps->polycurves[retraced->id] = &*retraced;
+    }
+    const auto face = sample_disa_face(region.shape, records, compatible_maps ? *compatible_maps : maps, max_segments, work);
+    if (retraced) diagnostics.push_back({"warning", "DISA_COVERED_RETRACE",
+        "取消被末边覆盖的严格反向前缀，保留原对象及引用，剩余闭环通过简单面校验", path});
     auto pieces = region.region_type == "Keepin"
         ? std::vector<std::vector<Point2D>>{face.outline} : decompose_disa_face(face, max_segments, work);
     if (region.region_type == "Keepin")

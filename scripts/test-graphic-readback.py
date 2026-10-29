@@ -35,12 +35,12 @@ def root(objects):
 
 
 def self_tests():
-    for field, values in (('PinLength', ('0', '-1', 'nan', 'inf')),
+    for field, values in (('PinLength', ('-1', 'nan', 'inf')),
                           ('Rotation', ('7', '-7', 'nan', 'inf'))):
         for value in values:
             source = ET.fromstring(f'<root><Pin><{field}>{value}</{field}></Pin></root>')
             rejected(lambda: validate_source_pins(source), field + '=' + value)
-    for fields in ('', '<PinLength>1e-9</PinLength>', '<Rotation>0</Rotation>',
+    for fields in ('', '<PinLength>0</PinLength>', '<PinLength>1e-9</PinLength>', '<Rotation>0</Rotation>',
                    f'<Rotation>{math.tau}</Rotation>', f'<Rotation>{-math.tau}</Rotation>'):
         validate_source_pins(ET.fromstring('<root><Pin>' + fields + '</Pin></root>'))
 
@@ -78,10 +78,10 @@ def self_tests():
     with tempfile.TemporaryDirectory(prefix='disa-readback-source-') as temporary:
         path = Path(temporary)
         source, output = path / 'source.dsym', path / 'target.gsym'
-        source.write_text(root('<Pin><ID>p</ID><PinLength>0</PinLength></Pin>'), encoding='utf-8')
+        source.write_text(root('<Pin><ID>p</ID><PinLength>-1</PinLength></Pin>'), encoding='utf-8')
         output.write_text('(gsch_symbol_lib)', encoding='utf-8')
         assert xml_root(source).find('Pin') is not None, '通用源事实解析不能被严格验收校验阻断'
-        rejected(lambda: verify(output, [source]), '验证入口必须拒绝源零长度')
+        rejected(lambda: verify(output, [source]), '验证入口必须拒绝源负长度')
 
 
 def topology_self_tests():

@@ -119,6 +119,9 @@ def verify_region_group(targets, region, objects):
         boundaries.append(one(target, "boundary"))
     if not boundaries:
         raise ValueError("活动区域没有原生几何")
+    if kind == 'Fill':
+        from verify_compatibility import compatible_region_objects
+        objects = compatible_region_objects(polygon, objects)
     verify_face(boundaries, polygon, objects, polygon_fill=polygon_fill)
 
 

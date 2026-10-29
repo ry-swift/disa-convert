@@ -66,13 +66,17 @@ std::vector<Point2D> sample_loop(const std::string& ref, const DisaFootprintReco
     if (line == maps.line_segments.end()) throw std::runtime_error("当前区域Stroke仅支持直线胶囊边界");
     if (!std::isfinite(stroke->width) || stroke->width <= 0) throw std::runtime_error("Stroke宽度必须为正有限值");
     const auto a = line->second->start, b = line->second->end;
-    if (same(a, b)) throw std::runtime_error("Stroke原始线段不能退化为点");
     const auto angle = std::atan2(b.y - a.y, b.x - a.x), radius = stroke->width / 2;
-    points = sample_arc(b, radius, angle - pi / 2, angle + pi / 2, max_segments);
-    const auto end_cap = sample_arc(a, radius, angle + pi / 2, angle + 3 * pi / 2, max_segments);
-    if (points.size() + end_cap.size() > max_segments + 1)
-      throw GeometryResourceLimit("Stroke胶囊超过曲线分段预算");
-    points.insert(points.end(), end_cap.begin(), end_cap.end());
+    if (same(a, b)) {
+      points = sample_arc(a, radius, 0, 2 * pi, max_segments);
+      points.back() = points.front();
+    } else {
+      points = sample_arc(b, radius, angle - pi / 2, angle + pi / 2, max_segments);
+      const auto end_cap = sample_arc(a, radius, angle + pi / 2, angle + 3 * pi / 2, max_segments);
+      if (points.size() + end_cap.size() > max_segments + 1)
+        throw GeometryResourceLimit("Stroke胶囊超过曲线分段预算");
+      points.insert(points.end(), end_cap.begin(), end_cap.end());
+    }
     approximated = true;
   } else {
     points = sample_symbol_curve(ref, maps, max_segments, 0, &work);

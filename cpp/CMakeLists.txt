@@ -74,6 +74,7 @@ add_library(disa_converter_core STATIC
   src/disa_xml_namespace.cpp
   src/disa_standard.cpp
   src/disa_source_constraints.cpp
+  src/disa_compatibility.cpp
   src/disa_tolerance.cpp
   src/disa_semantic_properties.cpp
   src/disa_text_effects.cpp
@@ -199,6 +200,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME disa_converter_compatibility_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-compatibility-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_source_copy_repairs
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/repair_disa_corpus.py" --self-test)
     add_test(NAME disa_converter_geometric_copy_repairs

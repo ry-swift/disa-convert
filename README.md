@@ -50,19 +50,19 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
 
 GSYM/GFTP坐标、半径及字体尺寸统一六位小数并去尾零，转换内部拓扑与分解面积使用同一量化规则；制造整数、角度四位和符号文字十分之一度编码保持。符号、Drawing与封装共用源闭环身份和计算端点误差检查；显式源锚点优先，精确接点不一致时拒绝，零长Line仅在严格同点及接点验证后省略。计算端点修正不得压塌真实非零边，非整周圆弧不能因计算或量化变成闭环，天然二维图形不得退化成线或点。
 
-ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSolderingLayer上的FootprintLine必须闭合；仅当前实例的计算微隙可在机器误差界内规范化，并以FOOTPRINT_CLOSURE_NORMALIZED告警报告位移。每个移动端的界限为min(1e-7mm,64×epsilon×max(1,S))，S来自该端的计算尺度，位移计入原0.001mm总预算。普通开放图形保持开放保护；Polygon2D外/内环仍按标准自动补闭合边。源Tolerance声明不自动放宽闭合判据，资源门禁保持。Netport仍需已证实的原生目标表达，不能用普通元件或BOM开关替代。
+ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSolderingLayer上的FootprintLine必须闭合；仅当前实例的计算微隙可在机器误差界内规范化，并以FOOTPRINT_CLOSURE_NORMALIZED告警报告位移。每个移动端的界限为min(1e-7mm,64×epsilon×max(1,S))，S来自该端的计算尺度，位移计入原0.001mm总预算。普通开放图形保持开放保护；Polygon2D外/内环仍按标准自动补闭合边。源Tolerance声明不自动放宽闭合判据，资源门禁保持。Netport按库数据保留用途、引脚和图形，以告警说明目标层次连接行为未验证。
 
 2026-10-29按用户确认的范围支持`Symbol.Purpose=Drawing`静态绘图导出：保留图形、文字、已支持属性及用途，设置`in_bom=no`、`on_board=no`，仅隐藏合成的Reference/Value。诊断`DRAWING_STATIC_EXPORT`明确提示目标软件原生模板行为未验证；用途以既有隐藏语义property保留，不新增格式或参数。
 
 `Symbol.Purpose=Netflag`支持文件级无损语义保留：用途原值写入既有隐藏语义property并绑定当前符号根，保留源引脚名称、编号、电气类型、连接点及几何，排除BOM/上板并仅隐藏合成Reference/Value。不从符号名猜网络名或作用域，不将Input改为Power。`NETFLAG_SEMANTICS_PRESERVED`提示Genesis原生网络连接行为未验证；消费端需按语义property合同读取并应用网络标识用途。
 
-显式PinLength必须大于零，Pin.Rotation须在[-2π,2π]内；未声明字段保留既有兼容行为。独立回读同时检查这些源约束，并对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
+显式PinLength允许零并给出兼容告警，保留点连接；负值和非有限值拒绝。Pin.Rotation须在[-2π,2π]内。独立回读对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 
 FootprintImage支持已取证的静态内嵌几何子集：唯一Polygon2D Source、显式Mirror=false和KeepRatio=false、正尺寸且无旋转/活跃倒角的Rectangle Board，并要求Source全局轮廓与Board等框。复用真实面洞分解，不重复缩放，保留Depth、Layer和Target归属；一般变换、真实坏拓扑及符号附件BLOB继续阻断。
 
 离线工具`scripts/repair_disa_corpus.py`保留原件并生成可审查的DISA副本，只执行有证据的等价规范化，输出原件/副本摘要、逐对象修改及未决清单；它不是生产CLI的XML输出功能。特殊Purpose、一般圆角焊盘及附件内容仍需补证，不能宣称全量兼容；Genesis实际消费验收需要目标环境。
 
-后续几何规范化使用独立工具`scripts/repair_disa_geometric_copies.py`：仅将严格同点、正宽的顶丝印笔画改写为同ID的实心圆盘区域，或在边界点集及有向净链不变时消去窄规则覆盖的互逆重复回走。原曲线对象、层和Depth保留；回走候选写入前须通过CLI与独立回读。用法见[离线源副本修复](docs/pc端使用指南.md#9-离线源副本修复)，不推广到DSYM点、引脚或一般自交，也不放宽原始输入的零长线和闭环守卫。
+2026-10-29起，生产链默认兼容矩形曲线引用、完全隐藏属性零字号、非活跃占位倒角、正宽零长笔画及严格覆盖的反向回走，无需离线改写源文件。多子件属性保留各自文字、位置、可见性和语义property。适用边界和逐文件交付命令见[实际语料兼容与交付](docs/实际语料兼容与交付.md)。原离线副本工具仍可用于历史审查。
 
 stdout 2.0、退出码和多封装命名保留，成功语义收紧。输入预算默认32 MiB并贯通核心与XML；新增 `--max-curve-segments`，默认4096、范围1..1048576，Bezier每次采样另有8M工作预算，总输出仍为256 MiB。`LineVisible=false` 不再被非透明线色覆盖。
 

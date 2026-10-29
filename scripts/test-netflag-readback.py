@@ -147,7 +147,7 @@ def main():
         mutate(mixed, '跨根用途泄漏', lambda tree: symbol(tree, 1).append(copy.deepcopy(field(tree, '/Purpose'))))
         mutate(mixed, '跨根替换用途', lambda tree: symbol(tree).__setitem__(
             symbol(tree).index(field(tree, '/Purpose')), copy.deepcopy(field(tree, '/Purpose', 2))))
-        convert('Netport', symbol_source('Netport', purpose='Netport'), success=False)
+        convert('Netport', symbol_source('Netport', purpose='Netport'), purposes=('Netport',))
     print('Netflag 正例、混合用途及篡改回读通过；拒绝篡改 ' + str(checks) + ' 项')
 
 

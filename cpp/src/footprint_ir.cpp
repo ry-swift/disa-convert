@@ -301,7 +301,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           const auto* definition = font == fonts.end() ? nullptr : font->second;
           if (definition) text.align = definition->align.empty() ? "Center" : definition->align;
           try {
-            text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition);
+            text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
+                                                           !attr->second->value_visible);
           } catch (const detail::GeometryPrecisionLimit& error) {
             diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), "$.Text2D." + text.id));
             continue;

@@ -63,14 +63,14 @@ bool diagnosed(const CliResult& result, std::string_view code) {
 }
 void isolated_subparts() {
   const auto historical = convert(source(true));
-  require(!historical.ok && historical.artifacts.empty() && diagnosed(historical, "TARGET_SEMANTICS_UNCONFIRMED"),
-          "独立子件可编辑属性不能再静态化后成功");
+  require(historical.ok && diagnosed(historical, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
+          "独立子件属性保留数据与显示，同时告警专用编辑行为限制");
   const auto package = parse_disa_symbol_package_xml(source());
   require(!has_blocking_disa_diagnostic(package), "共同隐藏属性必须可转换");
   const auto model = to_symbol_library_ir(package).symbols.front();
   require(model.units.size() == 2 && model.units[0].source_name == "A" && model.units[1].source_name == "B",
           "源部件名称与顺序必须保留");
-  require(model.units[0].properties.empty() && model.units[1].properties.empty(), "共同属性不能残留静态副本");
+  require(!model.units[0].properties.empty() && !model.units[1].properties.empty(), "隐藏属性同样保留各子件位置及归属");
   const auto result = convert(source());
   require(result.ok && !diagnosed(result, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "等价双部件转换必须成功");
   const auto document = parse_s_expr_document(result.artifacts.front().content);
@@ -105,7 +105,7 @@ void property_boundaries() {
     replace_field(xml, "<ID>refA</ID><ValueVisible>false</ValueVisible>", "<ID>refA</ID>" +
         (std::string(visibility).empty() ? "" : "<ValueVisible>" + std::string(visibility) + "</ValueVisible>"));
     const auto result = convert(xml);
-    require(result.ok == (std::string(visibility) == "false"), "只有共同隐藏属性可提升，缺省仍是可见属性");
+    require(result.ok, "可见子件属性保留在各自子件，不再阻断库文件转换");
   }
   for (int missing = 1; missing <= 3; ++missing) {
     auto xml = source();

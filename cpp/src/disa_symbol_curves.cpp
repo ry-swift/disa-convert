@@ -1,6 +1,7 @@
 #include "disa_symbol_geometry.hpp"
 #include "disa_curve_closure.hpp"
 #include "disa_geometry.hpp"
+#include "disa_rectangle_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -59,6 +60,26 @@ std::vector<Point2D> elliptic_arc_points(const DisaSymbolEllipticArcRecord& arc,
 }
 }  // namespace
 
+std::optional<Point2D> point_curve_center(const std::string& reference, const DisaSymbolMaps& maps,
+                                         std::size_t& work, std::size_t depth) {
+  if (depth >= 128 || work == 0) throw GeometryResourceLimit("点笔画引用超过预算");
+  --work;
+  if (const auto line = maps.line_segments.find(reference); line != maps.line_segments.end()) {
+    const auto a = line->second->start, b = line->second->end;
+    if (a.x == b.x && a.y == b.y && std::isfinite(a.x) && std::isfinite(a.y)) return a;
+    return std::nullopt;
+  }
+  const auto poly = maps.polycurves.find(reference);
+  if (poly == maps.polycurves.end() || poly->second->curves.empty()) return std::nullopt;
+  std::optional<Point2D> center;
+  for (const auto& ref : poly->second->curves) {
+    const auto point = point_curve_center(ref, maps, work, depth + 1);
+    if (!point || (center && (center->x != point->x || center->y != point->y))) return std::nullopt;
+    center = point;
+  }
+  return center;
+}
+
 CurveEndpoint curve_endpoint(const std::string& ref, const DisaSymbolMaps& maps,
                              std::size_t& work, bool first, std::size_t depth) {
   if (depth >= 128 || work == 0) throw GeometryResourceLimit("曲线端点来源超过引用工作量或深度预算");
@@ -105,6 +126,10 @@ bool is_linear_symbol_curve(const std::string& reference, const DisaSymbolMaps& 
   if (depth >= 128 || remaining_work == 0) throw GeometryResourceLimit("面轮廓超过引用工作量或深度预算");
   --remaining_work;
   if (maps.line_segments.contains(reference)) return true;
+  if (const auto rectangle = maps.rectangles.find(reference); rectangle != maps.rectangles.end())
+    return !rectangle_has_chamfer(*rectangle->second) ||
+        std::none_of(rectangle->second->corners.begin(), rectangle->second->corners.end(),
+                     [](auto corner) { return corner == DisaRectangleCorner::Elliptic; });
   const auto found = maps.polycurves.find(reference);
   if (found == maps.polycurves.end()) return false;
   return std::all_of(found->second->curves.begin(), found->second->curves.end(), [&](const auto& child) {
@@ -144,6 +169,8 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
   if (remaining_work == 0) throw GeometryResourceLimit("组合曲线超过共享计算工作量预算");
   --remaining_work;
   if (depth >= 128) throw GeometryResourceLimit("组合曲线超过引用深度预算");
+  if (const auto rectangle = maps.rectangles.find(reference); rectangle != maps.rectangles.end())
+    return rectangle_outline(*rectangle->second, max_segments, &remaining_work);
   if (const auto line = maps.line_segments.find(reference); line != maps.line_segments.end())
     return {line->second->start, line->second->end};
   if (const auto arc = maps.arcs.find(reference); arc != maps.arcs.end())
