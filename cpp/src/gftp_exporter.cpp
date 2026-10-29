@@ -260,7 +260,7 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
         list({symbol_atom("layer"), number_atom(top ? 0.0 : bottom ? 2.0 : 1.0)}),
         list({symbol_atom("mappedname"), string_atom(top ? "TOP" : bottom ? "BOTTOM" : "")}),
         list({symbol_atom("mappedlayer"), number_atom(top ? 0.0 : bottom ? 127.0 : -1.0)}),
-        list({symbol_atom("regularpad"), layer.regular_present ? detail::gftp_pad_shape_to_node(layer, frame)
+        list({symbol_atom("regularpad"), layer.regular_present ? detail::gftp_pad_shape_to_node(layer, frame, stack_export_name(stack) + ":" + layer.layer)
                                                               : list({symbol_atom("none")})})};
       // 真实 Genesis gpad 文件使用此拼写，不得改写成 thermalpad。
       if (layer.thermal_pad)
@@ -277,7 +277,7 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
     else if (layer.layer == "B.Paste") type = "mask_past_bottom";
     if (!type.empty()) items.push_back(list({symbol_atom("mask_layer"),
                                              list({symbol_atom("type"), string_atom(type)}),
-                                             detail::gftp_pad_shape_to_node(layer, frame)}));
+                                             detail::gftp_pad_shape_to_node(layer, frame, stack_export_name(stack) + ":" + layer.layer)}));
   }
   if (stack.drill_size) {
     const bool swap = std::abs(std::sin(stack.drill_rotation - frame.rotation)) > 0.5;

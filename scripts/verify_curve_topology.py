@@ -87,16 +87,22 @@ def normalize_reference(points, reference, objects, require_closed=False, auto_c
     proven = source_closed(reference, objects)
     computed_closed = values[0] == values[-1]
     if not proven and not auto_close:
-        if computed_closed and (first[1] is not None or last[1] is not None):
+        if not require_closed and computed_closed and (first[1] is not None or last[1] is not None):
             raise ValueError('源端点未证明闭环但计算端点发生碰撞')
         if not require_closed:
             return values, False
     if first[0] is not None and last[0] is not None and first[0] != last[0]:
-        if auto_close:
+        if require_closed or auto_close:
+            if first[1] is not None and first[1][0] == 'Arc2D':
+                first = (None, first[1], first[2])
+            if last[1] is not None and last[1][0] == 'Arc2D':
+                last = (None, last[1], last[2])
+        if first[0] is not None and last[0] is not None:
+            if auto_close:
+                return values, False
+            if proven or require_closed:
+                raise ValueError('精确源闭合锚点冲突，不能按距离吸附')
             return values, False
-        if proven or require_closed:
-            raise ValueError('精确源闭合锚点冲突，不能按距离吸附')
-        return values, False
     from verify_curve_source import curve_endpoint_source
     scales = [curve_endpoint_source(reference, objects, start, [8000000])[0] for start in (True, False)]
     anchors = [endpoint[0] for endpoint in (first, last) if endpoint[0] is not None]

@@ -108,7 +108,9 @@ void exact_anchors_and_reverse_seam() {
   records.line_segments.front().start.y = 1e-16;
   records.line_segments.push_back({.id = "start", .start = {1, 1e-16}, .end = {1, 1e-16}});
   records.polycurves.front().curves = {"start", "line", "arc"};
-  rejected(records);
+  const auto cardinal = converted(records);
+  require(cardinal.footprints.front().lines.back().end.y == 1e-16,
+      "闭合实例的基准角派生端点也须对齐显式Line锚，不能移动源直线");
   records.line_segments.front().start.y = 0;
   records.line_segments.back().start.y = records.line_segments.back().end.y = 0;
   records.arcs.front().end_angle = 2 * pi - 1e-14;

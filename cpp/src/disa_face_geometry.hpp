@@ -8,6 +8,7 @@ struct DisaFaceGeometry {
   std::vector<Point2D> outline;
   std::vector<std::vector<Point2D>> holes;
   bool approximated = false;
+  bool seams_normalized = false;
 };
 
 DisaFaceGeometry sample_disa_face(const std::string& reference,

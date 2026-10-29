@@ -338,7 +338,8 @@ def verify_footprint_graphics(target, footprint, objects):
                 raise ValueError('点笔画图层被改变')
             continue
         validate_source_curves(reference, objects)
-        expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR)
+        expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR,
+            closed_context=(source.findtext('Layer') or '') in CLOSED_FOOTPRINT_LAYERS)
         expected, expected_closed = normalize_reference(expected, reference, objects,
             require_closed=(source.findtext('Layer') or '') in CLOSED_FOOTPRINT_LAYERS)
         available = groups[stamp(source)]

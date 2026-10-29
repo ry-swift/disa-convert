@@ -80,6 +80,22 @@ def main():
         convert(hidden, 'dfoo', 'DISA_HIDDEN_ZERO_FONT')
         convert(hidden.replace('<ValueVisible>false', '<ValueVisible>true'), 'dfoo', success=False)
         convert(hidden.replace('</root>', '<FootprintText><ID>visible</ID><Text>hidden</Text></FootprintText></root>'), 'dfoo', success=False)
+        tiny = hidden.replace('<FontSize>0</FontSize>', '<FontSize>0.00017</FontSize><FontDefinition>tiny-font</FontDefinition>')
+        tiny = tiny.replace('</root>', '<FontDefinition><ID>tiny-font</ID><Width>0.00002</Width></FontDefinition></root>')
+        source, output, tree = convert(tiny, 'dfoo', 'DISA_HIDDEN_FONT_QUANTIZED')
+        reference = next(n for n in children(tree, 'fp_text') if n[1] == 'reference')
+        reference.remove('hide')
+        output.write_text(expression(tree), encoding='utf-8')
+        try:
+            verify(output, [source])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('隐藏极小字体不得被目标改成可见')
+        convert(tiny.replace('<KeyVisible>false', '<KeyVisible>true'), 'dfoo', success=False)
+        convert(tiny.replace('<ValueVisible>false', '<ValueVisible>true'), 'dfoo', success=False)
+        convert(tiny.replace('</root>', '<FootprintText><ID>visible</ID><Text>hidden</Text></FootprintText></root>'), 'dfoo', success=False)
+        convert(tiny.replace('</root>', '<SymbolAttribute><ID>foreign</ID><Text>hidden</Text></SymbolAttribute></root>'), 'dfoo', success=False)
 
         def segment(name, a, b):
             return (f'<LineSegment2D><ID>{name}</ID><StartPoint><X>{a[0]}</X><Y>{a[1]}</Y></StartPoint>'
@@ -101,6 +117,52 @@ def main():
         disk_face = disk_face.replace('<Shapes>line</Shapes>', '<Shapes>region</Shapes>')
         convert(disk_face, 'dfoo')
         convert(disk_face.replace('<Width>0.2</Width>', '<Width>0</Width>'), 'dfoo', success=False)
+        def graphic_region(points, layer='TopSilkscreenLayer', kind='Fill'):
+            refs, geometries = [], []
+            for index, (a, b) in enumerate(zip(points, points[1:])):
+                refs.append(f'<Curve>edge{index}</Curve>')
+                geometries.append(segment(f'edge{index}', a, b))
+            return (f'<root xmlns="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage">' + ''.join(geometries) +
+                    '<Polycurve2D><ID>outline</ID>' + ''.join(refs) + '</Polycurve2D>'
+                    '<Polygon2D><ID>face</ID><Outline>outline</Outline></Polygon2D>'
+                    f'<FootprintRegion><ID>region</ID><Shape>face</Shape><RegionType>{kind}</RegionType><Layer>{layer}</Layer>'
+                    '</FootprintRegion><Footprint><ID>fp</ID><Name>graphic-fill</Name><Purpose>Component</Purpose>'
+                    '<Shapes>region</Shapes></Footprint></root>')
+
+        empty = graphic_region([(0, 0), (0, 2), (0, 0)])
+        convert(empty, 'dfoo', 'DISA_ZERO_AREA_GRAPHIC_FILL')
+        convert(graphic_region([(0, 0), (2, 0), (3, 0), (0, 0)]), 'dfoo', 'DISA_ZERO_AREA_GRAPHIC_FILL')
+        for replacement in ('TopLayer', 'TopPasteMaskLayer'):
+            convert(empty.replace('TopSilkscreenLayer', replacement), 'dfoo', success=False)
+        convert(empty.replace('<RegionType>Fill', '<RegionType>Keepin'), 'dfoo', success=False)
+        convert(graphic_region([(0, 0), (0, 2), (0.0000001, 1), (0, 0)]), 'dfoo', success=False)
+        spur = graphic_region([(0, 0), (0, 2), (0, 3), (0, 2), (2, 2), (2, 0), (0, 0)])
+        source, output, tree = convert(spur, 'dfoo', 'DISA_COVERED_RETRACE')
+        for prop in children(tree, 'property'):
+            if prop[1].endswith('/FootprintRegion/region/Target'):
+                prop[2] = '-'
+        output.write_text(expression(tree), encoding='utf-8')
+        try:
+            verify(output, [source])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('独立回读不能把正面积填充伪装为零面积')
+        convert(spur.replace('TopSilkscreenLayer', 'TopLayer'), 'dfoo', success=False)
+        touching = graphic_region([(0, 0), (-2, 0), (0, -2), (0, 0), (2, 0), (0, 2), (0, 0)])
+        source, output, tree = convert(touching, 'dfoo', 'DISA_GRAPHIC_FILL_LOOPS')
+        assert len(children(tree, 'zone')) == 2, '两片单点相接的图形填充须保留两片原生面'
+        tree.remove(children(tree, 'zone')[-1])
+        output.write_text(expression(tree), encoding='utf-8')
+        try:
+            verify(output, [source])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('独立回读不能漏掉接触填充的一片面积')
+        convert(touching.replace('TopSilkscreenLayer', 'TopLayer'), 'dfoo', success=False)
+        convert(graphic_region([(0, 0), (2, 2), (0, 2), (2, 0), (0, 0)]), 'dfoo', success=False)
+        convert(graphic_region([(0, 0), (3, 0), (0, 3), (0, 0), (1, 0), (0, 1), (0, 0)]), 'dfoo', success=False)
         spec = importlib.util.spec_from_file_location('delivery', Path(__file__).with_name('convert-disa-corpus.py'))
         delivery = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(delivery)

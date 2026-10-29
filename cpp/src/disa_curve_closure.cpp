@@ -97,6 +97,20 @@ bool footprint_layer_requires_closed(std::string_view layer) {
       layer == "ComponentCavityLayer" || layer == "PinSolderingLayer";
 }
 
+void append_curve_segment(std::vector<Point2D>& points, std::span<const Point2D> segment,
+    std::size_t max_segments, bool source_noop, CurveEndpoint previous, CurveEndpoint next,
+    bool* closed_seams_normalized) {
+  const bool conflict = previous.anchor && next.anchor && !same(*previous.anchor, *next.anchor);
+  // 仅声明为闭合轮廓/面的实例可按原机器误差界处理派生圆弧锚；显式直线锚仍不可移动。
+  if (closed_seams_normalized && conflict) {
+    if (previous.computed_scale) previous.anchor.reset();
+    if (next.computed_scale) next.anchor.reset();
+  }
+  append_connected(points, segment, max_segments, source_noop, previous.computed_scale,
+      next.computed_scale, previous.anchor, next.anchor);
+  if (closed_seams_normalized && conflict) *closed_seams_normalized = true;
+}
+
 std::optional<Point2D> curve_source_anchor(const std::string& reference, const DisaSymbolMaps& maps,
     bool first, std::size_t& work, std::size_t depth) {
   return source_endpoint(reference, maps, first, work, depth).anchor;
@@ -105,15 +119,15 @@ std::optional<Point2D> curve_source_anchor(const std::string& reference, const D
 CurveClosureResult normalize_curve_closure(std::vector<Point2D>& points, const std::string& reference,
     const DisaSymbolMaps& maps, std::size_t& work, CurveClosurePolicy policy, std::size_t depth) {
   if (points.size() < 2) return {};
-  const auto first = source_endpoint(reference, maps, true, work, depth);
-  const auto last = source_endpoint(reference, maps, false, work, depth);
+  auto first = source_endpoint(reference, maps, true, work, depth);
+  auto last = source_endpoint(reference, maps, false, work, depth);
   const bool proven = same_source_endpoint(first, last);
   const bool computed_closed = same(points.front(), points.back());
   const bool auto_face = policy == CurveClosurePolicy::AutoCloseFace;
   const bool required = policy == CurveClosurePolicy::RequireClosed;
   CurveClosureResult result;
   result.gap = std::hypot(points.back().x - points.front().x, points.back().y - points.front().y);
-  if (!proven && !auto_face && computed_closed &&
+  if (!proven && !auto_face && !required && computed_closed &&
       (first.arc || last.arc || first.elliptic_arc || last.elliptic_arc))
     throw GeometryPrecisionLimit("计算端点发生碰撞，无法证明源曲线具有闭环身份");
   if (!proven && !required && !auto_face) return result;
@@ -123,7 +137,13 @@ CurveClosureResult normalize_curve_closure(std::vector<Point2D>& points, const s
       throw GeometryPrecisionLimit("闭环接缝无法在计算端点机器误差界内规范化");
     throw std::runtime_error("元件轮廓层的线条必须闭合，源首尾端点不一致");
   };
-  if (first.anchor && last.anchor && !same(*first.anchor, *last.anchor)) return unavailable();
+  if (first.anchor && last.anchor && !same(*first.anchor, *last.anchor)) {
+    if (required || auto_face) {
+      if (first.arc) first.anchor.reset();
+      if (last.arc) last.anchor.reset();
+    }
+    if (first.anchor && last.anchor) return unavailable();
+  }
   const auto begin = curve_endpoint(reference, maps, work, true, depth);
   const auto end = curve_endpoint(reference, maps, work, false, depth);
   const auto anchor = first.anchor ? *first.anchor : last.anchor ? *last.anchor :
@@ -149,7 +169,7 @@ CurveClosureResult normalize_curve_closure(std::vector<Point2D>& points, const s
   if (first_move) result.bound += computed_endpoint_error_bound(*begin.computed_scale);
   if (last_move) result.bound += computed_endpoint_error_bound(*end.computed_scale);
   points.front() = points.back() = anchor;
-  result.normalized = required && !proven;
+  result.normalized = (required || auto_face) && !proven;
   return result;
 }
 }  // namespace disa_converter::detail

@@ -186,10 +186,18 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
   for (const auto& d : detail::validate_standard_cycles(*document, "Footprint"))
     package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
   std::unordered_map<std::string, std::size_t> ids;
+  std::unordered_map<std::string, bool> hidden_texts;
   std::unordered_set<std::size_t> duplicate_objects;
   for (const auto node : document->nodes[root].children) {
     if (document->nodes[node].type != detail::DisaXmlNodeType::Element) continue;
     Object object{document->nodes[node].name, node, detail::disa_xml_text(*document, node, "ID").value_or("")};
+    if (const auto text = detail::disa_xml_text(*document, node, "Text"); text && !text->empty()) {
+      const auto entry = hidden_texts.try_emplace(*text, true).first;
+      // 资格取原始文档的全部消费者，不能因未被某个Footprint激活而遗漏可见引用。
+      entry->second = entry->second && object.type == "FootprintAttribute" &&
+          detail::disa_xml_bool(*document, node, "KeyVisible") == false &&
+          detail::disa_xml_bool(*document, node, "ValueVisible") == false;
+    }
     const auto index = objects.size();
     if (supported(object.type) && object.id.empty())
       block(package, "XML_MALFORMED", "Supported DFOO object requires a non-empty ID.",
@@ -318,7 +326,8 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
                .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / kPi},
         .font_size = detail::disa_xml_number(*document, node, "FontSize"),
         .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),
-        .mirrored = detail::disa_xml_bool(*document, node, "Mirror").value_or(false)});
+        .mirrored = detail::disa_xml_bool(*document, node, "Mirror").value_or(false),
+        .hidden_attribute_only = hidden_texts.contains(id) && hidden_texts.at(id)});
     } else if (object.type == "FontDefinition") {
       records.fonts.push_back({.id = id, .align = detail::disa_xml_text(*document, node, "Align").value_or(""),
         .font_family = detail::disa_xml_text(*document, node, "FontFamily").value_or(""),

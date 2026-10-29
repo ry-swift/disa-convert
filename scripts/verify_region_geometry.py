@@ -15,10 +15,11 @@ def region_reference_error(polygon, objects):
     return 0.000005 if has_curved_rectangle(polygon, objects) else REFERENCE_ERROR
 
 
-def source_outline(reference, objects, depth=0, budget=None, reference_error=None, explicit_closed=False):
+def source_outline(reference, objects, depth=0, budget=None, reference_error=None, explicit_closed=False,
+                   closed_context=False):
     budget = [8000000] if budget is None else budget
     if explicit_closed:
-        values = source_outline(reference, objects, depth, budget, reference_error)
+        values = source_outline(reference, objects, depth, budget, reference_error, closed_context=True)
         from verify_curve_topology import normalize_reference
         return normalize_reference(values, reference, objects, auto_close=True)[0]
     budget[0] -= 1
@@ -50,14 +51,18 @@ def source_outline(reference, objects, depth=0, budget=None, reference_error=Non
         end_anchor = None
         for ref in node.findall("Curve"):
             child = (ref.text or "").strip()
-            segment = source_outline(child, objects, depth + 1, budget, reference_error)
+            segment = source_outline(child, objects, depth + 1, budget, reference_error, closed_context=closed_context)
             source_noop = objects[child].tag == "LineSegment2D" and segment[0] == segment[-1]
             source_noop = source_noop or len(segment) == 1
             if values:
                 next_scale, _ = curve_endpoint_source(child, objects, True, budget)
                 next_anchor = source_anchor(child, objects, True, budget)
                 if end_anchor is not None and next_anchor is not None and end_anchor != next_anchor:
-                    raise ValueError("有序曲线的可证精确源锚点冲突")
+                    if closed_context:
+                        end_anchor = None if end_scale is not None else end_anchor
+                        next_anchor = None if next_scale is not None else next_anchor
+                    if end_anchor is not None and next_anchor is not None:
+                        raise ValueError("有序曲线的可证精确源锚点冲突")
                 anchor = end_anchor if end_anchor is not None else next_anchor
                 if anchor is None:
                     anchor = values[-1] if next_scale is not None else segment[0]

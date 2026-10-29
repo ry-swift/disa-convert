@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 按 DISA-4001.11/23-2025 构造的无内洞凹多边形，不是真实生产样本。 -->
+<root xmlns="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage">
+  <LineSegment2D><ID>e1</ID><StartPoint><X>1.5</X><Y>1.5</Y></StartPoint><EndPoint><X>2.5</X><Y>1.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e2</ID><StartPoint><X>2.5</X><Y>1.5</Y></StartPoint><EndPoint><X>2.5</X><Y>-1.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e3</ID><StartPoint><X>2.5</X><Y>-1.5</Y></StartPoint><EndPoint><X>-2.5</X><Y>-1.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e4</ID><StartPoint><X>-2.5</X><Y>-1.5</Y></StartPoint><EndPoint><X>-2.5</X><Y>1.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e5</ID><StartPoint><X>-2.5</X><Y>1.5</Y></StartPoint><EndPoint><X>-1.5</X><Y>1.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e6</ID><StartPoint><X>-1.5</X><Y>1.5</Y></StartPoint><EndPoint><X>-1.5</X><Y>-0.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e7</ID><StartPoint><X>-1.5</X><Y>-0.5</Y></StartPoint><EndPoint><X>1.5</X><Y>-0.5</Y></EndPoint></LineSegment2D>
+  <LineSegment2D><ID>e8</ID><StartPoint><X>1.5</X><Y>-0.5</Y></StartPoint><EndPoint><X>1.5</X><Y>1.5</Y></EndPoint></LineSegment2D>
+  <Polycurve2D><ID>outline</ID><Curve>e1</Curve><Curve>e2</Curve><Curve>e3</Curve><Curve>e4</Curve><Curve>e5</Curve><Curve>e6</Curve><Curve>e7</Curve><Curve>e8</Curve></Polycurve2D>
+  <Polygon2D><ID>polygon</ID><Outline>outline</Outline></Polygon2D>
+  <PadShape><ID>shape</ID><Shape>polygon</Shape></PadShape>
+  <PadStack>
+    <ID>stack</ID><Name>polygon-stack</Name><PadStackType>SMDPad</PadStackType>
+    <LayerPadShape><Layer>TopLayer</Layer><RegularPad>shape</RegularPad></LayerPadShape>
+    <LayerPadShape><Layer>TopSolderMaskLayer</Layer><RegularPad>shape</RegularPad></LayerPadShape>
+    <LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>shape</RegularPad></LayerPadShape>
+  </PadStack>
+  <Pad><ID>p1</ID><Location><X>-1</X><Y>-0.5</Y></Location><PadNumber>1</PadNumber><PadStack>stack</PadStack><Rotation>1.5707963267948966</Rotation></Pad>
+  <Pad><ID>p2</ID><Location><X>1</X><Y>1</Y></Location><PadNumber>2</PadNumber><PadStack>stack</PadStack><Rotation>4.71238898038469</Rotation></Pad>
+  <Footprint><ID>f</ID><Name>polygon-pad-synthetic</Name><Pad>p1</Pad><Pad>p2</Pad></Footprint>
+</root>

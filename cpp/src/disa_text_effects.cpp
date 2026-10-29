@@ -8,9 +8,10 @@
 
 namespace disa_converter::detail {
 namespace {
-void validate_dimension(double value) {
-  if (value <= 0) throw std::invalid_argument("字体尺寸必须是有限正数");
-  if (!std::isfinite(value) || !std::isfinite(value * kSExprDecimalScale) || quantize_s_expr_decimal(value) <= 0)
+void validate_dimension(double value, bool hidden) {
+  if (value < 0 || (!hidden && value == 0)) throw std::invalid_argument("字体尺寸必须是有限正数");
+  if (!std::isfinite(value) || !std::isfinite(value * kSExprDecimalScale) ||
+      (!hidden && quantize_s_expr_decimal(value) <= 0))
     throw GeometryPrecisionLimit("字体尺寸或线粗不能在目标六位小数精度内保留");
 }
 }  // namespace
@@ -23,11 +24,11 @@ bool supported_text_align(std::string_view align) {
 
 std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
                                                     const DisaFontDefinitionRecord* definition,
-                                                    bool hidden_zero_size) {
+                                                    bool hidden_dimensions) {
   TextEffects effects;
   TextEffects::Font font;
   if (size) {
-    if (!(hidden_zero_size && *size == 0)) validate_dimension(*size);
+    validate_dimension(*size, hidden_dimensions);
     font.size = Point2D{*size, *size};
   }
   if (definition) {
@@ -43,7 +44,7 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
       if (*definition->width > 0) {
         if (!size) throw std::invalid_argument("字体字符宽比需要明确的正 FontSize");
         const auto width = *size * *definition->width;
-        if (!(hidden_zero_size && width == 0)) validate_dimension(width);
+        validate_dimension(width, hidden_dimensions);
         // 原生 size 的顺序是 HEIGHT WIDTH，与几何 Point2D 的坐标含义无关。
         font.size->y = width;
       }
@@ -57,7 +58,7 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
       if (stroke_ratio) {
         if (!size) throw std::invalid_argument("描边字体的比例字重需要明确的正 FontSize");
         font.thickness = *size * weight;
-        if (!(hidden_zero_size && *font.thickness == 0)) validate_dimension(*font.thickness);
+        validate_dimension(*font.thickness, hidden_dimensions);
       } else if (weight == 700) font.bold = true;
       else if (!std::isfinite(weight) || (weight != 0 && weight != 400))
         throw std::runtime_error("字体字重无已支持的等价表达");

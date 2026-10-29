@@ -1,6 +1,7 @@
 #include "footprint_geometry.hpp"
 #include "disa_geometry.hpp"
 #include "disa_rectangle_geometry.hpp"
+#include "disa_face_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -52,7 +53,7 @@ std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord&
   // 孔与铜形状复用严格几何归约；钻孔符号的宽高不能作为制造孔尺寸。
   const auto first_diagnostic = diagnostics.size();
   auto shape = project_pad_shape({.id = drill.hole_shape, .shapes = {drill.hole_shape}},
-                                rectangles, circles, {}, curves, diagnostics);
+                                rectangles, circles, {}, curves, {}, diagnostics);
   for (auto index = first_diagnostic; index < diagnostics.size(); ++index)
     diagnostics[index].path = path + ".HoleShape";
   if (!shape) return std::nullopt;
@@ -70,7 +71,8 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
-    const DisaSymbolMaps& curves, std::vector<FootprintDiagnostic>& diagnostics) {
+    const DisaSymbolMaps& curves, const DisaFootprintRecordSet& records,
+    std::vector<FootprintDiagnostic>& diagnostics) {
   const auto path = "$.PadShape." + shape.id;
   const auto fail = [&](std::string message) -> std::optional<FootprintPadShapeIR> {
     diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", std::move(message), path));
@@ -79,6 +81,23 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
   if (shape.shapes.size() != 1) return fail("组合焊盘面尚无已验证的 GFTP 表达");
   const auto& reference = shape.shapes.front();
   try {
+    const auto polygon = std::find_if(records.polygons.begin(), records.polygons.end(),
+        [&](const auto& value) { return value.id == reference; });
+    if (polygon != records.polygons.end()) {
+      if (!polygon->holes.empty()) return fail("多边形焊盘内洞尚无已验证的 GFTP 表达");
+      std::size_t work = kGeometryMaxWork;
+      if (!curves.ngons.contains(polygon->outline) && !is_linear_symbol_curve(polygon->outline, curves, work))
+        return fail("多边形焊盘首版仅支持直线边界");
+      auto face = sample_disa_face(reference, records, curves, curves.max_curve_segments, work);
+      auto low = face.outline.front(), high = low;
+      for (const auto point : face.outline) {
+        low = {std::min(low.x, point.x), std::min(low.y, point.y)};
+        high = {std::max(high.x, point.x), std::max(high.y, point.y)};
+      }
+      return FootprintPadShapeIR{.size = {high.x - low.x, high.y - low.y},
+          .offset = {(low.x + high.x) / 2, (low.y + high.y) / 2}, .shape = "custom",
+          .source_id = shape.id, .outline = std::move(face.outline)};
+    }
     if (const auto rectangle = rectangles.find(reference); rectangle != rectangles.end()) {
       const auto& r = *rectangle->second;
       validate_rectangle_chamfer(r);
@@ -158,7 +177,7 @@ std::optional<FootprintPadFrame> common_pad_stack_frame(const FootprintPadStackI
     if (!std::isfinite(offset.x) || !std::isfinite(offset.y) || !std::isfinite(rotation)) return false;
     if (!center_found) { frame.center = offset; center_found = true; }
     if (!same_center(frame.center, offset)) frame.shape_offsets = true;
-    if (round_shape(shape, size)) return true;
+    if (shape == "custom" || round_shape(shape, size)) return true;
     if (!rotation_found) { frame.rotation = rotation; rotation_found = true; return true; }
     return std::abs(std::remainder(rotation - frame.rotation, half_pi)) <= 1e-12;
   };
@@ -189,6 +208,24 @@ Point2D native_pad_shape_offset(Point2D offset, FootprintPadFrame frame) {
   if (!std::isfinite(local.x) || !std::isfinite(local.y) || std::abs(local.x) >= limit || std::abs(local.y) >= limit)
     throw GeometryPrecisionLimit("焊盘局部偏移超出原生制造整数范围");
   return {std::round(local.x * 1000000.0) / 1000000.0, std::round(local.y * 1000000.0) / 1000000.0};
+}
+
+std::vector<Point2D> native_pad_polygon(const std::vector<Point2D>& outline, FootprintPadFrame frame) {
+  validate_simple_polygon(outline);
+  std::vector<Point2D> local;
+  local.reserve(outline.size());
+  for (const auto point : outline) {
+    const auto x = point.x - frame.center.x, y = point.y - frame.center.y;
+    local.push_back({std::cos(frame.rotation) * x + std::sin(frame.rotation) * y,
+                     -std::sin(frame.rotation) * x + std::cos(frame.rotation) * y});
+  }
+  // 在最终栈坐标系检查量化，防止旋转后把凹口、短边或窄颈压塌。
+  validate_simple_polygon(local);
+  // 与拓扑校验使用同一量化函数，避免半格顶点的不同舍入规则改变绕向。
+  for (auto& point : local)
+    point = {quantize_s_expr_decimal(point.x), quantize_s_expr_decimal(point.y)};
+  validate_simple_polygon(local);
+  return local;
 }
 
 void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPadStackIR* stack,
@@ -239,7 +276,19 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
   // 隐式层形状仍以源锚点为中心，孔心重基准不能改变其源位置。
   if (stack->layer_shapes.empty()) check(stack->shape, stack->size, {}, 0);
   for (const auto& layer : stack->layer_shapes) {
-    if (layer.regular_present) check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius);
+    if (layer.regular_present && layer.shape == "custom") {
+      const auto local = native_pad_polygon(layer.outline, frame);
+      for (std::size_t i = 0; i < local.size(); ++i) {
+        const auto source = layer.outline[i];
+        const Point2D actual{quantize_s_expr_decimal(center.x) + std::cos(native_angle) * local[i].x - std::sin(native_angle) * local[i].y,
+                             quantize_s_expr_decimal(center.y) + std::sin(native_angle) * local[i].x + std::cos(native_angle) * local[i].y};
+        const Point2D expected{pad.at.x + std::cos(source_angle) * source.x - std::sin(source_angle) * source.y,
+                               pad.at.y + std::sin(source_angle) * source.x + std::cos(source_angle) * source.y};
+        if (!std::isfinite(actual.x) || !std::isfinite(actual.y) ||
+            std::hypot(actual.x - expected.x, actual.y - expected.y) > kGeometryTolerance - 1e-8)
+          throw GeometryPrecisionLimit("多边形焊盘放置与顶点量化总误差超过0.001mm");
+      }
+    } else if (layer.regular_present) check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius);
     for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
       if (*negative) check((*negative)->shape, (*negative)->size, (*negative)->offset, (*negative)->rotation,
                            (*negative)->chamfer_radius);

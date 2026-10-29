@@ -162,7 +162,8 @@ std::vector<Point2D> ngon_points(const DisaSymbolNgonRecord& ngon, std::size_t m
 }
 
 std::vector<Point2D> sample_symbol_curve(const std::string& reference, const DisaSymbolMaps& maps,
-                                        std::size_t max_segments, std::size_t depth, std::size_t* shared_work) {
+                                        std::size_t max_segments, std::size_t depth, std::size_t* shared_work,
+                                        bool* closed_seams_normalized) {
   validate_geometry_segments(max_segments);
   std::size_t local_work = kGeometryMaxWork;
   auto& remaining_work = shared_work ? *shared_work : local_work;
@@ -189,12 +190,11 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
       const bool zero_line = line != maps.line_segments.end() &&
           line->second->start.x == line->second->end.x && line->second->start.y == line->second->end.y;
       const auto segment = sample_symbol_curve(child, maps, std::max<std::size_t>(1, max_segments - used),
-                                               depth + 1, &remaining_work);
+                                               depth + 1, &remaining_work, closed_seams_normalized);
       // 单点递归结果只可能来自已核对的源零长Line链，不能按距离删除真实短边。
       const bool no_op = zero_line || segment.size() == 1;
       const auto start = curve_endpoint(child, maps, remaining_work, true, depth + 1);
-      append_connected(points, segment, max_segments, no_op, previous.computed_scale, start.computed_scale,
-          previous.anchor, start.anchor);
+      append_curve_segment(points, segment, max_segments, no_op, previous, start, closed_seams_normalized);
       previous = no_op ? CurveEndpoint{.anchor = start.anchor} :
           curve_endpoint(child, maps, remaining_work, false, depth + 1);
     }

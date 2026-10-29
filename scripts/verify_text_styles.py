@@ -22,6 +22,14 @@ def _point(source):
     return tuple(float(source.findtext("OriginPoint/" + axis, "0")) for axis in ("X", "Y"))
 
 
+def _hidden_dimensions_allowed(text, objects, actual_hidden):
+    if text is None or not actual_hidden:
+        return False
+    consumers = [n for n in objects.values() if n.findtext('Text') == text.findtext('ID')]
+    return bool(consumers) and all(n.tag == 'FootprintAttribute' and all(
+        n.findtext(key, '').strip() in ('false', '0') for key in ('KeyVisible', 'ValueVisible')) for n in consumers)
+
+
 def _text_style(node):
     effects = _children(node, "effects")
     if len(effects) > 1 or (effects and _children(effects[0], "color")):
@@ -109,6 +117,9 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
             raise ValueError("文字字号或两维尺寸非法")
         _close(actual_size[1], size, "高度")
         _close(actual_size[2], size * width if width > 0 else size, "宽度")
+        if size > 0 and any(float(value) <= 0 for value in actual_size[1:]):
+            if not _hidden_dimensions_allowed(text, objects, actual_hidden):
+                raise ValueError('可见或未明确隐藏的文本尺寸不能量化为零')
     elif actual_size:
         raise ValueError("源未声明的字号被改成了显式尺寸")
     family = definition.findtext("FontFamily", "") if definition is not None else ""
@@ -140,6 +151,8 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
         if len(thickness) != 2:
             raise ValueError("文字笔画线粗必须恰好有一个数值")
         _close(thickness[1], expected, "笔画线粗")
+        if expected > 0 and float(thickness[1]) <= 0 and not _hidden_dimensions_allowed(text, objects, actual_hidden):
+            raise ValueError('可见或未明确隐藏的文字笔画不能量化为零')
     elif thickness:
         raise ValueError("非比例字体被增加笔画线粗")
     if definition is not None:

@@ -170,7 +170,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           if (reference.empty()) return std::nullopt;
           const auto shape = pad_shapes.find(reference);
           if (shape != pad_shapes.end())
-            return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, diagnostics);
+            return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, records, diagnostics);
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE", "焊盘形状引用不存在: " + reference,
                                          "$.PadStack." + stack->second->id));
           return std::nullopt;
@@ -178,6 +178,11 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto regular = projection(layer_shape.regular_pad);
         const auto thermal = projection(layer_shape.thermal_pad);
         const auto anti = projection(layer_shape.anti_pad);
+        if ((thermal && thermal->shape == "custom") || (anti && anti->shape == "custom")) {
+          diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "多边形热焊或隔离负片尚缺原生样例",
+                                         "$.PadStack." + stack->second->id + ".LayerPadShape"));
+          continue;
+        }
         const auto layer = layer_shape.layer == "MultipleLayer" ? "*.Cu" : physical_layer_from_disa(layer_shape.layer);
         if (layer.empty() || layer == "Edge.Cuts") {
           diagnostics.push_back(blocking("UNSUPPORTED_DFOO_LAYER", "Unsupported DFOO pad layer: " +
@@ -202,7 +207,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         const auto shape = regular.value_or(FootprintPadShapeIR{});
         const FootprintPadStackLayerIR projected{.layer = layer, .size = shape.size, .offset = shape.offset,
           .shape = shape.shape, .regular_present = regular.has_value(), .thermal_pad = thermal, .anti_pad = anti,
-          .regular_source_id = shape.source_id, .rotation = shape.rotation, .chamfer_radius = shape.chamfer_radius};
+          .regular_source_id = shape.source_id, .rotation = shape.rotation, .chamfer_radius = shape.chamfer_radius,
+          .outline = shape.outline};
         layer_shapes.push_back(projected);
         if (layer_shape.layer == "MultipleLayer") {
           for (const auto* outside : {"F.Cu", "B.Cu"}) {
@@ -302,7 +308,15 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           if (definition) text.align = definition->align.empty() ? "Center" : definition->align;
           try {
             text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
-                                                           !attr->second->value_visible);
+                text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only);
+            if (text.font_size > 0 && text.effects && text.effects->font) {
+              const auto& font_style = *text.effects->font;
+              const bool collapsed = (font_style.size && (quantize_s_expr_decimal(font_style.size->x) == 0 ||
+                  quantize_s_expr_decimal(font_style.size->y) == 0)) ||
+                  (font_style.thickness && quantize_s_expr_decimal(*font_style.thickness) == 0);
+              if (collapsed) diagnostics.push_back({"warning", "DISA_HIDDEN_FONT_QUANTIZED",
+                  "全部消费者均为隐藏属性，显示尺寸按目标精度量化；原始字号、宽比与字重由语义属性保留", "$.Text2D." + text.id});
+            }
           } catch (const detail::GeometryPrecisionLimit& error) {
             diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), "$.Text2D." + text.id));
             continue;

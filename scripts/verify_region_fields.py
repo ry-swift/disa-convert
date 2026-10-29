@@ -22,6 +22,8 @@ def region_targets(tree, region):
     values = [prop[2] for prop in children(tree, "property") if len(prop) >= 3 and prop[1].endswith(suffix)]
     if len(values) != 1:
         raise ValueError("区域缺少唯一的逐对象Target归属")
+    if values[0] == '-':
+        return []
     paths = values[0].split(" ")
     if len(set(paths)) != len(paths):
         raise ValueError("区域Target重复")
@@ -71,6 +73,11 @@ def _polygon_fill_boundary(target, layer):
 
 
 def verify_region_group(targets, region, objects):
+    from verify_compatibility import empty_graphic_fill, GRAPHIC_FILL_LAYERS
+    if empty_graphic_fill(region, objects):
+        if targets:
+            raise ValueError('零面积图形填充不能生成虚构面积')
+        return
     kind, layer = region.findtext("RegionType", "").strip(), region.findtext("Layer", "").strip()
     options = [(node.text or "").strip() for node in region.findall("ProhibitedOption")]
     polygon = objects[region.findtext("Shape", "").strip()]
@@ -121,7 +128,7 @@ def verify_region_group(targets, region, objects):
         raise ValueError("活动区域没有原生几何")
     if kind == 'Fill':
         from verify_compatibility import compatible_region_objects
-        objects = compatible_region_objects(polygon, objects)
+        objects = compatible_region_objects(polygon, objects, layer in GRAPHIC_FILL_LAYERS)
     verify_face(boundaries, polygon, objects, polygon_fill=polygon_fill)
 
 

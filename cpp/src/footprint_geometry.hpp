@@ -19,6 +19,7 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
     const DisaSymbolMaps& curves,
+    const DisaFootprintRecordSet& records,
     std::vector<FootprintDiagnostic>& diagnostics);
 std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
@@ -32,6 +33,7 @@ struct FootprintPadFrame {
 };
 std::optional<FootprintPadFrame> common_pad_stack_frame(const FootprintPadStackIR& stack);
 Point2D native_pad_shape_offset(Point2D offset, FootprintPadFrame frame);
+std::vector<Point2D> native_pad_polygon(const std::vector<Point2D>& outline, FootprintPadFrame frame);
 void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPadStackIR* stack,
                                    FootprintPadFrame frame);
 void append_footprint_curve_lines(FootprintIR& footprint, const std::string& reference,

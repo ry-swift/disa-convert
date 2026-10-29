@@ -30,6 +30,7 @@ void close_ring(std::vector<Point2D>& points, std::size_t max_segments) {
 }
 std::vector<Point2D> sample_loop(const std::string& ref, const DisaFootprintRecordSet& records,
     const DisaSymbolMaps& maps, std::size_t max_segments, std::size_t& work, bool& approximated,
+    bool& seams_normalized,
     bool explicit_closed = false) {
   consume(work);
   std::vector<Point2D> points;
@@ -79,13 +80,15 @@ std::vector<Point2D> sample_loop(const std::string& ref, const DisaFootprintReco
     }
     approximated = true;
   } else {
-    points = sample_symbol_curve(ref, maps, max_segments, 0, &work);
+    points = sample_symbol_curve(ref, maps, max_segments, 0, &work, explicit_closed ? &seams_normalized : nullptr);
     std::size_t check_work = work;
     approximated = approximated || !is_linear_symbol_curve(ref, maps, check_work);
     work = check_work;
   }
-  if (explicit_closed)
-    normalize_curve_closure(points, ref, maps, work, CurveClosurePolicy::AutoCloseFace);
+  if (explicit_closed) {
+    const auto closure = normalize_curve_closure(points, ref, maps, work, CurveClosurePolicy::AutoCloseFace);
+    seams_normalized = seams_normalized || closure.normalized;
+  }
   close_ring(points, max_segments);
   return points;
 }
@@ -198,11 +201,11 @@ DisaFaceGeometry sample_disa_face(const std::string& ref, const DisaFootprintRec
   DisaFaceGeometry face;
   if (const auto polygon = std::find_if(records.polygons.begin(), records.polygons.end(),
           [&](const auto& item) { return item.id == ref; }); polygon != records.polygons.end()) {
-    face.outline = sample_loop(polygon->outline, records, maps, max_segments, work, face.approximated, true);
+    face.outline = sample_loop(polygon->outline, records, maps, max_segments, work, face.approximated, face.seams_normalized, true);
     std::size_t segments = face.outline.size() - 1;
     for (const auto& hole : polygon->holes) {
       if (segments >= max_segments) throw GeometryResourceLimit("二维面内外环耗尽分段预算");
-      auto ring = sample_loop(hole, records, maps, max_segments - segments, work, face.approximated, true);
+      auto ring = sample_loop(hole, records, maps, max_segments - segments, work, face.approximated, face.seams_normalized, true);
       segments += ring.size() - 1;
       face.holes.push_back(std::move(ring));
     }
@@ -219,7 +222,7 @@ DisaFaceGeometry sample_disa_face(const std::string& ref, const DisaFootprintRec
     face.holes.push_back(std::move(hole));
     face.approximated = true;
   } else {
-    face.outline = sample_loop(ref, records, maps, max_segments, work, face.approximated);
+    face.outline = sample_loop(ref, records, maps, max_segments, work, face.approximated, face.seams_normalized);
   }
   validate_disa_face(face, work);
   return face;

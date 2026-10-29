@@ -23,7 +23,7 @@ TARGET_TYPES = {
     "FootprintAttribute": {"property", "fp_text"}, "FootprintText": {"fp_text"},
     "FootprintLine": {"fp_line", "fp_arc", "fp_circle", "fp_poly"}, "FootprintRegion": {"keepout", "zone", "fp_line", "fp_poly"},
     "FootprintImage": {"zone", "fp_poly"},
-    "PadStack": {"gpadstack"}, "PadShape": {"regularpad", "theramlpad", "antipad", "circle", "rectangle", "square", "oval", "chamferedrect"},
+    "PadStack": {"gpadstack"}, "PadShape": {"regularpad", "theramlpad", "antipad", "circle", "rectangle", "square", "oval", "chamferedrect", "custom"},
 }
 
 
@@ -334,7 +334,8 @@ def verify_semantic_properties(target, source_root, source_owner):
     for stem, source in owners.items():
         value = found[prefix + "/" + stem + "/Target"]
         if value == "-":
-            if not _hidden(source) and not _empty_paste_shape(source, active, objects):
+            from verify_compatibility import empty_graphic_fill
+            if not _hidden(source) and not _empty_paste_shape(source, active, objects) and not empty_graphic_fill(source, objects):
                 raise ValueError("可见或电气制造对象不能省略 Target 归属")
             continue
         paths = value.split(" ")

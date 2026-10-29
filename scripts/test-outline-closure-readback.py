@@ -115,7 +115,13 @@ def self_tests():
             assert not footprint_source_closed(other, objects, expected), '其它实例不能借轮廓层闭合'
             rejected(lambda: _verify_trace(actual, expected, closed=False), '普通开放图形被伪造闭合')
         collided = expected[:-1] + expected[:1]
-        rejected(lambda: footprint_source_closed(objects['sh'], objects, collided), '源计算端点碰撞')
+        if reverse:
+            rejected(lambda: footprint_source_closed(objects['sh'], objects, collided), '碰撞不能移动显式Line端点')
+        else:
+            assert footprint_source_closed(objects['sh'], objects, collided), '闭合实例的零计算残差不应误拒绝'
+        objects['sh'].find('Layer').text = 'DocumentLayer'
+        rejected(lambda: footprint_source_closed(objects['sh'], objects, collided), '开放实例的计算端点碰撞')
+        objects['sh'].find('Layer').text = 'ComponentOutlineLayer'
         collapsed = [(1, 0), (0, 1), (1, 0), (1, 1e-15)]
         if reverse:
             collapsed = list(reversed(collapsed))
@@ -187,8 +193,8 @@ def joint_tests():
     assert closed and values[0] == values[-1] == (5e-7, 0), '精确源锚点须优先于半网格两侧计算残差'
     objects['arc'].find('EndAngle').text = str(math.tau)
     raw = source_outline('g', objects)
-    rejected(lambda: normalize_reference(raw, 'g', objects, require_closed=True), '两端显式精确锚点冲突')
-    assert normalize_reference(raw, 'g', objects, auto_close=True)[0] == raw, 'Polygon自动补边不得抹去冲突源锚'
+    assert normalize_reference(raw, 'g', objects, require_closed=True)[0][0] == (5e-7, 0), '闭合实例保留显式Line锚'
+    assert normalize_reference(raw, 'g', objects, auto_close=True)[0][-1] == (5e-7, 0), '面计算接缝不得形成伪微边'
     objects['g'] = ET.fromstring('<Polycurve2D><ID>g</ID><Curve>arc</Curve><Curve>tail</Curve></Polycurve2D>')
     objects['arc'].find('StartAngle').text = '1e-14'
     objects['arc'].find('EndAngle').text = str(math.pi)
@@ -220,6 +226,9 @@ def joint_tests():
     objects['arc'].find('CenterPoint/X').text = str(2 ** -48)
     objects['g'] = ET.fromstring('<Polycurve2D><ID>g</ID><Curve>previous</Curve><Curve>arc</Curve></Polycurve2D>')
     rejected(lambda: source_outline('g', objects), '内部Arc可证锚冲突不得借机器界吞点')
+    assert source_outline('g', objects, closed_context=True), '闭合面可兼容误差界内派生锚'
+    objects['arc'].find('CenterPoint/X').text = '1e-10'
+    rejected(lambda: source_outline('g', objects, closed_context=True), '闭合实例仍拒绝超界接点')
 
 
 def cli_tests(cli):
@@ -249,7 +258,7 @@ def cli_tests(cli):
             if not success:
                 assert not output.exists() and not status['artifacts'], '拒绝不得发布伪成功产物'
                 code = ('INVALID_DISA_REFERENCE_TYPE' if name == 'nested-tail' else
-                        'INVALID_FOOTPRINT_GEOMETRY' if name == 'scale' else 'TARGET_PRECISION_LIMIT')
+                        'TARGET_PRECISION_LIMIT')
                 assert any(d['code'] == code for d in status['diagnostics']), name
                 continue
             assert any(d['code'] == 'FOOTPRINT_CLOSURE_NORMALIZED' for d in status['diagnostics']) is normalized

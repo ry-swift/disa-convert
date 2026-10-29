@@ -85,6 +85,13 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
         throw std::runtime_error("区域携带未声明的禁止选项: " + option);
     const auto polygon = std::find_if(records.polygons.begin(), records.polygons.end(),
         [&](const auto& item) { return item.id == region.shape; });
+    const bool graphic_fill = region.region_type == "Fill" && graphic_fill_layer(region.layer) &&
+        polygon != records.polygons.end() && polygon->holes.empty();
+    if (graphic_fill && empty_axis_fill(polygon->outline, maps)) {
+      diagnostics.push_back({"warning", "DISA_ZERO_AREA_GRAPHIC_FILL",
+          "图形填充由严格共轴闭合直线构成，面积为零；不生成虚构面积，原始对象及引用保留", path});
+      return {};
+    }
     if (region.region_type != "Keepin" && !(fill_layer && fill_layer->polygon) &&
         polygon != records.polygons.end() && polygon->holes.empty()) {
       if (const auto circle = maps.circles.find(polygon->outline); circle != maps.circles.end()) {
@@ -101,16 +108,23 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
     std::optional<DisaSymbolPolycurveRecord> retraced;
     if (region.region_type == "Fill" && polygon != records.polygons.end() && polygon->holes.empty())
       retraced = covered_retrace(polygon->outline, maps);
+    if (!retraced && graphic_fill) retraced = cancel_graphic_retrace(polygon->outline, maps);
     std::optional<DisaSymbolMaps> compatible_maps;
     if (retraced) {
       compatible_maps = maps;
       compatible_maps->polycurves[retraced->id] = &*retraced;
     }
-    const auto face = sample_disa_face(region.shape, records, compatible_maps ? *compatible_maps : maps, max_segments, work);
+    const auto& projection_maps = compatible_maps ? *compatible_maps : maps;
+    auto loops = graphic_fill ? split_graphic_loops(polygon->outline, projection_maps, max_segments, work) : std::nullopt;
+    const auto face = loops ? DisaFaceGeometry{} : sample_disa_face(region.shape, records, projection_maps, max_segments, work);
+    if (face.seams_normalized) diagnostics.push_back({"warning", "DISA_COMPUTED_SEAM",
+        "按面闭合语义在原机器误差界内统一派生圆弧接点，原始参数及引用保留", path});
     if (retraced) diagnostics.push_back({"warning", "DISA_COVERED_RETRACE",
-        "取消被末边覆盖的严格反向前缀，保留原对象及引用，剩余闭环通过简单面校验", path});
-    auto pieces = region.region_type == "Keepin"
+        "消去已证明不改变填充面积的严格反向回走，保留原对象及引用，剩余闭环通过简单面校验", path});
+    auto pieces = loops ? std::move(*loops) : region.region_type == "Keepin"
         ? std::vector<std::vector<Point2D>>{face.outline} : decompose_disa_face(face, max_segments, work);
+    if (loops) diagnostics.push_back({"warning", "DISA_GRAPHIC_FILL_LOOPS",
+        "仅单点相接且无重叠的图形填充闭环分别输出原生面，保留同一源对象归属", path});
     if (region.region_type == "Keepin")
       pieces.insert(pieces.end(), face.holes.begin(), face.holes.end());
     std::size_t boundary_edges = 0;

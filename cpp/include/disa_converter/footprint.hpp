@@ -54,6 +54,7 @@ struct FootprintPadShapeIR {
   std::string source_id;
   double rotation = 0.0;  // 局部几何角度，单位弧度。
   double chamfer_radius = 0.0;
+  std::vector<Point2D> outline;  // custom 的闭合边界，坐标仍处于源焊盘栈坐标系。
 };
 
 struct FootprintPadStackLayerIR {
@@ -67,6 +68,7 @@ struct FootprintPadStackLayerIR {
   std::string regular_source_id;
   double rotation = 0.0;  // 局部几何角度，单位弧度。
   double chamfer_radius = 0.0;
+  std::vector<Point2D> outline;
 };
 
 enum class FootprintDrillShape { Circle, Oval, Rectangle };
@@ -217,6 +219,7 @@ struct DisaTextRecord {
   std::optional<double> font_size;
   std::string font_definition;
   bool mirrored = false;
+  bool hidden_attribute_only = false;
 };
 
 struct DisaFootprintAttributeRecord {

@@ -20,7 +20,7 @@ FootprintDiagnostic blocking(std::string code, std::string message) {
 bool has_unsupported_padstack(const FootprintPackageIR& package) {
   const auto supported_shape = [](std::string_view shape) {
     return shape.empty() || shape == "rect" || shape == "circle" || shape == "square" || shape == "oval" ||
-           shape == "chamferedrect";
+           shape == "chamferedrect" || shape == "custom";
   };
   // gpadstack 以百万分之一毫米整数序列化，避免舍入成零或整数转换溢出。
   const auto raw_point = [](const Point2D& point) {
@@ -45,6 +45,11 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
            2 * std::round(shape.chamfer_radius * 1000000.0) <=
                std::min(std::round(shape.size.x * 1000000.0), std::round(shape.size.y * 1000000.0));
   };
+  const auto valid_outline = [&](const auto& shape) {
+    if (shape.shape != "custom") return shape.outline.empty();
+    return shape.rotation == 0 && shape.outline.size() >= 4 &&
+        std::all_of(shape.outline.begin(), shape.outline.end(), raw_point);
+  };
   const auto copper_layer = [](std::string_view layer) {
     return layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu";
   };
@@ -65,17 +70,18 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
     std::unordered_map<std::string, std::size_t> stack_indices;
     for (std::size_t index = 0; index < footprint.pad_stacks.size(); ++index) {
       const auto& stack = footprint.pad_stacks[index];
-      if (!supported_shape(stack.shape) || (stack.shape == "chamferedrect" && stack.layer_shapes.empty())) return true;
+      if (!supported_shape(stack.shape) ||
+          ((stack.shape == "chamferedrect" || stack.shape == "custom") && stack.layer_shapes.empty())) return true;
       for (const auto& layer : stack.layers) if (!supported_layer(layer)) return true;
       for (const auto& layer : stack.layer_shapes) {
         if (!supported_layer(layer.layer) ||
             (layer.regular_present && (!supported_shape(layer.shape) || !shape_size(layer.shape, layer.size) ||
                                        !raw_point(layer.offset) || !std::isfinite(layer.rotation) ||
-                                       !valid_chamfer(layer)))) return true;
+                                       !valid_chamfer(layer) || !valid_outline(layer)))) return true;
         for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
-          if (*negative && (!copper_layer(layer.layer) || !supported_shape((*negative)->shape) ||
+          if (*negative && (!copper_layer(layer.layer) || !supported_shape((*negative)->shape) || (*negative)->shape == "custom" ||
               !shape_size((*negative)->shape, (*negative)->size) || !raw_point((*negative)->offset) ||
-              !std::isfinite((*negative)->rotation) || !valid_chamfer(**negative))) return true;
+              !std::isfinite((*negative)->rotation) || !valid_chamfer(**negative) || !valid_outline(**negative))) return true;
       }
       if (stack.layer_shapes.empty() && (stack.layers.empty() || !shape_size(stack.shape, stack.size))) return true;
       const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole" ||
@@ -94,7 +100,7 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
       for (const auto& layer : pad.layers) if (!supported_layer(layer)) return true;
       const auto found = pad.pad_stack.empty() ? stack_indices.end() : stack_indices.find(pad.pad_stack);
       const auto* stack = found == stack_indices.end() ? nullptr : &footprint.pad_stacks[found->second];
-      if (!stack && (pad.layers.empty() || !shape_size(pad.shape, pad.size) || pad.shape == "chamferedrect")) return true;
+      if (!stack && (pad.layers.empty() || !shape_size(pad.shape, pad.size) || pad.shape == "chamferedrect" || pad.shape == "custom")) return true;
       const auto drill = stack ? stack->drill_size : pad.drill_size;
       const auto hole_shape = stack ? stack->drill_shape : pad.drill_shape;
       const auto hole_rotation = stack ? stack->drill_rotation : pad.drill_rotation;
@@ -201,6 +207,10 @@ GftpExportResult export_gftp(const FootprintPackageIR& package, bool trailing_ne
     return result;
   } catch (const SExprParseError& error) {
     result.diagnostics.push_back(blocking("GENERATED_GFTP_INVALID", error.what()));
+    return result;
+  } catch (const std::runtime_error& error) {
+    result.diagnostics.push_back(blocking("INVALID_FOOTPRINT_GEOMETRY", error.what()));
+    result.content.clear();
     return result;
   }
   result.ok = true;

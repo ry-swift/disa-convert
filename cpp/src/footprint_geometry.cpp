@@ -39,7 +39,8 @@ FootprintDiagnostic blocking(std::string code, std::string message, std::string 
 
 std::vector<Point2D> footprint_curve_points(const std::string& reference, const DisaSymbolMaps& maps,
     std::size_t max_segments, std::vector<FootprintDiagnostic>& diagnostics, const std::string& path,
-    bool& approximated, std::size_t& remaining_work, std::size_t depth = 0) {
+    bool& approximated, std::size_t& remaining_work, bool* closed_seams_normalized,
+    std::size_t depth = 0) {
   validate_geometry_segments(max_segments);
   if (remaining_work == 0) throw GeometryResourceLimit("封装组合曲线超过共享计算工作量预算");
   --remaining_work;
@@ -62,11 +63,10 @@ std::vector<Point2D> footprint_curve_points(const std::string& reference, const 
       const bool zero_line = line != maps.line_segments.end() &&
           line->second->start.x == line->second->end.x && line->second->start.y == line->second->end.y;
       const auto segment = footprint_curve_points(child, maps, std::max<std::size_t>(1, max_segments - used),
-          diagnostics, path, approximated, remaining_work, depth + 1);
+          diagnostics, path, approximated, remaining_work, closed_seams_normalized, depth + 1);
       const bool no_op = zero_line || segment.size() == 1;
       const auto start = curve_endpoint(child, maps, remaining_work, true, depth + 1);
-      append_connected(points, segment, max_segments, no_op, previous.computed_scale, start.computed_scale,
-          previous.anchor, start.anchor);
+      append_curve_segment(points, segment, max_segments, no_op, previous, start, closed_seams_normalized);
       previous = no_op ? CurveEndpoint{.anchor = start.anchor} :
           curve_endpoint(child, maps, remaining_work, false, depth + 1);
     }
@@ -132,8 +132,10 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
       diagnostics.push_back({"warning", "DISA_POINT_STROKE", "正宽零长笔画按同位置实心圆盘表达", "$.FootprintLine." + owner_id});
       return;
     }
+    bool seams_normalized = false;
     auto points = footprint_curve_points(reference, maps, max_curve_segments, diagnostics,
-                                               "$.FootprintLine." + owner_id, approximated, remaining_work);
+        "$.FootprintLine." + owner_id, approximated, remaining_work,
+        footprint_layer_requires_closed(layer) ? &seams_normalized : nullptr);
     if (points.empty()) return;
     const auto closure = normalize_curve_closure(points, reference, maps, remaining_work,
         footprint_layer_requires_closed(layer) ? CurveClosurePolicy::RequireClosed : CurveClosurePolicy::PreserveSource);
@@ -149,6 +151,8 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
         .start = points[index - 1], .end = points[index], .layer = layer, .width = width, .source_id = owner_id});
     if (approximated) diagnostics.push_back({"warning", "FOOTPRINT_DRAWING_APPROXIMATED",
         "曲线离散，轮廓误差不超过 0.001 mm", "$.FootprintLine." + owner_id});
+    if (seams_normalized) diagnostics.push_back({"warning", "DISA_COMPUTED_SEAM",
+        "按闭合轮廓语义在原机器误差界内统一派生圆弧接点，原始参数及引用保留", "$.FootprintLine." + owner_id});
     if (closure.normalized) {
       std::ostringstream message;
       message << std::scientific << std::setprecision(16) << "按轮廓闭合语义规范化计算接缝，原间隙 "

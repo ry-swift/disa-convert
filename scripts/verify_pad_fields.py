@@ -67,6 +67,9 @@ def straight_extent(reference, objects, depth=0, budget=None):
 
 
 def source_shape(node, objects):
+    if node.tag == "Polygon2D":
+        from verify_polygon_pad import source_polygon
+        return "custom", source_polygon(node, objects), (0, 0), 0.0
     if node.tag == "Circle2D":
         diameter = float(node.findtext("Radius")) * 2
         return "circle", (diameter, diameter), point(node, "CenterPoint"), 0.0
@@ -179,6 +182,10 @@ def contour_error(actual_kind, actual_size, actual_angle, source_kind, source_si
 
 
 def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
+    if actual[0] == "custom" or expected[0] == "custom":
+        from verify_polygon_pad import compare_polygon
+        compare_polygon(actual, expected, target_at, source_at)
+        return
     actual_kind, actual_size, actual_center, actual_angle = native_shape(actual)
     kind, size, center, angle = expected
     if actual_kind != kind:
@@ -190,7 +197,7 @@ def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
 
 
 def shape_child(node):
-    shapes = [n for n in node if isinstance(n, list) and n and n[0] in ("circle", "rectangle", "square", "oval", "chamferedrect")]
+    shapes = [n for n in node if isinstance(n, list) and n and n[0] in ("circle", "rectangle", "square", "oval", "chamferedrect", "custom")]
     if len(shapes) != 1:
         raise ValueError("制造角色缺少唯一形状")
     return shapes[0]
@@ -240,7 +247,7 @@ def layer_pairs(source_stack, native_stack, objects):
                 raise ValueError("独立回读尚未实现复合焊盘")
             geometry = objects[(geometries[0].text or "").strip()]
             expected = source_shape(geometry, objects)
-            if name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
+            if expected[0] != "custom" and name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
                 empty_paste = True
                 continue
             expected_roles.add(target_role)

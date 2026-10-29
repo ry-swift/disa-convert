@@ -70,13 +70,56 @@ def validate_hidden_zero_texts(root):
             raise ValueError('零字号存在可见或不明确的消费者')
 
 
-def compatible_region_objects(polygon, objects):
+GRAPHIC_FILL_LAYERS = frozenset(('TopSilkscreenLayer', 'BottomSilkscreenLayer', 'TopAssemblyLayer', 'DocumentLayer'))
+
+
+def empty_graphic_fill(source, objects):
+    if source.tag != 'FootprintRegion' or source.findtext('RegionType') != 'Fill' or source.findtext('Layer') not in GRAPHIC_FILL_LAYERS:
+        return False
+    polygon = objects.get(source.findtext('Shape'))
+    if polygon is None or polygon.tag != 'Polygon2D' or polygon.findall('Hole') or source.findall('ProhibitedOption'):
+        return False
+    curve = objects.get(polygon.findtext('Outline'))
+    if curve is None or curve.tag != 'Polycurve2D' or not curve.findall('Curve'):
+        return False
+    points = []
+    for ref in curve.findall('Curve'):
+        line = objects[(ref.text or '').strip()]
+        if line.tag != 'LineSegment2D':
+            return False
+        a, b = point(line, 'StartPoint'), point(line, 'EndPoint')
+        if any(not math.isfinite(v) for v in (*a, *b)) or (points and points[-1] != a):
+            return False
+        points.extend((a, b))
+    return points[0] == points[-1] and any(len({p[axis] for p in points}) == 1 for axis in (0, 1))
+
+
+def compatible_region_objects(polygon, objects, graphic_fill=False):
     if polygon.tag != 'Polygon2D' or polygon.findall('Hole'):
         return objects
     curve = objects.get(polygon.findtext('Outline'))
     if curve is None or curve.tag != 'Polycurve2D':
         return objects
     refs = [(n.text or '').strip() for n in curve.findall('Curve')]
+    if graphic_fill:
+        pending = []
+        for ref in refs:
+            following = objects[ref]
+            previous = objects[pending[-1]] if pending else None
+            if previous is not None and previous.tag == following.tag == 'LineSegment2D' and (
+                    point(previous, 'StartPoint') == point(following, 'EndPoint') and
+                    point(previous, 'EndPoint') == point(following, 'StartPoint')):
+                pending.pop()
+            else:
+                pending.append(ref)
+        if 3 <= len(pending) < len(refs):
+            normalized = copy.deepcopy(curve)
+            for node in list(normalized.findall('Curve')):
+                normalized.remove(node)
+            from xml.etree.ElementTree import SubElement
+            for ref in pending:
+                SubElement(normalized, 'Curve').text = ref
+            return {**objects, curve.findtext('ID'): normalized}
     if len(refs) < 4 or refs[-1] != refs[1]:
         return objects
     first, second = (objects[r] for r in refs[:2])

@@ -92,9 +92,21 @@ void internal_proven_anchors_cannot_conflict() {
   maps.polycurves.emplace("chain", &records.polycurves.front());
   rejected<std::runtime_error>([&] { sample_symbol_curve("chain", maps, 4096); },
       "相邻圆弧可证源锚冲突不能借机器误差界拼接");
+  bool normalized = false;
+  require(!sample_symbol_curve("chain", maps, 4096, 0, nullptr, &normalized).empty() && normalized,
+      "声明闭合的实例应在原机器误差界内兼容派生锚点差异");
+  records.arcs.back().center.x = 1e-10;
+  rejected<GeometryPrecisionLimit>([&] {
+    sample_symbol_curve("chain", maps, 4096, 0, nullptr, &normalized);
+  }, "闭合实例也不能扩展既有机器误差界");
+  records.arcs.back().center.x = offset;
   records.polycurves.front().curves = {"a", "line"};
   rejected<std::runtime_error>([&] { sample_symbol_curve("chain", maps, 4096); },
       "圆弧与精确Line的可证源锚冲突必须拒绝");
+  normalized = false;
+  const auto compatible = sample_symbol_curve("chain", maps, 4096, 0, nullptr, &normalized);
+  require(normalized && compatible[compatible.size() - 2].x == 1 + offset,
+      "闭合实例必须保留Line显式锚点而移动派生圆弧端点");
   records.line_segments.front().start.x = 1;
   require(!sample_symbol_curve("chain", maps, 4096).empty(), "相同可证源锚仍应正常拼接");
 }
