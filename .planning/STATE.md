@@ -58,6 +58,7 @@ last_updated: "2026-10-29"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261029-nyh | 高、中优先级实际语料兼容修复 | 2026-10-29 | 外部3c9bee7；本任务未提交 | 独立快照70/70及全部门禁通过；7036/7085生成及回读，新增29、零回退；10非附件阻塞及39缺附件；尾部35中断重跑通过；Genesis未验、AOCI待办 | [261029-nyh-disa](./quick/261029-nyh-disa/) |
 | 261029-mh5 | 实际DISA默认兼容及逐源交付 | 2026-10-29 | 外部d33340e及收尾改动 | 7007/7085生成及回读；78明确阻塞，零回退；70/70及其它门禁通过；Genesis未验、AOCI待办 | [261029-mh5-disa](./quick/261029-mh5-disa/) |
 | 261029-jpr | Drawing静态绘图保真导出 | 2026-10-29 | 未提交 | 合并状态fresh Release/Werror、64/64 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；Drawing39/74转换及回读通过、35活动附件拒绝、0回读失败；159项源码无漂移；Genesis未验、AOCI待办 | [261029-jpr-disa-symbol-purpose-drawing-gsym](./quick/261029-jpr-disa-symbol-purpose-drawing-gsym/) |
 | 261028-nzm | DISA→GFTP圆孔、长圆槽孔及矩形孔几何 | 2026-10-28 | 未提交 | fresh Release、58/58 CTest、schema、smoke、14 DSYM/BUSPCI及两份真实矩形孔DFOO回读通过；AOCI独立记录见摘要 | [261028-nzm-disa-gftp](./quick/261028-nzm-disa-gftp/) |
