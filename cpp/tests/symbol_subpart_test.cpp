@@ -43,7 +43,7 @@ std::string source(bool historical = false) {
   require(bool(input), "缺少双部件夹具");
   std::string text{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
   if (historical) return text;
-  // 原夹具只读；正例采用共同隐藏属性，原例中的独立属性另行验证明确拒绝。
+  // 原夹具只读；分别验证共同隐藏属性与独立属性的兼容告警。
   for (const auto& id : {"secretA", "custom", "shared", "shared"})
     erase_field(text, "<Shapes>" + std::string(id) + "</Shapes>");
   for (const auto& id : {"refA", "refB", "valueA", "valueB"}) {

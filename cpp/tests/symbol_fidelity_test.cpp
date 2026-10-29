@@ -114,7 +114,7 @@ void visibility_and_properties() {
       "<SubPart><Name>B</Name><Shapes>ref</Shapes></SubPart></Symbol>";
   const auto common = convert(root(attribute + symbol));
   require(common.ok && !diagnosed(common, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
-          "相同隐藏标准属性应提升为父属性，不能残留静态部件副本");
+          "相同隐藏标准属性保留各子件数据，无需额外的独立编辑告警");
   auto visible = attribute;
   visible.replace(visible.find("false"), 5, "true");
   const auto static_text = convert(root(visible + symbol));

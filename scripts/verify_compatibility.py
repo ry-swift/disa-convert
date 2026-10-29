@@ -1,7 +1,7 @@
 """从原始 XML 独立核对兼容语义，不依赖生产转换器的规范化树。"""
 import math
 import copy
-from verify_pad_fields import children, one, point, close
+from verify_pad_fields import one, point, close
 
 
 def point_curve_center(reference, objects, budget=None, depth=0):

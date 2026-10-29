@@ -209,7 +209,7 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
         attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
         expected_texts = []
         for attribute in attributes:
-            key, value = attribute.findtext("Key"), attribute.findtext("Value", "")
+            value = attribute.findtext("Value", "")
             text = objects.get(attribute.findtext('Text'))
             if text is None:
                 expected_texts.append((value, 0.0, 0.0, 0.0, not visible(attribute)))
