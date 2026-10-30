@@ -48,6 +48,8 @@ JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或�
 
 符号`LineStyle=Phantom`按双点划线`dash_dot_dot`输出，保留几何、线宽、颜色和可见性。转换成功时仍会报告`PHANTOM_LINE_STYLE_UNVERIFIED`：Genesis导入和显示尚未验证，目标软件可能拒绝或忽略该线型。Solid、Dot、Dash、DotDash映射保持不变，非法线型继续拒绝。
 
+DSYM引脚名兼容历史成对波浪号上划线约定：`~A1~/CS`输出为`~{A1}/CS`，`A5/~RST~`输出为`A5/~{RST}`，原生名称与定位标签保持一致。支持非空单字符、多字符和多段区间，报告`PIN_NAME_OVERLINE_COMPATIBILITY`；已有合法`~{…}`保持原样。不成对、空区间或混合/歧义语法整串保留并报告`PIN_NAME_OVERLINE_UNPARSED`，不会部分改写。该兼容规则不属于DISA标准字体属性，不用于编号、普通文字、属性或封装文本；`Overline=true`仍明确拒绝。源字符串保持，Genesis实际显示尚未验证，调用方应保留并检查告警。
+
 `Symbol.Purpose=Netflag`可导出GSYM：网络标识用途以隐藏原生property原样保留，并绑定当前符号根；引脚名称、编号、电气类型、连接点及几何保持源值，不推测网络名或作用域。输出排除BOM/上板，仅隐藏合成Reference/Value，源显式属性保持原可见性。`NETFLAG_SEMANTICS_PRESERVED`表示文件语义已保留、Genesis原生网络连接行为未验证；消费端需读取并应用语义property。显式零长引脚保留0并告警，负值或非有限值拒绝。
 
 DFOO线、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续映射，其余保留大小写、空格及 `/`，不猜层用途。空白层和未知焊盘制造层阻断。区域规则尚无完整映射，不能因为其层名可编码就降级为轮廓成功。Genesis自定义层创建、显示和保存未验收。

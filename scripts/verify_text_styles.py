@@ -164,6 +164,7 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
 def verify_symbol_font_thickness(target, symbol, objects):
     """保留旧入口名，核对普通文字、属性及引脚标签的完整受支持字体样式。"""
     from verify_disa_semantics import symbol_parts
+    from verify_pin_names import expected_pin_name
     parts = symbol_parts(symbol, objects)
     references = [[objects[ref.text.strip()] for ref in part.findall("Shapes") if ref.text] for part in parts]
     units = _children(target, "symbol")
@@ -207,8 +208,10 @@ def verify_symbol_font_thickness(target, symbol, objects):
                     checked_properties.add(key)
             elif source.tag == "Pin":
                 labels = [objects.get(source.findtext(field)) for field in ("PinName", "PinNumber")]
+                values = [a.findtext("Value", "") if a is not None else "" for a in labels]
+                values[0] = expected_pin_name(values[0])
                 match = next((p for p in pins if [_one(p, field)[1] for field in ("name", "number")] ==
-                              [a.findtext("Value", "") if a is not None else "" for a in labels]), None)
+                              values), None)
                 if match is None:
                     raise ValueError("源引脚标签与目标引脚归属不一致")
                 pins.remove(match)
@@ -217,6 +220,8 @@ def verify_symbol_font_thickness(target, symbol, objects):
                     _verify_text_style(_one(match, head), text, attribute, objects)
                     hidden = attribute is not None and attribute.findtext("ValueVisible", "true").strip() in ("false", "0")
                     value = attribute.findtext("Value", "") if attribute is not None else ""
+                    if head == "name":
+                        value = expected_pin_name(value)
                     if text is not None and value and not hidden and source.findtext("PinVisible", "true").strip() not in ("false", "0"):
                         graphic(text, value, attribute)
         if texts:

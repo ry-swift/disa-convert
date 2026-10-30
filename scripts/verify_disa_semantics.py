@@ -10,6 +10,7 @@ import sys
 sys.dont_write_bytecode = True
 from pathlib import Path
 from collections import Counter
+from verify_pin_names import expected_pin_name
 from xml.etree import ElementTree as ET
 
 MAX_BYTES = 256 * 1024 * 1024
@@ -140,7 +141,8 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
     def label(p, field):
         value = p.findtext(field, "")
         attribute = objects.get(value)
-        return attribute, attribute.findtext("Value", "") if attribute is not None else value
+        value = attribute.findtext("Value", "") if attribute is not None else value
+        return attribute, expected_pin_name(value) if field == "PinName" else value
 
     def visible(n):
         return n is None or n.findtext("ValueVisible", "true").strip() not in ("false", "0")

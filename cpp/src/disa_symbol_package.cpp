@@ -140,7 +140,7 @@ PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pi
   pin.at = source_pin.at;
   pin.length = source_pin.length;
   if (!source_pin.visible) pin.hidden = true;
-  pin.name = source_pin.name;
+  pin.name = detail::project_disa_pin_name(source_pin.name);
   pin.number = source_pin.number;
   if (const auto attribute = maps.attributes.find(source_pin.name_attribute_id); attribute != maps.attributes.end()) {
     const auto text = maps.texts.find(attribute->second->text);

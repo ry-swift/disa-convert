@@ -30,6 +30,8 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   for (const auto& pin : package.pins) {
     pin_attributes.insert(pin.name_attribute_id);
     pin_attributes.insert(pin.number_attribute_id);
+    if (pin.name.find('~') != std::string::npos)
+      (void)project_disa_pin_name(pin.name, &package.diagnostics, "$.Pin." + pin.id + ".PinName");
   }
   for (const auto& symbol : package.symbols) {
     std::unordered_set<std::string> pins;

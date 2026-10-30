@@ -187,6 +187,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_arc_compatibility_tests tests/arc_compatibility_test.cpp)
   disa_converter_add_test(disa_converter_arc_closure_identity_tests tests/arc_closure_identity_test.cpp)
   disa_converter_add_test(disa_converter_symbol_font_tests tests/symbol_font_test.cpp)
+  disa_converter_add_test(disa_converter_pin_name_overline_tests tests/pin_name_overline_test.cpp)
   disa_converter_add_test(disa_converter_symbol_color_tests tests/symbol_color_test.cpp)
   disa_converter_add_test(disa_converter_tolerance_tests tests/tolerance_test.cpp)
   disa_converter_add_test(disa_converter_gftp_semantic_bindings_tests tests/gftp_semantic_bindings_test.cpp)
@@ -202,6 +203,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME disa_converter_pin_name_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pin-name-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pad_approximation_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pad-approximation.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_polygon_pad_readback

@@ -1,5 +1,6 @@
 """独立回读入口；制造几何、区域集合与语义属性各按领域核对。"""
 from collections import Counter
+from verify_pin_names import expected_pin_name
 from verify_pad_fields import children, one, close, verify_padstack_fields, verify_pad_shape
 from verify_region_fields import verify_keepout_fields, _source_outline
 from verify_semantic_properties import semantic_property_prefix, verify_semantic_properties
@@ -17,7 +18,8 @@ def verify_pin_types(source_pins, target_pins, objects):
         def label(field):
             identity = pin.findtext(field, "")
             attribute = objects.get(identity)
-            return attribute.findtext("Value", "") if attribute is not None else identity
+            value = attribute.findtext("Value", "") if attribute is not None else identity
+            return expected_pin_name(value) if field == "PinName" else value
         return label("PinName"), label("PinNumber"), expected, pin.findtext("PinVisible", "true").strip() in ("false", "0")
     if Counter(source_key(p) for p in source_pins) != Counter(
             (one(p, "name")[1], one(p, "number")[1], p[1], "hide" in p) for p in target_pins):

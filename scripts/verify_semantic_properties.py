@@ -239,7 +239,9 @@ def _binding_count(source_owner, source, objects):
     return None
 
 
-def _bind_target(target, source, objects, current_target, geometry_cache=None):
+def _bind_target(target, source, objects, current_target, geometry_cache=None,
+                 pin_name_attributes=(), pin_number_attributes=()):
+    from verify_pin_names import expected_pin_name
     if target[0] not in TARGET_TYPES.get(source.tag, set()):
         raise ValueError("语义 Target 节点类型与源对象不一致: " + source.tag)
     if source.tag in ("Symbol", "Footprint"):
@@ -247,7 +249,8 @@ def _bind_target(target, source, objects, current_target, geometry_cache=None):
             raise ValueError("根语义不能绑定到子单元或其它根")
     elif source.tag == "Pin":
         for field, native in (("PinName", "name"), ("PinNumber", "number")):
-            if _one(target, native)[1] != objects[source.findtext(field)].findtext("Value", ""):
+            value = objects[source.findtext(field)].findtext("Value", "")
+            if _one(target, native)[1] != (expected_pin_name(value) if native == "name" else value):
                 raise ValueError("语义 Target 绑定了其它引脚标签")
         x, y = _point(source, "Location")
         at = _one(target, "at")[1:]
@@ -258,10 +261,17 @@ def _bind_target(target, source, objects, current_target, geometry_cache=None):
             if target[1:3] != [source.findtext("Key", ""), source.findtext("Value", "")]:
                 raise ValueError("语义 Target 绑定了其它属性")
         elif target[0] in ("name", "number"):
-            if target[1] != source.findtext("Value", ""):
+            value = source.findtext("Value", "")
+            if target[1] != (expected_pin_name(value) if target[0] == "name" else value):
                 raise ValueError("语义 Target 绑定了其它引脚属性")
         else:
-            _bind_text(target, source, objects)
+            values = None
+            if source.tag == "SymbolAttribute" and source.findtext("ID") in pin_name_attributes:
+                value = source.findtext("Value", "")
+                values = {expected_pin_name(value)}
+                if source.findtext("ID") in pin_number_attributes:
+                    values.add(value)
+            _bind_text(target, source, objects, values)
     elif source.tag in ("SymbolText", "FootprintText"):
         _bind_text(target, source, objects)
     elif source.tag in ("SymbolShape", "FootprintLine"):
@@ -277,13 +287,13 @@ def _bind_target(target, source, objects, current_target, geometry_cache=None):
             raise ValueError("焊盘形状Target绑定了其它栈、层或正负片角色")
 
 
-def _bind_text(target, source, objects):
+def _bind_text(target, source, objects, values=None):
     text = objects.get(source.findtext("Text"))
     value = source.findtext("Value", "") if source.tag == "SymbolAttribute" else text.findtext("Text", "") if text is not None else ""
     if source.tag == "FootprintAttribute":
         value = text.findtext("Text", "") if text is not None else ""
         value = value or source.findtext("Value", "")
-    if target[2 if target[0] == "fp_text" else 1] != value:
+    if target[2 if target[0] == "fp_text" else 1] not in (values if values is not None else {value}):
         raise ValueError("语义 Target 绑定了其它文字内容")
     if text is not None:
         x, y = _point(text, "OriginPoint")
@@ -296,6 +306,8 @@ def _bind_text(target, source, objects):
 
 def verify_semantic_properties(target, source_root, source_owner):
     active, objects = _active_objects(source_root, source_owner)
+    pin_name_attributes = {p.findtext("PinName") for p in active.values() if p.tag == "Pin"}
+    pin_number_attributes = {p.findtext("PinNumber") for p in active.values() if p.tag == "Pin"}
     prefix = semantic_property_prefix(source_root, source_owner)
     fields, owners = _expected_fields(active)
     expected_keys = {prefix + "/" + field for field in fields}
@@ -363,7 +375,7 @@ def verify_semantic_properties(target, source_root, source_owner):
             verify_rectangle_targets(natives, source, objects, uses or 1)
         for path in paths:
             native = _resolve_path(target, path)
-            _bind_target(native, source, objects, target, geometry_cache)
+            _bind_target(native, source, objects, target, geometry_cache, pin_name_attributes, pin_number_attributes)
             if source.tag == "FootprintAttribute" and native[0] == "fp_text":
                 from verify_text_styles import footprint_text_roles
                 kinds = {kind for owner, kind in footprint_text_roles(source_owner, objects)
