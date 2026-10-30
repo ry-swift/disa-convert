@@ -2,12 +2,14 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-10-29"
+last_updated: "2026-10-30"
 ---
 
 # Project State
 
 ## Current Position
+
+- 2026-10-30：按用户确认完成Phantom双点划线文件级支持，输出dash_dot_dot并附PHANTOM_LINE_STYLE_UNVERIFIED；普通符号和Drawing独立回读覆盖五种线型，保留几何及样式。fresh Release、75/75 CTest、schema、smoke、14 DSYM/BUSPCI、扫描及diff通过；新增35成功/5拒绝/38篡改检出。代码提交7eb8af6，未推送；Genesis和截图原文件未验，AOCI入口缺失待维护；外部暂存的Python缓存保持。见quick/261030-itu-phantom-line-style/261030-itu-SUMMARY.md。
 
 - 2026-10-29：按用户批准补齐常规四角等半径圆角焊盘的5μm有界circle/oval近似；IR贯通解析偏差并与最终放置量化合并计费，孔/热焊/隔离维持精确规则，新增明确告警和原始圆角整周回读。真实SOP_8的8焊盘、24层轮廓通过，最大偏差0.00207106781186542mm，源未改；fresh Release、UTF-8环境最终74/74 CTest、schema、smoke、14 DSYM/BUSPCI及扫描/diff通过。初轮旧测试GBK解码失败及GCC16既有告警/内存重试见quick/261029-rounded-pad-approximation/SUMMARY.md；182项运行文件及CLI无漂移，Genesis未验，AOCI入口缺失待维护，未提交。
 
@@ -60,6 +62,7 @@ last_updated: "2026-10-29"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261030-itu | Phantom双点划线文件级支持 | 2026-10-30 | 7eb8af6 | fresh Release、75/75 CTest及全部门禁通过；35成功/5拒绝/38篡改检出；Genesis未验、AOCI待办 | [261030-itu-phantom-line-style](./quick/261030-itu-phantom-line-style/) |
 | 261029-nyh | 高、中优先级实际语料兼容修复 | 2026-10-29 | 外部3c9bee7；本任务未提交 | 独立快照70/70及全部门禁通过；7036/7085生成及回读，新增29、零回退；10非附件阻塞及39缺附件；尾部35中断重跑通过；Genesis未验、AOCI待办 | [261029-nyh-disa](./quick/261029-nyh-disa/) |
 | 261029-mh5 | 实际DISA默认兼容及逐源交付 | 2026-10-29 | 外部d33340e及收尾改动 | 7007/7085生成及回读；78明确阻塞，零回退；70/70及其它门禁通过；Genesis未验、AOCI待办 | [261029-mh5-disa](./quick/261029-mh5-disa/) |
 | 261029-jpr | Drawing静态绘图保真导出 | 2026-10-29 | 未提交 | 合并状态fresh Release/Werror、64/64 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过；Drawing39/74转换及回读通过、35活动附件拒绝、0回读失败；159项源码无漂移；Genesis未验、AOCI待办 | [261029-jpr-disa-symbol-purpose-drawing-gsym](./quick/261029-jpr-disa-symbol-purpose-drawing-gsym/) |
@@ -102,4 +105,4 @@ last_updated: "2026-10-29"
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-10-29 - 继续处理661份：35份几何副本修复加1份最大图通过，本轮最终6457/7082转换及独立回读通过、625明确拒绝，0回读失败/运行异常，原6421成功基线无回退，原件及前阶段输入未改。fresh Release/Werror、62/62 CTest、schema、smoke、14 DSYM/BUSPCI及扫描通过。全部兼容仍partial，用户无Genesis环境，剩余源参数/原生证据边界未补齐；AOCI待收尾维护，不宣称索引对齐或完整认知可靠。详情见quick/261029-cx5-661/261029-cx5-SUMMARY.md。保留已有工作区及31项暂存内容，不stage/commit/push。
+Last activity: 2026-10-30 - 完成261030-itu Phantom双点划线文件级支持；代码7eb8af6，75/75 CTest及schema/smoke/历史语料/扫描通过，未推送。Genesis实际行为、截图原文件及AOCI维护仍未验证；保留外部暂存缓存，详见quick/261030-itu-phantom-line-style/261030-itu-SUMMARY.md。
