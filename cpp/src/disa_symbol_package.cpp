@@ -5,6 +5,7 @@
 #include "disa_symbol_geometry.hpp"
 #include "disa_text_effects.hpp"
 #include "disa_symbol_attachment.hpp"
+#include "disa_geometry.hpp"
 #include <algorithm>
 #include <cassert>
 #include <cctype>
@@ -76,6 +77,7 @@ DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package, std::size_t ma
 }
 std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps) {
   if (text == nullptr) return std::nullopt;
+  if (text->glyphs) return TextEffects{.glyphs = text->glyphs};
   const auto found = maps.fonts.find(text->font_definition);
   return detail::project_disa_text_effects(text->font_size, found == maps.fonts.end() ? nullptr : found->second,
                                           text->font_size == 0.0);
@@ -162,6 +164,8 @@ PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pi
       pin.number_effects->hidden = true;
     }
   }
+  for (const auto& reference : source_pin.attributes)
+    pin.attributes.push_back(property_from_attribute(unit_id, *maps.attributes.at(reference), maps));
   return pin;
 }
 bool is_bare_disa_subpart_name(std::string_view name) {
@@ -300,6 +304,7 @@ void validate_package(DisaSymbolPackage& package, const DisaSymbolMaps& maps, Gr
 SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymbolMaps& maps,
                                GraphicProjection* projection) {
   SymbolLibraryIR library;
+  std::size_t extra_attribute_budget = 128U * 1024U * 1024U;
   for (const auto& source_symbol : package.symbols) {
     SymbolIR symbol;
     symbol.id = "disa:symbol:" + encode_id_component(source_symbol.id);
@@ -315,8 +320,20 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
     for (const auto& subpart : subparts) for (const auto& ref : subpart.shapes) {
       const auto pin = maps.pins.find(ref);
       if (pin == maps.pins.end()) continue;
+      // 附加属性允许复用，但长值不能随引脚引用次数无限复制到IR。
+      for (const auto& id : pin->second->attributes) {
+        const auto& attribute = *maps.attributes.at(id);
+        auto bytes = 1024 + 4 * (symbol.id.size() + symbol.name.size() + subpart.name.size() + id.size()) +
+            attribute.key.size() + attribute.value.size();
+        if (const auto text = maps.texts.find(attribute.text); text != maps.texts.end())
+          if (const auto font = maps.fonts.find(text->second->font_definition); font != maps.fonts.end())
+            bytes += font->second->font_family.size();
+        if (bytes > extra_attribute_budget) throw detail::GeometryResourceLimit("引脚附加属性复制超过128MiB预算");
+        extra_attribute_budget -= bytes;
+      }
       pin_attributes.insert(pin->second->name_attribute_id);
       pin_attributes.insert(pin->second->number_attribute_id);
+      pin_attributes.insert(pin->second->attributes.begin(), pin->second->attributes.end());
     }
     for (const auto& subpart : subparts)
       for (const auto& ref : subpart.shapes) if (maps.attributes.contains(ref)) owned_attributes.insert(ref);
@@ -328,6 +345,7 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
     }
     for (std::size_t index = 0; index < subparts.size(); ++index) {
       const auto& source_subpart = subparts[index];
+      const auto first_unit = symbol.units.size();
       if (subparts.size() > 1) {
         append_explicit_subpart(symbol, source_subpart, maps, symbol.name + "_" + std::to_string(index + 1) + "_1", projection);
         for (const auto& ref : source_subpart.shapes) {
@@ -342,6 +360,8 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
       } else {
         append_synthesized_subpart(symbol, source_subpart, maps, projection);
       }
+      if (!source_symbol.subparts.empty())
+        for (auto unit = first_unit; unit < symbol.units.size(); ++unit) symbol.units[unit].source_subpart = index;
     }
     if (subparts.size() > 1) detail::project_subpart_properties(symbol);
     apply_required_symbol_properties(symbol);

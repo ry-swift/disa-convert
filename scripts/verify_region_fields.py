@@ -195,6 +195,18 @@ def verify_keepout_fields(tree, footprint, objects):
     from verify_image_fields import verify_image_fields
     consumed = verify_image_fields(tree, footprint, objects)
     root_nodes = {id(node) for node in tree if isinstance(node, list)}
+    from verify_embedded_fonts import subset_for
+    glyph_sources = set()
+    for ref in footprint.findall('Shapes'):
+        source = objects[ref.text.strip()]
+        if source.tag == 'FootprintText' and subset_for(objects.get(source.findtext('Text')), objects) is not None:
+            if source.findtext('ID') in glyph_sources:
+                continue
+            glyph_sources.add(source.findtext('ID'))
+            targets = region_targets(tree, source)
+            if any(id(node) not in root_nodes or id(node) in consumed for node in targets):
+                raise ValueError('字形Target不是独立的根节点')
+            consumed.update(id(node) for node in targets)
     for region in regions:
         targets = region_targets(tree, region)
         if any(id(node) not in root_nodes for node in targets):

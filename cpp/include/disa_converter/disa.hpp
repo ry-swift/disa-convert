@@ -32,11 +32,13 @@ struct DisaPinRecord {
   std::string number_attribute_id;
   std::string name;
   std::string number;
+  std::vector<std::string> attributes;
 };
 
 struct DisaSubPartRecord {
   std::string name = "1";
   std::vector<std::string> shapes;
+  std::optional<std::string> mode;
 };
 
 struct DisaSymbolAttributeRecord {
@@ -53,6 +55,7 @@ struct DisaSymbolRecord {
   std::string name;
   std::vector<DisaSubPartRecord> subparts;
   std::string purpose;
+  std::optional<bool> homogeneous;
 };
 
 struct DisaFontDefinitionRecord {
@@ -71,6 +74,7 @@ struct DisaSymbolTextRecord {
   Point2D origin;
   double rotation = 0.0;
   std::string text;
+  TextGlyphs glyphs;
 };
 
 struct DisaSymbolTextShapeRecord {

@@ -124,7 +124,7 @@ void apply_required_symbol_properties(SymbolIR& symbol) {
   const double top = bounds.has ? bounds.top : 0.0;
   const double bottom = bounds.has ? bounds.bottom : 0.0;
   // 图框与网络标识不额外显示合成位号/名称；显式源属性保持原可见性。
-  const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag" || symbol.purpose == "Netport";
+  const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag" || symbol.purpose == "Netport" || symbol.purpose == "NoneElectric";
   std::vector<PropertyIR> required;
   if (!has_property(symbol.properties, "Reference"))
     required.push_back(default_property(symbol, "Reference", "U", {center, top + 1.27, 0.0}, non_component, 1.27));

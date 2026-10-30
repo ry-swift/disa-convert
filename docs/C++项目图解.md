@@ -310,8 +310,8 @@ flowchart TD
 | 2025规范仍使用2024命名空间 | URI保持 `http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage`，不按年份猜改；前缀可不同 |
 | 11 Rectangle正文/XSD允许宽高为0 | 一轴退化按线段；双零为点，缺少等价目标点表达时阻断，不能报告源尺寸非法 |
 | 11 Donut正文外半径大于内半径；XSD仅各自大于0 | 按正文检查 `OuterRadius > InnerRadius > 0` |
-| 11 Text2D反相扩展正文为0或4项；XSD只限制最多4项 | 1–3项为源次数错误；合法4项仍因目标投影未实现而阻断 |
-| 11 FontSubsetting宽高正文>0、XSD>=0 | 按正文要求正尺寸；字形投影仍未实现 |
+| 11 Text2D反相扩展正文为0或4项；XSD只限制最多4项 | 1–3项为源次数错误；匹配字形的普通文字实现4项正负扩展XOR，其它组合仍阻断 |
+| 11 FontSubsetting宽高正文>0、XSD>=0 | 按正文要求正尺寸；普通文字的匹配字形子集已实现，边界见新覆盖说明 |
 | 11 Polygon2D正文要求洞在轮廓内、互不相交且边界不自交 | DFOO区域已检查外环、内洞包含与相交及舍入后拓扑，带洞面分解后精确核对量化网格面积；连续曲线近自交/相切仍无穷尽证明 |
 | 22 SymbolShape.Shape为Loop2D；Polygon2D为Face2D | 不将面直接投影为符号环来扩充支持率；区域/字形Face2D允许Donut/Stroke引用，目标未实现与源错类型分开诊断 |
 | 11 §5.2.1表20的字重比例与字体自身字重 | 空/default内置字体的0..0.2比例用毫米线粗表达，不能一律套用400/700；其它字体规则未确认时阻断 |
@@ -324,7 +324,7 @@ flowchart TD
 
 ### 9.2 状态与实现路径
 
-本节状态描述源码，**不是Genesis验收通过声明**。2026-10-28的构建、门禁和全量独立回读结果见[修复摘要](../.planning/quick/261028-due-disa/261028-due-SUMMARY.md)，历史记录不能替代新程序的证据。
+本节状态描述源码，**不是Genesis验收通过声明**。2026-10-30逐字段核对、实现补齐和本轮验证见[标准覆盖与缺口](DISA标准覆盖与缺口.md)及[211字段清单](DISA逐字段覆盖清单.md)；后文历史记录不能替代新程序的证据。
 
 - **N**：已有原生目标节点实现，限表内已列子集。
 - **A**：已有等价或有界几何近似代码；最大轮廓误差0.001 mm，需保留闭合、连续性和拓扑，不能用于降级电气/制造语义。
@@ -342,24 +342,24 @@ flowchart TD
 | Arc2D | N/A | 单弧GSYM arc，正负整周circle；组合内有界采样，历史负扫角保留方向并告警，标准角结果不变 |
 | BezierCurve2D | N/A | 四控制点原生bezier，其余自适应polyline；至少2点、8M工作及段数预算 |
 | Circle2D | N | circle，半径、坐标精度和可见性检查 |
-| Donut | C/T | 仅源半径约束；复合面/洞IR和目标表达未完成，不能改成两个独立实心圆 |
+| Donut | A、C/T | 匹配的普通文字内嵌字形可分解环形面并保留内洞；不扩展为任意符号角色 |
 | Ellipse2D | N/A | 等半径circle，否则按AxisX有界闭合polyline |
 | EllipticArc2D | A | 旋转椭圆弧有界采样为polyline并保留有向扫角；正负整周至少四段，复核源及量化闭环拓扑，保留8M工作预算 |
-| FontDefinition | N、C/T | 九种对齐、字体名、斜体、字宽比例及支持的字重；空/default内置字体比例字重转毫米thickness，完整排版/字形仍有缺口 |
-| FontSubsetting | C/T | 已识别及部分源约束；字形匹配、Face2D几何和目标投影未实现 |
+| FontDefinition | N/A/P、C/T | 普通字体既有子集保持；匹配内嵌字形时完整参数保留，不重复排版；无字形高级排版仍有缺口 |
+| FontSubsetting | A/P、C/T | 普通SymbolText按Text+FontDefinition匹配，单位字号几何到真实填充面；属性/引脚及弯曲Stroke仍未完成 |
 | LineSegment2D | N | 两点polyline，坐标保留 |
 | NGON | N | 新增中心/半径/旋转/内外接语义到闭合polyline；3..100整数边数 |
-| Pin | N、C/T | 位置、长度、编号/名称、可见性、8种图形和9种电气类型；显式长度严格为正、旋转限正负2π，缺省兼容保持；Ground/Terminator及附加属性仍阻断 |
+| Pin | N/P、C/T | 位置、长度、标签、8种图形和9种电气类型；显式零长度保留并告警、旋转限正负2π；附加属性语义与文字已保留，Ground/Terminator仍阻断 |
 | Polycurve2D | N/A | 有序直线、圆弧、Bezier和椭圆弧；Curve引用须符合标准Curve2D类型，连续性和总段数受限 |
-| Polygon2D | C/T | Face2D用于字形/附件等角色的投影未完成；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
+| Polygon2D | A、C/T | 普通文字内嵌字形支持面洞分解；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
 | Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
-| Stroke | C/T | Curve2D偏移/圆帽形成的真实面未实现；不能将面简单等同线宽 |
-| Symbol | N/P、C/T | 多符号/多子件归属、Name及已支持图元；Drawing静态绘图及Netflag网络标识用途property已支持，原生模板/网络行为未验证；其它特殊Purpose/同质单元行为未实现 |
-| SymbolAttachment | C/T | BLOB、Board、KeepRatio、Mirror及附件投影未实现，不嵌入源XML兜底 |
+| Stroke | A、C/T | 内嵌字形支持直线圆帽及正宽点面；弯曲Stroke真实偏移面仍未完成 |
+| Symbol | N/P、C/T | 多符号/子件、Drawing/Netflag/Netport/NoneElectric用途、模式/同质性按文件合同保留；四种特殊连接用途仍阻断，原生模式切换和网络行为未验收 |
+| SymbolAttachment | P | 内容及Board/Mirror/KeepRatio已保存并绑定占位框；缺失附件阻断，原生显示仍是边界，不嵌入整份XML |
 | SymbolAttribute | N、C/T | 可表达的父级可编辑属性、键值和隐藏；独立子件可编辑属性、键显示及颜色等仍有门禁 |
 | SymbolShape | N/A/P、C/T | 已支持几何和线/填充子集；Depth/FillLineWidth用property保留，Mirror及高级风格见字段组矩阵 |
 | SymbolText | N/P、C/T | Text2D文本到原生text，字体颜色原生输出，Depth用property保留 |
-| Text2D | N、C/T | 文本、字号、原点、旋转；镜像、反相、内嵌字形/完整排版未完成 |
+| Text2D | N/A/P、C/T | 匹配字形的普通文字支持镜像后旋转与正负扩展XOR；原文和完整参数保留；无字形的GSYM镜像/反相和高级排版仍未完成 |
 
 ### 9.4 DFOO全部24个根对象
 
@@ -371,9 +371,9 @@ flowchart TD
 | Donut | A、C/T | 区域中保留内外圆并分解成不填实孔洞的原生面；环形或复合焊盘仍未完成 |
 | Ellipse2D | A | 新增AxisX椭圆轮廓；不等同任意椭圆焊盘支持 |
 | EllipticArc2D | A | 新增旋转椭圆弧轮廓，有界误差及端点 |
-| FontDefinition | N、C/T | 共用九种对齐、字宽比例、字体名、斜体和支持的字重；完整排版与内嵌字形未完成 |
-| FontSubsetting | C/T | 内嵌字形匹配、复合面与目标投影未实现 |
-| Footprint | N/P、C/T | Name、Pad/Shapes及多根拆分；Tolerance用property保留，Mechanical等用途仍有门禁 |
+| FontDefinition | N/A/P、C/T | 普通文本既有子集保持，匹配字形时保留完整参数；无字形的高级排版仍有缺口 |
+| FontSubsetting | A/P、C/T | 普通FootprintText匹配字形到已有Fill层，复合面/洞和XOR已实现；属性、弯曲Stroke及其它填充层仍缺口 |
+| Footprint | N/P | Name、Pad/Shapes及多根拆分；Tolerance及Mechanical原用途用property保留，编辑器用途行为未验证 |
 | FootprintAttribute | N/P、C/T | 原生键值/文字及直属hide、共用字体；Key/Value/显式可见性及Depth用property保留；重复标准角色保留前置user文字 |
 | FootprintImage | N/A/P、C/T | 单一Polygon2D Source、显式Mirror=false/KeepRatio=false及正尺寸无旋转/活跃倒角Rectangle Board的等框静态子集；复用真实面洞分解，保留Depth/Layer/Target，不重复缩放；一般变换和其它Source仍阻断 |
 | FootprintLine | N/A/P | 直线及有界曲线轮廓、LineWidth和完整层名；Depth用property绑定所有输出分段 |
@@ -382,13 +382,13 @@ flowchart TD
 | LineSegment2D | N | fp_line，保留端点/宽度及层 |
 | NGON | N/A | 新增正多边形闭合轮廓到fp_line，保留边数和内外接语义 |
 | Pad | N、C/T | 编号、源锚点、实例旋转和栈绑定；共同基准投影，源旋转只应用一次；共轴层与孔可独立偏心，90°换轴保留孔方向；中心差、位置、尺寸及角度合计不超过0.001mm，真正非共轴旋转仍阻断 |
-| PadShape | N、C/T | 单圆、矩形及直线或共线Stroke胶囊原生oval；矩形局部角与Pad角合成；多Shape、Face2D、洞、非共线Stroke及任意自定义轮廓焊盘未完成 |
+| PadShape | N、C/T | 单圆、矩形、直线或共线Stroke胶囊及直边无洞Polygon2D原生custom子集；局部角与Pad角合成；多Shape、曲边/带洞、非共线Stroke等复杂焊盘仍未完成 |
 | PadStack | N/P、C/T | 原PadStackType按property保留；原生smd/through-pin/slot按孔与层几何表达；非圆层与孔须共轴，中心差受总轮廓误差预算约束，不能将类型保留解释为盲孔制造行为 |
 | Polycurve2D | N/A | 共享标准Curve2D曲线；组合连续性和段数受限，非Curve2D引用阻断 |
 | Polygon2D | N/A、C/T | 区域外环/洞可转原生填充或规则面；开放环自动闭合，检查采样及量化后的面积、绕向、自交、洞包含/接触；洞分片共享交点并核对整数网格面积；复合焊盘仍未完成 |
 | Rectangle | N/A、C/T | 普通及逐角直线/椭圆轮廓、区域；焊盘由左上角求中心，支持四角等距直线chamferedrect及严格circle/oval归约；常规四角等半径圆角额外允许同框circle/oval近似并告警，形状与量化总误差不超过0.005mm；孔仍只允许精确归约，其它一般圆角或切角仍有缺口 |
 | Stroke | N/A、C/T | 直线或共线焊盘Stroke保留胶囊几何并输出原生oval；区域支持直线Stroke圆帽面；弯曲Stroke偏置/并集及复杂焊盘未完成 |
-| Text2D | N、C/T | 位置/旋转/文本/字号及DFOO原生fp_text直属mirror 1；反相与内嵌字形等未完成，GSYM镜像边界不变 |
+| Text2D | N/A/P、C/T | 原生文字及直属mirror 1；匹配字形按单位字号与对齐变换一次并保留参数；反相字形按真实集合XOR实现，无匹配字形的反相仍阻断 |
 
 ### 9.5 字段组、制造语义与证据
 
@@ -398,16 +398,16 @@ flowchart TD
 | --- | --- | --- |
 | 所有ID、引用、命名空间、已声明标量/枚举 | 安全XML树、全声明引用图、标准目录 | N；断链、错类型、循环、重复ID和未知扩展阻断，包括未被活动根引用的坏引用 |
 | Position2D/Direction2D/Vector2Dd | X/Y、方向归一化、矩形真实中心 | N；结构需同时给X/Y，禁止零方向；完整XSD必选项未全部硬启用 |
-| SubPart.Name/Shapes/Mode | SymbolUnitIR按引用归属 | Name/Shapes为N；Name+Mode组合唯一性已检查，Mode解析/IR/目标模式切换为C/T |
-| Symbol/Footprint.Purpose | Component/缺省及已确认空值；Symbol.Drawing静态绘图与Symbol.Netflag文件级用途保留 | 2026-10-29用户确认只验文件与回读；Drawing与Netflag以用途property及根绑定保留、排除BOM/上板，仅隐藏合成标签，分别提示模板/网络连接行为未验证；Netflag保留原始引脚且不猜网络名或作用域；Netport等其它特殊用途仍阻断 |
-| Symbol.IsHomogeneous | false或单子件中性处理 | 多子件同质实例语义为C/T；不能只丢弃后成功 |
+| SubPart.Name/Shapes/Mode | 内部记录及原生语义property，绑定实际输出单元 | N/P；Name+Mode唯一性与Shapes顺序保留；目标原生模式切换不在本轮验收 |
+| Symbol/Footprint.Purpose | Component、Drawing、Netflag、Netport、NoneElectric及Mechanical按既有文件语义合同保存 | 原用途绑定根，源引脚/图形保留；DifferentialPairs、OffPageConnector、Short、Block仍为C/T，不改电气类型替代连接语义 |
+| Symbol.IsHomogeneous | 显式true/false均进入结构语义并保留子件归属 | P；属性保留不代表目标自动执行单元互换 |
 | Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射 | Ground/Terminator为C/T；不得降为Power/Passive；11种枚举识别不等于全部可转换 |
-| Pin.Attribute/PinColor/Depth | PinColor/Depth用原生property绑定实际pin | P；附加Attribute仍为C/T，不能误当名称/编号 |
+| Pin.Attribute/PinColor/Depth | 附加属性引用顺序及精确值用property保留，文字绑定自身对象；PinColor/Depth绑定实际pin | P；附加属性不能误当名称/编号，内嵌字形属性仍有缺口 |
 | PinName/PinNumber/Text/ValueVisible | 定位完整时用独立文本，否则统一原生标签 | 混合定位或逐引脚可见性无法等价时阻断；全部未定位保留既有原生默认及告警 |
-| SymbolAttribute键值与属性归属 | 原生父属性；相同隐藏四标准属性可提升 | 独立子件可编辑属性为C/T并阻断；静态文字不构成等价支持 |
-| 字体Align/Family/Italic/Weight/Width | DSYM/DFOO共用TextEffects、九种对齐、字宽/字号比例 | N子集；比例字重用FontSize×Weight输出thickness；正字宽与比例字重须显式字号，非有限或舍入归零阻断；字形嵌入及其它排版仍为C/T |
-| CharSpace/LineSpace/Overline/Underline/Strikenout | 中性0/false可省略 | 非中性为C/T；排版与字符几何代码未完成 |
-| Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO Mirror映射原生fp_text直属mirror 1，实际位置和旋转不二次变换 | DFOO镜像为N；GSYM镜像及完整反相/字形仍为C/T，合法4项反相仍阻断 |
+| SymbolAttribute键值与属性归属 | 父属性、子件静态文字及精确键值/可见性property | 文件级归属已保留；独立子件可编辑交互未验证，键显示及重复键仍有缺口 |
+| 字体Align/Family/Italic/Weight/Width | 普通文字TextEffects子集，匹配字形的完整参数property与实际面 | N/A/P子集；匹配字形按标准单位字号变换，不重复应用样式，无字形的部分字重仍阻断 |
+| CharSpace/LineSpace/Overline/Underline/Strikenout | 匹配字形时保存精确参数并采用最终字形 | A/P子集；无匹配字形的非中性值仍为C/T |
+| Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO原生镜像保持；匹配字形支持九对齐、镜像后旋转与上右下左正负扩展XOR | A/P子集；属性/引脚字形及无字形的GSYM镜像/反相仍未完成 |
 | SymbolShape线色/线宽/可见性及None/Solid填充 | 原生stroke/fill | N；显式LineVisible=false不再被非透明线色覆盖；全隐藏图形先校验再省略 |
 | Phantom；斜线/网格等填充；FillLineWidth | Phantom文件级映射为dash_dot_dot；FillLineWidth用property；高级填充仍阻断 | Phantom有PHANTOM_LINE_STYLE_UNVERIFIED告警，Genesis导入/显示未验证；不能降级为单点划线或Solid/default |
 | 各对象Depth、Tolerance/ZeroDomain | 类型明确的IR及原生property，含精确值、声明顺序与Target | P；Tolerance独立于HoleTolerance钻孔制造公差及0.001mm绘图误差；目标行为由集成方应用 |
@@ -422,7 +422,7 @@ flowchart TD
 | Via/MicroVia/BlindBuriedVia/SlotHole/TestPoint等栈类型 | 已识别正式枚举，原PadStackType存property，原生type按实际几何取smd/through-pin/slot | P与N几何子集分开；不因保留BlindBuriedVia字符串就宣称盲埋孔制造或指定起止层已实现；多孔/异形孔等继续阻断 |
 | FootprintRegion.RegionType/ProhibitedOption/Shape | Fill为原五层zone或六层源层名fp_poly；Keepout/Keepin及八种规则property保持 | 六层为PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer，保留实心填充和完整来源Target，无需猜subclass；面洞继续分片。Keepin不伪装成反向Keepout或Fill；本轮不做目标软件验收 |
 | FootprintAttribute.ValueVisible/FootprintText隐藏 | 目标text节点直属hide | N；真实压缩GFTP已发现hide，不使用未经证明的effects hide |
-| 附件/图像/分类关联 | FootprintImage静态等框几何已有记录→IR→目标链路；SymbolAttachment的BLOB及分类关联仍未完成 | N/A/P子集及C/T；图片一般变换、附件内容/原生节点仍需补证；保留输入实际属性不等于实现Part/MPN/Classification平台或外部链接交换 |
+| 附件/图像/分类关联 | FootprintImage静态等框几何已有完整链路；SymbolAttachment内容/布局参数已保存并绑定占位框 | N/A/P子集及C/T；图片一般变换与附件原生显示未完成；保留输入实际属性不等于实现Part/MPN/Classification平台 |
 
 目标归档为 `E:/ry/disa/DISA_XML/DISA_XML/video/needSupportSymbols/lib_dra_nova.fps.zip`，其中148个GFTP/GPAD样例是hide、theramlpad/antipad、原五层zone及Keepout的既有结构依据。2026-10-27用户补充确认GFTP以KiCad footprint语法为基底、个别字段变化；三类业务Fill及本轮MultipleLayer、顶底阻焊Fill均沿用实心fp_poly及源层名，不把Place_Bound/Dfa_Bound猜成这些层，也不猜subclass编号。MultipleLayer名称保留不代表已验收全铜层执行，阻焊制造行为同样需工具方消费验收。独立偏移复用仓库历史offsetX/Y写出形式；本轮不以目标样例或本机回读作为实施前置。
 

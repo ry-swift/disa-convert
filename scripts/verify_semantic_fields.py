@@ -1,6 +1,7 @@
 """独立构造逐对象语义 property 的字段集合与规范化标量期望。"""
 import math
 import re
+from verify_structure_semantics import structure_fields
 
 
 DEPTH_OWNERS = {"SymbolShape", "SymbolAttribute", "SymbolText", "Pin", "FootprintLine",
@@ -31,12 +32,17 @@ def _boolean(value):
     return "true" if value in ("true", "1") else "false"
 
 
-def _expected_fields(active):
+def _expected_fields(active, objects=None):
     result, owners = {}, {}
+    from verify_embedded_fonts import embedded_fields
+    glyph_scope = objects is not None and any(embedded_fields(n, objects) for n in active.values())
     for identity, node in active.items():
         stem = node.tag + "/" + identity.replace("~", "~0").replace("/", "~1")
-        fields = {}
-        if node.tag == "Symbol" and node.findtext("Purpose") in ("Drawing", "Netflag", "Netport"):
+        fields = structure_fields(node, _boolean)
+        if objects is not None:
+            fields.update(embedded_fields(node, objects))
+        if (node.tag == "Symbol" and node.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric") or
+                node.tag == "Footprint" and node.findtext("Purpose") == "Mechanical"):
             fields["Purpose"] = ("string", _scalar(node, "Purpose"))
         for field in ("Depth", "PinColor", "FillLineWidth"):
             applies = field == "Depth" and node.tag in DEPTH_OWNERS or field == "PinColor" and node.tag == "Pin" or field == "FillLineWidth" and node.tag == "SymbolShape"
@@ -49,7 +55,7 @@ def _expected_fields(active):
                 fields[field] = ("string", value.upper())
             else:
                 fields[field] = ("number", _number(value))
-        if node.tag == "FootprintAttribute":
+        if node.tag in ("FootprintAttribute", "SymbolAttribute"):
             for field in ("Key", "Value"):
                 values = node.findall(field)
                 if len(values) > 1 or (values and len(values[0])):
@@ -95,7 +101,7 @@ def _expected_fields(active):
                 fields[f"Tolerance/{index}/Type"] = ("string", kind)
                 fields[f"Tolerance/{index}/IsZero"] = ("string", _boolean(_scalar(tolerance, "IsZero")))
                 fields[f"Tolerance/{index}/Limit"] = ("number", _number(_scalar(tolerance, "LimitsValue")))
-        if fields:
+        if fields or glyph_scope and node.tag in ('SymbolShape', 'SymbolText', 'SymbolAttachment', 'FootprintLine', 'FootprintRegion', 'FootprintImage', 'FootprintText'):
             owners[stem] = node
             result.update({stem + "/" + key: value for key, value in fields.items()})
     return result, owners

@@ -7,6 +7,8 @@
 #include "disa_compatibility.hpp"
 #include "disa_semantic_properties.hpp"
 #include "disa_rectangle_geometry.hpp"
+#include "disa_font_geometry.hpp"
+#include "disa_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -94,6 +96,7 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
   else if (object.type == "Pin") {
     append_refs(document, object.node, "PinName", {"SymbolAttribute"}, result);
     append_refs(document, object.node, "PinNumber", {"SymbolAttribute"}, result);
+    append_refs(document, object.node, "Attribute", {"SymbolAttribute"}, result);
   } else if (object.type == "SymbolAttribute") append_refs(document, object.node, "Text", {"Text2D"}, result);
   else if (object.type == "SymbolAttachment") append_refs(document, object.node, "Board", {"Rectangle"}, result);
   else if (object.type == "Text2D") append_refs(document, object.node, "FontDefinition", {"FontDefinition"}, result);
@@ -197,11 +200,17 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
     }
   }
 
+  detail::DisaEmbeddedFonts embedded_fonts(*document);
+  std::size_t font_work = detail::kGeometryMaxWork;
+  std::unordered_set<std::string> active_texts;
+  for (const auto index : active) if (objects[index].type == "Text2D") active_texts.insert(objects[index].id);
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
     if (!supported(object.type) || object.id.empty() || duplicate_objects.contains(index)) continue;
     if (!active.contains(index)) continue;
-    for (const auto& d : detail::validate_standard_object(*document, object.node, false))
+    const bool embedded = object.type == "Text2D" ? embedded_fonts.matches(object.node) :
+        object.type == "FontDefinition" && embedded_fonts.covers_font(object.node, active_texts);
+    for (const auto& d : detail::validate_standard_object(*document, object.node, false, false, embedded))
       package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
     const auto node = object.node;
     const auto& id = object.id;
@@ -217,11 +226,23 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
         .italic = detail::disa_xml_bool(*document, node, "Italic"),
         .weight = detail::disa_xml_number(*document, node, "Weight"),
         .width = detail::disa_xml_number(*document, node, "Width")});
-    else if (object.type == "Text2D") package.texts.push_back({
+    else if (object.type == "Text2D") {
+      package.texts.push_back({
         .id = id, .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),
         .font_size = detail::disa_xml_number(*document, node, "FontSize"), .origin = point(*document, node, "OriginPoint"),
         .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
         .text = detail::disa_xml_text(*document, node, "Text").value_or("")});
+      if (embedded) try {
+        package.texts.back().glyphs = std::make_shared<const std::vector<std::vector<Point2D>>>(
+            embedded_fonts.project(node, max_curve_segments, font_work).polygons);
+        package.diagnostics.push_back({"warning", "EMBEDDED_FONT_OUTLINED",
+            "匹配的内嵌字形按实际填充面输出；曲线轮廓误差不超过0.001mm，原文与字体参数保留", document->nodes[node].path});
+      }
+      catch (const detail::GeometryResourceLimit& error) { block(package, "RESOURCE_LIMIT_EXCEEDED", error.what(), document->nodes[node].path); }
+      catch (const detail::GeometryPrecisionLimit& error) { block(package, "TARGET_PRECISION_LIMIT", error.what(), document->nodes[node].path); }
+      catch (const detail::EmbeddedFontUnsupported& error) { block(package, "TARGET_SEMANTICS_UNCONFIRMED", error.what(), document->nodes[node].path); }
+      catch (const std::exception& error) { block(package, "INVALID_DISA_GEOMETRY", error.what(), document->nodes[node].path); }
+    }
     else if (object.type == "SymbolText") package.symbol_texts.push_back(
         {.id = id, .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
          .fill_color = detail::disa_color(*document, node, "FillColor")});
@@ -296,13 +317,16 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
         .visible = detail::disa_xml_bool(*document, node, "PinVisible").value_or(true),
         .pin_shape = detail::disa_xml_text(*document, node, "PinShape").value_or("Line"),
         .name_attribute_id = detail::disa_xml_text(*document, node, "PinName").value_or(""),
-        .number_attribute_id = detail::disa_xml_text(*document, node, "PinNumber").value_or("")});
+        .number_attribute_id = detail::disa_xml_text(*document, node, "PinNumber").value_or(""),
+        .attributes = child_texts(*document, node, "Attribute")});
     } else if (object.type == "Symbol") {
       DisaSymbolRecord symbol{.id = id, .name = detail::disa_xml_text(*document, node, "Name").value_or(id),
-                              .purpose = detail::disa_xml_text(*document, node, "Purpose").value_or("")};
+                              .purpose = detail::disa_xml_text(*document, node, "Purpose").value_or(""),
+                              .homogeneous = detail::disa_xml_bool(*document, node, "IsHomogeneous")};
       for (const auto subpart : detail::disa_xml_children(*document, node, "SubPart"))
         symbol.subparts.push_back({.name = detail::disa_xml_text(*document, subpart, "Name").value_or("1"),
-                                   .shapes = child_texts(*document, subpart, "Shapes")});
+                                   .shapes = child_texts(*document, subpart, "Shapes"),
+                                   .mode = detail::disa_xml_text(*document, subpart, "Mode")});
       package.symbols.push_back(std::move(symbol));
     }
   }

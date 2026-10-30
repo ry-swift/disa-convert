@@ -1,0 +1,129 @@
+"""从正式PDF提取的XSD生成逐字段覆盖清单；支持状态由人工审查的规则给出，不由字段识别推定。"""
+import argparse
+from pathlib import Path
+import re
+import runpy
+
+REPO = Path(__file__).resolve().parent.parent
+extract = runpy.run_path(str(REPO / 'scripts/extract-disa-standard-schema.py'))
+NS = extract['NS']
+
+# 状态记录文件级证据；一行可有多个已实现子集，但有合法组合缺口即标未完成。
+RULES = {
+    'Arc2D': ('原生支持/有界近似', '单弧原生、组合采样；保留方向、闭合及精度门禁', 'test-fidelity-readback.py'),
+    'BezierCurve2D': ('原生支持/有界近似', '四点原生，其余在工作及段数预算内采样', 'test-graphic-readback.py'),
+    'Circle2D': ('原生支持', '圆心与半径；目标精度不足明确拒绝', 'test-fidelity-readback.py'),
+    'Ellipse2D': ('原生支持/有界近似', '等轴圆；一般椭圆保留AxisX并有界采样', 'test-graphic-readback.py'),
+    'EllipticArc2D': ('有界近似', '有向椭圆弧、整周与连续性验证', 'test-graphic-readback.py'),
+    'Rectangle': ('未完成', '图形逐角轮廓已支持；一般圆角/切角孔及部分焊盘角仍缺口；批准的普通等圆角焊盘总界0.005mm', 'test-fidelity-readback.py'),
+    'LineSegment2D': ('未完成', '非零线段原生；正宽点笔画为圆盘，零宽点仍缺表达', 'test-fidelity-readback.py'),
+    'NGON': ('原生支持', '中心、3..100整数边数、内外接、旋转闭合轮廓', 'test-graphic-readback.py'),
+    'Polycurve2D': ('有界近似', '按顺序连接曲线、验证端点及闭合；历史兼容单独告警', 'test-fidelity-readback.py'),
+    'Polygon2D': ('未完成', '区域、字形面洞有界分解；普通焊盘仅直边无洞子集', 'test-fidelity-readback.py'),
+    'Donut': ('未完成', '区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口', 'test-embedded-fonts.py'),
+    'Stroke': ('未完成', '直线圆帽和正宽点面；弯曲Stroke真实偏移面尚未完成', 'test-embedded-fonts.py'),
+    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；匹配内嵌字形时完整参数保留且不重复排版；无字形的高级排版仍阻断', 'test-embedded-fonts.py'),
+    'FontSubsetting': ('未完成', 'SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口', 'test-embedded-fonts.py'),
+    'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
+    'Symbol': ('未完成', '模式/同质性property保留；四种特殊连接用途仍阻断；不是原生模式切换验收', 'test-standard-structure.py'),
+    'SubPart': ('属性保留', '按声明顺序记录名称、Mode、Shapes及实际单元Target；不承诺目标切换/互换行为', 'test-standard-structure.py'),
+    'Pin': ('未完成', '9种电气类型、8种图形及附加属性；Ground/Terminator、混合标签定位仍缺口', 'test-standard-enums.py'),
+    'SymbolShape': ('未完成', '原生线型及None/Solid；Mirror和六种高级Fill仍阻断', 'test-standard-enums.py'),
+    'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面，原文隐藏保留、颜色及来源绑定', 'test-embedded-fonts.py'),
+    'SymbolAttribute': ('未完成', '键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口', 'test-standard-structure.py'),
+    'SymbolAttachment': ('属性保留', '附件内容与Board/Mirror/KeepRatio保留并绑定占位框；缺失附件是源问题，占位显示不等于内容丢失', 'test-attachment-readback.py'),
+    'Footprint': ('原生支持/属性保留', '多封装根及顺序、名称、引用；Mechanical原用途property保留', 'test-standard-structure.py'),
+    'Pad': ('原生支持', '实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束', 'test-fidelity-readback.py'),
+    'PadShape': ('未完成', '圆/矩形/直线Stroke/等距切角/直边无洞polygon；多Shape、带洞及曲边组合仍缺口', 'test-fidelity-readback.py'),
+    'PadStack': ('未完成', '类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口', 'test-standard-enums.py'),
+    'LayerPadShape': ('未完成', '既有层的Regular/Thermal/Anti三角色；其它制造层和复杂负片仍缺目标证据', 'test-fidelity-readback.py'),
+    'Drill': ('未完成', '单圆孔、精确长圆槽、直角矩形孔；多孔、异形及一般倒角孔阻断，不补铜删孔', 'test-fidelity-readback.py'),
+    'DrillFigure': ('属性保留', '12枚举、字符、宽高按孔栈归属保留；不作为孔的制造几何', 'test-standard-enums.py'),
+    'FootprintLine': ('原生支持/有界近似', '原生或采样曲线，保留层、线宽及闭合身份', 'test-fidelity-readback.py'),
+    'FootprintText': ('未完成', '原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口', 'test-embedded-fonts.py'),
+    'FootprintAttribute': ('未完成', '键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口', 'test-fidelity-readback.py'),
+    'FootprintRegion': ('未完成', 'Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断', 'test-standard-enums.py'),
+    'FootprintImage': ('未完成', '单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据', 'test-fidelity-readback.py'),
+    'ZeroDomain': ('属性保留', '容差类型、IsZero、精确数值与重复顺序；不改变既有制造/采样误差界', 'test-standard-enums.py'),
+}
+ABSTRACT = {'EntRoot', 'Curve2D', 'Loop2D', 'Face2D', 'SymbolBase', 'FootprintBase'}
+POINTS = {'Direction2D', 'Position2D', 'Vector2Dd'}
+
+
+def classify(owner, name):
+    if owner in ABSTRACT: return '范围不适用', '抽象基类不作为独立输入；字段继承到具体对象后按对应行验收', 'standard_rules_test.cpp'
+    if owner in POINTS: return '原生支持', '二维坐标/方向；有限数值与目标精度验证', 'test-fidelity-readback.py'
+    if owner not in RULES: raise ValueError('新对象需要人工覆盖裁决: ' + owner)
+    if name in ('Depth', 'Tolerance', 'FillLineWidth', 'PinColor', 'IsHomogeneous', 'Mode', 'HoleTolerance') or owner == 'Pin' and name == 'Attribute':
+        return '属性保留', '原值、顺序、对象归属及Target绑定；不推定消费端执行', 'test-standard-structure.py / test-fidelity-readback.py'
+    if owner == 'Text2D' and name in ('Mirror', 'InvertedExpansion'):
+        return '未完成', '匹配内嵌字形支持镜像和正负扩展XOR；DFOO原生Mirror已支持；无字形的GSYM镜像/反相仍缺口', 'test-embedded-fonts.py'
+    if owner == 'Footprint' and name == 'Purpose': return '属性保留', 'Component/Mechanical均保留文件语义，未验收编辑器用途行为', 'test-standard-enums.py'
+    if owner == 'FootprintAttribute' and name == 'KeyVisible': return '属性保留', '只保留声明，不宣称键的可视排版已原生实现', 'test-fidelity-readback.py'
+    return RULES[owner]
+
+
+def detailed(root):
+    types = {n.get('name'): n for n in root.findall('x:complexType', NS)}
+    def fields(name):
+        node = types[name]
+        extension = node.find('.//x:extension', NS)
+        result = fields(extension.get('base')) if extension is not None else []
+        return result + list(node.findall('.//x:element', NS))
+    return {(owner, f.get('name')): (f.get('minOccurs', '1'), f.get('maxOccurs', '1'), f.get('default', '未声明'))
+            for owner in types if owner != 'root' for f in fields(owner)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('text_directory', type=Path)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    rows, sources, details, enums, roots = {}, {}, {}, {}, set()
+    for part in (11, 22, 23):
+        schema = extract['read_schema'](args.text_directory / f'DISA-4001.{part}-2025.txt')
+        detail = detailed(schema)
+        for owner, name, kind, maximum in extract['inventory'](schema):
+            key = owner, name
+            if key in rows and rows[key] != (kind, maximum): raise ValueError('标准字段冲突: ' + str(key))
+            rows[key] = kind, maximum
+            sources.setdefault(key, []).append(part)
+            details.setdefault(key, set()).add(detail[key])
+        for node in schema.findall('x:simpleType', NS):
+            values = [e.get('value') for e in node.findall('.//x:enumeration', NS)]
+            if values:
+                name = node.get('name')
+                if name in enums and set(enums[name]) != set(values): raise ValueError('标准枚举冲突: ' + name)
+                enums[name] = values
+        if part in (22, 23):
+            root = next(n for n in schema.findall('x:complexType', NS) if n.get('name') == 'root')
+            roots.update((str(part), n.get('name')) for n in root.findall('.//x:element', NS))
+    runtime = (REPO/'cpp/src/disa_standard_schema.inc').read_text(encoding='utf-8')
+    actual = {(a, b): (c, 'unbounded' if d == '0' else d) for a, b, c, d in re.findall(
+        r'\{"([^"]+)", "([^"]+)", "([^"]+)", (\d+)\}', runtime)}
+    if rows != actual or len(rows) != 211: raise ValueError('XSD与运行时211字段目录不一致')
+    actual_enums = {name: set(values.split('|')) for name, values in re.findall(r'\{"(Enum\w+)", "([^"]+)"\}', runtime)}
+    if {name: set(values) for name, values in enums.items()} != actual_enums or len(enums) != 13:
+        raise ValueError('XSD与运行时13组枚举目录不一致')
+    if roots != set(re.findall(r'\{(22|23), "([^"]+)"\}', runtime)) or len(roots) != 45:
+        raise ValueError('XSD与运行时45根声明不一致')
+    lines = ['# DISA 2025 逐字段覆盖清单', '',
+             '由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-30人工语义审查。211行与三份正式XSD交叉核对。', '',
+             '本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1仅记作证据，不机械应用为历史输入门禁。正文/组合约束及最终验收见[标准覆盖说明](DISA标准覆盖与缺口.md)。', '',
+             '| 标准部分 | 对象.字段 | 类型/枚举 | XSD最小..最大 / default | 状态 | 条件、组合与缺口 | 现有验证入口 |',
+             '| --- | --- | --- | --- | --- | --- | --- |']
+    for (owner, name), (kind, maximum) in sorted(rows.items()):
+        state, condition, test = classify(owner, name)
+        values = ', '.join(enums[kind]) if kind in enums else kind
+        count = '; '.join(f'{a}..{b} / {c}' for a,b,c in sorted(details[(owner,name)]))
+        parts = '/'.join(str(p) for p in sources[(owner,name)])
+        lines.append(f'| {parts} | `{owner}.{name}` | {values} | {count} | {state} | {condition} | `{test}` |')
+    content = '\n'.join(lines) + '\n'
+    output = REPO / 'docs/DISA逐字段覆盖清单.md'
+    if args.check:
+        if output.read_text(encoding='utf-8') != content: raise ValueError('覆盖清单需要重新生成')
+    else: output.write_text(content, encoding='utf-8')
+    print(f'fields={len(rows)} enums={len(enums)} output={output}')
+
+
+if __name__ == '__main__': main()

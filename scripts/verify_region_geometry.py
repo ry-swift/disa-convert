@@ -223,9 +223,14 @@ def _subtract(outer, holes):
     return result
 
 
-def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 - REFERENCE_ERROR):
+def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 - REFERENCE_ERROR,
+                    source_faces=None, xor_ring=None, union_sources=False):
     """顶点和交点切成线性条带后比较区间并集，检测漏片、补洞和重叠。"""
-    edges = _edges([outer, *holes, *targets])
+    faces = source_faces or [(outer, holes)]
+    rings = [ring for outside, inside in faces for ring in (outside, *inside)]
+    if xor_ring is not None:
+        rings.append(xor_ring)
+    edges = _edges([*rings, *targets])
     xs = {p[0] for edge in edges for p in edge}
     for (a, b), (c, d) in edge_pairs(edges, [8000000]):
         ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]
@@ -239,31 +244,40 @@ def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 
         t, u = (dx * vy - dy * vx) / determinant, (dx * uy - dy * ux) / determinant
         if 0 < t < 1 and 0 < u < 1:
             xs.add(a[0] + t * ux)
-    source_edges = _edges([outer, *holes])
+    source_edges = _edges(rings)
     source_index = EdgeIndex(source_edges)
     budget = [8000000]
-    outer_profiles, hole_profiles, target_profiles = (PolygonProfiles(polygons)
-        for polygons in ([outer], holes, targets))
+    sources = [(PolygonProfiles([outside]), PolygonProfiles(inside)) for outside, inside in faces]
+    xor_profiles = PolygonProfiles([xor_ring] if xor_ring is not None else [])
+    target_profiles = PolygonProfiles(targets)
     values = sorted(xs)
     def profiles_for(low, high):
         profiles = []
         # 极薄差异可能在浮点截面交替消失，导致错配相隔很远的条带；全部截面精确保留区间身份。
         positions = [Fraction(low) + (Fraction(high) - Fraction(low)) * fraction / 3 for fraction in (1, 2)]
         for x in positions:
-            expected = _subtract(outer_profiles.intervals(x, budget), hole_profiles.intervals(x, budget))
+            source_intervals = [interval for outside, inside in sources
+                                for interval in _subtract(outside.intervals(x, budget), inside.intervals(x, budget))]
+            expected = _union(source_intervals)
+            if xor_ring is not None:
+                rectangle = xor_profiles.intervals(x, budget)
+                expected = _union(_subtract(expected, rectangle) + _subtract(rectangle, expected))
             intervals = target_profiles.intervals(x, budget)
             actual = _union(intervals)
             profiles.append(difference_intervals(expected, actual))
-            if abs(sum(b - a for a, b in intervals) - sum(b - a for a, b in actual)) > 0.0003:
+            source_overlap = sum(b - a for a, b in source_intervals) - sum(b - a for a, b in expected)
+            if union_sources or xor_ring is not None:
+                source_overlap = 0
+            if abs(sum(b - a for a, b in intervals) - sum(b - a for a, b in actual) - source_overlap) > 0.0003:
                 raise ValueError("区域分片相互重叠")
         return profiles
     for low, high in zip(values, values[1:]):
-        for index in (outer_profiles, hole_profiles, target_profiles):
+        for index in (*[p for pair in sources for p in pair], xor_profiles, target_profiles):
             index.advance(low)
         profiles = profiles_for(low, high) if high - low >= 1e-9 else None
         if profiles is None or [row[2] for row in profiles[0]] != [row[2] for row in profiles[1]]:
             # 极窄条带或浮点截面出现拓扑歧义时，精确重算局部交点与截面，不略过任何面积。
-            candidates = [edge for index in (outer_profiles, hole_profiles, target_profiles)
+            candidates = [edge for index in (*[p for pair in sources for p in pair], xor_profiles, target_profiles)
                           for edge in index.strip_edges(low, high)]
             for a, b in exact_substrips(low, high, candidates, budget):
                 verify_difference_strip(a, b, *profiles_for(a, b), source_index,
@@ -271,7 +285,7 @@ def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 
         else:
             verify_difference_strip(low, high, *profiles, source_index,
                                     curved_tolerance if curved else 0.00011, budget)
-    for hole in holes:
+    for hole in ([] if source_faces else holes):
         hole_x = sorted({p[0] for p in hole})
         candidates = [(b - a, (a + b) / 2) for a, b in zip(hole_x, hole_x[1:])]
         if not candidates:

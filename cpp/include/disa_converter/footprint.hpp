@@ -222,6 +222,7 @@ struct DisaTextRecord {
   std::string font_definition;
   bool mirrored = false;
   bool hidden_attribute_only = false;
+  TextGlyphs glyphs;
 };
 
 struct DisaFootprintAttributeRecord {

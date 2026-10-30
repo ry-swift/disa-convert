@@ -2,7 +2,9 @@
 
 #include <array>
 #include <optional>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace disa_converter {
@@ -42,6 +44,17 @@ struct SemanticAttachmentMetadata {
   std::array<std::string, 4> corners;
 };
 
+struct SemanticSubPart {
+  std::string name;
+  std::optional<std::string> mode;
+  std::vector<std::string> shapes;
+};
+
+struct SemanticSymbolStructure {
+  std::optional<bool> homogeneous;
+  std::vector<SemanticSubPart> subparts;
+};
+
 struct SemanticObject {
   std::string source_type;
   std::string source_id;
@@ -61,6 +74,9 @@ struct SemanticObject {
   std::optional<bool> image_keep_ratio;
   std::optional<std::string> purpose;
   std::optional<SemanticAttachmentMetadata> attachment;
+  std::optional<SemanticSymbolStructure> symbol_structure;
+  std::vector<std::string> pin_attributes;
+  std::vector<std::pair<std::string, std::string>> text_definition;
 };
 
 struct SemanticProperties {
@@ -74,6 +90,7 @@ struct Point2D {
   double x = 0.0;
   double y = 0.0;
 };
+using TextGlyphs = std::shared_ptr<const std::vector<std::vector<Point2D>>>;
 
 struct Placement2D {
   double x = 0.0;
@@ -94,6 +111,8 @@ struct TextEffects {
   std::optional<Font> font;
   std::vector<std::string> justify;
   std::optional<bool> hidden;
+  // 内嵌字形已完成字号及世界坐标变换；原生文字仅保留可检索内容，不再参与绘制。
+  TextGlyphs glyphs;
 };
 
 struct StrokeStyle {
@@ -163,6 +182,7 @@ struct PinIR {
   std::string source_id;
   std::string name_source_id;
   std::string number_source_id;
+  std::vector<PropertyIR> attributes;
 };
 
 struct SymbolUnitIR {
@@ -172,6 +192,7 @@ struct SymbolUnitIR {
   std::vector<PinIR> pins;
   std::string source_name;
   std::vector<PropertyIR> properties;
+  std::optional<std::size_t> source_subpart;
 };
 
 struct SymbolIR {

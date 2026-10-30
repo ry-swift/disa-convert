@@ -3,6 +3,8 @@
 #include "disa_geometry.hpp"
 #include "disa_standard.hpp"
 #include "disa_tolerance.hpp"
+#include "disa_structure_semantics.hpp"
+#include "disa_font_geometry.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -52,7 +54,8 @@ std::string text(const DisaXmlDocument& doc, std::size_t node) {
 bool has_values(const SemanticObject& object) {
   return object.depth || object.fill_line_width || object.pin_color || !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
-      object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose || object.attachment;
+      object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose || object.attachment ||
+      object.symbol_structure || !object.pin_attributes.empty() || !object.text_definition.empty();
 }
 void validate_path(const SExprNode& root, const std::string& path) {
   const auto* node = &root;
@@ -122,6 +125,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     const DisaXmlDocument& doc, bool footprint) {
   std::unordered_map<std::string, SemanticProperties> result;
   if (!doc.root_index) return result;
+  const DisaEmbeddedFonts embedded_fonts(doc);
   std::unordered_map<std::string, std::size_t> ids;
   std::vector<std::size_t> objects;
   for (const auto node : doc.nodes[*doc.root_index].children) {
@@ -138,6 +142,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     const auto root_id = disa_xml_text(doc, root, "ID").value_or("");
     if (root_id.empty()) continue;
     SemanticProperties properties{.root_type = root_type, .root_id = root_id};
+    std::vector<SemanticObject> graphic_owners;
     std::deque<std::size_t> pending{root};
     std::unordered_set<std::size_t> visited;
     if (!footprint && disa_xml_children(doc, root, "SubPart").empty())
@@ -227,15 +232,36 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
         object.image_mirrored = disa_xml_bool(doc, node, "Mirror");
         object.image_keep_ratio = disa_xml_bool(doc, node, "KeepRatio");
       }
+      read_structure_semantics(doc, node, object);
+      if (object.attribute_key) consume(attachment_source_budget, object.attribute_key->size());
+      if (object.attribute_value) consume(attachment_source_budget, object.attribute_value->size());
+      for (const auto& ref : object.pin_attributes) consume(attachment_source_budget, ref.size());
+      if (object.symbol_structure) for (const auto& part : object.symbol_structure->subparts) {
+        consume(attachment_source_budget, part.name.size() + (part.mode ? part.mode->size() : 0));
+        for (const auto& ref : part.shapes) consume(attachment_source_budget, ref.size());
+      }
+      if (object.source_type == "SymbolText" || object.source_type == "FootprintText") {
+        const auto source = ids.find(disa_xml_text(doc, node, "Text").value_or(""));
+        if (source != ids.end() && embedded_fonts.matches(source->second))
+          object.text_definition = embedded_fonts.definition(source->second);
+        for (const auto& [key, value] : object.text_definition)
+          consume(attachment_source_budget, key.size() + value.size());
+      }
       if (object.pin_color)
         std::transform(object.pin_color->begin(), object.pin_color->end(), object.pin_color->begin(),
                        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
       if (has_values(object)) properties.objects.push_back(std::move(object));
+      else if (object.source_type == "SymbolShape" || object.source_type == "SymbolText" ||
+               object.source_type == "SymbolAttachment" || object.source_type == "FootprintLine" ||
+               object.source_type == "FootprintRegion" || object.source_type == "FootprintImage" || object.source_type == "FootprintText")
+        graphic_owners.push_back(std::move(object));
       if (doc.nodes[node].name == "SymbolAttribute" || doc.nodes[node].name == "FootprintAttribute")
         business_keys.insert(disa_xml_text(doc, node, "Key").value_or(""));
       for (const auto& ref : references(doc, node, work))
         if (const auto found = ids.find(ref); found != ids.end()) pending.push_back(found->second);
     }
+    if (std::any_of(properties.objects.begin(), properties.objects.end(), [](const auto& item) { return !item.text_definition.empty(); }))
+      for (auto& item : graphic_owners) properties.objects.push_back(std::move(item));
     while (std::any_of(business_keys.begin(), business_keys.end(), [&](const auto& key) {
       return key == properties.prefix || key.starts_with(properties.prefix + "/");
     })) properties.prefix += '_';
@@ -288,6 +314,17 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     std::string targets;
     for (const auto& path : paths) { if (!targets.empty()) targets += ' '; targets += path; }
     emit(base + "Target", targets.empty() ? "-" : targets);
+    for (const auto& [key, value] : object.text_definition) emit(base + "EmbeddedFont/" + key, value);
+    emit_structure_semantics(object, [&](const auto& key, const auto& value) { emit(base + key, value); },
+        [&](std::size_t index) {
+          std::string result;
+          for (const auto& path : targets_by_owner["SubPart/" + std::to_string(index)]) {
+            if (!result.empty()) result += ' ';
+            result += path;
+          }
+          if (result.empty()) throw std::runtime_error("子件语义缺少原生目标绑定");
+          return result;
+        });
     if (object.depth) emit(base + "Depth", precise(*object.depth));
     if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);

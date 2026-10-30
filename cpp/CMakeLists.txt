@@ -77,6 +77,9 @@ add_library(disa_converter_core STATIC
   src/disa_compatibility.cpp
   src/disa_tolerance.cpp
   src/disa_semantic_properties.cpp
+  src/disa_structure_semantics.cpp
+  src/disa_font_geometry.cpp
+  src/disa_font_boolean.cpp
   src/disa_text_effects.cpp
   src/disa_semantic_validation.cpp
   src/disa_reference_graph.cpp
@@ -203,6 +206,12 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME disa_converter_standard_structure_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-structure.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_embedded_fonts_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-embedded-fonts.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_standard_enums_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-enums.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pin_name_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pin-name-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pad_approximation_readback

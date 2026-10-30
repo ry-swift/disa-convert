@@ -20,7 +20,8 @@ std::string_view legacy_rectangle_chamfer_type(std::string_view owner, std::stri
 bool standard_object_supported(std::string_view type, bool footprint);
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& document,
                                                       std::size_t node, bool footprint,
-                                                      bool empty_paste_rectangle = false);
+                                                      bool empty_paste_rectangle = false,
+                                                      bool embedded_font = false);
 // 按 URI 归一化前缀，不接受同名但属于其它命名空间的元素。
 void normalize_disa_namespace(DisaXmlDocument& document);
 void normalize_disa_identifiers(DisaXmlDocument& document);

@@ -307,7 +307,25 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           const auto* definition = font == fonts.end() ? nullptr : font->second;
           if (definition) text.align = definition->align.empty() ? "Center" : definition->align;
           try {
-            text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
+            if (text_record->second->glyphs) {
+              if (attr->second->source_type != "FootprintText" || !detail::footprint_fill_layer(attr->second->layer)) {
+                diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+                    "属性内嵌字形或此字形填充层尚无等价投影", "$.FootprintText." + attr->second->id));
+                continue;
+              }
+              text.effects = TextEffects{.glyphs = text_record->second->glyphs};
+              const auto bytes = attr->second->id.size() * 3 + attr->second->layer.size() * 2 +
+                  (text.source_stamp ? text.source_stamp->size() : 0) + 512;
+              for (const auto& polygon : *text_record->second->glyphs) {
+                const auto cost = bytes + polygon.size() * 256;
+                if (cost > 128U * 1024U * 1024U - projected_identity_bytes)
+                  throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
+                projected_identity_bytes += cost;
+              }
+              for (const auto& polygon : *text_record->second->glyphs)
+                footprint.keepouts.push_back({.id = attr->second->id, .source_stamp = text.source_stamp,
+                    .layer = attr->second->layer, .outline = polygon, .region_type = "Fill", .source_type = "FootprintText"});
+            } else text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
                 text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only);
             if (text.font_size > 0 && text.effects && text.effects->font) {
               const auto& font_style = *text.effects->font;
@@ -317,6 +335,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
               if (collapsed) diagnostics.push_back({"warning", "DISA_HIDDEN_FONT_QUANTIZED",
                   "全部消费者均为隐藏属性，显示尺寸按目标精度量化；原始字号、宽比与字重由语义属性保留", "$.Text2D." + text.id});
             }
+          } catch (const detail::GeometryResourceLimit& error) {
+            diagnostics.push_back(blocking("RESOURCE_LIMIT_EXCEEDED", error.what(), "$.Text2D." + text.id));
+            continue;
           } catch (const detail::GeometryPrecisionLimit& error) {
             diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), "$.Text2D." + text.id));
             continue;
@@ -326,7 +347,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           }
         }
         text.layer = map_graphic_layer(attr->second->layer, diagnostics, "$.FootprintAttribute." + attr->second->id);
-        text.hidden = !attr->second->value_visible;
+        text.hidden = !attr->second->value_visible || (text.effects && text.effects->glyphs);
         footprint.attributes.push_back({.id = attr->second->id,
                                         .key = attr->second->key,
                                         .value = attr->second->value,

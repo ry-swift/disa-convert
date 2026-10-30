@@ -78,6 +78,10 @@ void isolated_subparts() {
   require(hidden(one(symbol, "pin_names")) && hidden(one(symbol, "pin_numbers")), "完整独立标签须隐藏原生标签");
   std::set<std::string> keys;
   for (const auto* p : children(symbol, "property")) {
+    if (p->items[1].value.starts_with("DISA.Semantics/")) {
+      require(hidden(one(*p, "effects")), "源属性语义必须隐藏");
+      continue;
+    }
     require(keys.insert(p->items[1].value).second && hidden(one(*p, "effects")), "父属性必须唯一并隐藏");
     if (p->items[1].value == "Reference") {
       require(p->items[2].value == "D?A" && one(*p, "id").items[1].value == "0", "父位号值与编号必须保留");

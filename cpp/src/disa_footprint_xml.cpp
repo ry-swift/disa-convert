@@ -8,6 +8,7 @@
 #include "disa_geometry.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "footprint_image_geometry.hpp"
+#include "disa_font_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -246,13 +247,19 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
   }
 
   const auto paste_rectangles = empty_paste_rectangles(*document, objects, ids, active);
+  detail::DisaEmbeddedFonts embedded_fonts(*document);
+  std::size_t font_work = detail::kGeometryMaxWork;
+  std::unordered_set<std::string> active_texts;
+  for (const auto index : active) if (objects[index].type == "Text2D") active_texts.insert(objects[index].id);
   DisaFootprintRecordSet records;
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
     if (!supported(object.type) || object.id.empty() || duplicate_objects.contains(index)) continue;
     if (!active.contains(index)) continue;
+    const bool embedded = object.type == "Text2D" ? embedded_fonts.matches(object.node) :
+        object.type == "FontDefinition" && embedded_fonts.covers_font(object.node, active_texts);
     for (const auto& d : detail::validate_standard_object(*document, object.node, true,
-                                                         paste_rectangles.contains(object.node)))
+                                                         paste_rectangles.contains(object.node), embedded))
       package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
     const auto node = object.node;
     const auto& id = object.id;
@@ -328,6 +335,16 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
         .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),
         .mirrored = detail::disa_xml_bool(*document, node, "Mirror").value_or(false),
         .hidden_attribute_only = hidden_texts.contains(id) && hidden_texts.at(id)});
+      if (embedded) try {
+        records.texts.back().glyphs = std::make_shared<const std::vector<std::vector<Point2D>>>(
+            embedded_fonts.project(node, max_curve_segments, font_work).polygons);
+        package.diagnostics.push_back({"warning", "EMBEDDED_FONT_OUTLINED",
+            "匹配的内嵌字形按实际填充面输出；曲线轮廓误差不超过0.001mm，原文与字体参数保留", document->nodes[node].path});
+      }
+      catch (const detail::GeometryResourceLimit& error) { block(package, "RESOURCE_LIMIT_EXCEEDED", error.what(), document->nodes[node].path); }
+      catch (const detail::GeometryPrecisionLimit& error) { block(package, "TARGET_PRECISION_LIMIT", error.what(), document->nodes[node].path); }
+      catch (const detail::EmbeddedFontUnsupported& error) { block(package, "TARGET_SEMANTICS_UNCONFIRMED", error.what(), document->nodes[node].path); }
+      catch (const std::exception& error) { block(package, "INVALID_DISA_GEOMETRY", error.what(), document->nodes[node].path); }
     } else if (object.type == "FontDefinition") {
       records.fonts.push_back({.id = id, .align = detail::disa_xml_text(*document, node, "Align").value_or(""),
         .font_family = detail::disa_xml_text(*document, node, "FontFamily").value_or(""),

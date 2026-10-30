@@ -202,6 +202,10 @@ def _linear_curve(geometry, objects, depth=0, memo=None):
 
 
 def _binding_count(source_owner, source, objects):
+    if source.tag in ('SymbolText', 'FootprintText'):
+        from verify_embedded_fonts import subset_for
+        if subset_for(objects.get(source.findtext('Text')), objects) is not None:
+            return None
     if source.tag in ("Symbol", "Footprint", "PadStack"):
         return 1
     if source.tag in ("FootprintRegion", "PadShape"):
@@ -309,7 +313,7 @@ def verify_semantic_properties(target, source_root, source_owner):
     pin_name_attributes = {p.findtext("PinName") for p in active.values() if p.tag == "Pin"}
     pin_number_attributes = {p.findtext("PinNumber") for p in active.values() if p.tag == "Pin"}
     prefix = semantic_property_prefix(source_root, source_owner)
-    fields, owners = _expected_fields(active)
+    fields, owners = _expected_fields(active, objects)
     expected_keys = {prefix + "/" + field for field in fields}
     expected_keys.update(prefix + "/" + stem + "/Target" for stem in owners)
     if fields:
@@ -340,6 +344,9 @@ def verify_semantic_properties(target, source_root, source_owner):
         if kind == "number":
             if _number(value).hex() != expected.hex():
                 raise ValueError("语义 property 数值被改变: " + field)
+        elif kind == "subpart_target":
+            from verify_structure_semantics import verify_subpart_target
+            verify_subpart_target(value, expected, target, objects, _resolve_path)
         elif value != expected:
             raise ValueError("语义 property 值被改变: " + field)
     geometry_cache = {}
@@ -357,6 +364,14 @@ def verify_semantic_properties(target, source_root, source_owner):
         if count is not None and len(paths) != count:
             raise ValueError("语义 Target 丢失或增加源对象的使用位置")
         natives = [_resolve_path(target, path) for path in paths]
+        if source.tag in ('SymbolText', 'FootprintText'):
+            from verify_embedded_fonts import subset_for, verify_glyph_uses
+            if subset_for(objects.get(source.findtext('Text')), objects) is not None:
+                verify_glyph_uses(target, natives, source_owner, source, objects)
+                for native in natives:
+                    if native[0] in ('text', 'fp_text'):
+                        _bind_text(native, source, objects)
+                continue
         if source.tag == "FootprintRegion":
             from verify_region_fields import verify_region_group
             verify_region_group(natives, source, objects)
@@ -395,4 +410,7 @@ def verify_semantic_properties(target, source_root, source_owner):
                         pass
                 if not matched:
                     raise ValueError("引脚属性 Target 归属到其它引脚或错误标签角色")
+    if any('/EmbeddedFont/' in field for field in fields):
+        from verify_embedded_fonts import verify_graphic_ownership
+        verify_graphic_ownership(target, prefix, _resolve_path)
     return prefix

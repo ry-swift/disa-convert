@@ -77,7 +77,7 @@ def _verify_style(native, source):
 def verify_symbol_purpose(target, symbol, parts, objects):
     purpose = symbol.findtext("Purpose")
     for key in ("in_bom", "on_board"):
-        if one(target, key, 2)[1] != ("no" if purpose in ("Drawing", "Netflag", "Netport") else "yes"):
+        if one(target, key, 2)[1] != ("no" if purpose in ("Drawing", "Netflag", "Netport", "NoneElectric") else "yes"):
             raise ValueError("符号 BOM/上板开关与源用途不一致")
     if purpose in ("Netflag", "Netport"):
         pins = [objects[(ref.text or "").strip()] for part in parts for ref in part.findall("Shapes")]

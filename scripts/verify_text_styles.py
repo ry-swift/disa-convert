@@ -80,6 +80,11 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     if footprint and effects and "hide" in effects[0]:
         raise ValueError("封装文字 hide 必须放在 fp_text 直属位置")
     actual_hidden = "hide" in actual if footprint else bool(effects and "hide" in effects[0])
+    from verify_embedded_fonts import subset_for
+    if subset_for(text, objects) is not None:
+        if not actual_hidden:
+            raise ValueError('内嵌字形的原生文字必须隐藏')
+        return  # 字体精确参数及实际字形由逐对象语义和面覆盖独立核验。
     if hidden is not None and actual_hidden != hidden:
         raise ValueError("文字样式改变了源对象的可见性")
     if footprint:
@@ -207,6 +212,10 @@ def verify_symbol_font_thickness(target, symbol, objects):
                     _verify_text_style(properties[key], objects.get(source.findtext("Text")), source, objects, hidden=None)
                     checked_properties.add(key)
             elif source.tag == "Pin":
+                for reference in source.findall('Attribute'):
+                    attribute = objects[reference.text.strip()]
+                    graphic(objects.get(attribute.findtext('Text')), attribute.findtext('Value', ''), attribute,
+                            attribute.findtext('ValueVisible', 'true').strip() in ('false', '0'))
                 labels = [objects.get(source.findtext(field)) for field in ("PinName", "PinNumber")]
                 values = [a.findtext("Value", "") if a is not None else "" for a in labels]
                 values[0] = expected_pin_name(values[0])

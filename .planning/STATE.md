@@ -9,6 +9,8 @@ last_updated: "2026-10-30"
 
 ## Current Position
 
+- 2026-10-30：五份DISA标准补齐结构语义、Pin.Attribute、NoneElectric/Mechanical与普通文字FontSubsetting（多面/洞、镜像、正负扩展XOR），新增211字段覆盖清单和完整缺口说明。fresh配置构建、80/80 CTest、schema、smoke、14 DSYM/BUSPCI、扫描/diff通过；全量7085中7038生成及独立回读成功，47阻断按39附件/5半径/2拓扑/1精度分列，源及CLI摘要未变。新结构12成功/171篡改/1资源拒绝，字形64成功/60篡改/14拒绝，枚举81成功/12合法阻断/13非法拒绝。完整支持尚未实现；目标编辑器/制造未验，AOCI入口缺失待维护，未提交推送。见quick/261030-k9x-disa/261030-k9x-SUMMARY.md及docs/DISA标准覆盖与缺口.md。
+
 - 2026-10-30：按用户确认兼容引脚名成对局部上划线，原生名称和定位标签一致；歧义整串保留并告警，源记录/编号/普通文本保持，Overline=true仍拒绝。代码提交f687c73，fresh Release、77/77 CTest、schema、smoke、14 DSYM/BUSPCI及扫描/diff通过；新增31成功/1拒绝/10篡改检出，A0924_1回读通过且只改4处目标字符串。Genesis显示未验，AOCI入口缺失待维护，未推送。见quick/261030-jg6-pin-name-overline/261030-jg6-SUMMARY.md。
 
 - 2026-10-30：按用户确认完成Phantom双点划线文件级支持，输出dash_dot_dot并附PHANTOM_LINE_STYLE_UNVERIFIED；普通符号和Drawing独立回读覆盖五种线型，保留几何及样式。fresh Release、75/75 CTest、schema、smoke、14 DSYM/BUSPCI、扫描及diff通过；新增35成功/5拒绝/38篡改检出。代码提交7eb8af6，未推送；Genesis和截图原文件未验，AOCI入口缺失待维护；外部暂存的Python缓存保持。见quick/261030-itu-phantom-line-style/261030-itu-SUMMARY.md。

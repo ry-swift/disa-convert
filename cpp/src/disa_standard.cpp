@@ -25,12 +25,13 @@ bool member(std::string_view values, std::string_view item) {
 }
 struct Fields { std::string_view owner, names; };
 constexpr Fields mapped[] = {
-    {"Symbol", "Name|SubPart|Tolerance"}, {"SubPart", "Name|Shapes"},
+    {"FontSubsetting", "Text|FontDefinition|FontShape|Width|Height"},
+    {"Symbol", "Name|SubPart|Tolerance|IsHomogeneous"}, {"SubPart", "Name|Shapes|Mode"},
     {"SymbolAttribute", "Key|Value|Text|ValueVisible|FillColor|Depth"},
     {"SymbolText", "Text|FillColor|Depth"},
     {"SymbolAttachment", "Source|Board|Mirror|KeepRatio|Depth"},
     {"SymbolShape", "Shape|LineWidth|LineStyle|LineVisible|FillStyle|FillVisible|FillColor|LineColor|Depth|FillLineWidth"},
-    {"Pin", "ElectricalType|PinShape|Location|Rotation|PinLength|PinVisible|PinName|PinNumber|PinColor|Depth"},
+    {"Pin", "ElectricalType|PinShape|Location|Rotation|PinLength|PinVisible|PinName|PinNumber|PinColor|Depth|Attribute"},
     {"FontDefinition", "Align|FontFamily|Italic|Weight|Width"},
     {"Text2D", "FontDefinition|FontSize|OriginPoint|Rotation|Text"},
     {"Rectangle", "Position|Width|Height|Rotation|ChamferX|ChamferY|ChamferUL|ChamferUR|ChamferLL|ChamferLR"},
@@ -107,13 +108,15 @@ std::string_view standard_field_policy(std::string_view owner, std::string_view 
   return "blocked";
 }
 bool standard_object_supported(std::string_view type, bool footprint) {
+  if (type == "FontSubsetting") return true;
   return footprint
       ? member("Footprint|Pad|PadStack|PadShape|Rectangle|Circle2D|Arc2D|Ellipse2D|BezierCurve2D|EllipticArc2D|NGON|LineSegment2D|Polycurve2D|Polygon2D|Donut|Stroke|Text2D|FontDefinition|FootprintAttribute|FootprintText|FootprintLine|FootprintRegion|FootprintImage", type)
       : member("Symbol|Pin|SymbolAttribute|FontDefinition|Text2D|SymbolText|SymbolShape|SymbolAttachment|LineSegment2D|Polycurve2D|Circle2D|Ellipse2D|EllipticArc2D|NGON|Arc2D|Rectangle|BezierCurve2D", type);
 }
 
 std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& doc,
-                                                      std::size_t node, bool footprint, bool empty_paste_rectangle) {
+                                                      std::size_t node, bool footprint, bool empty_paste_rectangle,
+                                                      bool embedded_font) {
   (void)empty_paste_rectangle;  // 图形允许退化矩形；焊盘和孔的物理尺寸由其用途单独校验。
   auto out = member("Pin|SymbolAttachment", doc.nodes[node].name)
       ? validate_source_constraints(doc, node, doc.nodes[node].name)
@@ -167,7 +170,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         out.push_back({"warning", "PHANTOM_LINE_STYLE_UNVERIFIED",
             "对象 " + id + ": Phantom 按双点划线 dash_dot_dot 输出；Genesis 导入和显示尚未验证",
             doc.nodes[child].path});
-      if (owner == "FontDefinition" && name == "Weight") {
+      if (owner == "FontDefinition" && name == "Weight" && !embedded_font) {
         const auto weight = disa_xml_number(doc, parent, name);
         const auto family = disa_xml_text(doc, parent, "FontFamily").value_or("");
         // 内置字体采用线粗/字号比例；不能把比例值当成 TrueType 的数百级字重。
@@ -203,7 +206,11 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         if (doc.nodes[nested].type == DisaXmlNodeType::Element)
           emit("UNSUPPORTED_DISA_FIELD", "标量字段包含未声明子节点", nested);
       const auto policy = standard_field_policy(owner, name);
-      if (policy == "blocked") {
+      if ((owner == "SubPart" && name == "Mode") ||
+          (owner == "Symbol" && name == "IsHomogeneous" && disa_xml_bool(doc, parent, name) == true))
+        out.push_back({"warning", "SYMBOL_STRUCTURE_PRESERVED",
+            "对象 " + id + ": 子件模式及同质声明由property保留，目标软件模式切换/互换行为未验证", doc.nodes[child].path});
+      if (policy == "blocked" && !(embedded_font && owner == "Text2D" && name == "InvertedExpansion")) {
         emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
       }
       else if (policy == "legacy-warning") {
@@ -225,6 +232,10 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         } else if (owner == "Symbol" && name == "Purpose" && value == "Netport") {
           out.push_back({"warning", "NETPORT_SEMANTICS_PRESERVED", "对象 " + id +
               ": 保留端口用途、引脚和图形；库文件不承诺目标软件层次连接行为", doc.nodes[child].path});
+        } else if (name == "Purpose" && ((owner == "Symbol" && value == "NoneElectric") ||
+                   (owner == "Footprint" && value == "Mechanical"))) {
+          out.push_back({"warning", "DISA_PURPOSE_PRESERVED", "对象 " + id +
+              ": 保留非电气/机械用途及原始图元；目标软件用途行为未验证", doc.nodes[child].path});
         } else if (!neutral_purpose && !neutral_homogeneous && !neutral_number) {
           // 用途属于电气连接或图纸模板行为，不能仅改BOM/上板标记后当成普通符号。
           const std::string_view requirement = owner == "Symbol" && name == "Purpose"
@@ -238,6 +249,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         }
       }
       else if (policy == "neutral-only" && !empty_chamfer &&
+               !(embedded_font && (owner == "FontDefinition" || (owner == "Text2D" && name == "Mirror"))) &&
                !(footprint && owner == "Text2D" && name == "Mirror")) {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false
                                                      : disa_xml_number(doc, parent, name) == 0.0;

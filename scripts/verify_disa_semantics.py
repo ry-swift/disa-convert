@@ -115,7 +115,7 @@ def symbol_parts(symbol, objects):
 
 
 def check_symbol_units(target, symbol, objects, semantic_prefix=None):
-    non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport")
+    non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric")
     all_properties = children(target, "property")
     keys = [p[1] for p in all_properties]
     ids = [one(p, "id")[1] for p in all_properties]
@@ -137,6 +137,7 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
     references = [[objects[r.text.strip()] for r in part.findall("Shapes") if r.text] for part in parts]
     pins = [p for refs in references for p in refs if p.tag == "Pin"]
     pin_attributes = {p.findtext(field) for p in pins for field in ("PinName", "PinNumber")}
+    pin_attributes.update(r.text.strip() for p in pins for r in p.findall('Attribute'))
 
     def label(p, field):
         value = p.findtext(field, "")
@@ -220,8 +221,14 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
         for obj in refs:
             if obj.tag in ("SymbolText", "Text2D"):
                 text = objects[obj.findtext("Text")] if obj.tag == "SymbolText" else obj
-                expected_texts.append(source_text(text, text.findtext("Text", "")))
+                from verify_embedded_fonts import subset_for
+                expected_texts.append(source_text(text, text.findtext("Text", ""), subset_for(text, objects) is not None))
         for p in source_pins:
+            for reference in p.findall('Attribute'):
+                attribute = objects[reference.text.strip()]
+                text = objects.get(attribute.findtext('Text'))
+                expected_texts.append(source_text(text, attribute.findtext('Value', ''), not visible(attribute))
+                                      if text is not None else (attribute.findtext('Value', ''), 0., 0., 0., not visible(attribute)))
             if p.findtext("PinVisible", "true").strip() in ("false", "0"):
                 continue
             for field in modes:

@@ -1,6 +1,7 @@
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
 #include "disa_semantic_properties.hpp"
+#include "disa_geometry.hpp"
 
 #include <cmath>
 #include <optional>
@@ -103,7 +104,7 @@ std::optional<SExprNode> effects(const std::optional<TextEffects>& value, bool i
     for (const auto& entry : value->justify) justify.push_back(symbol(entry));
     items.push_back(list(std::move(justify)));
   }
-  if (include_hidden && value->hidden == true) items.push_back(symbol("hide"));
+  if (include_hidden && (value->hidden == true || value->glyphs)) items.push_back(symbol("hide"));
   return items.size() > 1U ? std::optional<SExprNode>(list(std::move(items))) : std::nullopt;
 }
 
@@ -175,11 +176,27 @@ SExprNode pin(const PinIR& value, const std::string& path, std::vector<detail::S
 }
 
 SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned_numbers,
-               const std::string& path, std::vector<detail::SemanticBinding>& bindings) {
+               const std::string& path, std::vector<detail::SemanticBinding>& bindings, std::size_t& glyph_budget) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   for (const auto& entry : value.graphics) {
     record_binding(bindings, entry.source_type, entry.source_id, item_path(path, items.size()));
     items.push_back(graphic(entry));
+    const auto& fx = entry.graphic.effects;
+    if (fx && fx->glyphs) {
+      for (const auto& polygon : *fx->glyphs) {
+        const auto bytes = entry.source_id.size() * 3 + 512 + polygon.size() * 256;
+        if (bytes > glyph_budget) throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
+        glyph_budget -= bytes;
+      }
+    }
+    const bool transparent = fx && fx->font && fx->font->color.size() == 4 && fx->font->color[3] == 0;
+    if (fx && fx->glyphs && fx->hidden != true && !transparent) for (const auto& polygon : *fx->glyphs) {
+      SymbolGraphic glyph{.kind = "polyline", .points = polygon,
+          .stroke = StrokeStyle{.width = 0, .type = "solid", .visible = false, .color = {0, 0, 0, 0}},
+          .fill = FillStyle{.type = "outline", .color = fx->font ? fx->font->color : std::vector<double>{}}};
+      record_binding(bindings, entry.source_type, entry.source_id, item_path(path, items.size()));
+      items.push_back(graphic({.kind = "polyline", .graphic = std::move(glyph)}));
+    }
   }
   // 子单元只含图形；部件属性按源位置输出普通文本。
   for (const auto& entry : value.properties) {
@@ -190,6 +207,17 @@ SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned
       text.effects->hidden = true;
     }
     record_binding(bindings, "SymbolAttribute", entry.source_id, item_path(path, items.size()));
+    items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
+  }
+  for (const auto& source_pin : value.pins) for (const auto& attribute : source_pin.attributes) {
+    SymbolGraphic text;
+    text.kind = "text"; text.value = attribute.value; text.at = attribute.at.value_or(Placement2D{});
+    text.effects = attribute.effects;
+    if (attribute.hidden == true) {
+      if (!text.effects) text.effects = TextEffects{};
+      text.effects->hidden = true;
+    }
+    record_binding(bindings, "SymbolAttribute", attribute.source_id, item_path(path, items.size()));
     items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
   }
   for (const auto& entry : value.pins) items.push_back(pin(entry, item_path(path, items.size()), bindings));
@@ -209,7 +237,7 @@ SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned
   return list(std::move(items));
 }
 
-SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget) {
+SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::size_t& glyph_budget) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   std::vector<detail::SemanticBinding> bindings;
   if (value.pin_names) {
@@ -219,17 +247,20 @@ SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget) {
     items.push_back(list(std::move(options)));
   }
   if (value.pin_numbers && value.pin_numbers->hidden == true) items.push_back(list({symbol("pin_numbers"), symbol("hide")}));
-  const bool non_component = value.purpose == "Drawing" || value.purpose == "Netflag" || value.purpose == "Netport";
+  const bool non_component = value.purpose == "Drawing" || value.purpose == "Netflag" || value.purpose == "Netport" || value.purpose == "NoneElectric";
   items.push_back(list({symbol("in_bom"), symbol(non_component ? "no" : "yes")}));
   items.push_back(list({symbol("on_board"), symbol(non_component ? "no" : "yes")}));
   for (std::size_t index = 0; index < value.properties.size(); ++index) {
     record_binding(bindings, "SymbolAttribute", value.properties[index].source_id, item_path("$", items.size()));
     items.push_back(property(value.properties[index], index));
   }
-  for (const auto& entry : value.units)
+  for (const auto& entry : value.units) {
+    if (entry.source_subpart)
+      record_binding(bindings, "SubPart", std::to_string(*entry.source_subpart), item_path("$", items.size()));
     items.push_back(unit(entry, value.pin_names && value.pin_names->hidden == true,
                         value.pin_numbers && value.pin_numbers->hidden == true,
-                        item_path("$", items.size()), bindings));
+                        item_path("$", items.size()), bindings, glyph_budget));
+  }
   auto node = list(std::move(items));
   detail::append_semantic_properties(node, value.semantics, bindings, true, &output_budget);
   return node;
@@ -241,7 +272,8 @@ std::string serialize_gsym(const SymbolLibraryIR& library, bool trailing_newline
   std::vector<SExprNode> root{symbol("gsch_symbol_lib"), list({symbol("version"), number(20211014.0)}),
                               list({symbol("generator"), symbol("gsch_symbol_toolkit_cpp")})};
   std::size_t output_budget = 256U * 1024U * 1024U - 4096;
-  for (const auto& entry : library.symbols) root.push_back(symbol_node(entry, output_budget));
+  std::size_t glyph_budget = 128U * 1024U * 1024U;
+  for (const auto& entry : library.symbols) root.push_back(symbol_node(entry, output_budget, glyph_budget));
   return print_s_expr_document({.expressions = {list(std::move(root))}}, {.trailing_newline = trailing_newline});
 }
 
