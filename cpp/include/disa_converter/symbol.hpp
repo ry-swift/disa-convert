@@ -60,6 +60,7 @@ struct SemanticObject {
   std::string source_id;
   std::optional<double> depth;
   std::optional<double> fill_line_width;
+  std::optional<std::string> fill_style;
   std::optional<std::string> pin_color;
   std::vector<GeometryTolerance> tolerances;
   std::optional<std::string> attribute_key;
@@ -125,6 +126,8 @@ struct StrokeStyle {
 struct FillStyle {
   std::optional<std::string> type;
   std::vector<double> color;
+  // 样式填充已裁剪为互不重叠的面；基础图元只绘制原轮廓。
+  TextGlyphs polygons;
 };
 
 struct PinDisplayOptions {

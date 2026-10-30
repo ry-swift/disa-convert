@@ -2,6 +2,7 @@
 #include "footprint_geometry.hpp"
 #include "disa_geometry.hpp"
 #include "disa_rectangle_geometry.hpp"
+#include "disa_font_boolean.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -36,9 +37,9 @@ std::vector<FootprintKeepoutIR> project_footprint_image(const DisaFootprintImage
     return std::vector<FootprintKeepoutIR>{};
   };
   if (image.sources.empty()) return reject("INVALID_DISA_CARDINALITY", "封装图片必须声明Source");
-  if (image.sources.size() != 1 || !image.keep_ratio || !image.mirrored ||
+  if (!image.keep_ratio || !image.mirrored ||
       *image.keep_ratio || *image.mirrored)
-    return reject("TARGET_SEMANTICS_UNCONFIRMED", "封装图片仅支持已取证的单面、非镜像且不保持比例的静态几何");
+    return reject("TARGET_SEMANTICS_UNCONFIRMED", "封装图片镜像或比例变换尚无等价映射依据");
   const auto board = maps.rectangles.find(image.board);
   if (board == maps.rectangles.end()) return reject("MISSING_OBJECT_REFERENCE", "封装图片Board矩形不存在");
   const auto& rectangle = *board->second;
@@ -50,10 +51,6 @@ std::vector<FootprintKeepoutIR> project_footprint_image(const DisaFootprintImage
   catch (const std::exception& error) { return reject("INVALID_DISA_GEOMETRY", error.what()); }
   if (rectangle.rotation != 0 || rectangle_has_chamfer(rectangle))
     return reject("TARGET_SEMANTICS_UNCONFIRMED", "封装图片旋转或倒角Board的变换语义尚未取证");
-  if (std::none_of(records.polygons.begin(), records.polygons.end(),
-      [&](const auto& polygon) { return polygon.id == image.sources.front(); }))
-    return reject("UNSUPPORTED_DISA_OBJECT_TYPE", "封装图片Source仅支持已取证的Polygon2D");
-
   // 已取证Source为全局坐标且与Board等框；再次按Board拟合会移动已有图片几何。
   auto projected_bytes = projected_identity_bytes;
   const auto first_diagnostic = diagnostics.size();
@@ -63,6 +60,32 @@ std::vector<FootprintKeepoutIR> project_footprint_image(const DisaFootprintImage
   for (auto index = first_diagnostic; index < diagnostics.size(); ++index)
     diagnostics[index].path = path;
   if (pieces.empty()) return {};
+  if (image.sources.size() > 1) {
+    try {
+      std::size_t work = kGeometryMaxWork;
+      std::vector<DisaFaceGeometry> faces;
+      for (const auto& source : image.sources)
+        faces.push_back(sample_disa_face(source, records, maps, max_segments, work));
+      auto polygons = font_face_boolean(faces, std::nullopt, max_segments, work);
+      auto prototype = pieces.front();
+      pieces.clear();
+      for (auto& polygon : polygons) {
+        const auto bytes = image.id.size() * 3 + image.layer.size() * 2 + 512 + polygon.size() * 256;
+        if (bytes > 128U * 1024U * 1024U - projected_bytes)
+          throw GeometryResourceLimit("图片分片复制超过128MiB预算");
+        projected_bytes += bytes;
+        auto piece = prototype;
+        piece.shape = "Polygon"; piece.center = {}; piece.radius = 0;
+        piece.outline = std::move(polygon);
+        // 每个分片使用独立稳定标识，全部绑定原图片对象。
+        piece.source_stamp = derived_stamp(prototype.source_stamp, "image-" + std::to_string(pieces.size()));
+        pieces.push_back(std::move(piece));
+      }
+    } catch (const GeometryUnsupported& error) { return reject("TARGET_SEMANTICS_UNCONFIRMED", error.what()); }
+      catch (const GeometryPrecisionLimit& error) { return reject("TARGET_PRECISION_LIMIT", error.what()); }
+      catch (const GeometryResourceLimit& error) { return reject("RESOURCE_LIMIT_EXCEEDED", error.what()); }
+      catch (const std::exception& error) { return reject("INVALID_FOOTPRINT_GEOMETRY", error.what()); }
+  }
   Point2D low{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()};
   Point2D high{-low.x, -low.y};
   const auto include = [&](Point2D point) {

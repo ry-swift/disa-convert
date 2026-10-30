@@ -3,6 +3,7 @@
 #include "disa_curve_closure.hpp"
 #include "disa_symbol_ellipse.hpp"
 #include "disa_rectangle_geometry.hpp"
+#include "disa_symbol_fill.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -13,6 +14,7 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
   SymbolGraphic graphic;
   bool approximated = false;
   bool point_stroke = false;
+  TextGlyphs fill_polygons;
   try {
     const auto arc_graphic = [](const DisaSymbolArcRecord& arc) {
       SymbolGraphic g;
@@ -122,6 +124,10 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
       normalize_curve_closure(graphic.points, source.shape, maps, work);
       validate_target_polyline(graphic.points);
     }
+    fill_polygons = project_symbol_fill(source, maps, max_curve_segments);
+  } catch (const GeometryUnsupported& e) {
+    if (diagnostics) diagnostics->push_back({"blocking", "TARGET_SEMANTICS_UNCONFIRMED", e.what(), path});
+    return std::nullopt;
   } catch (const GeometryPrecisionLimit& e) {
     if (diagnostics) diagnostics->push_back({"blocking", "TARGET_PRECISION_LIMIT", e.what(), path});
     return std::nullopt;
@@ -156,6 +162,7 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     const bool transparent = source.fill_color.size() == 4 && source.fill_color[3] == 0;
     fill.type = source.fill_visible == false || source.fill_style == "None" || transparent ? "none" : "outline";
     if (fill.type != "none") fill.color = source.fill_color;
+    fill.polygons = std::move(fill_polygons);
     graphic.fill = std::move(fill);
   } else graphic.fill = FillStyle{.type = "none", .color = {}};
   if (point_stroke) {

@@ -199,7 +199,7 @@ def verify_keepout_fields(tree, footprint, objects):
     glyph_sources = set()
     for ref in footprint.findall('Shapes'):
         source = objects[ref.text.strip()]
-        if source.tag == 'FootprintText' and subset_for(objects.get(source.findtext('Text')), objects) is not None:
+        if source.tag in ('FootprintText', 'FootprintAttribute') and subset_for(objects.get(source.findtext('Text')), objects) is not None:
             if source.findtext('ID') in glyph_sources:
                 continue
             glyph_sources.add(source.findtext('ID'))

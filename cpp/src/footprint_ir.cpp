@@ -308,9 +308,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
           if (definition) text.align = definition->align.empty() ? "Center" : definition->align;
           try {
             if (text_record->second->glyphs) {
-              if (attr->second->source_type != "FootprintText" || !detail::footprint_fill_layer(attr->second->layer)) {
+              if (!detail::footprint_fill_layer(attr->second->layer)) {
                 diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-                    "属性内嵌字形或此字形填充层尚无等价投影", "$.FootprintText." + attr->second->id));
+                    "此字形填充层尚无等价投影", "$." + attr->second->source_type + "." + attr->second->id));
                 continue;
               }
               text.effects = TextEffects{.glyphs = text_record->second->glyphs};
@@ -322,9 +322,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                   throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
                 projected_identity_bytes += cost;
               }
-              for (const auto& polygon : *text_record->second->glyphs)
+              if (attr->second->value_visible) for (const auto& polygon : *text_record->second->glyphs)
                 footprint.keepouts.push_back({.id = attr->second->id, .source_stamp = text.source_stamp,
-                    .layer = attr->second->layer, .outline = polygon, .region_type = "Fill", .source_type = "FootprintText"});
+                    .layer = attr->second->layer, .outline = polygon, .region_type = "Fill", .source_type = attr->second->source_type});
             } else text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
                 text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only);
             if (text.font_size > 0 && text.effects && text.effects->font) {

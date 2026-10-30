@@ -13,7 +13,6 @@ from verify_disa_semantics import verify
 
 REPO = Path(__file__).resolve().parent.parent
 GAPS = {'EnumElectricalType': {'Ground', 'Terminator'},
-        'EnumFillStyle': {'RightSlash', 'Grid', 'VerticalLine', 'DiagonalGrid', 'TransverseLine', 'LeftSlash'},
         'EnumSymbolPurpose': {'DifferentialPairs', 'OffPageConnector', 'Short', 'Block'}}
 
 

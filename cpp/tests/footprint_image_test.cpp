@@ -103,8 +103,9 @@ void unsupported_controls_and_geometry_stay_blocked() {
   rejected(source(false, "<KeepRatio>true</KeepRatio><Mirror>false</Mirror>"), "比例锁缺证不能忽略标记");
   rejected(source(false, "<Mirror>false</Mirror>"), "缺少比例声明不能擅自补默认值");
   rejected(source(false, "<KeepRatio>false</KeepRatio><Mirror>false</Mirror>", ""), "Source至少一项");
-  rejected(source(false, "<KeepRatio>false</KeepRatio><Mirror>false</Mirror>",
-                  "<Source>face</Source><Source>face</Source>"), "多Source合并规则缺证时不能默默合并");
+  require(!has_blocking_footprint_diagnostic(parse_disa_footprint_package_xml(source(false,
+      "<KeepRatio>false</KeepRatio><Mirror>false</Mirror>", "<Source>face</Source><Source>face</Source>"))),
+      "重复Source应按真实面并集合并");
   rejected(source(false, "<KeepRatio>false</KeepRatio><Mirror>false</Mirror>", "<Source>face</Source>", 4),
            "Source与Board不等框不能猜变换");
   auto rotated = source();
@@ -121,10 +122,10 @@ void unsupported_controls_and_geometry_stay_blocked() {
   const auto package = parse_disa_footprint_package_xml(donut);
   require(has_blocking_footprint_diagnostic(package) &&
       std::any_of(package.diagnostics.begin(), package.diagnostics.end(), [](const auto& diagnostic) {
-        return diagnostic.code == "UNSUPPORTED_DISA_OBJECT_TYPE";
+        return diagnostic.code == "TARGET_SEMANTICS_UNCONFIRMED";
       }) && std::none_of(package.diagnostics.begin(), package.diagnostics.end(), [](const auto& diagnostic) {
         return diagnostic.code == "INVALID_DISA_REFERENCE_TYPE";
-      }), "合法但未支持的Face2D图片不得误报为源引用类型错误");
+      }), "Donut图片与画框不等框须阻断变换，不能误报源引用类型错误");
 }
 }  // namespace
 

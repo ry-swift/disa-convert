@@ -29,7 +29,7 @@ def footprint_font_source():
 def footprint_attribute_source():
     declarations = '<FontDefinition><ID>f</ID><FontFamily>default</FontFamily><Weight>0.1</Weight><Width>0.6</Width><Italic>true</Italic><Align>TopLeft</Align></FontDefinition>'
     for index, value in enumerate(('FIRST', 'SECOND'), 1):
-        key_visible = ' true ' if index == 2 else ' 0 '
+        key_visible = ' false ' if index == 2 else ' 0 '
         declarations += f'<Text2D><ID>t{index}</ID><FontDefinition>f</FontDefinition><FontSize>{index}</FontSize>'
         declarations += f'<Text>{value}</Text><OriginPoint><X>{index}</X><Y>{index * 2}</Y></OriginPoint></Text2D>'
         declarations += f'<FootprintAttribute><ID>a{index}</ID><Key>Designator</Key><Value>{value}</Value><Text>t{index}</Text>'

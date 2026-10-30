@@ -82,6 +82,8 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     actual_hidden = "hide" in actual if footprint else bool(effects and "hide" in effects[0])
     from verify_embedded_fonts import subset_for
     if subset_for(text, objects) is not None:
+        if actual[0] in ('name', 'number'):
+            return  # 引脚原生标签由符号级显示开关隐藏，逐单元检查负责核对该开关。
         if not actual_hidden:
             raise ValueError('内嵌字形的原生文字必须隐藏')
         return  # 字体精确参数及实际字形由逐对象语义和面覆盖独立核验。

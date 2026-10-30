@@ -4,6 +4,7 @@
 #include "disa_symbol_ellipse.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "disa_ring_edge_index.hpp"
+#include "disa_stroke_face.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -64,7 +65,7 @@ std::vector<Point2D> sample_loop(const std::string& ref, const DisaFootprintReco
   } else if (const auto stroke = std::find_if(records.strokes.begin(), records.strokes.end(),
                  [&](const auto& item) { return item.id == ref; }); stroke != records.strokes.end()) {
     const auto line = maps.line_segments.find(stroke->curve);
-    if (line == maps.line_segments.end()) throw std::runtime_error("当前区域Stroke仅支持直线胶囊边界");
+    if (line == maps.line_segments.end()) throw GeometryUnsupported("此Stroke曲线的偏移面尚无等价证明");
     if (!std::isfinite(stroke->width) || stroke->width <= 0) throw std::runtime_error("Stroke宽度必须为正有限值");
     const auto a = line->second->start, b = line->second->end;
     const auto angle = std::atan2(b.y - a.y, b.x - a.x), radius = stroke->width / 2;
@@ -199,6 +200,12 @@ DisaFaceGeometry sample_disa_face(const std::string& ref, const DisaFootprintRec
     const DisaSymbolMaps& maps, std::size_t max_segments, std::size_t& work) {
   validate_geometry_segments(max_segments);
   DisaFaceGeometry face;
+  const auto stroke = std::find_if(records.strokes.begin(), records.strokes.end(), [&](const auto& item) { return item.id == ref; });
+  if (stroke != records.strokes.end() && maps.arcs.contains(stroke->curve)) {
+    face = arc_stroke_face(*maps.arcs.at(stroke->curve), stroke->width, max_segments);
+    validate_disa_face(face, work);
+    return face;
+  }
   if (const auto polygon = std::find_if(records.polygons.begin(), records.polygons.end(),
           [&](const auto& item) { return item.id == ref; }); polygon != records.polygons.end()) {
     face.outline = sample_loop(polygon->outline, records, maps, max_segments, work, face.approximated, face.seams_normalized, true);

@@ -74,7 +74,6 @@ def run_image_cases(directory, convert, rejected_tree, cli):
         'mirror': base.replace('<Mirror>false</Mirror>', '<Mirror>true</Mirror>'),
         'ratio': base.replace('<KeepRatio>false</KeepRatio>', '<KeepRatio>true</KeepRatio>'),
         'frame': base.replace('<Width>4</Width>', '<Width>4.2</Width>', 1),
-        'many-source': base.replace('<Source>face</Source>', '<Source>face</Source><Source>face</Source>'),
         'no-source': base.replace('<Source>face</Source>', ''),
         'frame-rotation': base.replace('<ID>board</ID>', '<ID>board</ID><Rotation>0.25</Rotation>'),
     }

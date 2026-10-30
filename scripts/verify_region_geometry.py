@@ -224,10 +224,11 @@ def _subtract(outer, holes):
 
 
 def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 - REFERENCE_ERROR,
-                    source_faces=None, xor_ring=None, union_sources=False):
+                    source_faces=None, xor_ring=None, union_sources=False, intersection_rings=None):
     """顶点和交点切成线性条带后比较区间并集，检测漏片、补洞和重叠。"""
     faces = source_faces or [(outer, holes)]
     rings = [ring for outside, inside in faces for ring in (outside, *inside)]
+    rings.extend(intersection_rings or [])
     if xor_ring is not None:
         rings.append(xor_ring)
     edges = _edges([*rings, *targets])
@@ -249,6 +250,7 @@ def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 
     budget = [8000000]
     sources = [(PolygonProfiles([outside]), PolygonProfiles(inside)) for outside, inside in faces]
     xor_profiles = PolygonProfiles([xor_ring] if xor_ring is not None else [])
+    mask_profiles = PolygonProfiles(intersection_rings or [])
     target_profiles = PolygonProfiles(targets)
     values = sorted(xs)
     def profiles_for(low, high):
@@ -259,6 +261,8 @@ def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 
             source_intervals = [interval for outside, inside in sources
                                 for interval in _subtract(outside.intervals(x, budget), inside.intervals(x, budget))]
             expected = _union(source_intervals)
+            if intersection_rings is not None:
+                expected = _subtract(expected, _subtract(expected, mask_profiles.intervals(x, budget)))
             if xor_ring is not None:
                 rectangle = xor_profiles.intervals(x, budget)
                 expected = _union(_subtract(expected, rectangle) + _subtract(rectangle, expected))
@@ -266,18 +270,18 @@ def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 
             actual = _union(intervals)
             profiles.append(difference_intervals(expected, actual))
             source_overlap = sum(b - a for a, b in source_intervals) - sum(b - a for a, b in expected)
-            if union_sources or xor_ring is not None:
+            if union_sources or xor_ring is not None or intersection_rings is not None:
                 source_overlap = 0
             if abs(sum(b - a for a, b in intervals) - sum(b - a for a, b in actual) - source_overlap) > 0.0003:
                 raise ValueError("区域分片相互重叠")
         return profiles
     for low, high in zip(values, values[1:]):
-        for index in (*[p for pair in sources for p in pair], xor_profiles, target_profiles):
+        for index in (*[p for pair in sources for p in pair], xor_profiles, mask_profiles, target_profiles):
             index.advance(low)
         profiles = profiles_for(low, high) if high - low >= 1e-9 else None
         if profiles is None or [row[2] for row in profiles[0]] != [row[2] for row in profiles[1]]:
             # 极窄条带或浮点截面出现拓扑歧义时，精确重算局部交点与截面，不略过任何面积。
-            candidates = [edge for index in (*[p for pair in sources for p in pair], xor_profiles, target_profiles)
+            candidates = [edge for index in (*[p for pair in sources for p in pair], xor_profiles, mask_profiles, target_profiles)
                           for edge in index.strip_edges(low, high)]
             for a, b in exact_substrips(low, high, candidates, budget):
                 verify_difference_strip(a, b, *profiles_for(a, b), source_index,
@@ -323,8 +327,9 @@ def verify_face(boundaries, polygon, objects, polygon_fill=False):
                         curved=True, curved_tolerance=0.001 - reference_error)
         return
     if polygon.tag == "Stroke":
-        outer = source_outline(polygon.findtext("ID"), objects, reference_error=reference_error)
-        verify_coverage(outer, [], [native_polygon(boundary) for boundary in boundaries],
+        from verify_stroke_face import stroke_rings
+        outer, holes = stroke_rings(polygon, objects, reference_error)
+        verify_coverage(outer, holes, [native_polygon(boundary) for boundary in boundaries],
                         curved=True, curved_tolerance=0.001 - reference_error)
         return
     if polygon.tag != "Polygon2D":

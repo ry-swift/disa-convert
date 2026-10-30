@@ -18,6 +18,10 @@ class GeometryPrecisionLimit : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
 };
+class GeometryUnsupported : public std::runtime_error {
+ public:
+  using std::runtime_error::runtime_error;
+};
 struct ArcAngles {
   double start;
   double sweep;

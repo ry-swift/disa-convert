@@ -101,6 +101,7 @@ struct DisaSymbolShapeRecord {
   std::optional<bool> fill_visible;
   std::vector<double> line_color;
   std::vector<double> fill_color;
+  std::optional<double> fill_line_width;
 };
 
 struct DisaSymbolLineSegmentRecord {

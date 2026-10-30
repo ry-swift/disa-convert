@@ -204,6 +204,9 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
             for p in properties:
                 attribute = source_properties.get(p[1])
                 expected_hidden = not visible(attribute) if attribute is not None else non_component or p[1] in ("Footprint", "Datasheet")
+                from verify_embedded_fonts import subset_for
+                if attribute is not None and subset_for(objects.get(attribute.findtext('Text')), objects) is not None:
+                    expected_hidden = True
                 effects = children(p, "effects")
                 if bool(effects and "hide" in effects[0]) != expected_hidden:
                     raise ValueError("单部件属性可见性与源属性或默认值不一致")
@@ -217,7 +220,8 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
             if text is None:
                 expected_texts.append((value, 0.0, 0.0, 0.0, not visible(attribute)))
             else:
-                expected_texts.append(source_text(text, value, not visible(attribute)))
+                from verify_embedded_fonts import subset_for
+                expected_texts.append(source_text(text, value, not visible(attribute) or subset_for(text, objects) is not None))
         for obj in refs:
             if obj.tag in ("SymbolText", "Text2D"):
                 text = objects[obj.findtext("Text")] if obj.tag == "SymbolText" else obj
@@ -227,14 +231,17 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
             for reference in p.findall('Attribute'):
                 attribute = objects[reference.text.strip()]
                 text = objects.get(attribute.findtext('Text'))
-                expected_texts.append(source_text(text, attribute.findtext('Value', ''), not visible(attribute))
+                from verify_embedded_fonts import subset_for
+                expected_texts.append(source_text(text, attribute.findtext('Value', ''), not visible(attribute) or subset_for(text, objects) is not None)
                                       if text is not None else (attribute.findtext('Value', ''), 0., 0., 0., not visible(attribute)))
             if p.findtext("PinVisible", "true").strip() in ("false", "0"):
                 continue
             for field in modes:
                 attribute, value = label(p, field)
                 if modes[field] and value and visible(attribute):
-                    expected_texts.append(source_text(objects[attribute.findtext("Text")], value))
+                    from verify_embedded_fonts import subset_for
+                    text = objects[attribute.findtext('Text')]
+                    expected_texts.append(source_text(text, value, subset_for(text, objects) is not None))
         if Counter(expected_texts) != Counter(native_text(t) for t in children(unit, "text")):
             raise ValueError("逐单元文本、位置或可见性归属错误")
     if len(parts) > 1:
@@ -298,11 +305,14 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             objects = {n.findtext("ID"): n for n in root if n.findtext("ID")}
             from verify_drawing import drawing_objects, verify_symbol_purpose
             objects = drawing_objects(symbol, objects)
-            verify_symbol_purpose(target, symbol, symbol_parts(symbol, objects), objects)
+            semantic_prefix = verify_semantic_properties(target, root, symbol)
+            from verify_symbol_fill import geometry_view
+            geometry_target = geometry_view(target, objects, semantic_prefix)
+            verify_symbol_purpose(geometry_target, symbol, symbol_parts(symbol, objects), objects)
             from verify_chamfer_graphics import verify_symbol_chamfers
-            verify_symbol_chamfers(target, symbol_parts(symbol, objects), objects)
+            verify_symbol_chamfers(geometry_target, symbol_parts(symbol, objects), objects)
             from verify_arc_graphics import verify_symbol_arcs
-            verify_symbol_arcs(target, symbol_parts(symbol, objects), objects)
+            verify_symbol_arcs(geometry_target, symbol_parts(symbol, objects), objects)
             pins = [objects[ref.text.strip()] for part in symbol_parts(symbol, objects) for ref in part.findall("Shapes")
                     if ref.text and objects[ref.text.strip()].tag == "Pin"]
             native_pins = [p for unit in children(target, "symbol") for p in children(unit, "pin")]
@@ -311,7 +321,6 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             numbers = [objects[p.findtext("PinNumber")].findtext("Value", "") for p in pins if p.findtext("PinNumber")]
             if len(numbers) == len(pins) and Counter(numbers) != Counter(one(p, "number")[1] for p in native_pins):
                 raise ValueError("源与目标引脚编号不一致")
-            semantic_prefix = verify_semantic_properties(target, root, symbol)
             check_symbol_units(target, symbol, objects, semantic_prefix)
             verify_pin_types(pins, native_pins, objects)
             verify_symbol_font_thickness(target, symbol, objects)

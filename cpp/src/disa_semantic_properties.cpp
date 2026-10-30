@@ -52,7 +52,7 @@ std::string text(const DisaXmlDocument& doc, std::size_t node) {
   return first == result.npos ? "" : result.substr(first, result.find_last_not_of(" \r\n\t") - first + 1);
 }
 bool has_values(const SemanticObject& object) {
-  return object.depth || object.fill_line_width || object.pin_color || !object.tolerances.empty() ||
+  return object.depth || object.fill_line_width || object.fill_style || object.pin_color || !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
       object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose || object.attachment ||
       object.symbol_structure || !object.pin_attributes.empty() || !object.text_definition.empty();
@@ -160,6 +160,10 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
           .fill_line_width = disa_xml_number(doc, node, "FillLineWidth"),
           .pin_color = disa_xml_text(doc, node, "PinColor"),
           .tolerances = read_disa_tolerances(doc, node)};
+      if (object.source_type == "SymbolShape") {
+        const auto style = disa_xml_text(doc, node, "FillStyle");
+        if (style && *style != "None" && *style != "Solid") object.fill_style = style;
+      }
       if (object.source_type == "Symbol") {
         const auto purpose = disa_xml_text(doc, node, "Purpose");
         if (purpose == "Drawing" || purpose == "Netflag" || purpose == "Netport") object.purpose = purpose;
@@ -240,7 +244,8 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
         consume(attachment_source_budget, part.name.size() + (part.mode ? part.mode->size() : 0));
         for (const auto& ref : part.shapes) consume(attachment_source_budget, ref.size());
       }
-      if (object.source_type == "SymbolText" || object.source_type == "FootprintText") {
+      if (object.source_type == "SymbolText" || object.source_type == "FootprintText" ||
+          object.source_type == "SymbolAttribute" || object.source_type == "FootprintAttribute") {
         const auto source = ids.find(disa_xml_text(doc, node, "Text").value_or(""));
         if (source != ids.end() && embedded_fonts.matches(source->second))
           object.text_definition = embedded_fonts.definition(source->second);
@@ -260,7 +265,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
       for (const auto& ref : references(doc, node, work))
         if (const auto found = ids.find(ref); found != ids.end()) pending.push_back(found->second);
     }
-    if (std::any_of(properties.objects.begin(), properties.objects.end(), [](const auto& item) { return !item.text_definition.empty(); }))
+    if (std::any_of(properties.objects.begin(), properties.objects.end(), [](const auto& item) { return !item.text_definition.empty() || item.fill_style; }))
       for (auto& item : graphic_owners) properties.objects.push_back(std::move(item));
     while (std::any_of(business_keys.begin(), business_keys.end(), [&](const auto& key) {
       return key == properties.prefix || key.starts_with(properties.prefix + "/");
@@ -327,6 +332,7 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
         });
     if (object.depth) emit(base + "Depth", precise(*object.depth));
     if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
+    if (object.fill_style) emit(base + "FillStyle", *object.fill_style);
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);
     if (object.purpose) emit(base + "Purpose", *object.purpose);
     if (object.attachment) {

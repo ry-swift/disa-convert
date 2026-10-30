@@ -78,7 +78,7 @@ std::optional<SExprNode> stroke(const std::optional<StrokeStyle>& value) {
 
 std::optional<SExprNode> fill(const std::optional<FillStyle>& value) {
   if (!value || (!value->type && value->color.empty())) return std::nullopt;
-  if (value->type == "none" || (value->color.size() == 4 && value->color[3] == 0))
+  if (value->polygons || value->type == "none" || (value->color.size() == 4 && value->color[3] == 0))
     return list({symbol("fill"), list({symbol("type"), symbol("none")})});
   std::vector<SExprNode> items{symbol("fill")};
   if (value->type) items.push_back(list({symbol("type"), symbol(*value->type)}));
@@ -175,28 +175,44 @@ SExprNode pin(const PinIR& value, const std::string& path, std::vector<detail::S
   return list(std::move(items));
 }
 
-SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned_numbers,
+void glyphs(std::vector<SExprNode>& items, const std::optional<TextEffects>& fx, const std::string& type,
+            const std::string& id, const std::string& path, std::vector<detail::SemanticBinding>& bindings,
+            std::size_t& budget, bool hidden = false) {
+  if (!fx || !fx->glyphs) return;
+  const bool transparent = fx->font && fx->font->color.size() == 4 && fx->font->color[3] == 0;
+  for (const auto& polygon : *fx->glyphs) {
+    const auto bytes = id.size() * 3 + 512 + polygon.size() * 256;
+    if (bytes > budget) throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
+    budget -= bytes;
+    if (hidden || fx->hidden == true || transparent) continue;
+    SymbolGraphic glyph{.kind = "polyline", .points = polygon,
+        .stroke = StrokeStyle{.width = 0, .type = "solid", .visible = false, .color = {0, 0, 0, 0}},
+        .fill = FillStyle{.type = "outline", .color = fx->font ? fx->font->color : std::vector<double>{}}};
+    record_binding(bindings, type, id, item_path(path, items.size()));
+    items.push_back(graphic({.kind = "polyline", .graphic = std::move(glyph)}));
+  }
+}
+
+SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_properties, bool positioned_names, bool positioned_numbers,
                const std::string& path, std::vector<detail::SemanticBinding>& bindings, std::size_t& glyph_budget) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
+  if (root_properties) for (const auto& entry : *root_properties)
+    glyphs(items, entry.effects, "SymbolAttribute", entry.source_id, path, bindings, glyph_budget, entry.hidden == true);
   for (const auto& entry : value.graphics) {
     record_binding(bindings, entry.source_type, entry.source_id, item_path(path, items.size()));
     items.push_back(graphic(entry));
-    const auto& fx = entry.graphic.effects;
-    if (fx && fx->glyphs) {
-      for (const auto& polygon : *fx->glyphs) {
-        const auto bytes = entry.source_id.size() * 3 + 512 + polygon.size() * 256;
-        if (bytes > glyph_budget) throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
-        glyph_budget -= bytes;
-      }
-    }
-    const bool transparent = fx && fx->font && fx->font->color.size() == 4 && fx->font->color[3] == 0;
-    if (fx && fx->glyphs && fx->hidden != true && !transparent) for (const auto& polygon : *fx->glyphs) {
-      SymbolGraphic glyph{.kind = "polyline", .points = polygon,
+    const auto& pattern = entry.graphic.fill;
+    if (pattern && pattern->polygons) for (const auto& polygon : *pattern->polygons) {
+      const auto bytes = entry.source_id.size() * 3 + 512 + polygon.size() * 256;
+      if (bytes > glyph_budget) throw detail::GeometryResourceLimit("填充投影复制超过128MiB预算");
+      glyph_budget -= bytes;
+      SymbolGraphic piece{.kind = "polyline", .points = polygon,
           .stroke = StrokeStyle{.width = 0, .type = "solid", .visible = false, .color = {0, 0, 0, 0}},
-          .fill = FillStyle{.type = "outline", .color = fx->font ? fx->font->color : std::vector<double>{}}};
+          .fill = FillStyle{.type = "outline", .color = pattern->color}};
       record_binding(bindings, entry.source_type, entry.source_id, item_path(path, items.size()));
-      items.push_back(graphic({.kind = "polyline", .graphic = std::move(glyph)}));
+      items.push_back(graphic({.kind = "polyline", .graphic = std::move(piece)}));
     }
+    glyphs(items, entry.graphic.effects, entry.source_type, entry.source_id, path, bindings, glyph_budget);
   }
   // 子单元只含图形；部件属性按源位置输出普通文本。
   for (const auto& entry : value.properties) {
@@ -207,7 +223,9 @@ SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned
       text.effects->hidden = true;
     }
     record_binding(bindings, "SymbolAttribute", entry.source_id, item_path(path, items.size()));
+    const auto fx = text.effects;
     items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
+    glyphs(items, fx, "SymbolAttribute", entry.source_id, path, bindings, glyph_budget);
   }
   for (const auto& source_pin : value.pins) for (const auto& attribute : source_pin.attributes) {
     SymbolGraphic text;
@@ -218,7 +236,9 @@ SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned
       text.effects->hidden = true;
     }
     record_binding(bindings, "SymbolAttribute", attribute.source_id, item_path(path, items.size()));
+    const auto fx = text.effects;
     items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
+    glyphs(items, fx, "SymbolAttribute", attribute.source_id, path, bindings, glyph_budget);
   }
   for (const auto& entry : value.pins) items.push_back(pin(entry, item_path(path, items.size()), bindings));
   for (const auto& entry : value.pins) {
@@ -230,6 +250,7 @@ SExprNode unit(const SymbolUnitIR& value, bool positioned_names, bool positioned
       g.kind = "text"; g.value = text; g.at = at; g.effects = text_effects;
       record_binding(bindings, "SymbolAttribute", source_id, item_path(path, items.size()));
       items.push_back(graphic({.kind = "text", .graphic = std::move(g)}));
+      glyphs(items, text_effects, "SymbolAttribute", source_id, path, bindings, glyph_budget);
     };
     if (positioned_names) label(entry.name, entry.name_at, entry.name_effects, entry.name_source_id);
     if (positioned_numbers) label(entry.number, entry.number_at, entry.number_effects, entry.number_source_id);
@@ -257,7 +278,8 @@ SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::si
   for (const auto& entry : value.units) {
     if (entry.source_subpart)
       record_binding(bindings, "SubPart", std::to_string(*entry.source_subpart), item_path("$", items.size()));
-    items.push_back(unit(entry, value.pin_names && value.pin_names->hidden == true,
+    items.push_back(unit(entry, &entry == &value.units.front() ? &value.properties : nullptr,
+                        value.pin_names && value.pin_names->hidden == true,
                         value.pin_numbers && value.pin_numbers->hidden == true,
                         item_path("$", items.size()), bindings, glyph_budget));
   }

@@ -68,6 +68,9 @@ def _verify_style(native, source):
     filled = (source.findtext("FillStyle", "None") != "None" and
               source.findtext("FillVisible", "true").strip() not in ("false", "0") and
               not fill_color.upper().endswith("00"))
+    from verify_symbol_fill import patterned
+    if patterned(source):
+        filled = False
     fill = one(native, "fill")
     if one(fill, "type", 2)[1] != ("outline" if filled else "none"):
         raise ValueError("Drawing 填充或可见性被改变")

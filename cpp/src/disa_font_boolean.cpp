@@ -21,7 +21,10 @@ double ordinate(const Edge& edge, double x) {
 }
 
 std::vector<std::vector<Point2D>> font_face_boolean(std::span<const DisaFaceGeometry> faces,
-    const std::optional<std::array<double, 4>>& rectangle, std::size_t max_segments, std::size_t& work) {
+    const std::optional<std::array<double, 4>>& rectangle, std::size_t max_segments, std::size_t& work,
+    std::optional<std::size_t> intersection_begin) {
+  if (intersection_begin && (rectangle || *intersection_begin == 0 || *intersection_begin >= faces.size()))
+    throw std::logic_error("面布尔交集的分组边界非法");
   std::vector<Edge> edges;
   std::vector<double> cuts;
   const auto add = [&](const std::vector<Point2D>& ring, std::size_t owner) {
@@ -73,16 +76,19 @@ std::vector<std::vector<Point2D>> font_face_boolean(std::span<const DisaFaceGeom
     }
     std::sort(crossings.begin(), crossings.end(), [&](const auto* a, const auto* b) { return ordinate(*a, middle) < ordinate(*b, middle); });
     std::vector<bool> inside(faces.size() + 1);
-    std::size_t glyph_count = 0;
+    std::size_t glyph_count = 0, intersection_count = 0;
     for (std::size_t i = 0; i + 1 < crossings.size(); ++i) {
       charge(work);
       const auto owner = crossings[i]->owner;
       inside[owner] = !inside[owner];
       if (owner < faces.size()) {
-        if (inside[owner]) ++glyph_count; else --glyph_count;
+        auto& count = intersection_begin && owner >= *intersection_begin ? intersection_count : glyph_count;
+        if (inside[owner]) ++count; else --count;
       }
       // 先合并全部FontShape，再与矩形异或；负扩展仍保留矩形外的字形部分。
-      if ((glyph_count != 0) == (rectangle && inside.back()) ||
+      const bool filled = intersection_begin ? glyph_count != 0 && intersection_count != 0 :
+          (glyph_count != 0) != (rectangle && inside.back());
+      if (!filled ||
           ordinate(*crossings[i], middle) == ordinate(*crossings[i + 1], middle)) continue;
       std::vector<Point2D> ring;
       for (const auto point : {Point2D{left, ordinate(*crossings[i], left)}, Point2D{right, ordinate(*crossings[i], right)},

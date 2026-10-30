@@ -31,7 +31,7 @@ void blocked(const std::string& source, const std::string& code, bool footprint 
 }
 void no_loss_is_success() {
   require(convert(graphic()).ok, "中性标准符号应成功");
-  blocked(graphic("<FillStyle>Grid</FillStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  require(convert(graphic("<FillStyle>Grid</FillStyle>")).ok, "标准网格填充应输出裁剪后的实际面");
   const auto phantom = convert(graphic("<LineStyle>Phantom</LineStyle>"));
   require(phantom.ok && phantom.exit_code == 0 && phantom.artifacts.size() == 1 &&
       phantom.artifacts.front().content.find("(type dash_dot_dot)") != std::string::npos &&

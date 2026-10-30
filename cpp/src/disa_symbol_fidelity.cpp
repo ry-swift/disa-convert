@@ -29,9 +29,9 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   }
   for (const auto& attribute : package.attributes) {
     const auto text = maps.texts.find(attribute.text);
-    if (text != maps.texts.end() && text->second->glyphs)
+    if (text != maps.texts.end() && text->second->glyphs && text->second->text != attribute.value)
       package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
-          "属性和引脚标签的内嵌字形归属尚未实现", "$.SymbolAttribute." + attribute.id));
+          "属性值与内嵌字形文本不一致，不能以另一文本的字形代替显示", "$.SymbolAttribute." + attribute.id));
   }
   std::unordered_set<std::string> pin_attributes;
   for (const auto& pin : package.pins) {

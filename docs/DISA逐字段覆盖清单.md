@@ -23,11 +23,11 @@
 | 11/22/23 | `Donut.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口 | `test-embedded-fonts.py` |
 | 11/22/23 | `Donut.InnerRadius` | xs:double | 1..1 / 未声明 | 未完成 | 区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口 | `test-embedded-fonts.py` |
 | 11/22/23 | `Donut.OuterRadius` | xs:double | 1..1 / 未声明 | 未完成 | 区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口 | `test-embedded-fonts.py` |
-| 23 | `Drill.DrillArray` | Position2D | 1..unbounded / 未声明 | 未完成 | 单圆孔、精确长圆槽、直角矩形孔；多孔、异形及一般倒角孔阻断，不补铜删孔 | `test-fidelity-readback.py` |
-| 23 | `Drill.DrillFigure` | DrillFigure | 0..1 / 未声明 | 未完成 | 单圆孔、精确长圆槽、直角矩形孔；多孔、异形及一般倒角孔阻断，不补铜删孔 | `test-fidelity-readback.py` |
-| 23 | `Drill.HoleShape` | xs:IDREF | 1..1 / 未声明 | 未完成 | 单圆孔、精确长圆槽、直角矩形孔；多孔、异形及一般倒角孔阻断，不补铜删孔 | `test-fidelity-readback.py` |
+| 23 | `Drill.DrillArray` | Position2D | 1..unbounded / 未声明 | 未完成 | 正文表16限定Circle2D/Rectangle；单圆孔、长圆槽、直角矩形孔已支持，多孔及一般倒角孔仍阻断 | `test-fidelity-readback.py / test-standard-blockers.py` |
+| 23 | `Drill.DrillFigure` | DrillFigure | 0..1 / 未声明 | 未完成 | 正文表16限定Circle2D/Rectangle；单圆孔、长圆槽、直角矩形孔已支持，多孔及一般倒角孔仍阻断 | `test-fidelity-readback.py / test-standard-blockers.py` |
+| 23 | `Drill.HoleShape` | xs:IDREF | 1..1 / 未声明 | 未完成 | 正文表16限定Circle2D/Rectangle；单圆孔、长圆槽、直角矩形孔已支持，多孔及一般倒角孔仍阻断 | `test-fidelity-readback.py / test-standard-blockers.py` |
 | 23 | `Drill.HoleTolerance` | Vector2Dd | 0..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 23 | `Drill.Plated` | xs:boolean | 1..1 / 未声明 | 未完成 | 单圆孔、精确长圆槽、直角矩形孔；多孔、异形及一般倒角孔阻断，不补铜删孔 | `test-fidelity-readback.py` |
+| 23 | `Drill.Plated` | xs:boolean | 1..1 / 未声明 | 未完成 | 正文表16限定Circle2D/Rectangle；单圆孔、长圆槽、直角矩形孔已支持，多孔及一般倒角孔仍阻断 | `test-fidelity-readback.py / test-standard-blockers.py` |
 | 23 | `DrillFigure.Characters` | xs:string | 1..1 / 未声明 | 属性保留 | 12枚举、字符、宽高按孔栈归属保留；不作为孔的制造几何 | `test-standard-enums.py` |
 | 23 | `DrillFigure.DrillFigureType` | Diamond, HexagonY, Triangle, None, Square, EllipseX, Octagon, Circle, EllipseY, Rectangle, HexagonX, Cross | 1..1 / 未声明 | 属性保留 | 12枚举、字符、宽高按孔栈归属保留；不作为孔的制造几何 | `test-standard-enums.py` |
 | 23 | `DrillFigure.Height` | xs:double | 1..1 / 未声明 | 属性保留 | 12枚举、字符、宽高按孔栈归属保留；不作为孔的制造几何 | `test-standard-enums.py` |
@@ -57,12 +57,12 @@
 | 11/22/23 | `FontDefinition.Underline` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形时完整参数保留且不重复排版；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
 | 11/22/23 | `FontDefinition.Weight` | xs:float | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形时完整参数保留且不重复排版；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
 | 11/22/23 | `FontDefinition.Width` | xs:float | 0..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形时完整参数保留且不重复排版；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontSubsetting.FontDefinition` | xs:IDREF | 1..1 / 未声明 | 未完成 | SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontSubsetting.FontShape` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontSubsetting.Height` | xs:double | 1..1 / 未声明 | 未完成 | SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontSubsetting.ID` | xs:ID | 1..1 / 未声明 | 未完成 | SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontSubsetting.Text` | xs:string | 1..1 / 未声明 | 未完成 | SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontSubsetting.Width` | xs:double | 1..1 / 未声明 | 未完成 | SymbolText/FootprintText按Text+FontDefinition唯一匹配；字号缩放后采样、合并多面、保留洞；属性/引脚及弯曲Stroke仍缺口 | `test-embedded-fonts.py` |
+| 11/22/23 | `FontSubsetting.FontDefinition` | xs:IDREF | 1..1 / 未声明 | 未完成 | 普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
+| 11/22/23 | `FontSubsetting.FontShape` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | 普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
+| 11/22/23 | `FontSubsetting.Height` | xs:double | 1..1 / 未声明 | 未完成 | 普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
+| 11/22/23 | `FontSubsetting.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
+| 11/22/23 | `FontSubsetting.Text` | xs:string | 1..1 / 未声明 | 未完成 | 普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
+| 11/22/23 | `FontSubsetting.Width` | xs:double | 1..1 / 未声明 | 未完成 | 普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
 | 23 | `Footprint.ID` | xs:ID | 1..1 / 未声明 | 原生支持/属性保留 | 多封装根及顺序、名称、引用；Mechanical原用途property保留 | `test-standard-structure.py` |
 | 23 | `Footprint.Name` | xs:string | 1..1 / 未声明 | 原生支持/属性保留 | 多封装根及顺序、名称、引用；Mechanical原用途property保留 | `test-standard-structure.py` |
 | 23 | `Footprint.Pad` | xs:IDREF | 0..unbounded / 未声明 | 原生支持/属性保留 | 多封装根及顺序、名称、引用；Mechanical原用途property保留 | `test-standard-structure.py` |
@@ -70,23 +70,23 @@
 | 23 | `Footprint.Shapes` | xs:IDREF | 0..unbounded / 未声明 | 原生支持/属性保留 | 多封装根及顺序、名称、引用；Mechanical原用途property保留 | `test-standard-structure.py` |
 | 23 | `Footprint.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 23 | `FootprintAttribute.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口 | `test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口 | `test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 属性保留 | 只保留声明，不宣称键的可视排版已原生实现 | `test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口 | `test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口 | `test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口 | `test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值、键/值可见声明和文字归属；KeyVisible仅property，内嵌字形仍缺口 | `test-fidelity-readback.py` |
+| 23 | `FootprintAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | false保留；true缺少可证键名排版，必须明确阻断 | `test-standard-blockers.py` |
+| 23 | `FootprintAttribute.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
 | 23 | `FootprintBase.Depth` | xs:double | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 23 | `FootprintBase.ID` | xs:ID | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 23 | `FootprintBase.Layer` | xs:string | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
-| 23 | `FootprintImage.Board` | xs:IDREF | 1..1 / 未声明 | 未完成 | 单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据 | `test-fidelity-readback.py` |
+| 23 | `FootprintImage.Board` | xs:IDREF | 1..1 / 未声明 | 未完成 | 等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据 | `test-image-union.py / test-fidelity-readback.py` |
 | 23 | `FootprintImage.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 23 | `FootprintImage.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据 | `test-fidelity-readback.py` |
-| 23 | `FootprintImage.KeepRatio` | xs:boolean | 1..1 / 未声明 | 未完成 | 单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据 | `test-fidelity-readback.py` |
-| 23 | `FootprintImage.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据 | `test-fidelity-readback.py` |
-| 23 | `FootprintImage.Mirror` | xs:boolean | 1..1 / 未声明 | 未完成 | 单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据 | `test-fidelity-readback.py` |
-| 23 | `FootprintImage.Source` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | 单Polygon Source、显式false控制、正尺寸等框Board子集；多Source/一般变换仍缺证据 | `test-fidelity-readback.py` |
+| 23 | `FootprintImage.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据 | `test-image-union.py / test-fidelity-readback.py` |
+| 23 | `FootprintImage.KeepRatio` | xs:boolean | 1..1 / 未声明 | 未完成 | 等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据 | `test-image-union.py / test-fidelity-readback.py` |
+| 23 | `FootprintImage.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据 | `test-image-union.py / test-fidelity-readback.py` |
+| 23 | `FootprintImage.Mirror` | xs:boolean | 1..1 / 未声明 | 未完成 | 等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据 | `test-image-union.py / test-fidelity-readback.py` |
+| 23 | `FootprintImage.Source` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | 等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据 | `test-image-union.py / test-fidelity-readback.py` |
 | 23 | `FootprintLine.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 23 | `FootprintLine.ID` | xs:ID | 1..1 / 未声明 | 原生支持/有界近似 | 原生或采样曲线，保留层、线宽及闭合身份 | `test-fidelity-readback.py` |
 | 23 | `FootprintLine.Layer` | xs:string | 1..1 / 未声明 | 原生支持/有界近似 | 原生或采样曲线，保留层、线宽及闭合身份 | `test-fidelity-readback.py` |
@@ -160,9 +160,9 @@
 | 11/22/23 | `Rectangle.Position` | Position2D | 1..1 / 未声明 | 未完成 | 图形逐角轮廓已支持；一般圆角/切角孔及部分焊盘角仍缺口；批准的普通等圆角焊盘总界0.005mm | `test-fidelity-readback.py` |
 | 11/22/23 | `Rectangle.Rotation` | xs:double | 1..1 / 未声明 | 未完成 | 图形逐角轮廓已支持；一般圆角/切角孔及部分焊盘角仍缺口；批准的普通等圆角焊盘总界0.005mm | `test-fidelity-readback.py` |
 | 11/22/23 | `Rectangle.Width` | xs:double | 1..1 / 未声明 | 未完成 | 图形逐角轮廓已支持；一般圆角/切角孔及部分焊盘角仍缺口；批准的普通等圆角焊盘总界0.005mm | `test-fidelity-readback.py` |
-| 11/22/23 | `Stroke.Curve` | xs:IDREF | 1..1 / 未声明 | 未完成 | 直线圆帽和正宽点面；弯曲Stroke真实偏移面尚未完成 | `test-embedded-fonts.py` |
-| 11/22/23 | `Stroke.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 直线圆帽和正宽点面；弯曲Stroke真实偏移面尚未完成 | `test-embedded-fonts.py` |
-| 11/22/23 | `Stroke.Width` | xs:double | 1..1 / 未声明 | 未完成 | 直线圆帽和正宽点面；弯曲Stroke真实偏移面尚未完成 | `test-embedded-fonts.py` |
+| 11/22/23 | `Stroke.Curve` | xs:IDREF | 1..1 / 未声明 | 未完成 | 直线、正宽点、半周内圆弧及整周内洞偏移面；开放大弧/退化内偏移/Bezier/椭圆弧仍阻断 | `test-arc-stroke.py / test-standard-blockers.py` |
+| 11/22/23 | `Stroke.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 直线、正宽点、半周内圆弧及整周内洞偏移面；开放大弧/退化内偏移/Bezier/椭圆弧仍阻断 | `test-arc-stroke.py / test-standard-blockers.py` |
+| 11/22/23 | `Stroke.Width` | xs:double | 1..1 / 未声明 | 未完成 | 直线、正宽点、半周内圆弧及整周内洞偏移面；开放大弧/退化内偏移/Bezier/椭圆弧仍阻断 | `test-arc-stroke.py / test-standard-blockers.py` |
 | 22 | `SubPart.Mode` | xs:string | 0..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 22 | `SubPart.Name` | xs:string | 1..1 / 未声明 | 属性保留 | 按声明顺序记录名称、Mode、Shapes及实际单元Target；不承诺目标切换/互换行为 | `test-standard-structure.py` |
 | 22 | `SubPart.Shapes` | xs:IDREF | 0..unbounded / 未声明 | 属性保留 | 按声明顺序记录名称、Mode、Shapes及实际单元Target；不承诺目标切换/互换行为 | `test-standard-structure.py` |
@@ -179,27 +179,27 @@
 | 22 | `SymbolAttachment.Mirror` | xs:boolean | 1..1 / 未声明 | 属性保留 | 附件内容与Board/Mirror/KeepRatio保留并绑定占位框；缺失附件是源问题，占位显示不等于内容丢失 | `test-attachment-readback.py` |
 | 22 | `SymbolAttachment.Source` | BLOB | 1..1 / 未声明 | 属性保留 | 附件内容与Board/Mirror/KeepRatio保留并绑定占位框；缺失附件是源问题，占位显示不等于内容丢失 | `test-attachment-readback.py` |
 | 22 | `SymbolAttribute.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 22 | `SymbolAttribute.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
-| 22 | `SymbolAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
-| 22 | `SymbolAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
-| 22 | `SymbolAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
-| 22 | `SymbolAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
-| 22 | `SymbolAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
-| 22 | `SymbolAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件/引脚附加属性有对应静态文字；键显示、重复键及内嵌字形仍缺口 | `test-standard-structure.py` |
+| 22 | `SymbolAttribute.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
 | 22 | `SymbolBase.Depth` | xs:double | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 22 | `SymbolBase.ID` | xs:ID | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 22 | `SymbolShape.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 22 | `SymbolShape.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.FillLineWidth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 22 | `SymbolShape.FillStyle` | None, RightSlash, Grid, VerticalLine, Solid, DiagonalGrid, TransverseLine, LeftSlash | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.FillVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.LineColor` | RGBA | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.LineStyle` | Phantom, Dash, Dot, Solid, DotDash | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.LineVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.LineWidth` | xs:double | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.Mirror` | xs:boolean | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
-| 22 | `SymbolShape.Shape` | xs:IDREF | 1..1 / 未声明 | 未完成 | 原生线型及None/Solid；Mirror和六种高级Fill仍阻断 | `test-standard-enums.py` |
+| 22 | `SymbolShape.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.FillLineWidth` | xs:double | 1..1 / 未声明 | 有界近似/属性保留 | 图案条带真实线宽且原值保留；Solid按源实心面表达 | `test-symbol-fill.py` |
+| 22 | `SymbolShape.FillStyle` | None, RightSlash, Grid, VerticalLine, Solid, DiagonalGrid, TransverseLine, LeftSlash | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.FillVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.LineColor` | RGBA | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.LineStyle` | Phantom, Dash, Dot, Solid, DotDash | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.LineVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.LineWidth` | xs:double | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.Mirror` | xs:boolean | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
+| 22 | `SymbolShape.Shape` | xs:IDREF | 1..1 / 未声明 | 未完成 | 原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断 | `test-symbol-fill.py / test-standard-enums.py` |
 | 22 | `SymbolText.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 22 | `SymbolText.FillColor` | RGBA | 1..1 / 未声明 | 原生支持/有界近似 | 原生文字或实际内嵌填充面，原文隐藏保留、颜色及来源绑定 | `test-embedded-fonts.py` |
 | 22 | `SymbolText.ID` | xs:ID | 1..1 / 未声明 | 原生支持/有界近似 | 原生文字或实际内嵌填充面，原文隐藏保留、颜色及来源绑定 | `test-embedded-fonts.py` |

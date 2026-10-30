@@ -46,7 +46,7 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
 
 依据用户提供的 DISA 4001.1、4001.11、4001.21、4001.22、4001.23—2025 核对。识别基线为211字段、13组枚举、21个DSYM与24个DFOO根声明；这不代表全部可转换。[逐对象与字段组矩阵](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)分别列出已实现、有界近似、本仓库未完成和目标表达待证明项。
 
-本轮新增模式/同质性、引脚附加属性及NoneElectric/Mechanical用途的文件语义保留；匹配FontSubsetting的普通符号/封装文字可输出真实字形面，支持镜像、旋转、多面/洞及正负扩展反相。源原文与精确字体参数保留，生产字形与独立回读算法分开。仍存在合法标准功能缺口，完整列表和验收见[标准覆盖说明](docs/DISA标准覆盖与缺口.md)及[211字段清单](docs/DISA逐字段覆盖清单.md)。
+已支持模式/同质性、引脚附加属性及NoneElectric/Mechanical用途的文件语义保留；匹配FontSubsetting的普通文字、属性及引脚标签可输出真实字形面，支持镜像、旋转、多面/洞及正负扩展反相。六种图案填充按标准允许的工具间距裁剪实际面；圆弧Stroke支持半周内开放圆弧和带内洞的整周子集。源原文、精确参数及对象归属保留，生产投影与独立回读算法分开。属性键显示尚无可证排版，KeyVisible=true明确阻断。仍有合法标准功能缺口，见[标准覆盖说明](docs/DISA标准覆盖与缺口.md)及[211字段清单](docs/DISA逐字段覆盖清单.md)。
 
 焊盘支持圆、矩形、直线Stroke胶囊原生oval及四角等距直线切角；圆角支持严格circle/oval归约，以及上文限定的0.005mm有界近似。单圆孔、精确长圆槽孔及直角矩形孔分别输出drill type 0/1/3，非圆孔原生栈为slot。非圆层与孔共轴时支持各层及孔中心不同，按真实孔中心或首个正铜形状重基准，以已有offsetX/offsetY保存局部偏移，并按共同局部角处理90°换轴；位置、偏移、角度和尺寸量化合计误差仍不超过0.001mm。Fill保留原有五层静态zone；PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer使用保留源层名的实心fp_poly及带洞分片，来源归属完整保留，不猜subclass编号。DFOO文字使用原生hide/mirror。原始栈类别、孔公差/符号、Keepin与额外区域规则沿用已有property保留精确值和真实对象归属，详见[语义属性合同](docs/C++项目图解.md#11-原生语义属性合同)。非共轴旋转、多孔、一般圆角或切角孔、异形孔、其它一般圆角焊盘与尚无映射的Fill层等仍明确阻断。
 
@@ -60,7 +60,7 @@ ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSoldering
 
 显式PinLength允许零并给出兼容告警，保留点连接；负值和非有限值拒绝。Pin.Rotation须在[-2π,2π]内。独立回读对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 
-FootprintImage支持已取证的静态内嵌几何子集：唯一Polygon2D Source、显式Mirror=false和KeepRatio=false、正尺寸且无旋转/活跃倒角的Rectangle Board，并要求Source全局轮廓与Board等框。复用真实面洞分解，不重复缩放，保留Depth、Layer和Target归属；一般变换和真实坏拓扑继续阻断。SymbolAttachment内容及布局参数已通过既有property保存并绑定占位框，缺失附件仍阻断；占位显示不代表附件内容丢失。
+FootprintImage支持静态内嵌几何子集：多个Polygon2D、Donut及已支持Stroke Source按实际面并集合并，显式Mirror=false和KeepRatio=false，正尺寸且无旋转/活跃倒角的Rectangle Board，并要求Source全局轮廓与Board等框。复用面洞分解，不重复缩放，保留Depth、Layer和Target归属；一般变换和真实坏拓扑继续阻断。SymbolAttachment内容及布局参数已通过既有property保存并绑定占位框，缺失附件仍阻断；占位显示不代表附件内容丢失。
 
 离线工具`scripts/repair_disa_corpus.py`保留原件并生成可审查的DISA副本，只执行有证据的等价规范化，输出原件/副本摘要、逐对象修改及未决清单；它不是生产CLI的XML输出功能。特殊连接Purpose、一般圆角焊盘等仍有缺口，不能宣称全量兼容；Genesis实际消费验收需要目标环境。
 

@@ -39,7 +39,7 @@ def subset_for(text, objects):
 
 
 def embedded_fields(source, objects):
-    if source.tag not in ('SymbolText', 'FootprintText'):
+    if source.tag not in ('SymbolText', 'FootprintText', 'SymbolAttribute', 'FootprintAttribute'):
         return {}
     text = objects.get(source.findtext('Text'))
     subset = subset_for(text, objects)
@@ -67,7 +67,7 @@ def verify_glyph_group(targets, source, objects, uses=1):
     subset = subset_for(text, objects)
     if subset is None:
         raise ValueError('源文字没有内嵌字形')
-    native_texts = [n for n in targets if n[0] in ('text', 'fp_text')]
+    native_texts = [n for n in targets if n[0] in ('text', 'fp_text', 'property')]
     if uses < 1 or len(native_texts) != uses:
         raise ValueError('每次源字形使用必须绑定一个隐藏的原文节点')
     for native in native_texts:
@@ -78,7 +78,7 @@ def verify_glyph_group(targets, source, objects, uses=1):
     for target in targets:
         if any(target is n for n in native_texts):
             continue
-        if source.tag == 'SymbolText':
+        if source.tag in ('SymbolText', 'SymbolAttribute'):
             if target[0] != 'polyline' or one(one(target, 'fill'), 'type')[1] != 'outline':
                 raise ValueError('字形必须输出实心多边形')
             close(one(one(target, 'stroke'), 'width')[1], 0, '字形轮廓宽度', 0)
@@ -110,7 +110,8 @@ def verify_glyph_group(targets, source, objects, uses=1):
                 if one(target, 'subclass')[1:] != [str(v) for v in mapping[:2]] or one(target, 'subclass_des')[1:] != list(mapping[2:]):
                     raise ValueError('字形层归属改变')
                 polygons.append(native_polygon(one(target, 'boundary')))
-    if source.tag == 'SymbolText' and source.findtext('FillColor', '').upper().endswith('00'):
+    if (source.tag in ('SymbolText', 'SymbolAttribute') and source.findtext('FillColor', '').upper().endswith('00') or
+            source.tag.endswith('Attribute') and source.findtext('ValueVisible', 'true').strip() in ('false', '0')):
         if polygons:
             raise ValueError('透明字形不应发布可见面')
         return
@@ -150,7 +151,8 @@ def verify_glyph_group(targets, source, objects, uses=1):
             outer, hole = donut_rings(face, error=error)
             holes = [hole]
         elif face.tag == 'Stroke':
-            outer, holes = source_outline(ref.text.strip(), objects, reference_error=error), []
+            from verify_stroke_face import stroke_rings
+            outer, holes = stroke_rings(face, objects, error)
         else:
             raise ValueError('字形引用不是Face2D')
         faces.append((transform(outer), [transform(h) for h in holes]))
@@ -170,9 +172,13 @@ def verify_glyph_group(targets, source, objects, uses=1):
 def verify_glyph_uses(target, targets, owner, source, objects):
     """逐单元核对复用次数，防止字形面被挪到其它子件。"""
     identity = source.findtext('ID')
-    if source.tag == 'FootprintText':
+    if source.tag in ('FootprintText', 'FootprintAttribute'):
         uses = sum((r.text or '').strip() == identity for r in owner.findall('Shapes'))
-        verify_glyph_group(targets, source, objects, uses)
+        verify_glyph_group([n for n in targets if n[0] != 'property'], source, objects, uses)
+        return
+    if source.tag == 'SymbolAttribute':
+        from verify_attribute_glyphs import verify_attribute_glyphs
+        verify_attribute_glyphs(target, targets, owner, source, objects)
         return
     parts = owner.findall('SubPart')
     units = children(target, 'symbol')

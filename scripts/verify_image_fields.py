@@ -9,15 +9,15 @@ from verify_region_geometry import source_outline, region_reference_error
 
 def verify_image_group(targets, image, objects):
     sources = image.findall("Source")
-    if len(sources) != 1:
-        raise ValueError("独立图片回读只支持唯一二维面Source")
+    if not sources:
+        raise ValueError("图片必须有二维面Source")
     for field in ("Mirror", "KeepRatio"):
         values = image.findall(field)
         if len(values) != 1 or (values[0].text or "").strip() not in ("false", "0"):
             raise ValueError("图片控制字段不属于已取证的静态子集: " + field)
     polygon = objects[(sources[0].text or "").strip()]
     board = objects[image.findtext("Board", "").strip()]
-    if polygon.tag != "Polygon2D" or board.tag != "Rectangle":
+    if board.tag != "Rectangle":
         raise ValueError("图片Source或Board不属于已取证的几何类型")
     width, height, x, y, corners = rectangle_parameters(board)
     angle = float(board.findtext("Rotation", "0"))
@@ -25,22 +25,19 @@ def verify_image_group(targets, image, objects):
     if (width <= 0 or height <= 0 or angle != 0 or not math.isfinite(angle) or
             any(not math.isfinite(value) for value in origin) or x and y and any(corners)):
         raise ValueError("图片画框尺寸、旋转或倒角超出静态子集")
-    reference_error = region_reference_error(polygon, objects)
-    rings = [source_outline(polygon.findtext("Outline", "").strip(), objects,
-                            reference_error=reference_error, explicit_closed=True)]
-    rings += [source_outline((hole.text or "").strip(), objects,
-                             reference_error=reference_error, explicit_closed=True)
-              for hole in polygon.findall("Hole")]
+    from verify_image_union import image_faces, verify_image_union
+    faces = image_faces(image, objects)
+    rings = [ring for outer, holes in faces for ring in [outer, *holes]]
     coordinates = [p for ring in rings for p in ring]
     if not coordinates:
         raise ValueError("图片源面没有有效轮廓")
     bounds = (min(p[0] for p in coordinates), min(p[1] for p in coordinates),
               max(p[0] for p in coordinates), max(p[1] for p in coordinates))
-    outer = rings[0]
-    outer_bounds = [(min(p[axis] for p in outer), max(p[axis] for p in outer)) for axis in (0, 1)]
-    if any(not outer_bounds[axis][0] <= value[axis] <= outer_bounds[axis][1]
-           for ring in rings[1:] for value in ring for axis in (0, 1)):
-        raise ValueError("图片源洞越出外轮廓范围，不能当作无影响轮廓丢弃")
+    for outer, holes in faces:
+        outer_bounds = [(min(p[axis] for p in outer), max(p[axis] for p in outer)) for axis in (0, 1)]
+        if any(not outer_bounds[axis][0] <= value[axis] <= outer_bounds[axis][1]
+               for ring in holes for value in ring for axis in (0, 1)):
+            raise ValueError("图片源洞越出外轮廓范围，不能当作无影响轮廓丢弃")
     expected = origin[0], origin[1] - height, origin[0] + width, origin[1]
     for actual, wanted in zip(bounds, expected):
         close(actual, wanted, "图片源面与画框边界", 0.001)
@@ -62,6 +59,9 @@ def verify_image_group(targets, image, objects):
                for field in boundary[1:]):
             raise ValueError("图片面边界含未核验的附加几何")
     # 复用原生实心面的独立覆盖证明，图片Target仍绑定真实FootprintImage对象。
+    if len(sources) > 1:
+        verify_image_union(targets, image, faces)
+        return
     from verify_region_fields import verify_region_group
     face = ET.Element("FootprintRegion")
     for field, value in (("RegionType", "Fill"), ("Layer", image.findtext("Layer", "")),

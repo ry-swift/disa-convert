@@ -117,7 +117,7 @@ def main():
                         (source(fp, expansion=(-10, -10, -10, -10)), (), 'TARGET_SEMANTICS_UNCONFIRMED'),
                         (source(fp, face='donut'), ('--max-curve-segments', '1'), 'RESOURCE_LIMIT_EXCEEDED'),
                         (source(fp, face='stroke').replace('<Curve>l</Curve>', '<Curve>c</Curve>').replace('</root>',
-                         '<Arc2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius><StartAngle>0</StartAngle><EndAngle>1</EndAngle></Arc2D></root>'), (), 'TARGET_SEMANTICS_UNCONFIRMED')]
+                         '<Arc2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius><StartAngle>0</StartAngle><EndAngle>4</EndAngle></Arc2D></root>'), (), 'TARGET_SEMANTICS_UNCONFIRMED')]
             for raw, options, code in failures:
                 run, status, src, out = convert(raw, fp, options)
                 assert run.returncode != 0 and not status['ok'] and not out.exists(), status

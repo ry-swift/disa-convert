@@ -2,15 +2,16 @@
 
 #include "disa_xml_document.hpp"
 #include "disa_converter/symbol.hpp"
+#include "disa_geometry.hpp"
 #include <map>
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 
 namespace disa_converter::detail {
-class EmbeddedFontUnsupported : public std::runtime_error {
+class EmbeddedFontUnsupported : public GeometryUnsupported {
  public:
-  using std::runtime_error::runtime_error;
+  using GeometryUnsupported::GeometryUnsupported;
 };
 struct EmbeddedText {
   std::vector<std::vector<Point2D>> polygons;

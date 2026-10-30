@@ -50,7 +50,7 @@ constexpr Fields mapped[] = {
     {"Drill", "HoleShape|Plated|DrillArray|HoleTolerance|DrillFigure"},
     {"DrillFigure", "Characters|DrillFigureType|Width|Height"},
     {"FootprintLine", "Layer|Shape|LineWidth|Depth"}, {"FootprintText", "Layer|Text|Depth"},
-    {"FootprintAttribute", "Layer|Key|Value|Text|KeyVisible|ValueVisible|Depth"},
+    {"FootprintAttribute", "Layer|Key|Value|Text|ValueVisible|Depth"},
     {"FootprintRegion", "Layer|RegionType|Shape|ProhibitedOption|Depth"},
     {"FootprintImage", "Layer|Source|Board|Mirror|KeepRatio|Depth"},
 };
@@ -58,6 +58,7 @@ constexpr Fields neutral[] = {
     {"FontDefinition", "CharSpace|LineSpace|Overline|Strikenout|Underline"},
     {"Text2D", "Mirror"}, {"SymbolShape", "Mirror"},
     {"SymbolAttribute", "KeyVisible"},
+    {"FootprintAttribute", "KeyVisible"},
 };
 // 历史转换合同已接受这些字段；未映射内容必须告警，不能误作格式错误。
 constexpr Fields legacy[] = {
@@ -164,8 +165,6 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       }
       if (field->type == "RGBA" && disa_color(doc, parent, name).empty())
         emit("INVALID_DISA_COLOR", "颜色必须为八位 RGBA 十六进制值", child);
-      if (name == "FillStyle" && value != "None" && value != "Solid")
-        emit("TARGET_SEMANTICS_UNCONFIRMED", "目标尚无经证实的填充或线型表达: " + value, child);
       if (owner == "SymbolShape" && name == "LineStyle" && value == "Phantom")
         out.push_back({"warning", "PHANTOM_LINE_STYLE_UNVERIFIED",
             "对象 " + id + ": Phantom 按双点划线 dash_dot_dot 输出；Genesis 导入和显示尚未验证",

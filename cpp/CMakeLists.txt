@@ -79,6 +79,8 @@ add_library(disa_converter_core STATIC
   src/disa_semantic_properties.cpp
   src/disa_structure_semantics.cpp
   src/disa_font_geometry.cpp
+  src/disa_symbol_fill.cpp
+  src/disa_stroke_face.cpp
   src/disa_font_boolean.cpp
   src/disa_text_effects.cpp
   src/disa_semantic_validation.cpp
@@ -212,6 +214,16 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-embedded-fonts.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_standard_enums_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-enums.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_symbol_fill_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-symbol-fill.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_attribute_glyphs_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attribute-glyphs.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_arc_stroke_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-arc-stroke.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_image_union_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-image-union.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_standard_blockers
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-blockers.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pin_name_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pin-name-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pad_approximation_readback

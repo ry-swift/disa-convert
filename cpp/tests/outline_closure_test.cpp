@@ -74,10 +74,10 @@ void real_parameters_and_scope() {
   }
   require(records.arcs.front().start_angle == 2.0834201161438228e-14 &&
       records.line_segments.back().end.x == 2.4993600000000002, "不得改写共享源几何");
-  for (const auto* layer : {"DocumentLayer", "TopSilkscreenLayer"}) {
-    records.lines.front().layer = layer;
-    rejected(records);
-  }
+  records.lines.front().layer = "DocumentLayer";
+  rejected(records);
+  records.lines.front().layer = "TopSilkscreenLayer";
+  converted(records, false);  // 已批准的丝印笔画接缝使用独立告警，不能误作轮廓层规范化。
   records.lines.front().layer = "ComponentOutlineLayer";
   records.arcs.front().start_angle += 1e-10;
   rejected(records);

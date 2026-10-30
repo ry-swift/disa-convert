@@ -148,6 +148,8 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
     diagnostics.push_back({"blocking", "TARGET_PRECISION_LIMIT", error.what(), path});
   } catch (const GeometryResourceLimit& error) {
     diagnostics.push_back({"blocking", "RESOURCE_LIMIT_EXCEEDED", error.what(), path});
+  } catch (const GeometryUnsupported& error) {
+    diagnostics.push_back({"blocking", "TARGET_SEMANTICS_UNCONFIRMED", error.what(), path});
   } catch (const std::exception& error) {
     diagnostics.push_back({"blocking", "INVALID_FOOTPRINT_GEOMETRY", error.what(), path});
   }

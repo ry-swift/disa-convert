@@ -240,7 +240,7 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
       }
       catch (const detail::GeometryResourceLimit& error) { block(package, "RESOURCE_LIMIT_EXCEEDED", error.what(), document->nodes[node].path); }
       catch (const detail::GeometryPrecisionLimit& error) { block(package, "TARGET_PRECISION_LIMIT", error.what(), document->nodes[node].path); }
-      catch (const detail::EmbeddedFontUnsupported& error) { block(package, "TARGET_SEMANTICS_UNCONFIRMED", error.what(), document->nodes[node].path); }
+      catch (const detail::GeometryUnsupported& error) { block(package, "TARGET_SEMANTICS_UNCONFIRMED", error.what(), document->nodes[node].path); }
       catch (const std::exception& error) { block(package, "INVALID_DISA_GEOMETRY", error.what(), document->nodes[node].path); }
     }
     else if (object.type == "SymbolText") package.symbol_texts.push_back(
@@ -301,7 +301,8 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
          .line_visible = detail::disa_xml_bool(*document, node, "LineVisible"),
          .fill_visible = detail::disa_xml_bool(*document, node, "FillVisible"),
          .line_color = detail::disa_color(*document, node, "LineColor"),
-         .fill_color = detail::disa_color(*document, node, "FillColor")});
+         .fill_color = detail::disa_color(*document, node, "FillColor"),
+         .fill_line_width = detail::disa_xml_number(*document, node, "FillLineWidth")});
     else if (object.type == "SymbolAttachment") package.attachments.push_back({
         .id = id, .board = detail::disa_xml_text(*document, node, "Board").value_or(""),
         .source = detail::disa_xml_text(*document, node, "Source").value_or(""),

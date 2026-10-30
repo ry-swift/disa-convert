@@ -149,9 +149,6 @@ EmbeddedText DisaEmbeddedFonts::project(std::size_t text, std::size_t max_segmen
   maps.line_segments = index(records.line_segments); maps.arcs = index(records.arcs);
   maps.polycurves = index(records.polycurves); maps.ellipses = index(records.ellipses);
   maps.elliptic_arcs = index(records.elliptic_arcs); maps.beziers = index(records.beziers); maps.ngons = index(records.ngons);
-  for (const auto& stroke : records.strokes)
-    if (!maps.line_segments.contains(stroke.curve))
-      throw EmbeddedFontUnsupported("弯曲或组合Stroke内嵌字形的偏移面尚未实现");
   EmbeddedText result;
   const auto align = disa_xml_text(doc_, font, "Align").value_or("Center");
   const double dx = align.ends_with("Left") ? 0 : align.ends_with("Right") ? -width : -width / 2;

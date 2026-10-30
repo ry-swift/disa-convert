@@ -35,10 +35,13 @@ def _boolean(value):
 def _expected_fields(active, objects=None):
     result, owners = {}, {}
     from verify_embedded_fonts import embedded_fields
-    glyph_scope = objects is not None and any(embedded_fields(n, objects) for n in active.values())
+    from verify_symbol_fill import patterned
+    glyph_scope = objects is not None and any(embedded_fields(n, objects) or patterned(n) for n in active.values())
     for identity, node in active.items():
         stem = node.tag + "/" + identity.replace("~", "~0").replace("/", "~1")
         fields = structure_fields(node, _boolean)
+        if patterned(node):
+            fields['FillStyle'] = ('string', node.findtext('FillStyle'))
         if objects is not None:
             fields.update(embedded_fields(node, objects))
         if (node.tag == "Symbol" and node.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric") or
