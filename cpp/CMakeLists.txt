@@ -252,6 +252,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attachment-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_netflag_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-netflag-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_gsym_metadata_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-gsym-metadata.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_forward_corpus_tests
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-forward-corpus.py" $<TARGET_FILE:disa-converter>)
     set(DISA_CONVERTER_EXPECT_CLI_RESULT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectCliResult.cmake")

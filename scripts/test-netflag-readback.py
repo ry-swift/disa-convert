@@ -1,4 +1,4 @@
-"""Netflag 文件级用途、引脚数据及独立篡改回读；源与产物只写临时目录。"""
+"""网络用途明确拒绝；普通符号继续覆盖引脚数据与独立篡改回读。"""
 import copy
 import json
 import math
@@ -13,7 +13,7 @@ sys.dont_write_bytecode = True
 from verify_disa_semantics import NS, children, one, read_tree, verify
 
 
-def symbol_source(identity, name=None, purpose='Netflag', pin_name='Pin1', electrical='Input',
+def symbol_source(identity, name=None, purpose='NoneElectric', pin_name='Pin1', electrical='Input',
                   visible=True, explicit=False, collision=False):
     def attribute(suffix, key, value, shown=False):
         return ('<SymbolAttribute><ID>' + identity + '-' + suffix + '</ID><Key>' + escape(key) +
@@ -48,10 +48,6 @@ def symbol(tree, index=0):
     return children(tree, 'symbol')[index]
 
 
-def field(tree, suffix, index=0):
-    return next(prop for prop in children(symbol(tree, index), 'property') if prop[1].endswith(suffix))
-
-
 def pin(tree, index=0):
     return next(pin for unit in children(symbol(tree, index), 'symbol') for pin in children(unit, 'pin'))
 
@@ -62,7 +58,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='disa-netflag-readback-') as temporary:
         directory = Path(temporary)
 
-        def convert(name, objects, purposes=('Netflag',), success=True):
+        def convert(name, objects, purposes=('NoneElectric',), success=True):
             source, output = directory / (name + '.dsym'), directory / (name + '.gsym')
             source.write_text('<root xmlns="' + NS + '">' + objects + '</root>', encoding='utf-8')
             process = subprocess.run([str(cli), 'convert', '--input', str(source), '--output', str(output)],
@@ -73,15 +69,11 @@ def main():
                 assert any(d['code'] == 'TARGET_SEMANTICS_UNCONFIRMED' for d in document['diagnostics']), document
                 assert not output.exists() and not document['artifacts'] and not document['outputFiles'], document
                 return
-            warnings = [d for d in document['diagnostics'] if d['code'] == 'NETFLAG_SEMANTICS_PRESERVED']
-            assert len(warnings) == purposes.count('Netflag') and all(d['severity'] == 'warning' for d in warnings), document
-            assert all('未验证' in d['message'] for d in warnings), document
+            assert not any(d['code'] in ('NETFLAG_SEMANTICS_PRESERVED', 'NETPORT_SEMANTICS_PRESERVED')
+                           for d in document['diagnostics']), document
             assert verify(output, [source])['ok']
             tree = read_tree(output)
             for index, purpose in enumerate(purposes):
-                if purpose == 'Netflag':
-                    assert field(tree, '/Purpose', index)[2] == 'Netflag'
-                    assert field(tree, '/Target', index)[2] == '$'
                 for key in ('in_bom', 'on_board'):
                     assert one(symbol(tree, index), key)[1] == ('yes' if purpose == 'Component' else 'no')
             return source, output, tree
@@ -107,10 +99,8 @@ def main():
         assert native[1] == 'input' and one(native, 'name')[1] == 'Pin1'
         assert one(native, 'number')[1] == '1' and one(native, 'at')[1:] == ['1.25', '-2.5', '90']
         assert one(native, 'length')[1] == '1.75' and 'hide' not in native
-        mutate(default, '用途删除', lambda tree: symbol(tree).remove(field(tree, '/Purpose')))
-        mutate(default, '用途降为元件', lambda tree: field(tree, '/Purpose').__setitem__(2, 'Component'))
-        mutate(default, '根绑定移到子单元', lambda tree: field(tree, '/Symbol/default-s~1~0/Target').__setitem__(
-            2, '$/' + str(symbol(tree).index(children(symbol(tree), 'symbol')[0]))))
+        mutate(default, '内部用途属性重新混入', lambda tree: symbol(tree).append(
+            ['property', 'DISA.Semantics/Symbol/default/Purpose', 'NoneElectric', ['id', '4'], ['effects', 'hide']]))
         for key in ('in_bom', 'on_board'):
             mutate(default, key, lambda tree, key=key: one(symbol(tree), key).__setitem__(1, 'yes'))
         for key in ('Reference', 'Value'):
@@ -134,7 +124,9 @@ def main():
         escaped = convert('escaped', symbol_source('escaped', name='供电 "A"\\B & <GND>', pin_name='V"CC\\ & 地',
                                                    explicit=True, collision=True))
         props = children(symbol(escaped[2]), 'property')
-        assert any(p[1] == 'DISA.Semantics__/Symbol/escaped-s~1~0/Purpose' and p[2] == 'Netflag' for p in props)
+        assert {p[1] for p in props} == {'Reference', 'Value', 'Footprint', 'Datasheet',
+                                       'DISA.Semantics', 'DISA.Semantics_/Note'}
+        assert all(p[2] == '原值 "A"\\B & <C>' for p in props if p[1].startswith('DISA.Semantics'))
         assert one(pin(escaped[2]), 'name')[1] == 'V"CC\\ & 地'
         assert next(p for p in props if p[1] == 'Value')[2] == 'VCC & GND'
         for key in ('Reference', 'Value'):
@@ -142,13 +134,15 @@ def main():
             mutate(escaped, '显式' + key + '被隐藏', lambda tree, key=key: next(
                 prop for prop in children(symbol(tree), 'property') if prop[1] == key).append(['effects', 'hide']))
 
-        mixed = convert('mixed', symbol_source('flag') + symbol_source('component', purpose='Component') +
-                        symbol_source('drawing', purpose='Drawing'), purposes=('Netflag', 'Component', 'Drawing'))
-        mutate(mixed, '跨根用途泄漏', lambda tree: symbol(tree, 1).append(copy.deepcopy(field(tree, '/Purpose'))))
-        mutate(mixed, '跨根替换用途', lambda tree: symbol(tree).__setitem__(
-            symbol(tree).index(field(tree, '/Purpose')), copy.deepcopy(field(tree, '/Purpose', 2))))
-        convert('Netport', symbol_source('Netport', purpose='Netport'), purposes=('Netport',))
-    print('Netflag 正例、混合用途及篡改回读通过；拒绝篡改 ' + str(checks) + ' 项')
+        mixed = convert('mixed', symbol_source('neutral') + symbol_source('component', purpose='Component') +
+                        symbol_source('drawing', purpose='Drawing'), purposes=('NoneElectric', 'Component', 'Drawing'))
+        mutate(mixed, '跨根引脚泄漏', lambda tree: children(symbol(tree, 1), 'symbol')[0].append(copy.deepcopy(pin(tree))))
+        for purpose in ('Netflag', 'Netport'):
+            convert(purpose, symbol_source(purpose, purpose=purpose), success=False)
+            convert(purpose + '-explicit', symbol_source(purpose, purpose=purpose, explicit=True, collision=True), success=False)
+            convert(purpose + '-mixed', symbol_source('component', purpose='Component') +
+                    symbol_source(purpose, purpose=purpose), success=False)
+    print('Netflag/Netport 六项阻断、混合用途及引脚回读通过；拒绝篡改 ' + str(checks) + ' 项')
 
 
 if __name__ == '__main__':

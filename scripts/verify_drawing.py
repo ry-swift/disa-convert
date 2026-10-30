@@ -1,4 +1,4 @@
-"""独立核对特殊符号用途、Netflag 连接点及 Drawing 轮廓；目标软件行为另行验收。"""
+"""独立核对特殊用途边界及 Drawing 轮廓；目标软件行为另行验收。"""
 import math
 from copy import deepcopy
 from xml.etree import ElementTree as ET
@@ -79,22 +79,11 @@ def _verify_style(native, source):
 
 def verify_symbol_purpose(target, symbol, parts, objects):
     purpose = symbol.findtext("Purpose")
+    if purpose in ("Netflag", "Netport"):
+        raise ValueError("目标没有已证实的原生网络或层次端口用途，不能接受降级产物")
     for key in ("in_bom", "on_board"):
         if one(target, key, 2)[1] != ("no" if purpose in ("Drawing", "Netflag", "Netport", "NoneElectric") else "yes"):
             raise ValueError("符号 BOM/上板开关与源用途不一致")
-    if purpose in ("Netflag", "Netport"):
-        pins = [objects[(ref.text or "").strip()] for part in parts for ref in part.findall("Shapes")]
-        pins = [pin for pin in pins if pin.tag == "Pin"]
-        native_pins = [pin for unit in children(target, "symbol") for pin in children(unit, "pin")]
-        if len(pins) != len(native_pins):
-            raise ValueError("Netflag 引脚数量改变")
-        for source, native in zip(pins, native_pins):
-            expected = (*point(source, "Location"), float(source.findtext("Rotation", "0")) * 180 / math.pi,
-                        float(source.findtext("PinLength", "0")))
-            actual = (*one(native, "at", 4)[1:], one(native, "length", 2)[1])
-            if any(not math.isfinite(float(a)) or not math.isfinite(e) or abs(float(a) - e) > tolerance
-                   for a, e, tolerance in zip(actual, expected, (0.0000011, 0.0000011, 0.00011, 0.0000011))):
-                raise ValueError("Netflag 引脚连接点、角度或长度改变")
     if purpose != "Drawing":
         return
     units = children(target, "symbol")

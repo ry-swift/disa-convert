@@ -98,16 +98,13 @@ def main():
         def drawing(tree):
             return children(tree, 'symbol')[0]
 
-        def field(tree, suffix):
-            return next(p for p in children(drawing(tree), 'property') if p[1].endswith(suffix))
-
         default = convert('default', symbol_source('default'), code='DRAWING_STATIC_EXPORT')
         for key in ('in_bom', 'on_board'):
             mutate(default, key, lambda tree, key=key: one(drawing(tree), key).__setitem__(1, 'yes'))
-        mutate(default, '用途删除', lambda tree: drawing(tree).remove(field(tree, '/Purpose')))
-        mutate(default, '用途改值', lambda tree: field(tree, '/Purpose').__setitem__(2, 'Component'))
-        mutate(default, '根绑定改为子单元', lambda tree: field(tree, '/Symbol/default-s~1~0/Target').__setitem__(
-            2, '$/' + str(drawing(tree).index(children(drawing(tree), 'symbol')[0]))))
+        mutate(default, '内部用途属性重新混入', lambda tree: drawing(tree).append(
+            ['property', 'DISA.Semantics/Symbol/default/Purpose', 'Drawing', ['id', '4'], ['effects', 'hide']]))
+        mutate(default, '删除图形', lambda tree: children(drawing(tree), 'symbol')[0].remove(
+            children(children(drawing(tree), 'symbol')[0], 'rectangle')[0]))
         for key in ('Reference', 'Value'):
             mutate(default, '合成' + key + '暴露', lambda tree, key=key: one(next(
                 p for p in children(drawing(tree), 'property') if p[1] == key), 'effects').remove('hide'))
@@ -164,7 +161,9 @@ def main():
         explicit = convert('explicit', symbol_source('explicit', explicit=True, collision=True, pin_length='1'),
                            code='DRAWING_STATIC_EXPORT')
         props = children(drawing(explicit[2]), 'property')
-        assert any(p[1] == 'DISA.Semantics__/Symbol/explicit-s~1~0/Purpose' and p[2] == 'Drawing' for p in props)
+        assert {p[1] for p in props} == {'Reference', 'Value', 'Footprint', 'Datasheet',
+                                       'DISA.Semantics', 'DISA.Semantics_/Note'}
+        assert [p[2] for p in props if p[1].startswith('DISA.Semantics')] == ['业务属性0', '业务属性1']
         assert next(p for p in props if p[1] == 'Reference')[2] == '图框R'
         for key in ('Reference', 'Value'):
             assert not any('hide' in e for e in children(next(p for p in props if p[1] == key), 'effects'))
@@ -175,8 +174,9 @@ def main():
                         code='DRAWING_STATIC_EXPORT')
         component = children(mixed[2], 'symbol')[1]
         assert all(one(component, key)[1] == 'yes' for key in ('in_bom', 'on_board'))
-        mutate(mixed, '跨根用途泄漏', lambda tree: children(tree, 'symbol')[1].append(copy.deepcopy(field(tree, '/Purpose'))))
-        convert('Netport', symbol_source('Netport', 'Netport'), code='NETPORT_SEMANTICS_PRESERVED')
+        mutate(mixed, '跨根图形泄漏', lambda tree: children(children(tree, 'symbol')[1], 'symbol')[0].append(
+            copy.deepcopy(children(children(drawing(tree), 'symbol')[0], 'rectangle')[0])))
+        convert('Netport', symbol_source('Netport', 'Netport'), success=False, code='TARGET_SEMANTICS_UNCONFIRMED')
         convert('zero-pin', symbol_source('zero', pin_length='0'), code='DISA_ZERO_LENGTH_PIN')
     print('Drawing 正例、混合根及篡改回读通过；拒绝篡改 ' + str(checks) + ' 项')
 

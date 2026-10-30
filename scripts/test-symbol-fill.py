@@ -58,10 +58,10 @@ def main():
                 elif mode == 'move':
                     for point in one(polygon, 'pts')[1:]: point[1] = str(float(point[1]) + .1)
                 elif mode == 'width': one(one(polygon, 'stroke'), 'width')[1] = '.1'
+                elif mode == 'style': one(one(polygon, 'fill'), 'type')[1] = 'none'
                 else:
-                    key = '/FillStyle' if mode == 'style' else '/Target'
-                    prop = next(p for p in children(symbol, 'property') if '/SymbolShape/g/' in p[1] and p[1].endswith(key))
-                    prop[2] = 'Solid' if mode == 'style' else prop[2].split(' ')[0]
+                    unit.remove(polygon)
+                    symbol.append(polygon)
                 out.write_text(expression(tree), encoding='utf-8')
                 try: verify(out, [src])
                 except ValueError: tampering += 1

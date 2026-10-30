@@ -49,7 +49,7 @@ def main():
         for value in ('-1', 'nan', 'inf'):
             convert(zero.replace('<PinLength>0', '<PinLength>' + value), success=False)
         convert(zero.replace('<Name>standard-symbol</Name>', '<Name>standard-symbol</Name><Purpose>Netport</Purpose>'),
-                code='NETPORT_SEMANTICS_PRESERVED')
+                code='TARGET_SEMANTICS_UNCONFIRMED', success=False)
         for raw, kind, endpoint in ((symbol, 'dsym', '1'), (footprint, 'dfoo', '2')):
             point = raw.replace(f'<EndPoint><X>{endpoint}</X>', '<EndPoint><X>0</X>')
             source, output, tree = convert(point, kind, 'DISA_POINT_STROKE')
@@ -172,7 +172,7 @@ def main():
                           ('bad.dsym', zero.replace('<PinLength>0', '<PinLength>-1'))):
             (inputs / name).write_text(raw, encoding='utf-8')
         for p in inputs.iterdir():
-            row = delivery.convert_one((str(cli), str(inputs), str(work / 'delivery'), p.name, delivery.digest(p)))
+            row = delivery.convert_one((str(cli), str(inputs.resolve()), str((work / 'delivery').resolve()), p.name, delivery.digest(p)))
             assert row['sourceUnchanged'] and (row['readback'] == 'passed') == (p.name != 'bad.dsym'), row
             for artifact in row['outputs']:
                 generated = work / 'delivery' / artifact['path']

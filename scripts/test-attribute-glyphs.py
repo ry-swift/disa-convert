@@ -6,17 +6,18 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from xml.etree import ElementTree as ET
 
 sys.dont_write_bytecode = True
-from verify_disa_semantics import verify, read_tree
-from verify_pad_fields import children
+from verify_disa_semantics import NS, verify, read_tree
+from verify_pad_fields import children, one
 
 spec = importlib.util.spec_from_file_location('font_fixture', Path(__file__).with_name('test-embedded-fonts.py'))
 fixture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixture)
 
 
-def source(fp=False, role='attribute', hidden=False, multi=False, transparent=False, mixed=False):
+def source(fp=False, role='attribute', hidden=False, multi=False, transparent=False, mixed=False, dual=False):
     raw = fixture.source(fp, hole=True, mirror=True, angle=.4, expansion=(-.1, .2, .1, -.1))
     kind = 'Footprint' if fp else 'Symbol'
     raw = raw.replace(f'{kind}Text>', f'{kind}Attribute>')
@@ -34,6 +35,21 @@ def source(fp=False, role='attribute', hidden=False, multi=False, transparent=Fa
     if mixed:
         raw = raw.replace('</root>', '<SymbolShape><ID>line</ID><Shape>r</Shape><LineWidth>.1</LineWidth><FillStyle>DiagonalGrid</FillStyle><FillLineWidth>.1</FillLineWidth></SymbolShape></root>')
         raw = raw.replace('<Shapes>g</Shapes>', '<Shapes>g</Shapes><Shapes>line</Shapes>')
+    if dual:
+        root = ET.fromstring(raw)
+        for node in root.iter(): node.tag = node.tag.rsplit('}', 1)[-1]
+        root.set('xmlns', NS)
+        text = copy.deepcopy(root.find('Text2D'))
+        text.find('ID').text = 'other-text'
+        if dual != 'overlap': text.find('OriginPoint/X').text = '8'
+        attribute = copy.deepcopy(root.find('SymbolAttribute'))
+        attribute.find('ID').text = 'other-attribute'
+        attribute.find('Key').text = 'Other'
+        attribute.find('Text').text = 'other-text'
+        attribute.find('FillColor').text = 'AA5500FF'
+        root.extend([text, attribute])
+        ET.SubElement(root.find('Symbol/SubPart'), 'Shapes').text = 'other-attribute'
+        raw = ET.tostring(root, encoding='unicode')
     return raw
 
 
@@ -46,6 +62,7 @@ def main():
         cases += [dict(role=r, multi=m, hidden=h) for r in ('attribute', 'name', 'extra', 'hidden-pin') for m in (False, True) for h in (False, True)]
         cases += [dict(transparent=True)]
         cases += [dict(mixed=True), dict(mixed=True, multi=True)]
+        cases += [dict(dual=True), dict(dual='overlap')]
         for options in cases:
             fp = options.get('fp', False)
             src, out = directory / ('a.dfoo' if fp else 'a.dsym'), directory / ('a.gftp' if fp else 'a.gsym')
@@ -57,20 +74,38 @@ def main():
             except ValueError as error: raise ValueError(f'{options}: {error}') from error
             passed += 1
             original = read_tree(out)
-            for mode in ('definition', 'ownership', 'value', 'show', 'geometry', 'pin-binding'):
+            for mode in ('definition', 'ownership', 'value', 'show', 'geometry', 'pin-binding', 'color'):
                 tree = copy.deepcopy(original)
                 owner = tree if fp else children(tree, 'symbol')[0]
-                if mode in ('definition', 'ownership', 'value'):
+                if mode in ('definition', 'ownership', 'value') and fp:
                     suffix = {'definition': '/EmbeddedFont/FontSubsetting/Width', 'ownership': '/Target', 'value': '/Value'}[mode]
                     prop = next(p for p in children(owner, 'property') if f'/{"Footprint" if fp else "Symbol"}Attribute/g/' in p[1] and p[1].endswith(suffix))
                     prop[2] = '-' if mode == 'ownership' else prop[2] + 'changed'
+                elif mode in ('definition', 'ownership', 'value'):
+                    if mode == 'definition':
+                        owner.append(['property', 'DISA.Semantics/SymbolAttribute/g/EmbeddedFont/Width', '9',
+                                      ['id', '99'], ['effects', 'hide']])
+                    else:
+                        pending, text = [owner], None
+                        while pending:
+                            node = pending.pop()
+                            if node[0] in ('text', 'name') and node[1] == '字形 A' or node[0] == 'property' and node[1] == 'Custom':
+                                text = node
+                                break
+                            pending.extend(n for n in node if isinstance(n, list))
+                        assert text is not None, options
+                        if mode == 'value': text[2 if text[0] == 'property' else 1] += 'changed'
+                        else: children(owner, 'symbol')[0].append(copy.deepcopy(text))
                 elif mode == 'pin-binding':
                     if fp or options.get('role', 'attribute') in ('attribute', 'extra'): continue
-                    from verify_semantic_properties import _resolve_path
-                    prop = next(p for p in children(owner, 'property') if '/SymbolAttribute/g/Target' in p[1])
-                    paths = prop[2].split(' ')
-                    omitted = next(p for p in paths if _resolve_path(owner, p)[0] == 'name')
-                    prop[2] = ' '.join(p for p in paths if p != omitted) or '-'
+                    pin = next(p for unit in children(owner, 'symbol') for p in children(unit, 'pin'))
+                    one(pin, 'name')[1] = 'other-pin'
+                elif mode == 'color':
+                    if fp: continue
+                    polygons = [p for unit in children(owner, 'symbol') for p in children(unit, 'polyline')
+                                if children(one(p, 'fill'), 'color')]
+                    if not polygons: continue
+                    one(one(polygons[0], 'fill'), 'color')[1] = '255'
                 else:
                     pending = [owner]
                     found = False

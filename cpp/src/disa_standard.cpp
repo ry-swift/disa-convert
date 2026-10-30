@@ -207,8 +207,8 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       const auto policy = standard_field_policy(owner, name);
       if ((owner == "SubPart" && name == "Mode") ||
           (owner == "Symbol" && name == "IsHomogeneous" && disa_xml_bool(doc, parent, name) == true))
-        out.push_back({"warning", "SYMBOL_STRUCTURE_PRESERVED",
-            "对象 " + id + ": 子件模式及同质声明由property保留，目标软件模式切换/互换行为未验证", doc.nodes[child].path});
+        out.push_back({"warning", "SYMBOL_STRUCTURE_STATIC",
+            "对象 " + id + ": 子件按独立静态单元导出，模式及同质声明不再作为属性保存，未实现模式切换/同步编辑", doc.nodes[child].path});
       if (policy == "blocked" && !(embedded_font && owner == "Text2D" && name == "InvertedExpansion")) {
         emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
       }
@@ -219,32 +219,22 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
             (disa_xml_bool(doc, parent, name) == false || disa_xml_children(doc, parent, "SubPart").size() <= 1);
         const bool neutral_number = member("Depth|FillLineWidth", name) && disa_xml_number(doc, parent, name) == 0.0;
         if (owner == "Symbol" && name == "Purpose" && value == "Drawing") {
-          // 仅承诺用户确认的静态绘图；用途另以原生property保留，不推定模板引擎行为。
+          // 仅承诺用户确认的静态绘图，不以BOM标记冒充原生模板用途。
           out.push_back({"warning", "DRAWING_STATIC_EXPORT", "对象 " + id +
-              ": Drawing按静态图形、文字与属性导出，保留用途并排除BOM/上板；目标软件原生模板行为未验证",
+              ": Drawing按静态图形、文字与业务属性导出并排除BOM/上板；用途不另存属性，未实现目标软件原生模板行为",
               doc.nodes[child].path});
-        } else if (owner == "Symbol" && name == "Purpose" && value == "Netflag") {
-          // 保留源网络标识用途及引脚，不从符号名猜网络名或作用域。
-          out.push_back({"warning", "NETFLAG_SEMANTICS_PRESERVED", "对象 " + id +
-              ": Netflag网络标识用途以原生property保留并排除BOM/上板，引脚信息保持；目标软件原生网络连接行为未验证",
-              doc.nodes[child].path});
-        } else if (owner == "Symbol" && name == "Purpose" && value == "Netport") {
-          out.push_back({"warning", "NETPORT_SEMANTICS_PRESERVED", "对象 " + id +
-              ": 保留端口用途、引脚和图形；库文件不承诺目标软件层次连接行为", doc.nodes[child].path});
-        } else if (name == "Purpose" && ((owner == "Symbol" && value == "NoneElectric") ||
-                   (owner == "Footprint" && value == "Mechanical"))) {
+        } else if (owner == "Symbol" && name == "Purpose" && (value == "Netflag" || value == "Netport")) {
+          emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value +
+              "尚无可证的原生网络连接表达；GSYM不再用内部属性保存用途，禁止降级为普通符号", child);
+        } else if (owner == "Symbol" && name == "Purpose" && value == "NoneElectric") {
+          out.push_back({"warning", "SYMBOL_NON_ELECTRIC_STATIC", "对象 " + id +
+              ": 保留非电气图形并排除BOM/上板，用途不另存属性，目标软件专用行为未实现", doc.nodes[child].path});
+        } else if (owner == "Footprint" && name == "Purpose" && value == "Mechanical") {
           out.push_back({"warning", "DISA_PURPOSE_PRESERVED", "对象 " + id +
               ": 保留非电气/机械用途及原始图元；目标软件用途行为未验证", doc.nodes[child].path});
         } else if (!neutral_purpose && !neutral_homogeneous && !neutral_number) {
           // 用途属于电气连接或图纸模板行为，不能仅改BOM/上板标记后当成普通符号。
-          const std::string_view requirement = owner == "Symbol" && name == "Purpose"
-              ? value == "Netport" ? "层次原理图输入输出端口连接" : ""
-              : "";
-          if (!requirement.empty())
-            emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value + "需要" +
-                std::string(requirement) + "的原生语义，当前GSYM表达未证实，禁止降级为普通元件", child);
-          else
-            emit("TARGET_SEMANTICS_UNCONFIRMED", "字段尚无保真目标表达，禁止丢弃后成功: " + name, child);
+          emit("TARGET_SEMANTICS_UNCONFIRMED", "字段尚无保真目标表达，禁止丢弃后成功: " + name, child);
         }
       }
       else if (policy == "neutral-only" && !empty_chamfer &&

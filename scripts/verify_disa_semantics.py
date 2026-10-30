@@ -114,14 +114,14 @@ def symbol_parts(symbol, objects):
     return [part]
 
 
-def check_symbol_units(target, symbol, objects, semantic_prefix=None):
+def check_symbol_units(target, symbol, objects):
     non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric")
     all_properties = children(target, "property")
     keys = [p[1] for p in all_properties]
     ids = [one(p, "id")[1] for p in all_properties]
     if len(set(keys)) != len(keys) or len(set(ids)) != len(ids):
         raise ValueError("父级属性键或编号重复")
-    properties = [p for p in all_properties if not semantic_prefix or not p[1].startswith(semantic_prefix + "/")]
+    properties = all_properties
     keys = [p[1] for p in properties]
     required = ("Reference", "Value", "Footprint", "Datasheet")
     for ordinal, key in enumerate(required):
@@ -135,6 +135,19 @@ def check_symbol_units(target, symbol, objects, semantic_prefix=None):
     if any(children(u, "property") for u in units):
         raise ValueError("子单元不能包含属性")
     references = [[objects[r.text.strip()] for r in part.findall("Shapes") if r.text] for part in parts]
+    if len(parts) == 1:
+        name = parts[0].findtext('Name', '1')
+        if name.startswith(target[1] + '_'):
+            expected_units = [name]
+        else:
+            from verify_semantic_properties import _hidden
+            has_pins = any(n.tag == 'Pin' for n in references[0])
+            has_graphics = any(n.tag not in ('Pin', 'SymbolAttribute') and
+                               not (n.tag == 'SymbolShape' and _hidden(n)) for n in references[0])
+            expected_units = ([target[1] + '_0_1'] if has_graphics or not has_pins else [])
+            if has_pins: expected_units.append(target[1] + '_1_1')
+        if [unit[1] for unit in units] != expected_units:
+            raise ValueError('单部件原生单元名称、数量或顺序错误')
     pins = [p for refs in references for p in refs if p.tag == "Pin"]
     pin_attributes = {p.findtext(field) for p in pins for field in ("PinName", "PinNumber")}
     pin_attributes.update(r.text.strip() for p in pins for r in p.findall('Attribute'))
@@ -305,9 +318,8 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             objects = {n.findtext("ID"): n for n in root if n.findtext("ID")}
             from verify_drawing import drawing_objects, verify_symbol_purpose
             objects = drawing_objects(symbol, objects)
-            semantic_prefix = verify_semantic_properties(target, root, symbol)
-            from verify_symbol_fill import geometry_view
-            geometry_target = geometry_view(target, objects, semantic_prefix)
+            from verify_symbol_native import verify_symbol_native
+            geometry_target = verify_symbol_native(target, symbol, objects)
             verify_symbol_purpose(geometry_target, symbol, symbol_parts(symbol, objects), objects)
             from verify_chamfer_graphics import verify_symbol_chamfers
             verify_symbol_chamfers(geometry_target, symbol_parts(symbol, objects), objects)
@@ -321,7 +333,6 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             numbers = [objects[p.findtext("PinNumber")].findtext("Value", "") for p in pins if p.findtext("PinNumber")]
             if len(numbers) == len(pins) and Counter(numbers) != Counter(one(p, "number")[1] for p in native_pins):
                 raise ValueError("源与目标引脚编号不一致")
-            check_symbol_units(target, symbol, objects, semantic_prefix)
             verify_pin_types(pins, native_pins, objects)
             verify_symbol_font_thickness(target, symbol, objects)
     else:

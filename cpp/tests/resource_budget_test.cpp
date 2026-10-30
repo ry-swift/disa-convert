@@ -1,5 +1,8 @@
 #include "disa_converter/converter.hpp"
 #include "disa_converter/sexpr.hpp"
+#include "disa_converter/symbol.hpp"
+#include "../src/disa_geometry.hpp"
+#include "../src/disa_semantic_properties.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -84,8 +87,14 @@ void semantic_output_is_bounded_before_ast_expansion() {
     const ConversionRequest request{.input_name = kind == "Symbol" ? "large.dsym" : "large.dfoo",
         .input_format = kind == "Symbol" ? "disa-xml-dsym" : "disa-xml-dfoo"};
     const auto result = run_conversion(request, source);
-    require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
-            "长ID与重复容差必须在分配巨量目标属性前以独立资源诊断终止");
+    if (kind == "Symbol") {
+      require(result.ok && result.artifacts.front().content.size() < 4096 &&
+          has_code(result, "GSYM_METADATA_NOT_EXPORTED"),
+          "GSYM不应展开长ID及重复容差，只输出一次省略告警");
+    } else {
+      require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
+              "GFTP长ID与重复容差仍须在分配巨量目标属性前拒绝");
+    }
   }
   const std::string circle =
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
@@ -132,9 +141,36 @@ void whitespace_identifiers_keep_each_reference_and_semantics() {
           node.items[1].value == key && node.items[2].value == value;
     });
   };
-  require(property("DISA.Semantics/SymbolShape/sh1/Depth", "1") &&
-          property("DISA.Semantics/SymbolShape/sh2/Depth", "2"),
-          "引用空白不能导致可见图形仍输出但所属Depth静默消失");
+  require(!property("DISA.Semantics/SymbolShape/sh1/Depth", "1") &&
+          !property("DISA.Semantics/SymbolShape/sh2/Depth", "2") &&
+          std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& diagnostic) {
+            return diagnostic.code == "GSYM_METADATA_NOT_EXPORTED" &&
+                diagnostic.message.find("对象 s:") != std::string::npos &&
+                diagnostic.message.find("Depth=2") != std::string::npos;
+          }) == 1,
+          "Depth不进入属性表且应按归一后的源根汇总一次");
+}
+
+void native_output_budget_without_metadata() {
+  const auto root = parse_s_expr_document("(symbol \"budget\" (property \"Value\" \"a\\\"\\\\b\"))").expressions.front();
+  std::size_t remaining = 4096;
+  detail::consume_native_output_budget(root, remaining);
+  const auto cost = 4096 - remaining;
+  remaining = 2 * cost - 1;
+  detail::consume_native_output_budget(root, remaining);
+  bool rejected = false;
+  try { detail::consume_native_output_budget(root, remaining); }
+  catch (const detail::GeometryResourceLimit&) { rejected = true; }
+  require(rejected, "原生输出预算须跨符号累计");
+
+  SymbolLibraryIR library;
+  library.symbols.emplace_back();
+  library.symbols.back().name = "bounded";
+  library.symbols.back().properties.push_back({.key = "payload", .value = std::string(64U * 1024U * 1024U, '\x01')});
+  rejected = false;
+  try { (void)serialize_gsym(library); }
+  catch (const detail::GeometryResourceLimit&) { rejected = true; }
+  require(rejected, "无语义元数据的GSYM仍须在编码转义后的256MiB预算处拒绝");
 }
 }  // namespace
 
@@ -143,6 +179,7 @@ int main() {
     input_budget_reaches_xml_parser(); curve_budget_is_request_local();
     semantic_output_is_bounded_before_ast_expansion();
     whitespace_identifiers_keep_each_reference_and_semantics();
+    native_output_budget_without_metadata();
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

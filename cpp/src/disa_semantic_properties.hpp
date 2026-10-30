@@ -15,7 +15,7 @@ struct SemanticBinding {
 };
 std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     const DisaXmlDocument& document, bool footprint);
+void consume_native_output_budget(const SExprNode& root, std::size_t& budget);
 void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
-                               std::span<const SemanticBinding> bindings, bool symbol = false,
-                               std::size_t* remaining_output_bytes = nullptr);
+                               std::span<const SemanticBinding> bindings);
 }  // namespace disa_converter::detail

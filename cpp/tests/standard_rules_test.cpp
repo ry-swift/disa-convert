@@ -268,9 +268,10 @@ void legacy_fields_and_zero_paste_boundary() {
   replace(source, "</Symbol>", "<Purpose/><IsHomogeneous>false</IsHomogeneous><Tolerance>"
       "<IsZero>true</IsZero><LimitsValue>1e-8</LimitsValue><ToleranceType>DistanceTolerance</ToleranceType></Tolerance></Symbol>");
   const auto tolerance = convert(source);
-  require(tolerance.ok && tolerance.artifacts.front().content.find("Tolerance/0/Limit") != std::string::npos &&
-          tolerance.artifacts.front().content.find("DistanceTolerance") != std::string::npos,
-          "合法几何容差必须保存为原生语义属性，不能再仅拒绝或忽略");
+  require(tolerance.ok && tolerance.artifacts.front().content.find("Tolerance/0/Limit") == std::string::npos &&
+          std::any_of(tolerance.diagnostics.begin(), tolerance.diagnostics.end(), [](const auto& d) {
+            return d.code == "GSYM_METADATA_NOT_EXPORTED" && d.message.find("Tolerance=3") != std::string::npos;
+          }), "GSYM根容差不生成属性且必须明确汇总未导出的源字段副本");
   replace(source, "1e-8", "nan"); blocked(convert(source), "INVALID_DISA_NUMBER");
   source = read("cpp/tests/fixtures/standard-smd.dfoo");
   replace(source, "</PadStack>", "<LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>empty</RegularPad></LayerPadShape></PadStack>");

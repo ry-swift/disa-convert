@@ -82,6 +82,24 @@ def metadata_mutations(output, source, rejected_tree):
         def mutate(tree):
             field(tree, suffix)[2] = value
         rejected_tree(output, source, mutate)
+    if output.suffix == '.gsym':
+        assert not metadata(read_tree(output)), 'GSYM不得再生成内部语义属性'
+        def business_changed(tree):
+            next(p for p in children(target(tree), 'property') if p[1] == 'DISA.Semantics')[2] = 'CHANGED'
+        rejected_tree(output, source, business_changed)
+        def internal_added(tree):
+            target(tree).append(['property', prefix + '/Version', '1', ['id', '99'], ['effects', 'hide']])
+        rejected_tree(output, source, internal_added)
+        def swapped_shapes(tree):
+            unit = children(target(tree), 'symbol')[0]
+            a, b = children(unit, 'polyline')[:2]
+            ai, bi = unit.index(a), unit.index(b)
+            unit[ai], unit[bi] = b, a
+        rejected_tree(output, source, swapped_shapes)
+        def cross_root(tree):
+            unit = children(target(tree), 'symbol')[0]
+            unit.append(children(children(children(tree, 'symbol')[1], 'symbol')[0], 'polyline')[0])
+        return rejected_tree(output, source, cross_root)
     assert metadata(read_tree(output)), '正例必须实际生成语义属性'
     alter('/Version', '2')
     alter('/Depth', '0.000000001')
@@ -109,23 +127,6 @@ def metadata_mutations(output, source, rejected_tree):
         prop = field(tree, binding)
         prop[2] += ' ' + prop[2]
     rejected_tree(output, source, duplicate_binding)
-    if output.suffix == '.gsym':
-        assert prefix == 'DISA.Semantics__', '源业务属性碰撞必须逐次改变前缀'
-        alter('/Pin/p~1~01/PinColor', '0099AA00')
-        alter('/FillLineWidth', '0')
-        def visible_metadata(tree):
-            one(metadata(tree)[0], 'effects').remove('hide')
-        rejected_tree(output, source, visible_metadata)
-        def swapped_shapes(tree):
-            a, b = field(tree, '/SymbolShape/sh1/Target'), field(tree, '/SymbolShape/sh2/Target')
-            a[2], b[2] = b[2], a[2]
-        rejected_tree(output, source, swapped_shapes)
-        def cross_root(tree):
-            second = children(tree, 'symbol')[1]
-            target(tree).append(next(p for p in children(second, 'property') if '/Tolerance/0/Limit' in p[1]))
-        rejected_tree(output, source, cross_root)
-
-
 def attribute_mutations(output, source, rejected_tree):
     def field(tree, identity, key):
         return next(prop for prop in children(tree, 'property') if prop[1].endswith('/FootprintAttribute/' + identity + '/' + key))
@@ -391,7 +392,7 @@ def main():
         run_manufacturing_cases(directory, convert, rejected_tree, cli)
         from fidelity_arc_cases import run_arc_cases
         run_arc_cases(directory, convert, rejected_tree, cli)
-    print("独立回读通过32MiB/显式扩容/累计预算，并拒绝电气、焊盘、禁布、文本样式和逐对象Depth/颜色/线宽/容差及Target归属篡改")
+    print("独立回读通过输入预算，拒绝GSYM业务/原生图元和GFTP逐对象语义篡改")
 
 
 if __name__ == "__main__":

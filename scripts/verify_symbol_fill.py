@@ -101,28 +101,3 @@ def verify_pattern_uses(target, targets, owner, source, objects):
         seen += len(group)
     if seen != len(targets):
         raise ValueError('填充必须属于当前符号的直属单元')
-
-
-def geometry_view(target, objects, prefix):
-    """传统轮廓检查使用相同原生节点；填充/字形分片另在完整绑定集合中验收。"""
-    from verify_semantic_properties import _resolve_path
-    removed = set()
-    for source in objects.values():
-        from verify_embedded_fonts import embedded_fields
-        if not patterned(source) and not embedded_fields(source, objects):
-            continue
-        stem = source.findtext('ID').replace('~', '~0').replace('/', '~1')
-        key = prefix + '/' + source.tag + '/' + stem + '/Target'
-        props = [p for p in children(target, 'property') if p[1] == key]
-        if not props:
-            continue
-        if len(props) != 1:
-            raise ValueError('填充缺少唯一来源绑定')
-        if props[0][2] == '-':
-            continue
-        for path in props[0][2].split(' '):
-            node = _resolve_path(target, path)
-            if node[0] == 'polyline' and one(one(node, 'fill'), 'type')[1] == 'outline':
-                removed.add(id(node))
-    return [[node for node in item if id(node) not in removed] if isinstance(item, list) and item and item[0] == 'symbol'
-            else item for item in target]

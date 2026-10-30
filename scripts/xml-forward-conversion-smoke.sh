@@ -79,9 +79,21 @@ forward_known dfoo "$repo_root/cpp/tests/fixtures/standard-smd.dfoo" "$dfoo_outp
 
 # 历史源原样执行：零长度引脚保留原值并独立回读。
 legacy_output="$smoke_tmp/legacy-dsym.gsym"
-forward_known legacy-dsym "$repo_root/video_schlib_VCC.xml.dsym" "$legacy_output"
+run_cli legacy-netflag 1 convert --input "$repo_root/video_schlib_VCC.xml.dsym" \
+  --output "$smoke_tmp/netflag.gsym"
+assert_result legacy-netflag TARGET_SEMANTICS_UNCONFIRMED
+[[ ! -e "$smoke_tmp/netflag.gsym" ]] || fail "unsupported Netflag created an output"
+# 原件验证用途拒绝；临时器件副本独立覆盖历史零长引脚兼容。
+python3 - "$repo_root/video_schlib_VCC.xml.dsym" "$smoke_tmp/legacy-component.dsym" <<'PY'
+from pathlib import Path
+import sys
+source = Path(sys.argv[1]).read_text(encoding="utf-8")
+assert source.count("<Purpose>Netflag</Purpose>") == 1
+Path(sys.argv[2]).write_text(source.replace("<Purpose>Netflag</Purpose>", "<Purpose>Component</Purpose>"), encoding="utf-8")
+PY
+forward_known legacy-dsym "$smoke_tmp/legacy-component.dsym" "$legacy_output"
 rg -Fq 'DISA_ZERO_LENGTH_PIN' "$smoke_tmp/legacy-dsym.stdout.json" || fail "zero-length source pin warning missing"
-python3 "$repo_root/scripts/verify_disa_semantics.py" "$legacy_output" "$repo_root/video_schlib_VCC.xml.dsym"
+python3 "$repo_root/scripts/verify_disa_semantics.py" "$legacy_output" "$smoke_tmp/legacy-component.dsym"
 forward_known legacy-dfoo "$repo_root/BUSPCI.xml.dfoo" "$smoke_tmp/legacy-BUSPCI.gftp"
 python3 "$repo_root/scripts/verify_disa_semantics.py" "$smoke_tmp/legacy-BUSPCI.gftp" "$repo_root/BUSPCI.xml.dfoo"
 

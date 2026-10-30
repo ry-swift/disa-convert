@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <iterator>
 #include <cctype>
+#include <map>
 #include <unordered_map>
 #include <unordered_set>
 #include <new>
@@ -87,6 +88,52 @@ bool has_visible_pin_label(const SymbolIR& symbol, bool names) {
   return false;
 }
 
+void report_omitted_symbol_metadata(const SymbolIR& symbol, std::string_view file_name,
+                                    CliResult& result, std::size_t& diagnostic_bytes) {
+  std::map<std::string_view, std::size_t> counts;
+  const auto count = [&](std::string_view category, std::size_t amount) {
+    if (amount != 0) counts[category] += amount;
+  };
+  for (const auto& object : symbol.semantics.objects) {
+    count("Depth", object.depth.has_value());
+    count("FillLineWidth", object.fill_line_width.has_value());
+    count("FillStyle", object.fill_style.has_value());
+    count("PinColor", object.pin_color.has_value());
+    count("Tolerance", object.tolerances.size() * 3);
+    count("Attribute", object.attribute_key.has_value() + object.attribute_value.has_value() +
+        object.key_visible.has_value() + object.value_visible.has_value());
+    count("Pin.Attribute", object.pin_attributes.size());
+    count("Purpose", object.purpose.has_value());
+    count("Attachment", object.attachment ? 15 : 0);
+    count("EmbeddedFont", object.text_definition.size());
+    if (object.symbol_structure) {
+      count("SymbolStructure", object.symbol_structure->homogeneous.has_value());
+      for (const auto& part : object.symbol_structure->subparts)
+        count("SymbolStructure", 1 + part.mode.has_value() + part.shapes.size());
+    }
+  }
+  if (counts.empty()) return;
+  std::string fields;
+  std::size_t total = 0;
+  for (const auto& [category, amount] : counts) {
+    if (!fields.empty()) fields += ", ";
+    fields += std::string(category) + "=" + std::to_string(amount);
+    total += amount;
+  }
+  const std::string details = ": 不再将 " + std::to_string(total) + " 项源字段副本写入GSYM内部属性（" + fields +
+      "）；已有原生图形、引脚和业务属性投影保持，不承诺全部DISA元数据及编辑语义无损保留";
+  // 每根只汇总一次，先检查批量诊断预算，避免长ID随字段数重复展开。
+  for (const auto bytes : {file_name.size(), symbol.semantics.root_id.size(), details.size(), std::size_t{256}}) {
+    if (bytes > detail::kConversionOutputLimit - diagnostic_bytes)
+      throw detail::GeometryResourceLimit("诊断超过 256 MiB 输出预算");
+    diagnostic_bytes += bytes;
+  }
+  std::string message;
+  if (!file_name.empty()) message = std::string(file_name) + ": ";
+  message += "对象 " + symbol.semantics.root_id + details;
+  result.diagnostics.push_back({"warning", "GSYM_METADATA_NOT_EXPORTED", std::move(message), "compatibility"});
+}
+
 CliResult convert_symbol(const ConversionRequest& request, std::string_view source, std::string_view input_format,
                          std::string_view output_format) {
   CliResult result;
@@ -109,6 +156,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
           return;
         }
         for (const auto& symbol : parsed.symbols) {
+          report_omitted_symbol_metadata(symbol, file_name, result, diagnostic_bytes);
           for (const bool names : {true, false}) {
             const auto& display = names ? symbol.pin_names : symbol.pin_numbers;
             if (display && display->hidden == true) continue;

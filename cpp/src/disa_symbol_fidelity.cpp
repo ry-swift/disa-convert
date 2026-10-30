@@ -84,11 +84,11 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       if (found == maps.attributes.end()) continue;
       const auto& attribute = *found->second;
       const auto [previous, inserted] = values.emplace(attribute.key, attribute.value);
-      // 相同隐藏标准属性可提升；其余保留子件文字和语义，并说明编辑联动边界。
+      // 相同隐藏标准属性可提升；其余只保留各子件文字，明确编辑联动边界。
       if (!parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
         package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
-            "子件属性以对应子件文字与property保留，专用编辑联动未承诺: " + attribute.key,
+            "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key,
             "$.Symbol." + symbol.id + ".SubPart." + subpart.name});
     }
   }

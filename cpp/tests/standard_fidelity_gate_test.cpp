@@ -42,17 +42,8 @@ void no_loss_is_success() {
             d.message.find("$.SymbolShape[0].LineStyle[0]") != std::string::npos;
       }) == 1, "Phantom须保留双点划线并明确目标显示未验证");
   blocked(graphic("<LineStyle>phantom</LineStyle>"), "INVALID_DISA_ENUM");
-  const auto netport = convert(graphic("", "<Purpose>Netport</Purpose>"));
-  require(netport.ok && netport.artifacts.size() == 1 &&
-      std::any_of(netport.diagnostics.begin(), netport.diagnostics.end(), [](const auto& diagnostic) {
-        return diagnostic.code == "NETPORT_SEMANTICS_PRESERVED" &&
-            diagnostic.message.find("层次连接") != std::string::npos;
-      }), "Netport保留库数据并明确层次连接行为边界");
-  const auto netflag = convert(graphic("", "<Purpose>Netflag</Purpose>"));
-  require(netflag.ok && netflag.artifacts.size() == 1 &&
-      std::any_of(netflag.diagnostics.begin(), netflag.diagnostics.end(), [](const auto& diagnostic) {
-        return diagnostic.severity == "warning" && diagnostic.code == "NETFLAG_SEMANTICS_PRESERVED";
-      }), "Netflag须保留用途并明确网络连接行为未验证");
+  blocked(graphic("", "<Purpose>Netport</Purpose>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  blocked(graphic("", "<Purpose>Netflag</Purpose>"), "TARGET_SEMANTICS_UNCONFIRMED");
   const auto drawing = convert(graphic("", "<Purpose>Drawing</Purpose>"));
   require(drawing.ok && drawing.artifacts.size() == 1 &&
       std::any_of(drawing.diagnostics.begin(), drawing.diagnostics.end(), [](const auto& diagnostic) {

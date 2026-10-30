@@ -8,7 +8,7 @@ import tempfile
 from xml.sax.saxutils import escape
 
 sys.dont_write_bytecode = True
-from verify_disa_semantics import NS, read_tree, verify
+from verify_disa_semantics import NS, read_tree, verify, children, one
 
 
 def expression(node):
@@ -53,6 +53,20 @@ def main():
             count += 1
             original = read_tree(output)
             root = original if footprint else next(n for n in original if isinstance(n, list) and n[0] == 'symbol')
+            if not footprint:
+                assert {p[1] for p in children(root, 'property')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
+                for mode in ('generated-property', 'pin-name'):
+                    tree = copy.deepcopy(original)
+                    owner = children(tree, 'symbol')[0]
+                    if mode == 'generated-property':
+                        owner.append(['property', 'DISA.Semantics/Version', '1', ['id', '4'], ['effects', 'hide']])
+                    else:
+                        pin = next(p for unit in children(owner, 'symbol') for p in children(unit, 'pin'))
+                        one(pin, 'name')[1] = 'other'
+                    output.write_text(expression(tree), encoding='utf-8')
+                    try: verify(output, [source])
+                    except ValueError: mutations += 1
+                    else: raise AssertionError('未检出结构篡改: ' + mode)
             for prop in [n for n in root if isinstance(n, list) and n[0] == 'property' and n[1].startswith('DISA.Semantics/') and n[1] != 'DISA.Semantics/Version']:
                 tree = copy.deepcopy(original)
                 owner = tree if footprint else next(n for n in tree if isinstance(n, list) and n[0] == 'symbol')

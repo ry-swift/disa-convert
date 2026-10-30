@@ -203,12 +203,11 @@ def run_arc_cases(directory, convert, rejected_tree, cli):
                     a[:], b[:] = copy.deepcopy(b), copy.deepcopy(a)
                 rejected_tree(output, source, swapped_parts)
             if metadata:
-                def shared_target(tree):
-                    properties = children(children(tree, 'symbol')[0], 'property')
-                    a = next(p for p in properties if p[1].endswith('/SymbolShape/sh/Target'))
-                    b = next(p for p in properties if p[1].endswith('/SymbolShape/sh2/Target'))
-                    b[2] = a[2]
-                rejected_tree(output, source, shared_target)
+                def duplicated_arc(tree):
+                    owner = children(tree, 'symbol')[0]
+                    unit = children(owner, 'symbol')[1]
+                    unit.append(copy.deepcopy(children(unit, 'arc')[0]))
+                rejected_tree(output, source, duplicated_arc)
             source, output = make('arc-shared-footprint' + str(metadata) + str(identical), True,
                                   shared=True, metadata=metadata, identical=identical, end=-math.pi / 2)
             rejected_tree(output, source, duplicate_segment)

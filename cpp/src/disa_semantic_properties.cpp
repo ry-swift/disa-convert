@@ -85,18 +85,6 @@ void consume(std::size_t& budget, std::size_t amount) {
   if (amount > budget) throw GeometryResourceLimit("目标原生对象及语义属性超过256MiB编码预算");
   budget -= amount;
 }
-void count_native(const SExprNode& root, std::size_t& budget) {
-  std::vector<std::pair<const SExprNode*, std::size_t>> pending{{&root, 0}};
-  while (!pending.empty()) {
-    const auto [node, depth] = pending.back();
-    pending.pop_back();
-    // 覆盖括号、换行和最坏缩进，不先分配完整输出再检查上限。
-    consume(budget, 8 + 2 * depth);
-    if (node->is_atom()) consume(budget, node->atom_type == SExprAtomType::String ?
-        quoted_bytes(node->value) : node->raw.empty() ? node->value.size() : node->raw.size());
-    else for (const auto& item : node->items) pending.emplace_back(&item, depth + 1);
-  }
-}
 std::vector<std::string> references(const DisaXmlDocument& doc, std::size_t object, std::size_t& work) {
   std::vector<std::string> refs;
   std::vector<std::pair<std::size_t, std::string>> pending{{object, doc.nodes[object].name}};
@@ -120,6 +108,19 @@ std::vector<std::string> references(const DisaXmlDocument& doc, std::size_t obje
   return refs;
 }
 }  // namespace
+
+void consume_native_output_budget(const SExprNode& root, std::size_t& budget) {
+  std::vector<std::pair<const SExprNode*, std::size_t>> pending{{&root, 0}};
+  while (!pending.empty()) {
+    const auto [node, depth] = pending.back();
+    pending.pop_back();
+    // 覆盖括号、换行和最坏缩进，不先分配完整输出再检查上限。
+    consume(budget, 8 + 2 * depth);
+    if (node->is_atom()) consume(budget, node->atom_type == SExprAtomType::String ?
+        quoted_bytes(node->value) : node->raw.empty() ? node->value.size() : node->raw.size());
+    else for (const auto& item : node->items) pending.emplace_back(&item, depth + 1);
+  }
+}
 
 std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     const DisaXmlDocument& doc, bool footprint) {
@@ -276,11 +277,9 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
 }
 
 void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
-                               std::span<const SemanticBinding> bindings, bool symbol_format,
-                               std::size_t* remaining_output_bytes) {
-  std::size_t local_budget = 256U * 1024U * 1024U;
-  auto& output_budget = remaining_output_bytes ? *remaining_output_bytes : local_budget;
-  count_native(target, output_budget);
+                               std::span<const SemanticBinding> bindings) {
+  std::size_t output_budget = 256U * 1024U * 1024U;
+  consume_native_output_budget(target, output_budget);
   if (properties.objects.empty()) return;
   std::unordered_map<std::string, std::set<std::string>> targets_by_owner;
   for (const auto& binding : bindings) {
@@ -288,26 +287,13 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     targets_by_owner[binding.source_type + "/" + escaped(binding.source_id)].insert(binding.target_path);
   }
   std::set<std::string> keys;
-  std::size_t next_id = 0;
   for (const auto& child : target.items) {
     if (!child.is_list() || child.items.size() < 3 || child.items[0].value != "property") continue;
     keys.insert(child.items[1].value);
-    for (const auto& field : child.items)
-      if (field.is_list() && field.items.size() == 2 && field.items[0].value == "id") {
-        std::size_t id = 0;
-        const auto parsed = std::from_chars(field.items[1].value.data(),
-            field.items[1].value.data() + field.items[1].value.size(), id);
-        if (parsed.ec == std::errc{}) next_id = std::max(next_id, id + 1);
-      }
   }
   const auto append = [&](const std::string& key, const std::string& value) {
     if (keys.contains(key)) throw std::runtime_error("源业务属性与语义属性键冲突: " + key);
     std::vector<SExprNode> items{atom("property"), atom(key, true), atom(value, true)};
-    if (symbol_format) {
-      items.push_back(list({atom("id"), atom(std::to_string(next_id++))}));
-      items.push_back(list({atom("at"), atom("0"), atom("0"), atom("0")}));
-      items.push_back(list({atom("effects"), atom("hide")}));
-    }
     target.items.push_back(list(std::move(items)));
   };
   const auto emit_all = [&](const auto& emit) {
