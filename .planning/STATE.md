@@ -9,6 +9,8 @@ last_updated: "2026-10-30"
 
 ## Current Position
 
+- 2026-10-30：完成261030-qgh C++17迁移，代码fea019e；保留现有工具链/依赖及转换合同，生产与测试不依赖C++20扩展。fresh Release/Werror、87/87 CTest（C++20基线86/86）、schema、smoke、14份DSYM+BUSPCI及扫描/diff通过；132样本退出码/stdout/stderr/产物字节零差异，111成功/21保持拒绝，源及sys.dsym未改。92条自有编译命令均为C++17，新增兼容测试通过ASan/UBSan，文档示例严格编译通过。Windows/Linux原生未验，AOCI工具不可用待维护，未推送；见quick/261030-qgh-cli-c-17/261030-qgh-SUMMARY.md。
+
 - 2026-10-30：完成261030-pun全部GSYM内部属性清理，现行合同覆盖下方历史GSYM语义保留约定。代码9e5ec9b；业务同名前缀保持，未承载元数据逐符号告警，Netflag/Netport明确拒绝，GFTP保持。fresh Release/Werror、86/86 CTest、stdout schema、前向smoke、14份DSYM+BUSPCI全部转换/回读、211字段覆盖核对及扫描/diff通过。A0924_1从436属性减到4，删除432内部字段后原生AST完全一致，A/B和20引脚保持；BUSPCI输出字节不变，源摘要不变。Genesis不可用，未做GUI/保存重开；AOCI收尾状态见quick/261030-pun-gsym/261030-pun-SUMMARY.md，未推送。
 
 - 2026-10-30：五份DISA标准补齐结构语义、Pin.Attribute、NoneElectric/Mechanical与普通文字FontSubsetting（多面/洞、镜像、正负扩展XOR），新增211字段覆盖清单和完整缺口说明。fresh配置构建、80/80 CTest、schema、smoke、14 DSYM/BUSPCI、扫描/diff通过；全量7085中7038生成及独立回读成功，47阻断按39附件/5半径/2拓扑/1精度分列，源及CLI摘要未变。新结构12成功/171篡改/1资源拒绝，字形64成功/60篡改/14拒绝，枚举81成功/12合法阻断/13非法拒绝。完整支持尚未实现；目标编辑器/制造未验，AOCI入口缺失待维护，未提交推送。见quick/261030-k9x-disa/261030-k9x-SUMMARY.md及docs/DISA标准覆盖与缺口.md。
@@ -68,6 +70,7 @@ last_updated: "2026-10-30"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261030-qgh | 核心、CLI及测试迁移至标准C++17 | 2026-10-30 | fea019e | fresh Release/Werror、87/87及全部本地门禁通过；132样本零差异，源未改；Windows/Linux原生未验、AOCI待维护 | [261030-qgh-cli-c-17](./quick/261030-qgh-cli-c-17/) |
 | 261030-pun | 清理全部GSYM内部语义属性 | 2026-10-30 | 9e5ec9b | fresh Release/Werror、86/86及全部门禁通过；A0924删除432属性、原生AST相同；GFTP字节不变；Genesis未验，AOCI见摘要 | [261030-pun-gsym](./quick/261030-pun-gsym/) |
 | 261030-jg6 | 引脚名局部上划线兼容 | 2026-10-30 | f687c73 | fresh Release、77/77 CTest及全部门禁通过；31成功/1拒绝/10篡改检出；A0924_1源未改；Genesis未验、AOCI待办 | [261030-jg6-pin-name-overline](./quick/261030-jg6-pin-name-overline/) |
 | 261030-itu | Phantom双点划线文件级支持 | 2026-10-30 | 7eb8af6 | fresh Release、75/75 CTest及全部门禁通过；35成功/5拒绝/38篡改检出；Genesis未验、AOCI待办 | [261030-itu-phantom-line-style](./quick/261030-itu-phantom-line-style/) |
@@ -113,4 +116,4 @@ last_updated: "2026-10-30"
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-10-30 - 完成261030-pun GSYM内部属性清理；代码9e5ec9b，86/86 CTest及schema/smoke/历史语料/扫描通过，未推送。Genesis不可用，AOCI收尾见quick/261030-pun-gsym/261030-pun-SUMMARY.md。
+Last activity: 2026-10-30 - 完成261030-qgh C++17迁移；代码fea019e，87/87 CTest及schema/smoke/历史语料/扫描通过，132样本与C++20基线零差异，未推送。Windows/Linux原生未验，AOCI工具不可用待维护；见quick/261030-qgh-cli-c-17/261030-qgh-SUMMARY.md。

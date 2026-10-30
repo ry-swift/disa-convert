@@ -2,7 +2,7 @@
 
 ## What This Is
 
-面向 PC 团队交付的 C++20 单向转换 CLI。客户自有 Java 8+ JAR 通过 `ProcessBuilder` 调用六个平台原生可执行文件，本仓库不交付 Java JAR。
+面向 PC 团队交付的 C++17 单向转换 CLI。客户自有 Java 8+ JAR 通过 `ProcessBuilder` 调用六个平台原生可执行文件，本仓库不交付 Java JAR。
 
 ## Core Value
 
