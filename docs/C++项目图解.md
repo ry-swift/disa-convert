@@ -409,7 +409,7 @@ flowchart TD
 | CharSpace/LineSpace/Overline/Underline/Strikenout | 中性0/false可省略 | 非中性为C/T；排版与字符几何代码未完成 |
 | Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO Mirror映射原生fp_text直属mirror 1，实际位置和旋转不二次变换 | DFOO镜像为N；GSYM镜像及完整反相/字形仍为C/T，合法4项反相仍阻断 |
 | SymbolShape线色/线宽/可见性及None/Solid填充 | 原生stroke/fill | N；显式LineVisible=false不再被非透明线色覆盖；全隐藏图形先校验再省略 |
-| Phantom、斜线/网格等填充；FillLineWidth | FillLineWidth用property；高级线型/填充仍无完整投影 | P、C/T；不能套用Solid/default后成功 |
+| Phantom；斜线/网格等填充；FillLineWidth | Phantom文件级映射为dash_dot_dot；FillLineWidth用property；高级填充仍阻断 | Phantom有PHANTOM_LINE_STYLE_UNVERIFIED告警，Genesis导入/显示未验证；不能降级为单点划线或Solid/default |
 | 各对象Depth、Tolerance/ZeroDomain | 类型明确的IR及原生property，含精确值、声明顺序与Target | P；Tolerance独立于HoleTolerance钻孔制造公差及0.001mm绘图误差；目标行为由集成方应用 |
 | Rectangle倒角尺寸与四角类型 | 缺省/空尺寸按0，确认的0/1类型别名；未声明角为直角 | 任一轴为零时等价普通矩形；图形共用逐角轮廓，常规焊盘允许等距直线切角、严格circle/oval归约及总误差不超过5μm的四角等半径近似；近似不用于孔、热焊和隔离形状；别名不扩展其它枚举 |
 | 图形/文字/属性Layer | 原标准映射及非空自定义名称完整保留 | N；空白层阻断；自定义层创建、显示、保存尚未做Genesis验收 |

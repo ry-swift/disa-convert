@@ -161,9 +161,12 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       }
       if (field->type == "RGBA" && disa_color(doc, parent, name).empty())
         emit("INVALID_DISA_COLOR", "颜色必须为八位 RGBA 十六进制值", child);
-      if ((name == "FillStyle" && value != "None" && value != "Solid") ||
-          (name == "LineStyle" && value == "Phantom"))
+      if (name == "FillStyle" && value != "None" && value != "Solid")
         emit("TARGET_SEMANTICS_UNCONFIRMED", "目标尚无经证实的填充或线型表达: " + value, child);
+      if (owner == "SymbolShape" && name == "LineStyle" && value == "Phantom")
+        out.push_back({"warning", "PHANTOM_LINE_STYLE_UNVERIFIED",
+            "对象 " + id + ": Phantom 按双点划线 dash_dot_dot 输出；Genesis 导入和显示尚未验证",
+            doc.nodes[child].path});
       if (owner == "FontDefinition" && name == "Weight") {
         const auto weight = disa_xml_number(doc, parent, name);
         const auto family = disa_xml_text(doc, parent, "FontFamily").value_or("");

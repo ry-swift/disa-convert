@@ -222,6 +222,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-outline-closure-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_drawing_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-drawing-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_line_style_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-line-style-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_attachment_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attachment-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_netflag_readback

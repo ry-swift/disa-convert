@@ -140,7 +140,11 @@ std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeReco
     stroke.width = line_visible == false ? std::optional<double>(0) : source.line_width;
     if (source.line_style) {
       const auto& style = *source.line_style;
-      stroke.type = style == "Solid" ? "solid" : style == "Dash" ? "dash" : style == "Dot" ? "dot" : "dash_dot";
+      if (style == "Solid") stroke.type = "solid";
+      else if (style == "Dash") stroke.type = "dash";
+      else if (style == "Dot") stroke.type = "dot";
+      else if (style == "DotDash") stroke.type = "dash_dot";
+      else if (style == "Phantom") stroke.type = "dash_dot_dot";
     }
     stroke.visible = line_visible;
     // 目标读取器可能把零线宽恢复为默认值，同时清除轮廓透明度才能保留隐藏语义。

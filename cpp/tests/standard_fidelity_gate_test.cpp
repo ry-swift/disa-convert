@@ -32,7 +32,16 @@ void blocked(const std::string& source, const std::string& code, bool footprint 
 void no_loss_is_success() {
   require(convert(graphic()).ok, "中性标准符号应成功");
   blocked(graphic("<FillStyle>Grid</FillStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
-  blocked(graphic("<LineStyle>Phantom</LineStyle>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  const auto phantom = convert(graphic("<LineStyle>Phantom</LineStyle>"));
+  require(phantom.ok && phantom.exit_code == 0 && phantom.artifacts.size() == 1 &&
+      phantom.artifacts.front().content.find("(type dash_dot_dot)") != std::string::npos &&
+      std::count_if(phantom.diagnostics.begin(), phantom.diagnostics.end(), [](const auto& d) {
+        return d.severity == "warning" && d.code == "PHANTOM_LINE_STYLE_UNVERIFIED" &&
+            d.message.find("对象 g:") != std::string::npos &&
+            d.message.find("Genesis 导入和显示尚未验证") != std::string::npos &&
+            d.message.find("$.SymbolShape[0].LineStyle[0]") != std::string::npos;
+      }) == 1, "Phantom须保留双点划线并明确目标显示未验证");
+  blocked(graphic("<LineStyle>phantom</LineStyle>"), "INVALID_DISA_ENUM");
   const auto netport = convert(graphic("", "<Purpose>Netport</Purpose>"));
   require(netport.ok && netport.artifacts.size() == 1 &&
       std::any_of(netport.diagnostics.begin(), netport.diagnostics.end(), [](const auto& diagnostic) {

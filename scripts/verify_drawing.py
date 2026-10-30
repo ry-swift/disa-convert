@@ -31,6 +31,17 @@ def drawing_objects(symbol, objects):
     return result
 
 
+def verify_line_style(native, source):
+    style = source.findtext("LineStyle")
+    expected = {"Solid": "solid", "Dash": "dash", "Dot": "dot", "DotDash": "dash_dot",
+                "Phantom": "dash_dot_dot"}
+    if style is not None and style not in expected:
+        raise ValueError("源线型不在标准枚举中")
+    types = children(one(native, "stroke"), "type")
+    if len(types) != int(style is not None) or (types and types[0] != ["type", expected[style]]):
+        raise ValueError("符号线型被改变")
+
+
 def _verify_style(native, source):
     line_visible = source.findtext("LineVisible", "true").strip() not in ("false", "0")
     width = source.findtext("LineWidth")
@@ -42,15 +53,13 @@ def _verify_style(native, source):
         raise ValueError("Drawing 轮廓样式缺失或新增")
     if strokes:
         stroke = strokes[0]
-        widths, types = children(stroke, "width"), children(stroke, "type")
+        widths = children(stroke, "width")
         expected_width = float(width) if line_visible and width is not None else 0 if not line_visible else None
         if len(widths) != int(expected_width is not None):
             raise ValueError("Drawing 线宽缺失或新增")
         if expected_width is not None:
             _close(one(stroke, "width", 2)[1], expected_width, "Drawing线宽")
-        expected_style = {"Solid": "solid", "Dash": "dash", "Dot": "dot", "DotDash": "dash_dot"}.get(style)
-        if len(types) != int(expected_style is not None) or (types and one(stroke, "type", 2)[1] != expected_style):
-            raise ValueError("Drawing 线型被改变")
+        verify_line_style(native, source)
         role = ET.Element("SymbolShape")
         if line_color is not None:
             ET.SubElement(role, "FillColor").text = line_color

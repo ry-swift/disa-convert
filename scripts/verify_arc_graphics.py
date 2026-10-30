@@ -248,7 +248,7 @@ def verify_symbol_arcs(target, parts, objects):
                   if (_single_arc((source.findtext('Shape') or '').strip(), objects).tag in NATURAL or
                       point_curve_center((source.findtext('Shape') or '').strip(), objects) is not None)
                   else _geometry(source, objects) for source in shapes]
-        if not any(active):
+        if not any(active) and not any(source.find("LineStyle") is not None for source in shapes):
             continue
         selected = units if len(parts) == 1 else units[index:index + 1]
         native = [item for unit in selected for item in unit if isinstance(item, list) and item and item[0] in GRAPHICS]
@@ -258,6 +258,9 @@ def verify_symbol_arcs(target, parts, objects):
             from verify_compatibility import verify_point_disk
             if verify_point_disk(item, owner, objects):
                 continue
+            if owner.find("LineStyle") is not None:
+                from verify_drawing import verify_line_style
+                verify_line_style(item, owner)
             if reference:
                 _verify_symbol_graphic(item, reference, objects)
 
