@@ -37,6 +37,27 @@ FootprintDiagnostic blocking(std::string code, std::string message, std::string 
   return {"blocking", std::move(code), std::move(message), std::move(path)};
 }
 
+CurveClosureResult normalize_silkscreen_seam(std::vector<Point2D>& points, const std::string& reference,
+    const DisaSymbolMaps& maps, const std::string& layer, double width, std::size_t& remaining_work) {
+  if ((layer != "F.SilkS" && layer != "B.SilkS") ||
+      !std::isfinite(width) || width <= 0 || points.size() < 3 || !maps.polycurves.contains(reference)) return {};
+  const auto first = points.front(), last = points.back();
+  const auto gap = std::hypot(first.x - last.x, first.y - last.y);
+  if (gap == 0 || gap >= width / 2 || quantize_s_expr_decimal(first.x) != quantize_s_expr_decimal(last.x) ||
+      quantize_s_expr_decimal(first.y) != quantize_s_expr_decimal(last.y)) return {};
+  const auto start = curve_endpoint(reference, maps, remaining_work, true);
+  const auto end = curve_endpoint(reference, maps, remaining_work, false);
+  if (start.computed_scale.has_value() == end.computed_scale.has_value()) return {};
+  const bool move_start = start.computed_scale.has_value();
+  const auto& fixed = move_start ? end : start;
+  const auto anchor = move_start ? last : first;
+  if (!fixed.anchor || fixed.anchor->x != anchor.x || fixed.anchor->y != anchor.y) return {};
+  const auto scale = *(move_start ? start.computed_scale : end.computed_scale);
+  // DISA 4001.23 §4.1.2.3 按笔画区域定义封装线；重叠丝印仅规范化机器误差级计算端。
+  if (!snap_computed_ring_endpoints(points, scale, move_start)) return {};
+  return {.normalized = true, .gap = gap, .displacement = gap, .bound = computed_endpoint_error_bound(scale)};
+}
+
 std::vector<Point2D> footprint_curve_points(const std::string& reference, const DisaSymbolMaps& maps,
     std::size_t max_segments, std::vector<FootprintDiagnostic>& diagnostics, const std::string& path,
     bool& approximated, std::size_t& remaining_work, bool* closed_seams_normalized,
@@ -139,6 +160,7 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
     if (points.empty()) return;
     const auto closure = normalize_curve_closure(points, reference, maps, remaining_work,
         footprint_layer_requires_closed(layer) ? CurveClosurePolicy::RequireClosed : CurveClosurePolicy::PreserveSource);
+    const auto stroke_seam = normalize_silkscreen_seam(points, reference, maps, layer, width, remaining_work);
     validate_target_polyline(points);
     if (points.size() > max_curve_segments + 1) throw GeometryResourceLimit("封装图形超过分段预算");
     // 长源ID会随分段复制到IR及目标绑定；先限制复制总量，避免小XML放大内存。
@@ -153,12 +175,15 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
         "曲线离散，轮廓误差不超过 0.001 mm", "$.FootprintLine." + owner_id});
     if (seams_normalized) diagnostics.push_back({"warning", "DISA_COMPUTED_SEAM",
         "按闭合轮廓语义在原机器误差界内统一派生圆弧接点，原始参数及引用保留", "$.FootprintLine." + owner_id});
-    if (closure.normalized) {
+    const auto& normalization = closure.normalized ? closure : stroke_seam;
+    if (normalization.normalized) {
       std::ostringstream message;
-      message << std::scientific << std::setprecision(16) << "按轮廓闭合语义规范化计算接缝，原间隙 "
-              << closure.gap << " mm，总位移 " << closure.displacement << " mm，端点误差界合计 "
-              << closure.bound << " mm";
-      diagnostics.push_back({"warning", "FOOTPRINT_CLOSURE_NORMALIZED", message.str(), "$.FootprintLine." + owner_id});
+      message << std::scientific << std::setprecision(16)
+              << (stroke_seam.normalized ? "按丝印笔画区域重叠规范化计算接缝，原间隙 " : "按轮廓闭合语义规范化计算接缝，原间隙 ")
+              << normalization.gap << " mm，总位移 " << normalization.displacement << " mm，端点误差界合计 "
+              << normalization.bound << " mm";
+      diagnostics.push_back({"warning", stroke_seam.normalized ? "FOOTPRINT_STROKE_SEAM_NORMALIZED" :
+          "FOOTPRINT_CLOSURE_NORMALIZED", message.str(), "$.FootprintLine." + owner_id});
     }
   } catch (const GeometryPrecisionLimit& error) {
     diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), "$.FootprintLine." + owner_id));

@@ -121,10 +121,34 @@ def normalize_reference(points, reference, objects, require_closed=False, auto_c
     return values, True
 
 
-def footprint_source_closed(source, objects, points):
+def footprint_reference(source, objects, points):
     reference = (source.findtext('Shape') or '').strip()
-    required = (source.findtext('Layer') or '') in CLOSED_FOOTPRINT_LAYERS
-    return normalize_reference(points, reference, objects, require_closed=required)[1]
+    layer = source.findtext('Layer') or ''
+    values, closed = normalize_reference(points, reference, objects, require_closed=layer in CLOSED_FOOTPRINT_LAYERS)
+    width = float(source.findtext('LineWidth', '0'))
+    if (closed or layer not in ('TopSilkscreenLayer', 'BottomSilkscreenLayer', 'F.SilkS', 'B.SilkS') or
+            not math.isfinite(width) or width <= 0 or len(values) < 3 or objects[reference].tag != 'Polycurve2D'):
+        return values, closed
+    gap = math.dist(values[0], values[-1])
+    if gap == 0 or gap >= width / 2 or grid_point(values[0]) != grid_point(values[-1]):
+        return values, False
+    from verify_curve_source import curve_endpoint_source
+    scales = [curve_endpoint_source(reference, objects, start, [8000000])[0] for start in (True, False)]
+    if (scales[0] is None) == (scales[1] is None):
+        return values, False
+    moving, fixed, neighbor = (0, -1, 1) if scales[0] is not None else (-1, 0, -2)
+    anchor = source_anchor(reference, objects, fixed == 0)
+    if (anchor != values[fixed] or gap > endpoint_bound(scales[0 if moving == 0 else 1]) or
+            gap + 0.0009 + math.sqrt(2) * 0.5e-6 + 0.00002 > 0.001 or
+            (values[moving] != values[neighbor] and anchor == values[neighbor])):
+        return values, False
+    # 独立按源端点身份和有宽丝印区域核对，不从目标闭合状态推断源资格。
+    values[moving] = anchor
+    return values, True
+
+
+def footprint_source_closed(source, objects, points):
+    return footprint_reference(source, objects, points)[1]
 
 
 def grid_point(value):

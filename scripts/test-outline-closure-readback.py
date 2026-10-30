@@ -109,7 +109,11 @@ def self_tests():
         _verify_trace(actual, expected, closed=True)
         opened = actual[:-1] + [(actual[-1][0], actual[-1][1] + 1e-6)]
         rejected(lambda: _verify_trace(opened, expected, closed=True), '规范化目标被打开')
-        for layer in ('DocumentLayer', 'TopSilkscreenLayer'):
+        for layer in ('TopSilkscreenLayer', 'BottomSilkscreenLayer'):
+            silk = copy.deepcopy(objects['sh'])
+            silk.find('Layer').text = layer
+            assert footprint_source_closed(silk, objects, expected), '有宽丝印的机器误差级重叠接缝'
+        for layer in ('DocumentLayer', 'TopLayer'):
             other = copy.deepcopy(objects['sh'])
             other.find('Layer').text = layer
             assert not footprint_source_closed(other, objects, expected), '其它实例不能借轮廓层闭合'

@@ -5,7 +5,7 @@ from verify_pad_fields import children, one, close, point
 from verify_curve_source import _arc, _distance
 from verify_region_geometry import source_outline
 from verify_chamfer_graphics import _uuid
-from verify_curve_topology import (exact_turn, normalize_reference,
+from verify_curve_topology import (exact_turn, normalize_reference, footprint_reference,
                                    CLOSED_FOOTPRINT_LAYERS, grid_point,
                                    validate_source_curves, validate_target_ring)
 
@@ -343,8 +343,7 @@ def verify_footprint_graphics(target, footprint, objects):
         validate_source_curves(reference, objects)
         expected = source_outline(reference, objects, reference_error=REFERENCE_ERROR,
             closed_context=(source.findtext('Layer') or '') in CLOSED_FOOTPRINT_LAYERS)
-        expected, expected_closed = normalize_reference(expected, reference, objects,
-            require_closed=(source.findtext('Layer') or '') in CLOSED_FOOTPRINT_LAYERS)
+        expected, expected_closed = footprint_reference(source, objects, expected)
         available = groups[stamp(source)]
         for index, group in enumerate(available):
             try:
