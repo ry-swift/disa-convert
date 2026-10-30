@@ -20,7 +20,7 @@ TextGlyphs project_symbol_fill(const DisaSymbolShapeRecord& source, const DisaSy
   validate_target_circle(width / 2);
   std::size_t work = kGeometryMaxWork;
   DisaFootprintRecordSet records;
-  records.polygons.push_back({.id = "fill", .outline = source.shape});
+  records.polygons.push_back({"fill", source.shape, {}});
   std::vector<DisaFaceGeometry> faces;
   try {
     faces.push_back(sample_disa_face("fill", records, maps, max_segments, work));
@@ -61,7 +61,7 @@ TextGlyphs project_symbol_fill(const DisaSymbolShapeRecord& source, const DisaSy
       const auto at = [&](double n, double t) { return Point2D{normal.x * n + tangent.x * t, normal.y * n + tangent.y * t}; };
       const auto a = at(center - width / 2, begin - pitch), b = at(center + width / 2, begin - pitch),
                  c = at(center + width / 2, end + pitch), d = at(center - width / 2, end + pitch);
-      faces.push_back({.outline = {a, b, c, d, a}});
+      faces.push_back({{a, b, c, d, a}, {}});
     }
   }
   auto polygons = faces.size() == 1 ? std::vector<std::vector<Point2D>>{} :

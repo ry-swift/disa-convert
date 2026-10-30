@@ -1,4 +1,5 @@
 #include "disa_standard.hpp"
+#include "disa_converter/string_utils.hpp"
 #include <algorithm>
 #include <functional>
 #include <unordered_map>
@@ -29,7 +30,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_cycles(const DisaXmlDocument& d
           if (doc.nodes[child].type == DisaXmlNodeType::Text || doc.nodes[child].type == DisaXmlNodeType::CData)
             text += doc.nodes[child].text;
         if (auto target = ids.find(text); target != ids.end()) edges[object].push_back(target->second);
-      } else if (!definition->type.starts_with("xs:")) collect(object, field, definition->type);
+      } else if (!starts_with(definition->type, "xs:")) collect(object, field, definition->type);
     }
   };
   for (const auto& [id, node] : ids) { (void)id; collect(node, node, doc.nodes[node].name); }

@@ -66,13 +66,11 @@ SExprNode exported(const DisaFootprintPackage& package) {
 
 void rectangle_coordinates_and_rotations() {
   DisaFootprintRecordSet records;
-  records.footprints.push_back({.id = "f", .name = "rectangle", .pads = {"p"}});
-  records.pads.push_back({.id = "p", .location = {3, 4}, .number = "1", .pad_stack = "s",
-                          .rotation = 0.7853981633974483});
-  records.pad_stacks.push_back({.id = "s", .name = "s", .pad_stack_type = "SMDPad",
-                                .layer_pad_shapes = {{.layer = "TopLayer", .regular_pad = "shape"}}});
-  records.pad_shapes.push_back({.id = "shape", .shapes = {"r"}});
-  records.rectangles.push_back({.id = "r", .position = {-1, 0.5}, .width = 2, .height = 1});
+  records.footprints.push_back({"f", "rectangle", {"p"}, {}});
+  records.pads.push_back({"p", {}, {3, 4}, "1", "s", 0.7853981633974483});
+  records.pad_stacks.push_back({"s", "s", "SMDPad", {{"TopLayer", "shape", {}, {}}}, {}});
+  records.pad_shapes.push_back({"shape", {"r"}});
+  records.rectangles.push_back({"r", {-1, 0.5}, 2, 1});
   for (const double rotation : {0.0, 1.5707963267948966}) {
     records.rectangles.front().rotation = rotation;
     DisaFootprintPackage package;
@@ -210,10 +208,14 @@ void preserves_regions_and_visibility() {
             return headed(item, "zone") || headed(item, "keepout");
           }), "Keepin必须保持中性边界并以property承载规则，不得填实或反转");
   }
-  FootprintIR footprint{.id = "f", .name = "hidden"};
-  footprint.attributes.push_back({.key = "Name", .value = "secret label",
-      .text = {.value = "secret label", .hidden = true}, .value_visible = false});
-  const auto output = export_gftp({.footprints = {footprint}});
+  FootprintIR footprint{};
+  footprint.id = "f"; footprint.name = "hidden";
+  FootprintAttributeIR attribute{};
+  attribute.key = "Name"; attribute.value = "secret label";
+  attribute.text.value = "secret label"; attribute.text.hidden = true;
+  attribute.value_visible = false;
+  footprint.attributes.push_back(std::move(attribute));
+  const auto output = export_gftp({{footprint}});
   require(output.ok, "原生hide可表达隐藏属性");
   const auto target = parse_s_expr_document(output.content).expressions.front();
   bool hidden = false;
@@ -229,9 +231,9 @@ void preserves_regions_and_visibility() {
 
 void curve_budget_is_reported_as_resource_limit() {
   DisaFootprintRecordSet records;
-  records.footprints.push_back({.id = "f", .name = "curve", .shapes = {"line"}});
-  records.lines.push_back({.id = "line", .layer = "TopSilkscreenLayer", .shape = "c", .width = 0.1});
-  records.circles.push_back({.id = "c", .center = {0, 0}, .radius = 100});
+  records.footprints.push_back({"f", "curve", {}, {"line"}});
+  records.lines.push_back({"line", {}, "TopSilkscreenLayer", "c", 0.1});
+  records.circles.push_back({"c", {0, 0}, 100});
   DisaFootprintPackage package;
   package.ir = footprint_package_from_disa_records(records, package.diagnostics, 8);
   require(has(package, "RESOURCE_LIMIT_EXCEEDED"), "预算不足须区分于非法几何");

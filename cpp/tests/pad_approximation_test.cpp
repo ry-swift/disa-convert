@@ -4,6 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 using namespace disa_converter;
 namespace {
@@ -14,13 +15,18 @@ FootprintPackageIR sample() {
   FootprintIR footprint;
   footprint.id = "f";
   footprint.name = "approximated-pad";
-  footprint.pad_stacks.push_back({.id = "s", .name = "s", .type = "smd", .size = {0.59, 2.18},
-      .shape = "oval", .layers = {"F.Cu"}, .layer_shapes = {
-          {.layer = "F.Cu", .size = {0.59, 2.18}, .shape = "oval",
-           .approximation_error_mm = 0.005 * (std::sqrt(2.0) - 1)}}});
-  footprint.pads.push_back({.id = "p", .number = "1", .pad_stack = "s", .type = "smd",
-      .at = {3, 4, 90}, .size = {0.59, 2.18}, .shape = "oval", .layers = {"F.Cu"}});
-  return {.footprints = {footprint}};
+  FootprintPadStackLayerIR layer{};
+  layer.layer = "F.Cu"; layer.size = {0.59, 2.18}; layer.shape = "oval";
+  layer.approximation_error_mm = 0.005 * (std::sqrt(2.0) - 1);
+  FootprintPadStackIR stack{};
+  stack.id = "s"; stack.name = "s"; stack.type = "smd"; stack.size = {0.59, 2.18};
+  stack.shape = "oval"; stack.layers = {"F.Cu"}; stack.layer_shapes = {layer};
+  footprint.pad_stacks.push_back(std::move(stack));
+  FootprintPadIR pad{};
+  pad.id = "p"; pad.number = "1"; pad.pad_stack = "s"; pad.type = "smd";
+  pad.at = {3, 4, 90}; pad.size = {0.59, 2.18}; pad.shape = "oval"; pad.layers = {"F.Cu"};
+  footprint.pads.push_back(std::move(pad));
+  return {{footprint}};
 }
 template <class Edit> void rejects(Edit edit) {
   auto input = sample();
@@ -57,7 +63,8 @@ int main() {
     for (const bool thermal : {true, false})
       rejects([&](auto& f) {
         const auto& layer = f.pad_stacks[0].layer_shapes[0];
-        FootprintPadShapeIR negative{.size = layer.size, .shape = "oval", .approximation_error_mm = 0.001};
+        FootprintPadShapeIR negative{};
+        negative.size = layer.size; negative.shape = "oval"; negative.approximation_error_mm = 0.001;
         if (thermal) f.pad_stacks[0].layer_shapes[0].thermal_pad = negative;
         else f.pad_stacks[0].layer_shapes[0].anti_pad = negative;
       });

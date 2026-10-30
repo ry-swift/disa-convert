@@ -45,14 +45,14 @@ std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord&
     diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "多孔阵列尚无原生 GFTP 单栈表达", path));
     return std::nullopt;
   }
-  if (!circles.contains(drill.hole_shape) && !rectangles.contains(drill.hole_shape)) {
+  if (circles.find(drill.hole_shape) == circles.end() && rectangles.find(drill.hole_shape) == rectangles.end()) {
     diagnostics.push_back(blocking("UNSUPPORTED_DFOO_PAD_SHAPE",
         "异形孔尚无已证实的原生GFTP孔形表达，禁止用外接尺寸替代", path + ".HoleShape"));
     return std::nullopt;
   }
   // 孔与铜形状复用严格几何归约；钻孔符号的宽高不能作为制造孔尺寸。
   const auto first_diagnostic = diagnostics.size();
-  auto shape = project_pad_shape({.id = drill.hole_shape, .shapes = {drill.hole_shape}},
+  auto shape = project_pad_shape({drill.hole_shape, {drill.hole_shape}},
                                 rectangles, circles, {}, curves, {}, diagnostics);
   for (auto index = first_diagnostic; index < diagnostics.size(); ++index)
     diagnostics[index].path = path + ".HoleShape";
@@ -86,7 +86,7 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     if (polygon != records.polygons.end()) {
       if (!polygon->holes.empty()) return fail("多边形焊盘内洞尚无已验证的 GFTP 表达");
       std::size_t work = kGeometryMaxWork;
-      if (!curves.ngons.contains(polygon->outline) && !is_linear_symbol_curve(polygon->outline, curves, work))
+      if (curves.ngons.find(polygon->outline) == curves.ngons.end() && !is_linear_symbol_curve(polygon->outline, curves, work))
         return fail("多边形焊盘首版仅支持直线边界");
       auto face = sample_disa_face(reference, records, curves, curves.max_curve_segments, work);
       auto low = face.outline.front(), high = low;
@@ -94,9 +94,13 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
         low = {std::min(low.x, point.x), std::min(low.y, point.y)};
         high = {std::max(high.x, point.x), std::max(high.y, point.y)};
       }
-      return FootprintPadShapeIR{.size = {high.x - low.x, high.y - low.y},
-          .offset = {(low.x + high.x) / 2, (low.y + high.y) / 2}, .shape = "custom",
-          .source_id = shape.id, .outline = std::move(face.outline)};
+      FootprintPadShapeIR projected{};
+      projected.size = {high.x - low.x, high.y - low.y};
+      projected.offset = {(low.x + high.x) / 2, (low.y + high.y) / 2};
+      projected.shape = "custom";
+      projected.source_id = shape.id;
+      projected.outline = std::move(face.outline);
+      return projected;
     }
     if (const auto rectangle = rectangles.find(reference); rectangle != rectangles.end()) {
       const auto& r = *rectangle->second;
@@ -128,15 +132,19 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
       const auto corners = rectangle_corners(r.position, r.width, r.height, r.rotation);
       const auto quarter = std::round(r.rotation / half_pi);
       const bool swap = std::abs(std::remainder(quarter, 2.0)) > 0.5;
-      return FootprintPadShapeIR{.size = swap ? Point2D{r.height, r.width} : Point2D{r.width, r.height},
-          .offset = {(corners[0].x + corners[2].x) / 2, (corners[0].y + corners[2].y) / 2},
-          .shape = std::move(native_shape), .source_id = shape.id, .rotation = r.rotation - quarter * half_pi,
-          .chamfer_radius = chamfer_radius, .approximation_error_mm = approximation_error};
+      FootprintPadShapeIR projected{};
+      projected.size = swap ? Point2D{r.height, r.width} : Point2D{r.width, r.height};
+      projected.offset = {(corners[0].x + corners[2].x) / 2, (corners[0].y + corners[2].y) / 2};
+      projected.shape = std::move(native_shape);
+      projected.source_id = shape.id;
+      projected.rotation = r.rotation - quarter * half_pi;
+      projected.chamfer_radius = chamfer_radius;
+      projected.approximation_error_mm = approximation_error;
+      return projected;
     }
     if (const auto circle = circles.find(reference); circle != circles.end()) {
       const auto& c = *circle->second;
-      return FootprintPadShapeIR{.size = {c.radius * 2, c.radius * 2}, .offset = c.center,
-                                 .shape = "circle", .source_id = shape.id};
+      return FootprintPadShapeIR{{c.radius * 2, c.radius * 2}, c.center, "circle", shape.id, 0, 0, {}};
     }
     const auto stroke = strokes.find(reference);
     if (stroke == strokes.end()) return fail("焊盘面尚无已验证的 GFTP 原生形状映射");
@@ -151,8 +159,8 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
       return std::hypot(point.x - origin.x, point.y - origin.y) > 1e-12;
     });
     if (far == points.end())
-      return FootprintPadShapeIR{.size = {stroke->second->width, stroke->second->width},
-                                 .offset = origin, .shape = "circle", .source_id = shape.id};
+      return FootprintPadShapeIR{{stroke->second->width, stroke->second->width},
+                                 origin, "circle", shape.id, 0, 0, {}};
     const auto length = std::hypot(far->x - origin.x, far->y - origin.y);
     const Point2D axis{(far->x - origin.x) / length, (far->y - origin.y) / length};
     double low = 0, high = 0;
@@ -165,9 +173,9 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
       high = std::max(high, position);
     }
     const auto center = (low + high) / 2;
-    return FootprintPadShapeIR{.size = {high - low + stroke->second->width, stroke->second->width},
-        .offset = {origin.x + center * axis.x, origin.y + center * axis.y}, .shape = "oval",
-        .source_id = shape.id, .rotation = std::atan2(axis.y, axis.x)};
+    return FootprintPadShapeIR{{high - low + stroke->second->width, stroke->second->width},
+        {origin.x + center * axis.x, origin.y + center * axis.y}, "oval", shape.id,
+        std::atan2(axis.y, axis.x), 0, {}};
   } catch (const GeometryResourceLimit& error) {
     diagnostics.push_back(blocking("RESOURCE_LIMIT_EXCEEDED", error.what(), path));
   } catch (const GeometryPrecisionLimit& error) {

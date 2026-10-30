@@ -20,7 +20,7 @@ double ordinate(const Edge& edge, double x) {
 }
 }
 
-std::vector<std::vector<Point2D>> font_face_boolean(std::span<const DisaFaceGeometry> faces,
+std::vector<std::vector<Point2D>> font_face_boolean(ArrayView<DisaFaceGeometry> faces,
     const std::optional<std::array<double, 4>>& rectangle, std::size_t max_segments, std::size_t& work,
     std::optional<std::size_t> intersection_begin) {
   if (intersection_begin && (rectangle || *intersection_begin == 0 || *intersection_begin >= faces.size()))

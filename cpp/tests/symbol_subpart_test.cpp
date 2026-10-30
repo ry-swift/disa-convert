@@ -1,6 +1,7 @@
 #include "disa_converter/converter.hpp"
 #include "disa_converter/disa.hpp"
 #include "disa_converter/sexpr.hpp"
+#include "disa_converter/string_utils.hpp"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -55,8 +56,11 @@ std::string source(bool historical = false) {
   return text;
 }
 CliResult convert(const std::string& xml) {
-  return run_conversion({.input_name = "dual.dsym", .input_format = "disa-xml-dsym",
-                         .output_format = "gsch-symbol-lib"}, xml);
+  ConversionRequest request{};
+  request.input_name = "dual.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.output_format = "gsch-symbol-lib";
+  return run_conversion(request, xml);
 }
 bool diagnosed(const CliResult& result, std::string_view code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });
@@ -78,7 +82,7 @@ void isolated_subparts() {
   require(hidden(one(symbol, "pin_names")) && hidden(one(symbol, "pin_numbers")), "完整独立标签须隐藏原生标签");
   std::set<std::string> keys;
   for (const auto* p : children(symbol, "property")) {
-    require(!p->items[1].value.starts_with("DISA.Semantics/"), "不得生成内部语义属性");
+    require(!starts_with(p->items[1].value, "DISA.Semantics/"), "不得生成内部语义属性");
     require(keys.insert(p->items[1].value).second && hidden(one(*p, "effects")), "父属性必须唯一并隐藏");
     if (p->items[1].value == "Reference") {
       require(p->items[2].value == "D?A" && one(*p, "id").items[1].value == "0", "父位号值与编号必须保留");
@@ -131,11 +135,15 @@ void text_angles() {
   unit.pins.front().number_at->rotation = 90;
   SymbolGraphic text;
   text.kind = "text"; text.value = "SLANTED"; text.at = Placement2D{1, 2, 45};
-  unit.graphics.push_back({.kind = "text", .graphic = std::move(text)});
+  GraphicItemIR item{};
+  item.kind = "text"; item.graphic = std::move(text);
+  unit.graphics.push_back(std::move(item));
   const auto document = parse_s_expr_document(serialize_gsym(library));
   const auto& emitted = *children(one(document.expressions.front(), "symbol"), "symbol").front();
   const auto texts = children(emitted, "text");
-  for (const auto& [value, angle] : {std::pair{"SLANTED", "450"}, {"A1", "-900"}, {"1", "900"}}) {
+  for (const auto& entry : {std::pair{"SLANTED", "450"}, {"A1", "-900"}, {"1", "900"}}) {
+    const auto* value = entry.first;
+    const auto* angle = entry.second;
     const auto found = std::find_if(texts.begin(), texts.end(), [&](const auto* t) { return t->items[1].value == value; });
     require(found != texts.end() && one(**found, "at").items[3].value == angle, "图形文本使用十分之一度");
   }

@@ -32,6 +32,8 @@ Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封�
 
 ## 构建
 
+需要 CMake 3.24+ 和支持 C++17 的编译器；核心、CLI 和测试统一使用 C++17 模式并关闭语言扩展。
+
 ```bash
 cmake --preset cpp-default -DDISA_CONVERTER_CPP_FETCH_DEPS=ON
 cmake --build --preset cpp-default

@@ -17,7 +17,7 @@ using detail::project_drill_shape;
 using detail::project_pad_shape;
 using detail::stamp_or_stable_uuid;
 FootprintDiagnostic blocking(std::string code, std::string message, std::string path) {
-  return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
+  return {"blocking", std::move(code), std::move(message), std::move(path)};
 }
 
 template <typename Record>
@@ -85,16 +85,10 @@ void append_pad_stack(FootprintIR& footprint, const DisaPadStackRecord& stack, c
                                  std::vector<FootprintPadStackLayerIR> layer_shapes, Point2D drill_offset,
                                  FootprintDrillShape drill_shape, double drill_rotation) {
   // 原生类型按实际孔几何选择，源声明类别由语义 property 单独保留。
-  footprint.pad_stacks.push_back({.id = stack.id,
-                                  .name = name,
-                                  .type = !drill_size ? "smd" : drill_shape == FootprintDrillShape::Circle ? "through-pin" : "slot",
-                                  .size = projected_shape.size,
-                                  .shape = projected_shape.shape,
-                                  .drill_size = drill_size,
-                                  .drill_plated = !stack.drill || stack.drill->plated,
-                                  .layers = layers,
-                                  .layer_shapes = std::move(layer_shapes), .drill_offset = drill_offset,
-                                  .drill_shape = drill_shape, .drill_rotation = drill_rotation});
+  footprint.pad_stacks.push_back({stack.id, name,
+      !drill_size ? "smd" : drill_shape == FootprintDrillShape::Circle ? "through-pin" : "slot",
+      projected_shape.size, projected_shape.shape, drill_size, !stack.drill || stack.drill->plated,
+      layers, std::move(layer_shapes), drill_offset, drill_shape, drill_rotation});
 }
 }  // namespace
 
@@ -205,10 +199,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         }
         if (!regular && !thermal && !anti) continue;
         const auto shape = regular.value_or(FootprintPadShapeIR{});
-        const FootprintPadStackLayerIR projected{.layer = layer, .size = shape.size, .offset = shape.offset,
-          .shape = shape.shape, .regular_present = regular.has_value(), .thermal_pad = thermal, .anti_pad = anti,
-          .regular_source_id = shape.source_id, .rotation = shape.rotation, .chamfer_radius = shape.chamfer_radius,
-          .outline = shape.outline, .approximation_error_mm = shape.approximation_error_mm};
+        const FootprintPadStackLayerIR projected{layer, shape.size, shape.offset,
+          shape.shape, regular.has_value(), thermal, anti, shape.source_id,
+          shape.rotation, shape.chamfer_radius, shape.outline, shape.approximation_error_mm};
         layer_shapes.push_back(projected);
         if (layer_shape.layer == "MultipleLayer") {
           for (const auto* outside : {"F.Cu", "B.Cu"}) {
@@ -254,20 +247,12 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
-          .id = pad->second->id,
-          .source_stamp = stamp_or_stable_uuid(pad->second->uuid, footprint.name, "pad", pad->second->id),
-          .number = pad->second->number,
-          .pad_stack = stack_name,
-          .type = pad_type,
-          .at = {.x = pad->second->location.x,
-                 .y = pad->second->location.y,
-                  .rotation = pad->second->rotation * 180.0 / kPi},
-          .size = projected_shape->size,
-          .shape = projected_shape->shape,
-          .drill_size = drill_size,
-          .layers = *layers,
-          .drill_shape = drill_shape,
-          .drill_rotation = drill ? drill->rotation : 0,
+          pad->second->id,
+          stamp_or_stable_uuid(pad->second->uuid, footprint.name, "pad", pad->second->id),
+          pad->second->number, stack_name, pad_type,
+          {pad->second->location.x, pad->second->location.y, pad->second->rotation * 180.0 / kPi},
+          projected_shape->size, projected_shape->shape, drill_size, *layers,
+          drill_shape, drill ? drill->rotation : 0,
       });
     }
 
@@ -292,11 +277,11 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
             footprint.name, diagnostics, max_curve_segments, projected_identity_bytes);
         for (auto& item : projected) footprint.keepouts.push_back(std::move(item));
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
-        FootprintTextIR text{.id = attr->second->text,
-                             .source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text",
-                                                                   attr->second->id),
-                             .kind = attr->second->key,
-                             .value = attr->second->value};
+        FootprintTextIR text{};
+        text.id = attr->second->text;
+        text.source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text", attr->second->id);
+        text.kind = attr->second->key;
+        text.value = attr->second->value;
         if (const auto text_record = texts.find(attr->second->text); text_record != texts.end()) {
           if (text_record->second->uuid) text.source_stamp = text_record->second->uuid;
           text.value = text_record->second->text.empty() ? attr->second->value : text_record->second->text;
@@ -313,7 +298,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                     "此字形填充层尚无等价投影", "$." + attr->second->source_type + "." + attr->second->id));
                 continue;
               }
-              text.effects = TextEffects{.glyphs = text_record->second->glyphs};
+              text.effects = TextEffects{{}, {}, {}, text_record->second->glyphs};
               const auto bytes = attr->second->id.size() * 3 + attr->second->layer.size() * 2 +
                   (text.source_stamp ? text.source_stamp->size() : 0) + 512;
               for (const auto& polygon : *text_record->second->glyphs) {
@@ -322,9 +307,16 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                   throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
                 projected_identity_bytes += cost;
               }
-              if (attr->second->value_visible) for (const auto& polygon : *text_record->second->glyphs)
-                footprint.keepouts.push_back({.id = attr->second->id, .source_stamp = text.source_stamp,
-                    .layer = attr->second->layer, .outline = polygon, .region_type = "Fill", .source_type = attr->second->source_type});
+              if (attr->second->value_visible) for (const auto& polygon : *text_record->second->glyphs) {
+                FootprintKeepoutIR glyph{};
+                glyph.id = attr->second->id;
+                glyph.source_stamp = text.source_stamp;
+                glyph.layer = attr->second->layer;
+                glyph.outline = polygon;
+                glyph.region_type = "Fill";
+                glyph.source_type = attr->second->source_type;
+                footprint.keepouts.push_back(std::move(glyph));
+              }
             } else text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
                 text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only);
             if (text.font_size > 0 && text.effects && text.effects->font) {
@@ -348,15 +340,10 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         }
         text.layer = map_graphic_layer(attr->second->layer, diagnostics, "$.FootprintAttribute." + attr->second->id);
         text.hidden = !attr->second->value_visible || (text.effects && text.effects->glyphs);
-        footprint.attributes.push_back({.id = attr->second->id,
-                                        .key = attr->second->key,
-                                        .value = attr->second->value,
-                                        .layer = text.layer,
-                                        .text = text,
-                                        .value_visible = attr->second->value_visible,
-                                        .source_type = attr->second->source_type});
+        footprint.attributes.push_back({attr->second->id, attr->second->key, attr->second->value,
+            text.layer, text, attr->second->value_visible, attr->second->source_type});
         if (attr->second->key == "Designator") footprint.reference = attr->second->value;
-        else footprint.properties.push_back({.key = attr->second->key, .value = attr->second->value});
+        else footprint.properties.push_back({attr->second->key, attr->second->value});
       } else {
         diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
                                        "DFOO footprint references an unsupported or missing shape object: " + shape_ref,

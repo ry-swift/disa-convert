@@ -48,7 +48,7 @@ void require_known_keywords(const Json& node) {
       "$schema", "$id", "title", "type", "additionalProperties", "required", "properties", "items",
       "const", "enum", "minimum"};
   for (auto it = node.begin(); it != node.end(); ++it) {
-    require(allowed.contains(it.key()), "stdout schema uses an unsupported validation keyword");
+    require(allowed.find(it.key()) != allowed.end(), "stdout schema uses an unsupported validation keyword");
   }
   if (node.contains("properties")) {
     for (auto it = node["properties"].begin(); it != node["properties"].end(); ++it) {
@@ -99,15 +99,18 @@ Json stdout_of(const disa_converter::CliResult& result) {
 
 void accepts_real_result_shapes(const Json& stdout_schema) {
   const auto xml = fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  const auto success = disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
-                                                        .source_bytes = xml.size()}, xml);
-  const auto incomplete = disa_converter::run_conversion({.input_name = "unknown.dsym",
-                                                           .input_format = "disa-xml-dsym"}, "<Future/>");
+  disa_converter::ConversionRequest request{};
+  request.input_name = "video_schlib_VCC.xml.dsym"; request.source_bytes = xml.size();
+  const auto success = disa_converter::run_conversion(request, xml);
+  request = {};
+  request.input_name = "unknown.dsym"; request.input_format = "disa-xml-dsym";
+  const auto incomplete = disa_converter::run_conversion(request, "<Future/>");
   const std::string ellipse_xml =
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
       "<Ellipse2D><ID>e</ID><RadiusX>1</RadiusX><RadiusY>2</RadiusY></Ellipse2D>"
       "<SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape><Symbol><ID>s</ID></Symbol></root>";
-  const auto approximated = disa_converter::run_conversion({.input_name = "ellipse.dsym"}, ellipse_xml);
+  request = {}; request.input_name = "ellipse.dsym";
+  const auto approximated = disa_converter::run_conversion(request, ellipse_xml);
   require(approximated.ok && approximated.diagnostics.size() == 1U &&
           approximated.diagnostics.front().severity == "warning", "Ellipse must succeed with a warning.");
   const auto error = disa_converter::argument_error_result("bad");
@@ -123,7 +126,9 @@ void preserves_extension_diagnostic_contract(const Json& stdout_schema) {
   const std::string xml =
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
       "<Symbol custom=\"private-value\"><ID>s</ID><FutureFlag>true</FutureFlag></Symbol></root>";
-  const auto result = stdout_of(disa_converter::run_conversion({.input_name = "extension.dsym"}, xml));
+  disa_converter::ConversionRequest request{};
+  request.input_name = "extension.dsym";
+  const auto result = stdout_of(disa_converter::run_conversion(request, xml));
   require(validates(result, stdout_schema) && result["schemaVersion"] == "2.0",
           "扩展诊断必须继续满足 stdout 2.0 schema");
   require(result["ok"] == false && result["exitCode"] == 1 && result["artifacts"].empty() &&
@@ -154,8 +159,9 @@ void preserves_extension_diagnostic_contract(const Json& stdout_schema) {
 
 void rejects_contract_mutations(const Json& stdout_schema) {
   const auto xml = fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  auto result = stdout_of(disa_converter::run_conversion({.input_name = "video_schlib_VCC.xml.dsym",
-                                                           .source_bytes = xml.size()}, xml));
+  disa_converter::ConversionRequest request{};
+  request.input_name = "video_schlib_VCC.xml.dsym"; request.source_bytes = xml.size();
+  auto result = stdout_of(disa_converter::run_conversion(request, xml));
   const auto retired_metric = std::string("native") + "Complete";
   require(!result["metrics"].contains(retired_metric), "Retired completeness metric must not be emitted.");
   result["metrics"][retired_metric] = true;

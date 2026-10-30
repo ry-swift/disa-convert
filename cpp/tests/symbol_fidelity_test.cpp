@@ -22,8 +22,11 @@ std::string source(const std::string& geometry, const std::string& style = {}) {
       "<Symbol><ID>s</ID><Name>fidelity</Name><SubPart><Name>1</Name><Shapes>sh</Shapes></SubPart></Symbol>");
 }
 CliResult convert(const std::string& text, std::size_t segments = 4096) {
-  return run_conversion({.input_name = "fidelity.dsym", .input_format = "disa-xml-dsym",
-                          .max_curve_segments = segments}, text);
+  ConversionRequest request{};
+  request.input_name = "fidelity.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.max_curve_segments = segments;
+  return run_conversion(request, text);
 }
 bool diagnosed(const CliResult& result, std::string_view code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });

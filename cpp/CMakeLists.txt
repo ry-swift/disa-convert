@@ -5,6 +5,10 @@ project(disa_converter_cpp
   DESCRIPTION "DISA DSYM/DFOO to GSYM/GFTP converter"
   LANGUAGES CXX)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 option(DISA_CONVERTER_CPP_BUILD_CLI "Build the native CLI." ON)
 option(DISA_CONVERTER_CPP_BUILD_TESTS "Build CTest contract tests." ON)
 option(DISA_CONVERTER_CPP_WARNINGS_AS_ERRORS "Treat compiler warnings as errors." OFF)
@@ -110,7 +114,7 @@ add_library(disa_converter_core STATIC
   src/converter.cpp
   src/core_contract.cpp)
 
-target_compile_features(disa_converter_core PUBLIC cxx_std_20)
+target_compile_features(disa_converter_core PUBLIC cxx_std_17)
 target_include_directories(disa_converter_core
   PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
@@ -151,6 +155,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
     add_test(NAME ${test_name} COMMAND ${test_name})
   endfunction()
   disa_converter_add_test(disa_converter_contract_tests tests/conversion_contract_test.cpp)
+  disa_converter_add_test(disa_converter_cpp17_compat_tests tests/cpp17_compat_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
   disa_converter_add_test(disa_converter_custom_layer_tests tests/dfoo_custom_layer_test.cpp)
   disa_converter_add_test(disa_converter_ellipse_tests tests/symbol_ellipse_test.cpp)
@@ -167,7 +172,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   add_executable(disa_converter_xml_document_tests
     tests/disa_xml_document_test.cpp
     src/disa_xml_document.cpp)
-  target_compile_features(disa_converter_xml_document_tests PRIVATE cxx_std_20)
+  target_compile_features(disa_converter_xml_document_tests PRIVATE cxx_std_17)
+  target_include_directories(disa_converter_xml_document_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
   target_link_libraries(disa_converter_xml_document_tests PRIVATE ${DISA_CONVERTER_CPP_PUGIXML_TARGET})
   disa_converter_configure_warnings(disa_converter_xml_document_tests)
   add_test(NAME disa_converter_xml_document_tests COMMAND disa_converter_xml_document_tests)

@@ -10,7 +10,10 @@ void require(bool condition, const char* message) {
   if (!condition) throw std::runtime_error(message);
 }
 CliResult convert(const std::string& body) {
-  return run_conversion({.input_name = "scope.dsym", .input_format = "disa-xml-dsym"},
+  ConversionRequest request{};
+  request.input_name = "scope.dsym";
+  request.input_format = "disa-xml-dsym";
+  return run_conversion(request,
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">" + body + "</root>");
 }
 void refused(const CliResult& result) {

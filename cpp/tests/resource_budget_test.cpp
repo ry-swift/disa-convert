@@ -9,6 +9,7 @@
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 using namespace disa_converter;
@@ -27,7 +28,8 @@ void input_budget_reaches_xml_parser() {
   require(static_cast<bool>(file), "无法读取符号夹具");
   std::string source{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   source.append(5U * 1024U * 1024U, ' ');
-  ConversionRequest request{.input_name = "large.dsym", .input_format = "disa-xml-dsym"};
+  ConversionRequest request{};
+  request.input_name = "large.dsym"; request.input_format = "disa-xml-dsym";
   require(request.max_bytes == 32U * 1024U * 1024U, "默认输入预算必须为32MiB");
   require(run_conversion(request, source).ok, "超过5MiB但处于默认预算内的XML必须能转换");
   request.max_bytes = source.size() - 1;
@@ -59,7 +61,8 @@ void curve_budget_is_request_local() {
       "<SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>"
       "<Symbol><ID>s</ID><Name>ellipse</Name><SubPart><Name>1</Name><Shapes>sh</Shapes>"
       "</SubPart></Symbol></root>";
-  ConversionRequest request{.input_name = "ellipse.dsym", .input_format = "disa-xml-dsym"};
+  ConversionRequest request{};
+  request.input_name = "ellipse.dsym"; request.input_format = "disa-xml-dsym";
   request.max_curve_segments = 4;
   const auto small = run_conversion(request, source);
   require(!small.ok && small.artifacts.empty() && has_code(small, "RESOURCE_LIMIT_EXCEEDED"),
@@ -84,8 +87,9 @@ void semantic_output_is_bounded_before_ast_expansion() {
     const std::string source =
         "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\"><" + kind +
         "><ID>" + id + "</ID><Name>bounded</Name>" + fields + "</" + kind + "></root>";
-    const ConversionRequest request{.input_name = kind == "Symbol" ? "large.dsym" : "large.dfoo",
-        .input_format = kind == "Symbol" ? "disa-xml-dsym" : "disa-xml-dfoo"};
+    ConversionRequest request{};
+    request.input_name = kind == "Symbol" ? "large.dsym" : "large.dfoo";
+    request.input_format = kind == "Symbol" ? "disa-xml-dsym" : "disa-xml-dfoo";
     const auto result = run_conversion(request, source);
     if (kind == "Symbol") {
       require(result.ok && result.artifacts.front().content.size() < 4096 &&
@@ -101,7 +105,9 @@ void semantic_output_is_bounded_before_ast_expansion() {
       "<Circle2D><ID>c</ID><Radius>3000</Radius></Circle2D><FootprintLine><ID>" + id +
       "</ID><Shape>c</Shape><Layer>TopSilkscreenLayer</Layer></FootprintLine>"
       "<Footprint><ID>f</ID><Name>bounded</Name><Shapes>" + id + "</Shapes></Footprint></root>";
-  const auto result = run_conversion({.input_name = "identity.dfoo", .input_format = "disa-xml-dfoo"}, circle);
+  ConversionRequest request{};
+  request.input_name = "identity.dfoo"; request.input_format = "disa-xml-dfoo";
+  const auto result = run_conversion(request, circle);
   require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
           "分段重复持有长源ID也必须在分配前限制，不能只限制最后编码长度");
   auto shared = circle;
@@ -112,7 +118,8 @@ void semantic_output_is_bounded_before_ast_expansion() {
     another.replace(another.find("<ID>g</ID>"), 10, "<ID>g" + std::to_string(i) + "</ID>");
     shared.insert(shared.find("</root>"), another);
   }
-  const auto multi = run_conversion({.input_name = "shared.dfoo", .input_format = "disa-xml-dfoo"}, shared);
+  request.input_name = "shared.dfoo";
+  const auto multi = run_conversion(request, shared);
   require(!multi.ok && multi.artifacts.empty() && has_code(multi, "RESOURCE_LIMIT_EXCEEDED"),
           "多根共享曲线必须累计身份复制预算，不能逐封装重置");
 }
@@ -126,7 +133,9 @@ void whitespace_identifiers_keep_each_reference_and_semantics() {
       "<SymbolShape><ID> sh2 </ID><Shape> c2 </Shape><Depth>2</Depth></SymbolShape>"
       "<Symbol><ID> s </ID><Name>whitespace</Name><SubPart><Name>1</Name>"
       "<Shapes> sh1 </Shapes><Shapes> sh2 </Shapes></SubPart></Symbol></root>";
-  const auto result = run_conversion({.input_name = "whitespace.dsym", .input_format = "disa-xml-dsym"}, source);
+  ConversionRequest request{};
+  request.input_name = "whitespace.dsym"; request.input_format = "disa-xml-dsym";
+  const auto result = run_conversion(request, source);
   require(result.ok && result.artifacts.size() == 1,
           "xs:ID及IDREF的外围空白应归一化且不能把重复引用读成首项");
   const auto& output = result.artifacts.front().content;
@@ -166,7 +175,9 @@ void native_output_budget_without_metadata() {
   SymbolLibraryIR library;
   library.symbols.emplace_back();
   library.symbols.back().name = "bounded";
-  library.symbols.back().properties.push_back({.key = "payload", .value = std::string(64U * 1024U * 1024U, '\x01')});
+  PropertyIR property{};
+  property.key = "payload"; property.value = std::string(64U * 1024U * 1024U, '\x01');
+  library.symbols.back().properties.push_back(std::move(property));
   rejected = false;
   try { (void)serialize_gsym(library); }
   catch (const detail::GeometryResourceLimit&) { rejected = true; }

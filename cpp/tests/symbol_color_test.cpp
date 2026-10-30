@@ -70,7 +70,10 @@ std::string source(std::string color = "11223380", bool multi_unit = false) {
       "</Symbol></root>";
 }
 CliResult convert(const std::string& xml) {
-  return run_conversion({.input_name = "color.dsym", .input_format = "disa-xml-dsym"}, xml);
+  ConversionRequest request{};
+  request.input_name = "color.dsym";
+  request.input_format = "disa-xml-dsym";
+  return run_conversion(request, xml);
 }
 SExprNode output(const CliResult& result) {
   std::string details;

@@ -10,7 +10,7 @@ desktop host. TARGET is uos-v20 or kylin-v10. The detected host distribution
 must match TARGET; the CPU architecture is auto-detected.
 
 Prerequisites:
-  python3, cmake, a C++20 compiler, ctest, file, readelf, ldd, sha256sum and tar
+  python3, cmake, a C++17 compiler, ctest, file, readelf, ldd, sha256sum and tar
   UOS V20 x86_64 additionally requires a matching JDK 8+ java and javac on PATH
 
 Options:

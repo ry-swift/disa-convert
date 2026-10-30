@@ -1,4 +1,5 @@
 #include "disa_standard.hpp"
+#include "disa_converter/string_utils.hpp"
 #include <functional>
 #include <algorithm>
 #include <unordered_map>
@@ -11,7 +12,9 @@ void normalize_disa_identifiers(DisaXmlDocument& doc) {
     if (doc.nodes[node].type == DisaXmlNodeType::Element) pending.emplace_back(node, doc.nodes[node].name);
   const auto schema = standard_fields();
   while (!pending.empty()) {
-    const auto [node, owner] = std::move(pending.back());
+    const auto current = std::move(pending.back());
+    const auto node = current.first;
+    const auto& owner = current.second;
     pending.pop_back();
     for (const auto child : doc.nodes[node].children) {
       if (doc.nodes[child].type != DisaXmlNodeType::Element) continue;
@@ -49,7 +52,7 @@ void normalize_disa_namespace(DisaXmlDocument& doc) {
     if (node.type != DisaXmlNodeType::Element) return;
     for (const auto& attr : node.attributes) {
       if (attr.name == "xmlns") bindings[""] = attr.value;
-      else if (attr.name.starts_with("xmlns:")) bindings[attr.name.substr(6)] = attr.value;
+      else if (starts_with(attr.name, "xmlns:")) bindings[attr.name.substr(6)] = attr.value;
       else
         doc.diagnostics.push_back({"blocking", "UNSUPPORTED_DISA_FIELD", "未声明的 XML 属性: " + attr.name, node.path});
     }

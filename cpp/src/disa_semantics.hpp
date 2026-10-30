@@ -21,6 +21,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
 inline SExprParseLimits conversion_read_limits(std::size_t bytes) {
   if (bytes > kConversionOutputLimit) throw GeometryResourceLimit("目标输出超过 256 MiB 上限");
   // 合并目录可以超过单个源文件的大小；深度和单字段限制仍使用原有安全边界。
-  return {.max_input_bytes = bytes, .max_tokens = bytes};
+  SExprParseLimits limits{};
+  limits.max_input_bytes = bytes;
+  limits.max_tokens = bytes;
+  return limits;
 }
 }  // namespace disa_converter::detail

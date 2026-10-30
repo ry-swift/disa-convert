@@ -57,8 +57,11 @@ CliResult convert(const std::string& geometry, bool drawing = false, bool footpr
       "<SubPart><Name>1</Name><Shapes>sh</Shapes></SubPart></Symbol>";
   const auto xml = "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">" +
       geometry + owner + "</root>";
-  return run_conversion({.input_name = footprint ? "natural.dfoo" : "natural.dsym",
-      .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym", .source_bytes = xml.size()}, xml);
+  ConversionRequest request{};
+  request.input_name = footprint ? "natural.dfoo" : "natural.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  request.source_bytes = xml.size();
+  return run_conversion(request, xml);
 }
 
 void precision_rejected(const std::string& geometry, bool drawing = false, bool footprint = false) {

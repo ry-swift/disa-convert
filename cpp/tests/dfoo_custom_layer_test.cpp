@@ -57,7 +57,9 @@ std::string source_for(std::string_view layer) {
 }
 
 CliResult convert(const std::string& source) {
-  return run_conversion({.input_name = "custom-layers.dfoo", .input_format = "disa-xml-dfoo"}, source);
+  ConversionRequest request{};
+  request.input_name = "custom-layers.dfoo"; request.input_format = "disa-xml-dfoo";
+  return run_conversion(request, source);
 }
 
 bool headed(const SExprNode& node, std::string_view head) {

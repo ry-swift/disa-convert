@@ -13,7 +13,8 @@ DisaFaceGeometry arc_stroke_face(const DisaSymbolArcRecord& arc, double width, s
   if (!angles.full_circle && std::abs(angles.sweep) > pi)
     throw GeometryUnsupported("大于半周的开放Stroke端帽相交关系尚无等价面积证明");
   validate_target_circle(half);
-  DisaFaceGeometry face{.approximated = true};
+  DisaFaceGeometry face{};
+  face.approximated = true;
   if (angles.full_circle) {
     face.outline = sample_arc(arc.center, arc.radius + half, 0, 2 * pi, max_segments);
     face.outline.back() = face.outline.front();

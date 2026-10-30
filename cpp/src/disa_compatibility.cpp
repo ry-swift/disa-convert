@@ -3,7 +3,7 @@
 
 namespace disa_converter::detail {
 bool hidden_zero_size_text(const DisaXmlDocument& doc, std::size_t node,
-                           std::span<const std::string> names) {
+                           ArrayView<std::string> names) {
   if (disa_xml_number(doc, node, "FontSize", names) != 0.0) return false;
   const auto id = disa_xml_text(doc, node, "ID", names);
   if (!id || id->empty()) return false;
@@ -24,7 +24,7 @@ bool hidden_zero_size_text(const DisaXmlDocument& doc, std::size_t node,
 }
 
 bool inactive_rectangle_chamfer(const DisaXmlDocument& doc, std::size_t node,
-                                std::span<const std::string> names) {
+                                ArrayView<std::string> names) {
   if (disa_xml_number(doc, node, "Width", names) != 0.0 ||
       disa_xml_number(doc, node, "Height", names) != 0.0) return false;
   for (const auto field : {"ChamferUL", "ChamferUR", "ChamferLL", "ChamferLR"})
@@ -33,7 +33,7 @@ bool inactive_rectangle_chamfer(const DisaXmlDocument& doc, std::size_t node,
 }
 
 double compatible_rectangle_chamfer(const DisaXmlDocument& doc, std::size_t node,
-                                    std::string_view field, std::span<const std::string> names) {
+                                    std::string_view field, ArrayView<std::string> names) {
   const double value = disa_xml_number(doc, node, field, names).value_or(0);
   // 零尺寸、没有任何角类型的占位矩形不使用倒角；实际铜/孔尺寸仍由用途校验。
   return std::isfinite(value) && value < 0 && inactive_rectangle_chamfer(doc, node, names) ? 0 : value;

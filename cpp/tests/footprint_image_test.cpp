@@ -1,4 +1,5 @@
 #include "disa_converter/footprint.hpp"
+#include "disa_converter/string_utils.hpp"
 #include "disa_converter/sexpr.hpp"
 
 #include <algorithm>
@@ -71,14 +72,14 @@ void image_metadata_without_depth_still_binds_to_geometry() {
     if (!item.is_list() || item.items.size() < 3 || item.items.front().value != "property") continue;
     const auto& key = item.items[1].value;
     const auto& value = item.items[2].value;
-    if (key.ends_with("/FootprintImage/image/Target")) {
-      require(value.starts_with("$/"), "图片Target必须绑定实际片而非占位");
+    if (ends_with(key, "/FootprintImage/image/Target")) {
+      require(starts_with(value, "$/"), "图片Target必须绑定实际片而非占位");
       ++matched;
-    } else if (key.ends_with("/FootprintImage/image/Layer")) {
+    } else if (ends_with(key, "/FootprintImage/image/Layer")) {
       require(value == "TopSilkscreenLayer", "图片源层不得丢失");
       ++matched;
-    } else if (key.ends_with("/FootprintImage/image/Mirror") ||
-               key.ends_with("/FootprintImage/image/KeepRatio")) {
+    } else if (ends_with(key, "/FootprintImage/image/Mirror") ||
+               ends_with(key, "/FootprintImage/image/KeepRatio")) {
       require(value == "false", "图片控制属性须保留原值");
       ++matched;
     }

@@ -1,3 +1,4 @@
+#include "disa_converter/string_utils.hpp"
 #include "disa_symbol_attachment.hpp"
 #include "disa_symbol_common.hpp"
 
@@ -81,14 +82,14 @@ bool base64_payload(std::string_view value) {
 std::optional<BlobIssue> blob_issue(std::string_view source) {
   if (source.size() > 1024U * 1024U)
     return BlobIssue{"RESOURCE_LIMIT_EXCEEDED", "附件Source超过目标单atom的1MiB预算"};
-  if (source.starts_with("blob:"))
+  if (starts_with(source, "blob:"))
     return BlobIssue{"ATTACHMENT_SOURCE_UNRESOLVED", "附件Source仅有blob引用，缺少可恢复的实际内容；请提供内嵌Data URL附件"};
   const auto comma = source.find(',');
-  if (!source.starts_with("data:") || comma == source.npos)
+  if (!starts_with(source, "data:") || comma == source.npos)
     return BlobIssue{"INVALID_DISA_BLOB", "附件Source必须是内嵌data:<MIME>;base64,<数据>"};
   auto header = source.substr(5, comma - 5);
   constexpr std::string_view encoding = ";base64";
-  if (!header.ends_with(encoding))
+  if (!ends_with(header, encoding))
     return BlobIssue{"INVALID_DISA_BLOB", "附件BLOB正文要求base64编码"};
   header.remove_suffix(encoding.size());
   if (!media_type(header))
@@ -100,7 +101,7 @@ std::optional<BlobIssue> blob_issue(std::string_view source) {
 }  // namespace
 
 std::vector<DisaXmlDiagnostic> validate_symbol_attachment(
-    const DisaXmlDocument& document, std::size_t node, std::span<const std::string> names) {
+    const DisaXmlDocument& document, std::size_t node, ArrayView<std::string> names) {
   std::vector<DisaXmlDiagnostic> diagnostics;
   for (const auto field : {"Board", "KeepRatio", "Mirror", "Source"}) {
     const auto fields = disa_xml_children(document, node, field, names);
@@ -141,13 +142,17 @@ std::optional<SymbolGraphic> graphic_from_symbol_attachment(
     if (diagnostics) diagnostics->push_back(disa_blocking(std::move(issue->code), std::move(issue->message), path));
     return std::nullopt;
   }
-  if (!maps.rectangles.contains(attachment.board)) {
+  if (maps.rectangles.find(attachment.board) == maps.rectangles.end()) {
     if (diagnostics) diagnostics->push_back(disa_blocking("MISSING_OBJECT_REFERENCE",
         "附件Board引用的Rectangle不存在", path));
     return std::nullopt;
   }
-  const DisaSymbolShapeRecord frame{.id = attachment.id, .shape = attachment.board,
-      .line_width = 0.127, .line_style = "Dash", .fill_style = "None"};
+  DisaSymbolShapeRecord frame{};
+  frame.id = attachment.id;
+  frame.shape = attachment.board;
+  frame.line_width = 0.127;
+  frame.line_style = "Dash";
+  frame.fill_style = "None";
   auto graphic = graphic_from_symbol_shape(frame, maps, diagnostics, path, max_curve_segments);
   if (graphic && diagnostics) diagnostics->push_back({"warning", "SYMBOL_ATTACHMENT_PLACEHOLDER",
       "附件内容由原生property保留；当前显示Board默认边框，原始附件内容未渲染", std::move(path)});

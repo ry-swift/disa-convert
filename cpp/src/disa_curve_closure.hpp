@@ -1,7 +1,7 @@
 #pragma once
 
 #include "disa_symbol_geometry.hpp"
-#include <span>
+#include "disa_converter/array_view.hpp"
 
 namespace disa_converter::detail {
 enum class CurveClosurePolicy { PreserveSource, RequireClosed, AutoCloseFace };
@@ -13,7 +13,7 @@ struct CurveClosureResult {
 };
 
 bool footprint_layer_requires_closed(std::string_view layer);
-void append_curve_segment(std::vector<Point2D>& points, std::span<const Point2D> segment,
+void append_curve_segment(std::vector<Point2D>& points, ArrayView<Point2D> segment,
     std::size_t max_segments, bool source_noop, CurveEndpoint previous, CurveEndpoint next,
     bool* closed_seams_normalized = nullptr);
 std::optional<Point2D> curve_source_anchor(const std::string& reference, const DisaSymbolMaps& maps,

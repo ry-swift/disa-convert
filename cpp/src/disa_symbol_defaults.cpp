@@ -71,13 +71,10 @@ Bounds symbol_bounds(const SymbolIR& symbol) {
 
 PropertyIR default_property(const SymbolIR& symbol, std::string key, std::string value, Placement2D at,
                             bool hidden, double font_size) {
-  return {.id = symbol.id + "/property:" + encode_id_component(key),
-          .key = std::move(key),
-          .value = std::move(value),
-          .at = at,
-          .hidden = hidden ? std::optional<bool>(true) : std::nullopt,
-          .effects = default_effects(font_size),
-          .synthesized = true};
+  return {symbol.id + "/property:" + encode_id_component(key),
+          std::move(key), std::move(value), at,
+          hidden ? std::optional<bool>(true) : std::nullopt,
+          default_effects(font_size), true, {}};
 }
 
 }  // namespace
@@ -115,7 +112,7 @@ void apply_pin_display_options(SymbolIR& symbol) {
   };
   if (!symbol.pin_names) symbol.pin_names = PinDisplayOptions{};
   symbol.pin_names->hidden = positioned(true);
-  symbol.pin_numbers = PinDisplayOptions{.hidden = positioned(false)};
+  symbol.pin_numbers = PinDisplayOptions{positioned(false), {}};
 }
 
 void apply_required_symbol_properties(SymbolIR& symbol) {

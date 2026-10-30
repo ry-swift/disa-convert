@@ -5,6 +5,7 @@
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 
 using namespace disa_converter;
 using namespace disa_converter::detail;
@@ -87,8 +88,7 @@ bool inside(Point2D point, const std::vector<Point2D>& ring) {
 }
 
 void decomposes_real_holes_without_filling_them() {
-  DisaFaceGeometry face{.outline = box(0, 0, 10, 10),
-      .holes = {box(2, 2, 4, 4), {{6, 2}, {8, 3}, {7, 6}, {6, 2}}}};
+  DisaFaceGeometry face{box(0, 0, 10, 10), {box(2, 2, 4, 4), {{6, 2}, {8, 3}, {7, 6}, {6, 2}}}};
   std::size_t work = kGeometryMaxWork;
   validate_disa_face(face, work);
   const auto pieces = decompose_disa_face(face, 4096, work);
@@ -111,7 +111,7 @@ void decomposes_real_holes_without_filling_them() {
 
 void rejects_grid_coordinate_and_span_overflow() {
   for (const auto extent : {1.0e13, 1600.0}) {
-    DisaFaceGeometry face{.outline = box(-extent, -10, extent, 10), .holes = {box(-1, -1, 1, 1)}};
+    DisaFaceGeometry face{box(-extent, -10, extent, 10), {box(-1, -1, 1, 1)}};
     std::size_t work = kGeometryMaxWork;
     try { (void)decompose_disa_face(face, 4096, work); }
     catch (const GeometryPrecisionLimit& error) {
@@ -127,11 +127,11 @@ void validates_holes_before_and_after_quantization() {
   for (const auto& holes : std::vector<std::vector<std::vector<Point2D>>>{
       {box(-1, 2, 2, 4)}, {box(0, 2, 2, 4)},
       {box(2, 2, 5, 5), box(4, 3, 7, 6)}, {box(2, 2, 6, 6), box(3, 3, 4, 4)}}) {
-    DisaFaceGeometry face{.outline = box(0, 0, 10, 10), .holes = holes};
+    DisaFaceGeometry face{box(0, 0, 10, 10), holes};
     std::size_t work = kGeometryMaxWork;
     rejects<std::runtime_error>([&] { validate_disa_face(face, work); }, "洞外置、接触、相交或嵌套不能放行");
   }
-  DisaFaceGeometry precision{.outline = box(0, 0, 10, 10), .holes = {box(0.0000004, 2, 2, 4)}};
+  DisaFaceGeometry precision{box(0, 0, 10, 10), {box(0.0000004, 2, 2, 4)}};
   std::size_t work = kGeometryMaxWork;
   rejects<GeometryPrecisionLimit>([&] { validate_disa_face(precision, work); }, "量化导致洞接触外环须给出精度诊断");
   work = 1;
@@ -140,15 +140,15 @@ void validates_holes_before_and_after_quantization() {
 
 void preserves_narrow_holes_and_walls_at_large_coordinates() {
   const double origin = 100000000;
-  DisaFaceGeometry face{.outline = box(origin, 0, origin + 10, 10),
-      .holes = {box(origin + 2.0000004, 2, origin + 2.0000006, 4)}};
+  DisaFaceGeometry face{box(origin, 0, origin + 10, 10),
+      {box(origin + 2.0000004, 2, origin + 2.0000006, 4)}};
   std::size_t work = kGeometryMaxWork;
   validate_disa_face(face, work);
   const auto pieces = decompose_disa_face(face, 4096, work);
   require(!pieces.empty(), "近重合X跨越不同量化网格时仍须保留窄孔");
   for (const auto& piece : pieces)
     require(!inside({origin + 2.0000005, 3}, piece), "不能按绝对坐标epsilon合并窄孔两侧X");
-  face = {.outline = box(0, 0, 10, 10), .holes = {box(0.0000006, 0.0000006, 9.9999994, 9.9999994)}};
+  face = {box(0, 0, 10, 10), {box(0.0000006, 0.0000006, 9.9999994, 9.9999994)}};
   work = kGeometryMaxWork;
   validate_disa_face(face, work);
   double total = 0;
@@ -159,13 +159,12 @@ void preserves_narrow_holes_and_walls_at_large_coordinates() {
 
 void exports_fill_and_keepin_as_distinct_native_geometry() {
   DisaFootprintRecordSet records;
-  records.circles.push_back({.id = "circle", .center = {2, 3}, .radius = 1});
-  records.polygons.push_back({.id = "face", .outline = "circle", .holes = {}});
+  records.circles.push_back({"circle", {2, 3}, 1});
+  records.polygons.push_back({"face", "circle", {}});
   DisaSymbolMaps maps;
   maps.circles.emplace("circle", &records.circles.front());
   for (const auto& expected : fill_cases) {
-    DisaFootprintRegionRecord region{.id = "r", .uuid = std::nullopt, .layer = expected.source,
-        .region_type = "Fill", .shape = "face", .prohibited_options = {}};
+    DisaFootprintRegionRecord region{"r", std::nullopt, expected.source, "Fill", "face", {}};
     std::vector<FootprintDiagnostic> errors;
     std::size_t identity_bytes = 0;
     const auto projected = project_footprint_regions(region, records, maps, "sample", errors, 4096, identity_bytes);
@@ -179,8 +178,7 @@ void exports_fill_and_keepin_as_distinct_native_geometry() {
             child(child(boundary, "arc"), "radius").items[1].value == "1",
             "各Fill层须保留原生圆、真实半径和Y翻转");
   }
-  DisaFootprintRegionRecord region{.id = "r", .uuid = std::nullopt, .layer = "DocumentLayer", .region_type = "Keepin",
-      .shape = "face", .prohibited_options = {"Pad", "Text"}};
+  DisaFootprintRegionRecord region{"r", std::nullopt, "DocumentLayer", "Keepin", "face", {"Pad", "Text"}};
   std::vector<FootprintDiagnostic> errors;
   std::size_t identity_bytes = 0;
   const auto projected = project_footprint_regions(region, records, maps, "sample", errors, 4096, identity_bytes);
@@ -194,15 +192,14 @@ void exports_fill_and_keepin_as_distinct_native_geometry() {
 
 void exports_silkscreen_holes_through_direct_ir() {
   DisaFootprintRecordSet records;
-  records.rectangles.push_back({.id = "outer", .position = {0, 10}, .width = 10, .height = 10});
-  records.rectangles.push_back({.id = "hole", .position = {2, 4}, .width = 2, .height = 2});
-  records.polygons.push_back({.id = "face", .outline = "outer", .holes = {"hole"}});
+  records.rectangles.push_back({"outer", {0, 10}, 10, 10});
+  records.rectangles.push_back({"hole", {2, 4}, 2, 2});
+  records.polygons.push_back({"face", "outer", {"hole"}});
   DisaSymbolMaps maps;
   for (const auto& rectangle : records.rectangles) maps.rectangles.emplace(rectangle.id, &rectangle);
   for (const auto& expected : fill_cases) {
     if (std::string_view(expected.source).find("Silkscreen") == std::string_view::npos) continue;
-    DisaFootprintRegionRecord region{.id = "r", .uuid = std::nullopt, .layer = expected.source,
-        .region_type = "Fill", .shape = "face", .prohibited_options = {}};
+    DisaFootprintRegionRecord region{"r", std::nullopt, expected.source, "Fill", "face", {}};
     std::vector<FootprintDiagnostic> errors;
     std::size_t identity_bytes = 0;
     auto pieces = project_footprint_regions(region, records, maps, "silk-hole", errors, 4096, identity_bytes);
@@ -214,7 +211,9 @@ void exports_silkscreen_holes_through_direct_ir() {
     }
     require(std::abs(total - 96) < 1e-9, "丝印Fill须完整保留面洞面积");
     FootprintPackageIR package;
-    package.footprints.push_back({.name = "silk-hole", .keepouts = std::move(pieces)});
+    FootprintIR footprint{};
+    footprint.name = "silk-hole"; footprint.keepouts = std::move(pieces);
+    package.footprints.push_back(std::move(footprint));
     const auto exported = export_gftp(package);
     require(exported.ok, "直接IR导出必须支持新丝印Fill层");
     const auto target = parse_s_expr_document(exported.content).expressions.front();
@@ -239,17 +238,16 @@ void exports_silkscreen_holes_through_direct_ir() {
 
 void exports_named_layer_fills_with_holes_and_circles() {
   DisaFootprintRecordSet records;
-  records.rectangles.push_back({.id = "outer", .position = {0, 10}, .width = 10, .height = 10});
-  records.rectangles.push_back({.id = "hole", .position = {2, 4}, .width = 2, .height = 2});
-  records.circles.push_back({.id = "circle", .center = {2, 3}, .radius = 1});
-  records.polygons.push_back({.id = "face", .outline = "outer", .holes = {"hole"}});
-  records.polygons.push_back({.id = "round-face", .outline = "circle", .holes = {}});
+  records.rectangles.push_back({"outer", {0, 10}, 10, 10});
+  records.rectangles.push_back({"hole", {2, 4}, 2, 2});
+  records.circles.push_back({"circle", {2, 3}, 1});
+  records.polygons.push_back({"face", "outer", {"hole"}});
+  records.polygons.push_back({"round-face", "circle", {}});
   DisaSymbolMaps maps;
   for (const auto& rectangle : records.rectangles) maps.rectangles.emplace(rectangle.id, &rectangle);
   maps.circles.emplace("circle", &records.circles.front());
   for (const auto* layer : polygon_fill_layers) {
-    DisaFootprintRegionRecord region{.id = "r", .uuid = std::nullopt, .layer = layer,
-        .region_type = "Fill", .shape = "face", .prohibited_options = {}};
+    DisaFootprintRegionRecord region{"r", std::nullopt, layer, "Fill", "face", {}};
     std::vector<FootprintDiagnostic> errors;
     std::size_t identity_bytes = 0;
     const auto pieces = project_footprint_regions(region, records, maps, "named-hole", errors, 4096, identity_bytes);
@@ -269,10 +267,13 @@ void exports_named_layer_fills_with_holes_and_circles() {
     require(!round.empty() && std::all_of(round.begin(), round.end(), [](const auto& piece) {
       return piece.shape == "Polygon";
     }), "源层名圆Fill必须按请求预算投影为多边形");
-    FootprintKeepoutIR direct{.id = "circle", .layer = layer, .shape = "Circle", .center = {2, 3},
-        .radius = 1, .region_type = "Fill"};
+    FootprintKeepoutIR direct{};
+    direct.id = "circle"; direct.layer = layer; direct.shape = "Circle";
+    direct.center = {2, 3}; direct.radius = 1; direct.region_type = "Fill";
     FootprintPackageIR package;
-    package.footprints.push_back({.name = "direct-circle", .keepouts = {direct}});
+    FootprintIR footprint{};
+    footprint.name = "direct-circle"; footprint.keepouts = {direct};
+    package.footprints.push_back(std::move(footprint));
     const auto exported = export_gftp(package);
     require(exported.ok, "直接IR圆形Fill须可完整导出");
     const auto target = parse_s_expr_document(exported.content).expressions.front();
@@ -287,13 +288,12 @@ void exports_named_layer_fills_with_holes_and_circles() {
 
 void supports_mixed_curve_donut_and_line_stroke_faces() {
   DisaFootprintRecordSet records;
-  records.arcs.push_back({.id = "arc", .center = {0, 0}, .radius = 1,
-      .start_angle = 0, .end_angle = 3.14159265358979323846});
-  records.line_segments.push_back({.id = "line", .start = {-1, 0}, .end = {1, 0}});
-  records.polycurves.push_back({.id = "loop", .curves = {"arc", "line"}});
-  records.polygons.push_back({.id = "face", .outline = "loop", .holes = {}});
-  records.donuts.push_back({.id = "donut", .center = {0, 0}, .inner_radius = 1, .outer_radius = 2});
-  records.strokes.push_back({.id = "stroke", .curve = "line", .width = 1});
+  records.arcs.push_back({"arc", {0, 0}, 1, 0, 3.14159265358979323846});
+  records.line_segments.push_back({"line", {-1, 0}, {1, 0}});
+  records.polycurves.push_back({"loop", {"arc", "line"}});
+  records.polygons.push_back({"face", "loop", {}});
+  records.donuts.push_back({"donut", {0, 0}, 1, 2});
+  records.strokes.push_back({"stroke", "line", 1});
   DisaSymbolMaps maps;
   maps.arcs.emplace("arc", &records.arcs.front());
   maps.line_segments.emplace("line", &records.line_segments.front());
@@ -318,11 +318,11 @@ void supports_mixed_curve_donut_and_line_stroke_faces() {
 
 void rejects_identity_amplification_before_fragment_copies() {
   DisaFootprintRecordSet records;
-  records.donuts.push_back({.id = "donut", .center = {0, 0}, .inner_radius = 1, .outer_radius = 2});
+  records.donuts.push_back({"donut", {0, 0}, 1, 2});
   DisaSymbolMaps maps;
   for (const auto* type : {"Fill", "Keepin"}) {
-    DisaFootprintRegionRecord region{.id = std::string(1024U * 1024U, 'x'), .uuid = std::nullopt,
-        .layer = "TopLayer", .region_type = type, .shape = "donut", .prohibited_options = {}};
+    DisaFootprintRegionRecord region{std::string(1024U * 1024U, 'x'), std::nullopt,
+        "TopLayer", type, "donut", {}};
     std::vector<FootprintDiagnostic> errors;
     std::size_t identity_bytes = 0;
     const auto projected = project_footprint_regions(region, records, maps, "sample", errors, 4096, identity_bytes);
@@ -331,11 +331,10 @@ void rejects_identity_amplification_before_fragment_copies() {
           return error.severity == "blocking" && error.code == "RESOURCE_LIMIT_EXCEEDED";
         }), "长ID乘分片或Keepin边数必须在复制前拒绝，不能留下部分预算或产物");
   }
-  records.circles.push_back({.id = "circle", .center = {0, 0}, .radius = 1});
-  records.polygons.push_back({.id = "face", .outline = "circle", .holes = {}});
+  records.circles.push_back({"circle", {0, 0}, 1});
+  records.polygons.push_back({"face", "circle", {}});
   maps.circles.emplace("circle", &records.circles.front());
-  DisaFootprintRegionRecord region{.id = "r", .uuid = std::nullopt, .layer = "TopLayer",
-      .region_type = "Fill", .shape = "face", .prohibited_options = {}};
+  DisaFootprintRegionRecord region{"r", std::nullopt, "TopLayer", "Fill", "face", {}};
   std::size_t identity_bytes = 128U * 1024U * 1024U - 1;
   const auto before = identity_bytes;
   std::vector<FootprintDiagnostic> errors;

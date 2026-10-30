@@ -1,7 +1,7 @@
 #pragma once
 
 #include "disa_xml_document.hpp"
-#include <span>
+#include "disa_converter/array_view.hpp"
 
 namespace disa_converter::detail {
 struct SchemaField {
@@ -10,9 +10,9 @@ struct SchemaField {
 };
 struct SchemaEnum { std::string_view name, values; };
 struct SchemaRoot { int part; std::string_view name; };
-std::span<const SchemaField> standard_fields();
-std::span<const SchemaRoot> standard_roots();
-std::span<const SchemaEnum> standard_enums();
+ArrayView<SchemaField> standard_fields();
+ArrayView<SchemaRoot> standard_roots();
+ArrayView<SchemaEnum> standard_enums();
 std::string_view standard_field_policy(std::string_view owner, std::string_view field);
 bool is_empty_rectangle_chamfer(std::string_view owner, std::string_view field, std::string_view value);
 std::string_view legacy_rectangle_chamfer_type(std::string_view owner, std::string_view field,

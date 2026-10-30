@@ -54,12 +54,17 @@ void validation_matches_parser() {
             "语法校验与完整解析的结果或错误位置不同");
   };
   for (const auto& source : sources) compare(source, {});
-  compare("abcd", {.max_input_bytes = 3});
-  compare("(((a)))", {.max_depth = 2});
-  compare("(a)", {.max_tokens = 2});
-  compare("(long)", {.max_atom_bytes = 3});
+  disa_converter::SExprParseLimits limits{};
+  limits.max_input_bytes = 3;
+  compare("abcd", limits);
+  limits = {}; limits.max_depth = 2;
+  compare("(((a)))", limits);
+  limits = {}; limits.max_tokens = 2;
+  compare("(a)", limits);
+  limits = {}; limits.max_atom_bytes = 3;
+  compare("(long)", limits);
   require(validation_error("; only comment", {}, false).has_value(), "空文档必须拒绝");
-  require(validation_error("(long)", {.max_atom_bytes = 3}, false).has_value(), "字段上限必须执行");
+  require(validation_error("(long)", limits, false).has_value(), "字段上限必须执行");
 }
 
 }  // namespace

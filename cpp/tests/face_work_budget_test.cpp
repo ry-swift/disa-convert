@@ -60,7 +60,7 @@ void separated_edges_do_not_pay_a_quadratic_estimate() {
 }
 
 void many_holes_decompose_within_the_shared_budget() {
-  DisaFaceGeometry face{.outline = circle_polygon(6000, 100)};
+  DisaFaceGeometry face{circle_polygon(6000, 100), {}};
   for (int y = -3; y < 3; ++y)
     for (int x = -3; x < 3; ++x) face.holes.push_back(rectangle(x * 10.0, y * 10.0, 2, 2));
   auto work = kGeometryMaxWork;
@@ -84,7 +84,7 @@ void many_holes_decompose_within_the_shared_budget() {
 }
 
 void nested_long_rings_use_local_edge_candidates() {
-  DisaFaceGeometry face{.outline = circle_polygon(6000, 100), .holes = {circle_polygon(4000, 90)}};
+  DisaFaceGeometry face{circle_polygon(6000, 100), {circle_polygon(4000, 90)}};
   auto work = kGeometryMaxWork;
   validate_disa_face(face, work);
   require(work > kGeometryMaxWork / 2,
@@ -122,7 +122,7 @@ void ring_edge_index_keeps_every_touching_candidate() {
 }
 
 void touching_and_quantized_contacts_stay_blocked() {
-  DisaFaceGeometry face{.outline = rectangle(0, 0, 4, 4), .holes = {rectangle(3, 1, 1, 1)}};
+  DisaFaceGeometry face{rectangle(0, 0, 4, 4), {rectangle(3, 1, 1, 1)}};
   auto work = kGeometryMaxWork;
   rejected<std::runtime_error>([&] { validate_disa_face(face, work); },
       "包围盒相接不能被当成严格分离而放过真实接触");

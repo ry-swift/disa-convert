@@ -193,6 +193,27 @@ void rejects_all_input_aliases_before_writing() {
   require(preserved == "source", "Input alias checks must leave source files untouched.");
 }
 
+void utf8_paths_round_trip() {
+  using disa_converter_cli::path_from_utf8;
+  using disa_converter_cli::path_to_utf8;
+  for (const std::string text : {"", "plain.dsym", u8"中文 目录/元件 \U0001F600.dsym"}) {
+    require(path_to_utf8(path_from_utf8(text)) == text, "UTF-8 路径往返必须保持全部字节。");
+  }
+  TemporaryDirectory directory;
+  const auto folder = directory.path / path_from_utf8(u8"中文 目录 \U0001F600");
+  require(std::filesystem::create_directory(folder), "必须能创建 UTF-8 目录。");
+  const auto source = folder / path_from_utf8(u8"元件 \U0001F600.dsym");
+  {
+    std::ofstream stream(source, std::ios::binary);
+    stream << "utf8 path";
+    require(static_cast<bool>(stream), "必须能写入 UTF-8 文件路径。");
+  }
+  std::ifstream stream(path_from_utf8(path_to_utf8(source)), std::ios::binary);
+  std::string contents;
+  std::getline(stream, contents);
+  require(contents == "utf8 path", "路径往返后必须读取同一文件。");
+}
+
 }  // namespace
 
 int main() {
@@ -200,6 +221,7 @@ int main() {
     reads_actual_bytes_and_distinguishes_errors();
     detects_growth_after_size_precheck();
     checks_write_and_flush_failures();
+    utf8_paths_round_trip();
     rejects_all_input_aliases_before_writing();
     return 0;
   } catch (const std::exception& error) {

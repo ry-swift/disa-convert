@@ -7,13 +7,11 @@
 namespace disa_converter_cli {
 
 inline std::filesystem::path path_from_utf8(std::string_view value) {
-  const std::u8string utf8(reinterpret_cast<const char8_t*>(value.data()), value.size());
-  return std::filesystem::path(utf8);
+  return std::filesystem::u8path(value.begin(), value.end());
 }
 
 inline std::string path_to_utf8(const std::filesystem::path& path) {
-  const auto utf8 = path.u8string();
-  return {reinterpret_cast<const char*>(utf8.data()), utf8.size()};
+  return path.u8string();
 }
 
 }  // namespace disa_converter_cli

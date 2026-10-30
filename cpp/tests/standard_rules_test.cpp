@@ -32,8 +32,11 @@ std::string symbol(const std::string& objects, const std::string& shape = "sh") 
   return root(objects + "<Symbol><ID>s</ID><Name>test</Name><SubPart><Name>1</Name>" + field("Shapes", shape) + "</SubPart></Symbol>");
 }
 CliResult convert(const std::string& source, bool footprint = false) {
-  return run_conversion({.input_name = footprint ? "test.dfoo" : "test.dsym",
-    .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym", .source_bytes = source.size()}, source);
+  ConversionRequest request{};
+  request.input_name = footprint ? "test.dfoo" : "test.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  request.source_bytes = source.size();
+  return run_conversion(request, source);
 }
 bool has(const CliResult& result, const std::string& code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });

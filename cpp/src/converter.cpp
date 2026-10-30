@@ -144,7 +144,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
   SymbolLibraryIR library;
   std::size_t diagnostic_bytes = 0;
   auto parse_one = [&](std::string_view content, std::string_view file_name) {
-    auto full = detail::read_semantic_document(content, false, {.max_bytes = request.max_bytes});
+    auto full = detail::read_semantic_document(content, false, {request.max_bytes});
     if (!valid_document(full, result, file_name, diagnostic_bytes)) return;
     try {
       SymbolLibraryIR parsed;
@@ -213,7 +213,7 @@ CliResult convert_footprint(const ConversionRequest& request, std::string_view s
   std::size_t diagnostic_bytes = 0;
 
   auto convert_one = [&](std::string_view content, std::string_view file_name) {
-    auto full = detail::read_semantic_document(content, true, {.max_bytes = request.max_bytes});
+    auto full = detail::read_semantic_document(content, true, {request.max_bytes});
     if (!valid_document(full, result, file_name, diagnostic_bytes)) return;
     DisaFootprintPackage package;
     bool projected = false;

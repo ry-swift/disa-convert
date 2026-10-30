@@ -98,12 +98,12 @@ inline void reject_input_aliases(const std::vector<std::filesystem::path>& sourc
     if (error) throw std::runtime_error("Unable to inspect output file: " + path_to_utf8(target));
     if (!exists) continue;
 #ifdef _WIN32
-    if (source_ids.contains(file_identity(identity_path)))
+    if (source_ids.find(file_identity(identity_path)) != source_ids.end())
       throw std::runtime_error("Output file is the same as an input file: " + path_to_utf8(target));
 #else
     const auto canonical = std::filesystem::canonical(target, error);
     if (error) throw std::runtime_error("Unable to inspect output file: " + path_to_utf8(target));
-    if (source_paths.contains(canonical)) {
+    if (source_paths.find(canonical) != source_paths.end()) {
       throw std::runtime_error("Output file is the same as an input file: " + path_to_utf8(target));
     }
     // 普通输出按路径索引查找，只有多硬链接文件需要逐个比较文件身份。

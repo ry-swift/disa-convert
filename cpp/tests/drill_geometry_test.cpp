@@ -6,6 +6,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 using namespace disa_converter;
 namespace {
@@ -26,19 +27,18 @@ void close(double actual, double expected, const std::string& label, double tole
 }
 DisaRectangleRecord rectangle(std::string id, Point2D size, Point2D center = {}, double angle = 0) {
   const Point2D half{size.x / 2, -size.y / 2};
-  return {.id = std::move(id),
-      .position = {center.x - std::cos(angle) * half.x + std::sin(angle) * half.y,
+  return {std::move(id),
+      {center.x - std::cos(angle) * half.x + std::sin(angle) * half.y,
                    center.y - std::sin(angle) * half.x - std::cos(angle) * half.y},
-      .width = size.x, .height = size.y, .rotation = angle};
+      size.x, size.y, angle};
 }
 DisaFootprintRecordSet records(Point2D size, bool oval = false, double angle = 0) {
   DisaFootprintRecordSet source;
-  source.footprints.push_back({.id = "f", .name = "drill", .pads = {"p"}});
-  source.pads.push_back({.id = "p", .location = {3, 4}, .number = "1", .pad_stack = "s"});
-  source.pad_stacks.push_back({.id = "s", .name = "s", .pad_stack_type = "ThroughPad",
-      .layer_pad_shapes = {{.layer = "TopLayer", .regular_pad = "shape"}},
-      .drill = DisaDrillRecord{.hole_shape = "hole", .positions = {{0, 0}}}});
-  source.pad_shapes.push_back({.id = "shape", .shapes = {"copper"}});
+  source.footprints.push_back({"f", "drill", {"p"}, {}});
+  source.pads.push_back({"p", {}, {3, 4}, "1", "s"});
+  source.pad_stacks.push_back({"s", "s", "ThroughPad", {{"TopLayer", "shape", {}, {}}},
+      DisaDrillRecord{"hole", true, {{0, 0}}, {}, {}}});
+  source.pad_shapes.push_back({"shape", {"copper"}});
   source.rectangles.push_back(rectangle("copper", {4, 3}));
   auto hole = rectangle("hole", size, {}, angle);
   if (oval) {
@@ -85,7 +85,7 @@ void reference_sizes_and_plating_are_preserved() {
   check_hole(exported(project(records({0.6, 0.6}, true))), 0, {0.6, 0.6});
   auto circular = records({0.4, 0.6});
   circular.rectangles.pop_back();
-  circular.circles.push_back({.id = "hole", .radius = 0.3});
+  circular.circles.push_back({"hole", {}, 0.3});
   check_hole(exported(project(circular)), 0, {0.6, 0.6});
 }
 void orthogonal_holes_exchange_axes_once() {
@@ -119,7 +119,7 @@ void offset_and_shared_rotation_apply_instance_rotation_once() {
 void round_copper_does_not_constrain_hole_angle() {
   auto source = records({0.4, 0.6}, false, 0.2);
   source.rectangles.erase(source.rectangles.begin());
-  source.circles.push_back({.id = "copper", .radius = 2});
+  source.circles.push_back({"copper", {}, 2});
   source.pads.front().rotation = 0.3;
   const auto target = exported(project(source));
   check_hole(target, 3, {0.4, 0.6});
@@ -127,16 +127,19 @@ void round_copper_does_not_constrain_hole_angle() {
         "圆铜层须允许由非圆孔决定共同角");
 }
 void fallback_pad_keeps_hole_shape_and_rotation() {
-  FootprintIR footprint{.name = "fallback"};
-  footprint.pads.push_back({.id = "p", .number = "1", .type = "np_thru_hole", .at = {3, 4, 45},
-      .size = {4, 3}, .shape = "rect", .drill_size = Point2D{0.4, 0.6}, .layers = {"F.Cu"},
-      .drill_shape = FootprintDrillShape::Rectangle, .drill_rotation = pi / 2});
-  check_hole(exported({.footprints = {footprint}}), 3, {0.6, 0.4}, false);
+  FootprintIR footprint{};
+  footprint.name = "fallback";
+  FootprintPadIR pad{};
+  pad.id = "p"; pad.number = "1"; pad.type = "np_thru_hole"; pad.at = {3, 4, 45};
+  pad.size = {4, 3}; pad.shape = "rect"; pad.drill_size = Point2D{0.4, 0.6}; pad.layers = {"F.Cu"};
+  pad.drill_shape = FootprintDrillShape::Rectangle; pad.drill_rotation = pi / 2;
+  footprint.pads.push_back(std::move(pad));
+  check_hole(exported({{footprint}}), 3, {0.6, 0.4}, false);
 }
 void hole_rotation_quantization_keeps_the_total_error_budget() {
   auto source = records({1000000, 0.6}, false, 0.1234567);
   source.rectangles.erase(source.rectangles.begin());
-  source.circles.push_back({.id = "copper", .radius = 1000000});
+  source.circles.push_back({"copper", {}, 1000000});
   const auto package = project(source);
   const auto output = export_gftp(package);
   require(!output.ok && std::any_of(output.diagnostics.begin(), output.diagnostics.end(), [](const auto& d) {

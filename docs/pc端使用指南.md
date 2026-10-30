@@ -2,7 +2,7 @@
 
 内部 C++ 开发者请先阅读 [C++ 项目图解](C++项目图解.md)，了解模块职责、数据流与源码阅读顺序。本页说明现有 CLI 的操作与进程调用合同。
 
-`disa-converter` 是 C++20 命令行程序，只执行 XML DSYM→GSYM 和 XML DFOO→GFTP 两条前向转换。客户程序通过外部进程调用它；内部 core 不是进程内 SDK，也不承诺稳定 ABI。
+`disa-converter` 是 C++17 命令行程序，只执行 XML DSYM→GSYM 和 XML DFOO→GFTP 两条前向转换。客户程序通过外部进程调用它；内部 core 不是进程内 SDK，也不承诺稳定 ABI。
 
 ## 1. 准备可执行文件
 
@@ -24,7 +24,7 @@ chmod +x ./bin/disa-converter
 ./bin/disa-converter --version
 ```
 
-需从源码构建时，需要 CMake 3.24+ 和 C++20 编译器。以下命令使用已锁定的 `nlohmann_json 3.12.0` 和 `pugixml 1.15`：
+需从源码构建时，需要 CMake 3.24+ 和支持 C++17 的编译器。项目明确使用 C++17 模式并关闭编译器语言扩展；此次迁移不新增旧版编译器支持承诺。以下命令使用已锁定的 `nlohmann_json 3.12.0` 和 `pugixml 1.15`：
 
 ```bash
 cd cpp

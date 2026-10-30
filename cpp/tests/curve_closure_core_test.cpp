@@ -40,10 +40,9 @@ void junctions_keep_exact_anchors() {
 void strict_loops_and_auto_faces_differ() {
   constexpr double pi = 3.14159265358979323846;
   DisaFootprintRecordSet records;
-  records.line_segments = {{.id = "line", .start = {1, 0}, .end = {-1, 0}},
-      {.id = "tail", .start = {1, 0}, .end = {1, 0}}};
-  records.arcs = {{.id = "arc", .center = {0, 0}, .radius = 1, .start_angle = pi, .end_angle = 2 * pi}};
-  records.polycurves = {{.id = "loop", .curves = {"line", "arc"}}};
+  records.line_segments = {{"line", {1, 0}, {-1, 0}}, {"tail", {1, 0}, {1, 0}}};
+  records.arcs = {{"arc", {0, 0}, 1, pi, 2 * pi}};
+  records.polycurves = {{"loop", {"line", "arc"}}};
   DisaSymbolMaps maps;
   for (const auto& line : records.line_segments) maps.line_segments.emplace(line.id, &line);
   maps.arcs.emplace("arc", &records.arcs.front());
@@ -82,10 +81,9 @@ void internal_proven_anchors_cannot_conflict() {
   const auto offset = std::ldexp(1.0, -48);
   DisaFootprintRecordSet records;
   records.arcs = {
-      {.id = "a", .center = {0, 0}, .radius = 1, .start_angle = -half_pi, .end_angle = 0},
-      {.id = "b", .center = {offset, 0}, .radius = 1, .start_angle = 0, .end_angle = half_pi}};
-  records.line_segments = {{.id = "line", .start = {1 + offset, 0}, .end = {2, 1}}};
-  records.polycurves = {{.id = "chain", .curves = {"a", "b"}}};
+      {"a", {0, 0}, 1, -half_pi, 0}, {"b", {offset, 0}, 1, 0, half_pi}};
+  records.line_segments = {{"line", {1 + offset, 0}, {2, 1}}};
+  records.polycurves = {{"chain", {"a", "b"}}};
   DisaSymbolMaps maps;
   for (const auto& arc : records.arcs) maps.arcs.emplace(arc.id, &arc);
   maps.line_segments.emplace("line", &records.line_segments.front());

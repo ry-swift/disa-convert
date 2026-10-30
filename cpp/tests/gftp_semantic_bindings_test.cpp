@@ -1,5 +1,6 @@
 #include "disa_converter/footprint.hpp"
 #include "disa_converter/sexpr.hpp"
+#include "disa_converter/string_utils.hpp"
 #include "../src/gftp_semantic_bindings.hpp"
 
 #include <algorithm>
@@ -7,6 +8,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 using namespace disa_converter;
@@ -17,7 +19,7 @@ void require(bool condition, const char* message) {
 }
 
 const SExprNode& resolve(const SExprNode& root, std::string_view path) {
-  require(path.starts_with('$'), "绑定路径必须相对于当前footprint根");
+  require(starts_with(path, '$'), "绑定路径必须相对于当前footprint根");
   const auto* node = &root;
   path.remove_prefix(1);
   while (!path.empty()) {
@@ -49,22 +51,38 @@ std::string property(const SExprNode& root, std::string_view key) {
 }
 
 void one_to_many_and_roles_keep_source_identity() {
-  FootprintIR footprint{.id = "root", .name = "bindings"};
-  footprint.lines = {{.id = "segment-0", .start = {0, 0}, .end = {1, 0}, .layer = "F.SilkS", .source_id = "curve"},
-                     {.id = "segment-1", .start = {1, 0}, .end = {1, 1}, .layer = "F.SilkS", .source_id = "curve"}};
-  FootprintPadShapeIR shared{.size = {1, 1}, .shape = "circle", .source_id = "shared"};
-  footprint.pad_stacks.push_back({.id = "stack", .name = "native-stack", .type = "SMDPad", .size = {1, 1},
-      .shape = "circle", .layers = {"F.Cu", "F.Mask"},
-      .layer_shapes = {{.layer = "F.Cu", .size = {1, 1}, .shape = "circle", .thermal_pad = shared,
-                        .anti_pad = shared, .regular_source_id = "shared"}}});
-  footprint.keepouts.push_back({.id = "region", .layer = "TopLayer", .shape = "Circle", .radius = 2});
-  footprint.pads.push_back({.id = "pad", .number = "1", .pad_stack = "native-stack", .size = {1, 1},
-                           .shape = "circle", .layers = {"F.Cu"}});
-  footprint.semantics = {.root_type = "Footprint", .root_id = "root", .objects = {
-      {.source_type = "Footprint", .source_id = "root", .tolerances = {{"DistanceTolerance", true, 1e-8}}},
-      {.source_type = "FootprintLine", .source_id = "curve", .depth = 1},
-      {.source_type = "PadShape", .source_id = "shared", .tolerances = {{"OffsetTolerance", false, -2}}}}};
-  const auto parsed = parse_s_expr_document(serialize_gftp({.footprints = {footprint}}));
+  FootprintIR footprint{};
+  footprint.id = "root"; footprint.name = "bindings";
+  footprint.lines = {{"segment-0", {}, {0, 0}, {1, 0}, "F.SilkS", 0, "curve", {}},
+                     {"segment-1", {}, {1, 0}, {1, 1}, "F.SilkS", 0, "curve", {}}};
+  FootprintPadShapeIR shared{};
+  shared.size = {1, 1}; shared.shape = "circle"; shared.source_id = "shared";
+  FootprintPadStackIR stack{};
+  stack.id = "stack"; stack.name = "native-stack"; stack.type = "SMDPad"; stack.size = {1, 1};
+  stack.shape = "circle"; stack.layers = {"F.Cu", "F.Mask"};
+  FootprintPadStackLayerIR layer{};
+  layer.layer = "F.Cu"; layer.size = {1, 1}; layer.shape = "circle";
+  layer.thermal_pad = shared; layer.anti_pad = shared; layer.regular_source_id = "shared";
+  stack.layer_shapes = {layer};
+  footprint.pad_stacks.push_back(std::move(stack));
+  FootprintKeepoutIR keepout{};
+  keepout.id = "region"; keepout.layer = "TopLayer"; keepout.shape = "Circle"; keepout.radius = 2;
+  footprint.keepouts.push_back(std::move(keepout));
+  FootprintPadIR pad{};
+  pad.id = "pad"; pad.number = "1"; pad.pad_stack = "native-stack"; pad.size = {1, 1};
+  pad.shape = "circle"; pad.layers = {"F.Cu"};
+  footprint.pads.push_back(std::move(pad));
+  footprint.semantics.root_type = "Footprint"; footprint.semantics.root_id = "root";
+  SemanticObject root_semantics{};
+  root_semantics.source_type = "Footprint"; root_semantics.source_id = "root";
+  root_semantics.tolerances = {{"DistanceTolerance", true, 1e-8}};
+  SemanticObject line_semantics{};
+  line_semantics.source_type = "FootprintLine"; line_semantics.source_id = "curve"; line_semantics.depth = 1;
+  SemanticObject pad_semantics{};
+  pad_semantics.source_type = "PadShape"; pad_semantics.source_id = "shared";
+  pad_semantics.tolerances = {{"OffsetTolerance", false, -2}};
+  footprint.semantics.objects = {root_semantics, line_semantics, pad_semantics};
+  const auto parsed = parse_s_expr_document(serialize_gftp({{footprint}}));
   require(parsed.expressions.size() == 1, "生成GFTP必须能独立回读");
   const auto& target = parsed.expressions.front();
   std::vector<SemanticBinding> region_bindings;
@@ -95,16 +113,26 @@ void one_to_many_and_roles_keep_source_identity() {
 }
 
 void attribute_roles_and_overwritten_values_do_not_cross_bind() {
-  FootprintIR footprint{.id = "root", .name = "attributes"};
-  footprint.attributes = {
-      {.id = "old", .key = "Designator", .value = "old", .text = {.value = "old", .hidden = true}, .value_visible = false},
-      {.id = "current", .key = "Designator", .value = "new", .text = {.value = "new"}},
-      {.id = "name", .key = "Name", .value = "value", .text = {.value = "value"}},
-      {.id = "text", .text = {.value = "annotation"}, .source_type = "FootprintText"}};
-  footprint.properties.push_back({.key = "Name", .value = "value"});
-  footprint.semantics = {.root_type = "Footprint", .root_id = "root", .objects = {
-      {.source_type = "FootprintAttribute", .source_id = "old", .depth = 1}}};
-  const auto target = parse_s_expr_document(serialize_gftp({.footprints = {footprint}})).expressions.front();
+  FootprintIR footprint{};
+  footprint.id = "root"; footprint.name = "attributes";
+  FootprintAttributeIR old_attribute{};
+  old_attribute.id = "old"; old_attribute.key = "Designator"; old_attribute.value = "old";
+  old_attribute.text.value = "old"; old_attribute.text.hidden = true; old_attribute.value_visible = false;
+  FootprintAttributeIR current_attribute{};
+  current_attribute.id = "current"; current_attribute.key = "Designator"; current_attribute.value = "new";
+  current_attribute.text.value = "new";
+  FootprintAttributeIR name_attribute{};
+  name_attribute.id = "name"; name_attribute.key = "Name"; name_attribute.value = "value";
+  name_attribute.text.value = "value";
+  FootprintAttributeIR annotation{};
+  annotation.id = "text"; annotation.text.value = "annotation"; annotation.source_type = "FootprintText";
+  footprint.attributes = {old_attribute, current_attribute, name_attribute, annotation};
+  footprint.properties.push_back({"Name", "value"});
+  footprint.semantics.root_type = "Footprint"; footprint.semantics.root_id = "root";
+  SemanticObject semantics{};
+  semantics.source_type = "FootprintAttribute"; semantics.source_id = "old"; semantics.depth = 1;
+  footprint.semantics.objects = {semantics};
+  const auto target = parse_s_expr_document(serialize_gftp({{footprint}})).expressions.front();
   const auto bindings = collect_gftp_semantic_bindings(target, footprint);
   const auto old = paths(bindings, "FootprintAttribute", "old");
   require(old.size() == 1 && resolve(target, old[0]).items.at(1).value == "user" &&
@@ -122,10 +150,15 @@ void attribute_roles_and_overwritten_values_do_not_cross_bind() {
 
 void source_record_map_reaches_the_export_ir() {
   DisaFootprintRecordSet records;
-  records.footprints.push_back({.id = "first", .name = "first"});
-  records.footprints.push_back({.id = "second", .name = "second"});
-  records.semantic_properties["second"] = {.root_type = "Footprint", .root_id = "second", .objects = {
-      {.source_type = "Footprint", .source_id = "second", .tolerances = {{"AngleTolerance", false, 0.25}}}}};
+  records.footprints.push_back({"first", "first", {}, {}});
+  records.footprints.push_back({"second", "second", {}, {}});
+  SemanticProperties semantics{};
+  semantics.root_type = "Footprint"; semantics.root_id = "second";
+  SemanticObject object{};
+  object.source_type = "Footprint"; object.source_id = "second";
+  object.tolerances = {{"AngleTolerance", false, 0.25}};
+  semantics.objects = {object};
+  records.semantic_properties["second"] = std::move(semantics);
   std::vector<FootprintDiagnostic> diagnostics;
   const auto package = footprint_package_from_disa_records(records, diagnostics);
   require(diagnostics.empty() && package.footprints.size() == 2 && package.footprints[0].semantics.objects.empty() &&

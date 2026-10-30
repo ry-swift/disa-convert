@@ -2,7 +2,7 @@
 
 #include <cstddef>
 #include <optional>
-#include <span>
+#include "disa_converter/array_view.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,11 +51,11 @@ DisaXmlDocument parse_disa_xml_document(std::string_view source, const DisaXmlLi
 void rebuild_disa_xml_paths(DisaXmlDocument& document);
 
 std::vector<std::size_t> disa_xml_children(const DisaXmlDocument& document, std::size_t parent,
-                                           std::string_view name, std::span<const std::string> names = {});
+                                           std::string_view name, ArrayView<std::string> names = {});
 std::optional<std::string> disa_xml_text(const DisaXmlDocument& document, std::size_t parent,
-                                         std::string_view name, std::span<const std::string> names = {});
+                                         std::string_view name, ArrayView<std::string> names = {});
 std::optional<double> disa_xml_number(const DisaXmlDocument& document, std::size_t parent,
-                                      std::string_view name, std::span<const std::string> names = {});
+                                      std::string_view name, ArrayView<std::string> names = {});
 std::optional<bool> disa_xml_bool(const DisaXmlDocument& document, std::size_t parent, std::string_view name);
 
 }  // namespace disa_converter::detail

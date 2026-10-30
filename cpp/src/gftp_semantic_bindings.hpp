@@ -74,7 +74,7 @@ inline void bind_gftp_pad_shapes(std::vector<SemanticBinding>& bindings, const S
 
 inline std::vector<SemanticBinding> collect_gftp_semantic_bindings(
     const SExprNode& root, const FootprintIR& footprint,
-    std::span<const SemanticBinding> region_bindings = {}) {
+    ArrayView<SemanticBinding> region_bindings = {}) {
   std::vector<SemanticBinding> bindings(region_bindings.begin(), region_bindings.end());
   const FootprintAttributeIR* reference = nullptr;
   const FootprintAttributeIR* value = nullptr;

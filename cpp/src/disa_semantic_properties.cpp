@@ -1,4 +1,5 @@
 #include "disa_semantic_properties.hpp"
+#include "disa_converter/string_utils.hpp"
 
 #include "disa_geometry.hpp"
 #include "disa_standard.hpp"
@@ -89,7 +90,9 @@ std::vector<std::string> references(const DisaXmlDocument& doc, std::size_t obje
   std::vector<std::string> refs;
   std::vector<std::pair<std::size_t, std::string>> pending{{object, doc.nodes[object].name}};
   while (!pending.empty()) {
-    const auto [node, type] = std::move(pending.back());
+    const auto current = std::move(pending.back());
+    const auto node = current.first;
+    const auto& type = current.second;
     pending.pop_back();
     for (const auto child : doc.nodes[node].children) {
       if (work == 0) throw GeometryResourceLimit("语义属性引用遍历超过8M工作预算");
@@ -142,7 +145,9 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     if (doc.nodes[root].name != root_type) continue;
     const auto root_id = disa_xml_text(doc, root, "ID").value_or("");
     if (root_id.empty()) continue;
-    SemanticProperties properties{.root_type = root_type, .root_id = root_id};
+    SemanticProperties properties{};
+    properties.root_type = root_type;
+    properties.root_id = root_id;
     std::vector<SemanticObject> graphic_owners;
     std::deque<std::size_t> pending{root};
     std::unordered_set<std::size_t> visited;
@@ -156,11 +161,13 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
       if (!visited.insert(node).second) continue;
       const auto id = disa_xml_text(doc, node, "ID");
       if (!id) continue;
-      SemanticObject object{.source_type = doc.nodes[node].name, .source_id = *id,
-          .depth = disa_xml_number(doc, node, "Depth"),
-          .fill_line_width = disa_xml_number(doc, node, "FillLineWidth"),
-          .pin_color = disa_xml_text(doc, node, "PinColor"),
-          .tolerances = read_disa_tolerances(doc, node)};
+      SemanticObject object{};
+      object.source_type = doc.nodes[node].name;
+      object.source_id = *id;
+      object.depth = disa_xml_number(doc, node, "Depth");
+      object.fill_line_width = disa_xml_number(doc, node, "FillLineWidth");
+      object.pin_color = disa_xml_text(doc, node, "PinColor");
+      object.tolerances = read_disa_tolerances(doc, node);
       if (object.source_type == "SymbolShape") {
         const auto style = disa_xml_text(doc, node, "FillStyle");
         if (style && *style != "None" && *style != "Solid") object.fill_style = style;
@@ -179,15 +186,16 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
           throw GeometryResourceLimit("附件跨根载荷保留超过256MiB累计预算");
         attachment_source_budget -= source.size() + board.size();
         const auto at = found->second;
-        SemanticAttachmentMetadata attachment{
-          .source = std::move(source), .board = board,
-          .mirror = disa_xml_bool(doc, node, "Mirror").value_or(false),
-          .keep_ratio = disa_xml_bool(doc, node, "KeepRatio").value_or(false),
-          .width = disa_xml_number(doc, at, "Width").value_or(0),
-          .height = disa_xml_number(doc, at, "Height").value_or(0),
-          .rotation = disa_xml_number(doc, at, "Rotation").value_or(0),
-          .chamfer_x = disa_xml_number(doc, at, "ChamferX").value_or(0),
-          .chamfer_y = disa_xml_number(doc, at, "ChamferY").value_or(0)};
+        SemanticAttachmentMetadata attachment{};
+        attachment.source = std::move(source);
+        attachment.board = board;
+        attachment.mirror = disa_xml_bool(doc, node, "Mirror").value_or(false);
+        attachment.keep_ratio = disa_xml_bool(doc, node, "KeepRatio").value_or(false);
+        attachment.width = disa_xml_number(doc, at, "Width").value_or(0);
+        attachment.height = disa_xml_number(doc, at, "Height").value_or(0);
+        attachment.rotation = disa_xml_number(doc, at, "Rotation").value_or(0);
+        attachment.chamfer_x = disa_xml_number(doc, at, "ChamferX").value_or(0);
+        attachment.chamfer_y = disa_xml_number(doc, at, "ChamferY").value_or(0);
         const auto position = disa_xml_children(doc, at, "Position");
         if (!position.empty()) {
           attachment.x = disa_xml_number(doc, position.front(), "X").value_or(0);
@@ -216,18 +224,17 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
           }
           const auto figures = disa_xml_children(doc, drills.front(), "DrillFigure");
           if (!figures.empty()) metadata.figure = SemanticDrillFigure{
-            .type = disa_xml_text(doc, figures.front(), "DrillFigureType").value_or(""),
-            .characters = disa_xml_text(doc, figures.front(), "Characters").value_or(""),
-            .width = disa_xml_number(doc, figures.front(), "Width"),
-            .height = disa_xml_number(doc, figures.front(), "Height")};
+            disa_xml_text(doc, figures.front(), "DrillFigureType").value_or(""),
+            disa_xml_text(doc, figures.front(), "Characters").value_or(""),
+            disa_xml_number(doc, figures.front(), "Width"),
+            disa_xml_number(doc, figures.front(), "Height")};
           if (metadata.tolerance_x || metadata.tolerance_y || metadata.figure)
             object.drill = std::move(metadata);
         }
       }
       if (object.source_type == "FootprintRegion") {
-        SemanticRegionRules rules{
-          .type = disa_xml_text(doc, node, "RegionType").value_or(""),
-          .layer = disa_xml_text(doc, node, "Layer").value_or("")};
+        SemanticRegionRules rules{disa_xml_text(doc, node, "RegionType").value_or(""),
+                                  disa_xml_text(doc, node, "Layer").value_or(""), {}};
         for (const auto option : disa_xml_children(doc, node, "ProhibitedOption"))
           rules.prohibited_options.push_back(text(doc, option));
         object.region = std::move(rules);
@@ -269,7 +276,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     if (std::any_of(properties.objects.begin(), properties.objects.end(), [](const auto& item) { return !item.text_definition.empty() || item.fill_style; }))
       for (auto& item : graphic_owners) properties.objects.push_back(std::move(item));
     while (std::any_of(business_keys.begin(), business_keys.end(), [&](const auto& key) {
-      return key == properties.prefix || key.starts_with(properties.prefix + "/");
+      return key == properties.prefix || starts_with(key, properties.prefix + "/");
     })) properties.prefix += '_';
     result.emplace(properties.root_id, std::move(properties));
   }
@@ -277,7 +284,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
 }
 
 void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
-                               std::span<const SemanticBinding> bindings) {
+                               ArrayView<SemanticBinding> bindings) {
   std::size_t output_budget = 256U * 1024U * 1024U;
   consume_native_output_budget(target, output_budget);
   if (properties.objects.empty()) return;
@@ -292,7 +299,7 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     keys.insert(child.items[1].value);
   }
   const auto append = [&](const std::string& key, const std::string& value) {
-    if (keys.contains(key)) throw std::runtime_error("源业务属性与语义属性键冲突: " + key);
+    if (keys.find(key) != keys.end()) throw std::runtime_error("源业务属性与语义属性键冲突: " + key);
     std::vector<SExprNode> items{atom("property"), atom(key, true), atom(value, true)};
     target.items.push_back(list(std::move(items)));
   };

@@ -89,9 +89,9 @@ void request_limits_do_not_leak() {
 
 void footprint_closure_preserves_segment_and_depth_budgets() {
   constexpr double pi = 3.14159265358979323846;
-  DisaSymbolLineSegmentRecord line{.id = "line", .start = {1, 0}, .end = {-1, 0}};
-  DisaSymbolArcRecord arc{.id = "arc", .center = {0, 0}, .radius = 1, .start_angle = pi, .end_angle = 2 * pi};
-  DisaSymbolPolycurveRecord loop{.id = "loop", .curves = {"line", "arc"}};
+  DisaSymbolLineSegmentRecord line{"line", {1, 0}, {-1, 0}};
+  DisaSymbolArcRecord arc{"arc", {0, 0}, 1, pi, 2 * pi};
+  DisaSymbolPolycurveRecord loop{"loop", {"line", "arc"}};
   DisaSymbolMaps maps;
   maps.line_segments.emplace(line.id, &line);
   maps.arcs.emplace(arc.id, &arc);
@@ -114,7 +114,7 @@ void footprint_closure_preserves_segment_and_depth_budgets() {
   std::vector<DisaSymbolPolycurveRecord> nested;
   nested.reserve(128);
   for (std::size_t i = 0; i < 128; ++i)
-    nested.push_back({.id = "nested-" + std::to_string(i), .curves = {i == 0 ? "loop" : nested.back().id}});
+    nested.push_back({"nested-" + std::to_string(i), {i == 0 ? "loop" : nested.back().id}});
   for (const auto& item : nested) maps.polycurves.emplace(item.id, &item);
   run(nested.back().id, 4096, false);
 }

@@ -1,4 +1,5 @@
 #include "disa_xml_document.hpp"
+#include "disa_converter/string_utils.hpp"
 
 #include <pugixml.hpp>
 
@@ -16,7 +17,7 @@ namespace disa_converter::detail {
 namespace {
 
 DisaXmlDiagnostic blocking(std::string code, std::string message, std::string path = {}) {
-  return {.severity = "blocking", .code = std::move(code), .message = std::move(message), .path = std::move(path)};
+  return {"blocking", std::move(code), std::move(message), std::move(path)};
 }
 
 std::string lower_ascii(std::string value) {
@@ -137,7 +138,7 @@ bool decode_source(std::string_view raw, DisaXmlEncoding& encoding, std::string&
 }
 
 std::optional<std::string> declaration_encoding(std::string_view source) {
-  if (!source.starts_with("<?xml")) return std::nullopt;
+  if (!starts_with(source, "<?xml")) return std::nullopt;
   const auto end = source.find("?>");
   if (end == std::string_view::npos) return std::string();
   const auto header = source.substr(5U, end - 5U);
@@ -163,30 +164,30 @@ bool declaration_matches(std::string_view source, DisaXmlEncoding encoding) {
 
 bool has_unsafe_construct(std::string_view source) {
   for (std::size_t offset = 0; offset < source.size();) {
-    if (source.substr(offset).starts_with("<!--")) {
+    if (starts_with(source.substr(offset), "<!--")) {
       const auto end = source.find("-->", offset + 4U);
       if (end == std::string_view::npos) return true;
       offset = end + 3U;
-    } else if (source.substr(offset).starts_with("<![CDATA[")) {
+    } else if (starts_with(source.substr(offset), "<![CDATA[")) {
       const auto end = source.find("]]>", offset + 9U);
       if (end == std::string_view::npos) return true;
       offset = end + 3U;
-    } else if (source.substr(offset).starts_with("<?")) {
-      if (offset != 0U || !source.starts_with("<?xml") || source.size() <= 5U ||
+    } else if (starts_with(source.substr(offset), "<?")) {
+      if (offset != 0U || !starts_with(source, "<?xml") || source.size() <= 5U ||
           (!std::isspace(static_cast<unsigned char>(source[5])) && source[5] != '?')) return true;
       const auto end = source.find("?>", offset + 5U);
       if (end == std::string_view::npos) return true;
       offset = end + 2U;
-    } else if (source.substr(offset).starts_with("<!")) {
+    } else if (starts_with(source.substr(offset), "<!")) {
       return true;
     } else if (source[offset] == '&') {
       // pugixml 保留未知实体原文；DISA 不允许 DTD，因此这里只允许 XML 内建实体和合法字符引用。
       const auto end = source.find(';', offset + 1);
       if (end == source.npos) return true;
       auto entity = source.substr(offset + 1, end - offset - 1);
-      if (entity.starts_with('#')) {
+      if (starts_with(entity, '#')) {
         entity.remove_prefix(1);
-        const bool hex = entity.starts_with('x');
+        const bool hex = starts_with(entity, 'x');
         if (hex) entity.remove_prefix(1);
         unsigned value = 0;
         const auto parsed = std::from_chars(entity.data(), entity.data() + entity.size(), value, hex ? 16 : 10);
@@ -213,7 +214,9 @@ DisaXmlNodeType node_type(pugi::xml_node_type type) {
 
 std::size_t append_node(DisaXmlDocument& result, pugi::xml_node source) {
   const auto index = result.nodes.size();
-  DisaXmlNode node{.type = node_type(source.type()), .name = source.name()};
+  DisaXmlNode node{};
+  node.type = node_type(source.type());
+  node.name = source.name();
   if (node.type == DisaXmlNodeType::Text || node.type == DisaXmlNodeType::CData ||
       node.type == DisaXmlNodeType::Comment) {
     node.text = source.value();
@@ -300,7 +303,7 @@ DisaXmlDocument parse_disa_xml_document(std::string_view source, const DisaXmlLi
     return result;
   }
 
-  result.nodes.push_back({.type = DisaXmlNodeType::Document});
+  result.nodes.emplace_back();
   for (const auto child : parsed_document.children()) {
     const auto child_index = append_node(result, child);
     result.nodes[0].children.push_back(child_index);
@@ -327,7 +330,7 @@ void rebuild_disa_xml_paths(DisaXmlDocument& document) {
 }
 
 std::vector<std::size_t> disa_xml_children(const DisaXmlDocument& document, std::size_t parent,
-                                           std::string_view name, std::span<const std::string> names) {
+                                           std::string_view name, ArrayView<std::string> names) {
   std::vector<std::size_t> result;
   if (parent >= document.nodes.size()) return result;
   for (const auto child : document.nodes[parent].children) {
@@ -339,7 +342,7 @@ std::vector<std::size_t> disa_xml_children(const DisaXmlDocument& document, std:
 }
 
 std::optional<std::string> disa_xml_text(const DisaXmlDocument& document, std::size_t parent,
-                                         std::string_view name, std::span<const std::string> names) {
+                                         std::string_view name, ArrayView<std::string> names) {
   const auto children = disa_xml_children(document, parent, name, names);
   if (children.empty()) return std::nullopt;
   std::string result;
@@ -351,7 +354,7 @@ std::optional<std::string> disa_xml_text(const DisaXmlDocument& document, std::s
 }
 
 std::optional<double> disa_xml_number(const DisaXmlDocument& document, std::size_t parent,
-                                      std::string_view name, std::span<const std::string> names) {
+                                      std::string_view name, ArrayView<std::string> names) {
   const auto text = disa_xml_text(document, parent, name, names);
   if (!text) return std::nullopt;
   try {

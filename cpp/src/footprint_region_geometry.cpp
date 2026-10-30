@@ -41,12 +41,12 @@ const FootprintFillLayer* footprint_fill_layer(std::string_view source_layer) {
       {"TopAssemblyLayer", {7, 209, "", "Assembly_Top"}},
       {"TopSilkscreenLayer", {7, 197, "Package Geometry", "Silkscreen_Top"}},
       {"BottomSilkscreenLayer", {7, 196, "Package Geometry", "Silkscreen_Bottom"}},
-      {"PinSolderingLayer", {.polygon = true}},
-      {"DocumentLayer", {.polygon = true}},
-      {"ComponentBodyLayer", {.polygon = true}},
-      {"MultipleLayer", {.polygon = true}},
-      {"TopSolderMaskLayer", {.polygon = true}},
-      {"BottomSolderMaskLayer", {.polygon = true}}};
+      {"PinSolderingLayer", {0, 0, {}, {}, true}},
+      {"DocumentLayer", {0, 0, {}, {}, true}},
+      {"ComponentBodyLayer", {0, 0, {}, {}, true}},
+      {"MultipleLayer", {0, 0, {}, {}, true}},
+      {"TopSolderMaskLayer", {0, 0, {}, {}, true}},
+      {"BottomSolderMaskLayer", {0, 0, {}, {}, true}}};
   for (const auto& mapping : mappings)
     if (mapping.source == source_layer) return &mapping.target;
   return nullptr;
@@ -70,12 +70,13 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
       region.layer != "MultipleLayer")
     return unsupported("此Keepout层范围尚无已校准的原生映射: " + region.layer);
   if (region.layer.empty()) return unsupported("区域图层不能为空");
-  FootprintKeepoutIR prototype{.id = region.id,
-      .source_stamp = stamp_or_stable_uuid(region.uuid, footprint_name,
-          region.region_type == "Keepout" ? "keepout" : "region", region.id),
-      .layer = region.layer, .prohibited_options = region.prohibited_options,
-      .outline = {}, .center = {},
-      .region_type = region.region_type};
+  FootprintKeepoutIR prototype{};
+  prototype.id = region.id;
+  prototype.source_stamp = stamp_or_stable_uuid(region.uuid, footprint_name,
+      region.region_type == "Keepout" ? "keepout" : "region", region.id);
+  prototype.layer = region.layer;
+  prototype.prohibited_options = region.prohibited_options;
+  prototype.region_type = region.region_type;
   try {
     if (region.region_type == "Fill" && !region.prohibited_options.empty())
       throw std::runtime_error("Fill区域不能携带禁止选项");

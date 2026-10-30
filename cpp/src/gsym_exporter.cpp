@@ -168,10 +168,11 @@ void glyphs(std::vector<SExprNode>& items, const std::optional<TextEffects>& fx,
     if (bytes > budget) throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
     budget -= bytes;
     if (hidden || fx->hidden == true || transparent) continue;
-    SymbolGraphic glyph{.kind = "polyline", .points = polygon,
-        .stroke = StrokeStyle{.width = 0, .type = "solid", .visible = false, .color = {0, 0, 0, 0}},
-        .fill = FillStyle{.type = "outline", .color = fx->font ? fx->font->color : std::vector<double>{}}};
-    items.push_back(graphic({.kind = "polyline", .graphic = std::move(glyph)}));
+    SymbolGraphic glyph{};
+    glyph.kind = "polyline"; glyph.points = polygon;
+    glyph.stroke = StrokeStyle{0, "solid", false, {0, 0, 0, 0}};
+    glyph.fill = FillStyle{"outline", fx->font ? fx->font->color : std::vector<double>{}, {}};
+    items.push_back(graphic({{}, "polyline", std::move(glyph), {}, {}}));
   }
 }
 
@@ -187,10 +188,11 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
       const auto bytes = 512 + polygon.size() * 256;
       if (bytes > glyph_budget) throw detail::GeometryResourceLimit("填充投影复制超过128MiB预算");
       glyph_budget -= bytes;
-      SymbolGraphic piece{.kind = "polyline", .points = polygon,
-          .stroke = StrokeStyle{.width = 0, .type = "solid", .visible = false, .color = {0, 0, 0, 0}},
-          .fill = FillStyle{.type = "outline", .color = pattern->color}};
-      items.push_back(graphic({.kind = "polyline", .graphic = std::move(piece)}));
+      SymbolGraphic piece{};
+      piece.kind = "polyline"; piece.points = polygon;
+      piece.stroke = StrokeStyle{0, "solid", false, {0, 0, 0, 0}};
+      piece.fill = FillStyle{"outline", pattern->color, {}};
+      items.push_back(graphic({{}, "polyline", std::move(piece), {}, {}}));
     }
     glyphs(items, entry.graphic.effects, glyph_budget);
   }
@@ -203,7 +205,7 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
       text.effects->hidden = true;
     }
     const auto fx = text.effects;
-    items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
+    items.push_back(graphic({{}, "text", std::move(text), {}, {}}));
     glyphs(items, fx, glyph_budget);
   }
   for (const auto& source_pin : value.pins) for (const auto& attribute : source_pin.attributes) {
@@ -215,7 +217,7 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
       text.effects->hidden = true;
     }
     const auto fx = text.effects;
-    items.push_back(graphic({.kind = "text", .graphic = std::move(text)}));
+    items.push_back(graphic({{}, "text", std::move(text), {}, {}}));
     glyphs(items, fx, glyph_budget);
   }
   for (const auto& entry : value.pins) items.push_back(pin(entry));
@@ -226,7 +228,7 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
       if (!text || text->empty() || !at || (text_effects && text_effects->hidden == true)) return;
       SymbolGraphic g;
       g.kind = "text"; g.value = text; g.at = at; g.effects = text_effects;
-      items.push_back(graphic({.kind = "text", .graphic = std::move(g)}));
+      items.push_back(graphic({{}, "text", std::move(g), {}, {}}));
       glyphs(items, text_effects, glyph_budget);
     };
     if (positioned_names) label(entry.name, entry.name_at, entry.name_effects);
@@ -269,7 +271,9 @@ std::string serialize_gsym(const SymbolLibraryIR& library, bool trailing_newline
   std::size_t output_budget = 256U * 1024U * 1024U - 4096;
   std::size_t glyph_budget = 128U * 1024U * 1024U;
   for (const auto& entry : library.symbols) root.push_back(symbol_node(entry, output_budget, glyph_budget));
-  return print_s_expr_document({.expressions = {list(std::move(root))}}, {.trailing_newline = trailing_newline});
+  SExprPrintOptions options{};
+  options.trailing_newline = trailing_newline;
+  return print_s_expr_document({{list(std::move(root))}, {}}, options);
 }
 
 }  // namespace disa_converter

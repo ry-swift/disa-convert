@@ -18,7 +18,7 @@ std::string trim(std::string value) {
 }
 
 std::optional<bool> boolean(const DisaXmlDocument& doc, std::size_t node,
-                            std::span<const std::string> names = {}) {
+                            ArrayView<std::string> names = {}) {
   const auto text = trim(disa_xml_text(doc, node, "IsZero", names).value_or(""));
   if (text == "true" || text == "1") return true;
   if (text == "false" || text == "0") return false;
@@ -27,7 +27,7 @@ std::optional<bool> boolean(const DisaXmlDocument& doc, std::size_t node,
 }  // namespace
 
 std::vector<DisaXmlDiagnostic> validate_disa_tolerances(
-    const DisaXmlDocument& doc, std::size_t node, std::span<const std::string> names) {
+    const DisaXmlDocument& doc, std::size_t node, ArrayView<std::string> names) {
   std::vector<DisaXmlDiagnostic> out;
   if (node >= doc.nodes.size()) {
     out.push_back({"blocking", "INVALID_DISA_CARDINALITY", "容差所属对象不存在", "$"});
@@ -73,9 +73,9 @@ std::vector<GeometryTolerance> read_disa_tolerances(const DisaXmlDocument& doc, 
     throw std::invalid_argument("容差声明未通过源约束校验，不能生成默认值代替原数据");
   std::vector<GeometryTolerance> values;
   for (const auto declaration : disa_xml_children(doc, node, "Tolerance"))
-    values.push_back({.type = trim(disa_xml_text(doc, declaration, "ToleranceType").value()),
-                      .is_zero = boolean(doc, declaration).value(),
-                      .limit = disa_xml_number(doc, declaration, "LimitsValue").value()});
+    values.push_back({trim(disa_xml_text(doc, declaration, "ToleranceType").value()),
+                      boolean(doc, declaration).value(),
+                      disa_xml_number(doc, declaration, "LimitsValue").value()});
   return values;
 }
 }  // namespace disa_converter::detail

@@ -58,11 +58,10 @@ void polygon_rounding_must_preserve_topology() {
 
 void only_explicit_computed_loops_can_snap_their_seam() {
   DisaFootprintRecordSet records;
-  records.line_segments.push_back({.id = "line", .start = {1, 0}, .end = {-1, 0}});
-  records.arcs.push_back({.id = "arc", .center = {0, 0}, .radius = 1,
-      .start_angle = 3.14159265358979323846, .end_angle = 2 * 3.14159265358979323846});
-  records.polycurves.push_back({.id = "loop", .curves = {"line", "arc"}});
-  records.polygons.push_back({.id = "face", .outline = "loop", .holes = {}});
+  records.line_segments.push_back({"line", {1, 0}, {-1, 0}});
+  records.arcs.push_back({"arc", {0, 0}, 1, 3.14159265358979323846, 2 * 3.14159265358979323846});
+  records.polycurves.push_back({"loop", {"line", "arc"}});
+  records.polygons.push_back({"face", "loop", {}});
   detail::DisaSymbolMaps maps;
   maps.line_segments.emplace("line", &records.line_segments.front());
   maps.arcs.emplace("arc", &records.arcs.front());
@@ -93,14 +92,14 @@ void only_explicit_computed_loops_can_snap_their_seam() {
 void footprint_loops_need_source_endpoint_identity() {
   constexpr double pi = 3.14159265358979323846;
   DisaFootprintRecordSet records;
-  records.footprints.push_back({.id = "f", .name = "closure", .shapes = {"drawing"}});
-  records.lines.push_back({.id = "drawing", .layer = "DocumentLayer", .shape = "loop", .width = 0.1});
-  records.line_segments = {{.id = "line", .start = {1, 0}, .end = {-1, 0}},
-      {.id = "tail", .start = {1, 0}, .end = {1, 0}},
-      {.id = "short", .start = {1, 0}, .end = {1, 0.0000001}},
-      {.id = "back", .start = {1, 0.0000001}, .end = {1, 0}}};
-  records.arcs.push_back({.id = "arc", .center = {0, 0}, .radius = 1, .start_angle = pi, .end_angle = 2 * pi});
-  records.polycurves = {{.id = "loop", .curves = {"line", "arc"}}, {.id = "nested-tail", .curves = {"tail"}}};
+  records.footprints.push_back({"f", "closure", {}, {"drawing"}});
+  records.lines.push_back({"drawing", {}, "DocumentLayer", "loop", 0.1});
+  records.line_segments = {{"line", {1, 0}, {-1, 0}},
+      {"tail", {1, 0}, {1, 0}},
+      {"short", {1, 0}, {1, 0.0000001}},
+      {"back", {1, 0.0000001}, {1, 0}}};
+  records.arcs.push_back({"arc", {0, 0}, 1, pi, 2 * pi});
+  records.polycurves = {{"loop", {"line", "arc"}}, {"nested-tail", {"tail"}}};
   const auto converted = [&] {
     std::vector<FootprintDiagnostic> diagnostics;
     const auto package = footprint_package_from_disa_records(records, diagnostics, 4096);
@@ -130,8 +129,7 @@ void footprint_loops_need_source_endpoint_identity() {
 
   records.arcs.front().start_angle = 0.5;
   records.arcs.front().end_angle = -2;
-  records.arcs.push_back({.id = "other-arc", .center = {0, 0}, .radius = 1,
-      .start_angle = -2, .end_angle = 0.5 - 2 * pi});
+  records.arcs.push_back({"other-arc", {0, 0}, 1, -2, 0.5 - 2 * pi});
   records.polycurves.front().curves = {"arc", "other-arc"};
   converted();
   records.arcs.front().start_angle += 1e-15;
@@ -158,8 +156,8 @@ void footprint_loops_need_source_endpoint_identity() {
       "正宽零长笔画应保留为实心圆盘");
 
   // 真实HC-49US源参数：末零长Line提供身份，末Arc存在约4e-16mm计算残差。
-  records.arcs.front() = {.id = "arc", .center = {-3.1424626436344467, -0.0004431203996496805},
-      .radius = 2.2500081999999915, .start_angle = 3.141395711906419, .end_angle = 4.709216828240725};
+  records.arcs.front() = {"arc", {-3.1424626436344467, -0.0004431203996496805},
+      2.2500081999999915, 3.141395711906419, 4.709216828240725};
   records.line_segments.front().start = {-3.1496, -2.2504399999999998};
   records.line_segments.front().end = detail::circle_point(records.arcs.front().center,
       records.arcs.front().radius, records.arcs.front().start_angle);
@@ -172,17 +170,14 @@ void footprint_loops_need_source_endpoint_identity() {
 
 void natural_footprint_loops_remain_closed() {
   DisaFootprintRecordSet records;
-  records.footprints.push_back({.id = "f", .name = "natural-loops", .shapes = {"drawing"}});
-  records.lines.push_back({.id = "drawing", .layer = "DocumentLayer", .shape = "circle", .width = 0.1});
-  records.circles.push_back({.id = "circle", .center = {0.2, -0.3}, .radius = 2});
-  records.ellipses.push_back({.id = "ellipse", .center = {0.2, -0.3}, .radius_x = 2, .radius_y = 1,
-      .axis_x = {1, 1}});
-  records.rectangles.push_back({.id = "rectangle", .position = {0.2, -0.3}, .width = 2, .height = 1,
-      .rotation = 0.2});
-  records.ngons.push_back({.id = "ngon", .center = {0.2, -0.3}, .radius = 2, .sides = 5});
-  records.elliptic_arcs.push_back({.id = "full-ellipse", .center = {0.2, -0.3}, .radius_x = 2,
-      .radius_y = 1, .axis_x = {1, 1}, .start_angle = 0, .end_angle = 6.28318530717958647692});
-  records.polycurves.push_back({.id = "nested", .curves = {"ellipse"}});
+  records.footprints.push_back({"f", "natural-loops", {}, {"drawing"}});
+  records.lines.push_back({"drawing", {}, "DocumentLayer", "circle", 0.1});
+  records.circles.push_back({"circle", {0.2, -0.3}, 2});
+  records.ellipses.push_back({"ellipse", {0.2, -0.3}, 2, 1, {1, 1}});
+  records.rectangles.push_back({"rectangle", {0.2, -0.3}, 2, 1, 0.2});
+  records.ngons.push_back({"ngon", {0.2, -0.3}, 2, 5});
+  records.elliptic_arcs.push_back({"full-ellipse", {0.2, -0.3}, 2, 1, {1, 1}, 0, 6.28318530717958647692});
+  records.polycurves.push_back({"nested", {"ellipse"}});
   for (const auto* id : {"circle", "ellipse", "rectangle", "ngon", "full-ellipse"}) for (const bool nested : {false, true}) {
     records.polycurves.front().curves = {id};
     records.lines.front().shape = nested ? "nested" : id;
@@ -199,17 +194,17 @@ void natural_footprint_loops_remain_closed() {
 
 void computed_endpoint_collisions_are_rejected() {
   DisaFootprintRecordSet records;
-  records.footprints.push_back({.id = "f", .name = "collision", .shapes = {"g76"}});
-  records.lines.push_back({.id = "g76", .layer = "DocumentLayer", .shape = "g75", .width = 0.1});
+  records.footprints.push_back({"f", "collision", {}, {"g76"}});
+  records.lines.push_back({"g76", {}, "DocumentLayer", "g75", 0.1});
   // LED_TH-3mm真实g73/g74参数：双精度首尾相等，但80位参考仍有约6.98e-17mm间隙。
-  records.arcs.push_back({.id = "g73", .center = {0.001229514983794965, -0.0002419521395331202},
-      .radius = 1.9518381930328166, .start_angle = 0.5742414637684419, .end_angle = 5.709734906750849});
-  records.line_segments.push_back({.id = "g74", .start = {1.6408399999999999, -1.05918},
-      .end = {1.6400017999999998, 1.0599927999999998}});
-  records.elliptic_arcs.push_back({.id = "elliptic", .center = records.arcs.front().center,
-      .radius_x = records.arcs.front().radius, .radius_y = records.arcs.front().radius, .axis_x = {1, 0},
-      .start_angle = records.arcs.front().start_angle, .end_angle = records.arcs.front().end_angle});
-  records.polycurves.push_back({.id = "g75", .curves = {"g73", "g74"}});
+  records.arcs.push_back({"g73", {0.001229514983794965, -0.0002419521395331202},
+      1.9518381930328166, 0.5742414637684419, 5.709734906750849});
+  records.line_segments.push_back({"g74", {1.6408399999999999, -1.05918},
+      {1.6400017999999998, 1.0599927999999998}});
+  records.elliptic_arcs.push_back({"elliptic", records.arcs.front().center,
+      records.arcs.front().radius, records.arcs.front().radius, {1, 0},
+      records.arcs.front().start_angle, records.arcs.front().end_angle});
+  records.polycurves.push_back({"g75", {"g73", "g74"}});
   const auto check = [&](const char* reason = "计算端点发生碰撞") {
     std::vector<FootprintDiagnostic> diagnostics;
     const auto package = footprint_package_from_disa_records(records, diagnostics, 4096);
@@ -233,23 +228,22 @@ void computed_endpoint_collisions_are_rejected() {
 
 void source_zero_lines_do_not_create_pseudo_edges() {
   DisaFootprintRecordSet records;
-  records.line_segments = {{.id = "first", .start = {-1, 0}, .end = {-1, 0}},
-      {.id = "middle", .start = {1, 0}, .end = {1, 0}},
-      {.id = "line", .start = {1, 0}, .end = {2, 0}},
-      {.id = "last", .start = {2, 0}, .end = {2, 0}},
-      {.id = "offset-zero", .start = {2.0000000001, 0}, .end = {2.0000000001, 0}},
-      {.id = "short", .start = {2, 0}, .end = {2.0000001, 0}},
-      {.id = "disconnected", .start = {4, 0}, .end = {4, 0}}};
-  records.arcs.push_back({.id = "arc", .center = {0, 0}, .radius = 1,
-      .start_angle = 3.14159265358979323846, .end_angle = 2 * 3.14159265358979323846});
-  records.polycurves = {{.id = "mixed", .curves = {"first", "arc", "inner", "line", "last", "last"}},
-      {.id = "inner", .curves = {"middle", "middle"}},
-      {.id = "only", .curves = {"middle", "inner", "middle"}},
-      {.id = "offset-inner", .curves = {"offset-zero", "offset-zero"}},
-      {.id = "exact-offset", .curves = {"line", "offset-zero"}},
-      {.id = "nested-offset", .curves = {"line", "offset-inner"}},
-      {.id = "tiny", .curves = {"line", "short"}},
-      {.id = "broken", .curves = {"line", "disconnected"}}};
+  records.line_segments = {{"first", {-1, 0}, {-1, 0}},
+      {"middle", {1, 0}, {1, 0}},
+      {"line", {1, 0}, {2, 0}},
+      {"last", {2, 0}, {2, 0}},
+      {"offset-zero", {2.0000000001, 0}, {2.0000000001, 0}},
+      {"short", {2, 0}, {2.0000001, 0}},
+      {"disconnected", {4, 0}, {4, 0}}};
+  records.arcs.push_back({"arc", {0, 0}, 1, 3.14159265358979323846, 2 * 3.14159265358979323846});
+  records.polycurves = {{"mixed", {"first", "arc", "inner", "line", "last", "last"}},
+      {"inner", {"middle", "middle"}},
+      {"only", {"middle", "inner", "middle"}},
+      {"offset-inner", {"offset-zero", "offset-zero"}},
+      {"exact-offset", {"line", "offset-zero"}},
+      {"nested-offset", {"line", "offset-inner"}},
+      {"tiny", {"line", "short"}},
+      {"broken", {"line", "disconnected"}}};
   detail::DisaSymbolMaps maps;
   for (const auto& line : records.line_segments) maps.line_segments.emplace(line.id, &line);
   for (const auto& arc : records.arcs) maps.arcs.emplace(arc.id, &arc);
@@ -268,8 +262,8 @@ void source_zero_lines_do_not_create_pseudo_edges() {
   }
   rejected<std::runtime_error>([&] { detail::sample_symbol_curve("broken", maps, 4096); },
       "零长Line不能掩盖源曲线断接");
-  records.footprints.push_back({.id = "f", .name = "zero-lines", .shapes = {"drawing"}});
-  records.lines.push_back({.id = "drawing", .layer = "DocumentLayer", .shape = "mixed", .width = 0.1});
+  records.footprints.push_back({"f", "zero-lines", {}, {"drawing"}});
+  records.lines.push_back({"drawing", {}, "DocumentLayer", "mixed", 0.1});
   std::vector<FootprintDiagnostic> diagnostics;
   const auto package = footprint_package_from_disa_records(records, diagnostics, 4096);
   require(!package.footprints.empty() && std::none_of(diagnostics.begin(), diagnostics.end(), [](const auto& diagnostic) {
@@ -301,12 +295,12 @@ void small_closed_beziers_keep_their_nonzero_trace() {
 }
 
 void recursive_curves_share_work_and_remaining_segments() {
-  DisaSymbolBezierRecord bezier{.id = "b", .points = {{0, 0}, {0.001, 0}, {0, 0.001}, {0, 0}}};
+  DisaSymbolBezierRecord bezier{"b", {{0, 0}, {0.001, 0}, {0, 0.001}, {0, 0}}};
   std::size_t work = 100000;
   detail::sample_bezier(bezier.points, 4096, &work);
   const auto spent = 100000 - work;
   require(spent > 0, "采样必须消耗显式工作预算");
-  DisaSymbolPolycurveRecord repeated{.id = "repeated", .curves = {"b", "b", "b"}};
+  DisaSymbolPolycurveRecord repeated{"repeated", {"b", "b", "b"}};
   detail::DisaSymbolMaps maps;
   maps.beziers.emplace("b", &bezier);
   maps.polycurves.emplace("repeated", &repeated);
@@ -315,16 +309,16 @@ void recursive_curves_share_work_and_remaining_segments() {
                                          "同一递归中的重复Bezier不能每次重置工作预算");
 
   DisaFootprintRecordSet records;
-  records.line_segments = {{.id = "a", .start = {0, 0}, .end = {1, 0}},
-      {.id = "b", .start = {1, 0}, .end = {2, 0}}, {.id = "c", .start = {2, 0}, .end = {3, 0}}};
-  records.polycurves = {{.id = "outer", .curves = {"a", "inner"}}, {.id = "inner", .curves = {"b", "c"}}};
+  records.line_segments = {{"a", {0, 0}, {1, 0}},
+      {"b", {1, 0}, {2, 0}}, {"c", {2, 0}, {3, 0}}};
+  records.polycurves = {{"outer", {"a", "inner"}}, {"inner", {"b", "c"}}};
   for (const auto& line : records.line_segments) maps.line_segments.emplace(line.id, &line);
   for (const auto& poly : records.polycurves) maps.polycurves.emplace(poly.id, &poly);
   require(detail::sample_symbol_curve("outer", maps, 3).size() == 4, "精确预算边界必须成功");
   rejected<detail::GeometryResourceLimit>([&] { detail::sample_symbol_curve("outer", maps, 2); },
                                          "嵌套曲线必须扣除父级已用段数");
-  records.footprints.push_back({.id = "f", .name = "nested", .shapes = {"line"}});
-  records.lines.push_back({.id = "line", .layer = "DocumentLayer", .shape = "outer", .width = 0.1});
+  records.footprints.push_back({"f", "nested", {}, {"line"}});
+  records.lines.push_back({"line", {}, "DocumentLayer", "outer", 0.1});
   std::vector<FootprintDiagnostic> diagnostics;
   footprint_package_from_disa_records(records, diagnostics, 2);
   require(std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) {
@@ -349,8 +343,10 @@ void conversion_reports_target_precision_separately() {
             "<SubPart><Name>1</Name><Shapes>sh</Shapes></SubPart></Symbol>";
       const auto source = "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">" +
           shape + object + "</root>";
-      const auto result = run_conversion({.input_name = footprint ? "precision.dfoo" : "precision.dsym",
-          .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym"}, source);
+      ConversionRequest request{};
+      request.input_name = footprint ? "precision.dfoo" : "precision.dsym";
+      request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+      const auto result = run_conversion(request, source);
       require(!result.ok && result.artifacts.empty() && std::any_of(result.diagnostics.begin(), result.diagnostics.end(),
           [](const auto& d) { return d.code == "TARGET_PRECISION_LIMIT"; }),
           "几何格式合法但目标舍入丢拓扑必须单列精度诊断且无产物");

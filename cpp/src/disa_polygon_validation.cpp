@@ -31,7 +31,7 @@ bool intersects(Point2D a, Point2D b, Point2D c, Point2D d) {
   // 数值误差范围内的近共线按可能接触处理，不能以不确定符号放行拓扑变化。
   return side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0;
 }
-int simple_orientation(std::span<const Point2D> points, std::size_t& work) {
+int simple_orientation(ArrayView<Point2D> points, std::size_t& work) {
   const auto count = points.size() - 1;
   long double area = 0, magnitude = 0;
   struct Edge { std::size_t index; double min_x, max_x, min_y, max_y; };
@@ -96,7 +96,7 @@ int simple_orientation(std::span<const Point2D> points, std::size_t& work) {
 }
 }  // namespace
 
-void validate_simple_polygon(std::span<const Point2D> points, std::size_t* shared_work) {
+void validate_simple_polygon(ArrayView<Point2D> points, std::size_t* shared_work) {
   if (points.size() < 4 || !same(points.front(), points.back()))
     throw std::runtime_error("面轮廓必须闭合且至少有三条边");
   std::size_t local_work = kGeometryMaxWork;

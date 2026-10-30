@@ -17,11 +17,11 @@ std::vector<std::string> values(const DisaXmlDocument& doc, std::size_t node, st
 
 void read_structure_semantics(const DisaXmlDocument& doc, std::size_t node, SemanticObject& object) {
   if (object.source_type == "Symbol") {
-    SemanticSymbolStructure structure{.homogeneous = disa_xml_bool(doc, node, "IsHomogeneous")};
+    SemanticSymbolStructure structure{disa_xml_bool(doc, node, "IsHomogeneous"), {}};
     bool modes = false;
     for (const auto part : disa_xml_children(doc, node, "SubPart")) {
-      structure.subparts.push_back({.name = disa_xml_text(doc, part, "Name").value_or("1"),
-          .mode = disa_xml_text(doc, part, "Mode"), .shapes = values(doc, part, "Shapes")});
+      structure.subparts.push_back({disa_xml_text(doc, part, "Name").value_or("1"),
+          disa_xml_text(doc, part, "Mode"), values(doc, part, "Shapes")});
       modes = modes || structure.subparts.back().mode.has_value();
     }
     if (structure.homogeneous || modes) object.symbol_structure = std::move(structure);

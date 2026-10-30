@@ -26,8 +26,11 @@ std::string pin_source(const std::string& fields, bool referenced = true) {
       (referenced ? "p" : "sh") + "</Shapes></SubPart></Symbol></root>";
 }
 CliResult convert(const std::string& source) {
-  return run_conversion({.input_name = "pin-constraints.dsym", .input_format = "disa-xml-dsym",
-      .source_bytes = source.size()}, source);
+  ConversionRequest request{};
+  request.input_name = "pin-constraints.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.source_bytes = source.size();
+  return run_conversion(request, source);
 }
 template <typename Diagnostics>
 bool has_blocking(const Diagnostics& diagnostics, const std::string& code) {

@@ -254,10 +254,7 @@ int main(int argc, char** argv) {
   if (parsed.options.help) return emit(disa_converter::help_result(), "disa-converter convert --help");
 
   const auto input = disa_converter_cli::load_input_bounded({
-      .command = "convert",
-      .input = parsed.options.input,
-      .input_format = parsed.options.input_format,
-      .max_bytes = parsed.options.max_bytes,
+      "convert", parsed.options.input, parsed.options.input_format, parsed.options.max_bytes,
   });
   if (!input.ok) {
     const auto error = input.argument_error ? disa_converter::argument_error_result(input.message)
@@ -266,16 +263,16 @@ int main(int argc, char** argv) {
   }
 
   try {
-    auto result = disa_converter::run_conversion({
-        .input_name = parsed.options.input,
-        .input_format = input.batch_format.value_or(parsed.options.input_format),
-        .output_format = parsed.options.output_format,
-        .batch_files = input.batch_files,
-        .input_directory_name = input.directory_name,
-        .source_bytes = input.source_bytes,
-        .max_bytes = parsed.options.max_bytes,
-        .max_curve_segments = parsed.options.max_curve_segments,
-    }, input.content);
+    disa_converter::ConversionRequest request{};
+    request.input_name = parsed.options.input;
+    request.input_format = input.batch_format.value_or(parsed.options.input_format);
+    request.output_format = parsed.options.output_format;
+    request.batch_files = input.batch_files;
+    request.input_directory_name = input.directory_name;
+    request.source_bytes = input.source_bytes;
+    request.max_bytes = parsed.options.max_bytes;
+    request.max_curve_segments = parsed.options.max_curve_segments;
+    auto result = disa_converter::run_conversion(request, input.content);
     result = write_artifacts(std::move(result), parsed.options, input);
     return emit(result, result.ok ? "ok" : "conversion failed");
   } catch (const std::exception& error) {

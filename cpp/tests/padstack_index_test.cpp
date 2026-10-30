@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 using namespace disa_converter;
@@ -15,18 +16,25 @@ void require(bool value, const std::string& message) {
 }
 
 FootprintPadStackIR stack(std::string id, std::string name, double offset = 0.0) {
-  return {.id = std::move(id), .name = std::move(name), .type = "smd", .size = {1, 1},
-          .layers = {"F.Cu"}, .layer_shapes = {{.layer = "F.Cu", .size = {1, 1},
-                                            .offset = {offset, offset}}}};
+  FootprintPadStackIR result{};
+  result.id = std::move(id); result.name = std::move(name); result.type = "smd"; result.size = {1, 1};
+  result.layers = {"F.Cu"};
+  FootprintPadStackLayerIR layer{};
+  layer.layer = "F.Cu"; layer.size = {1, 1}; layer.offset = {offset, offset};
+  result.layer_shapes = {std::move(layer)};
+  return result;
 }
 
 FootprintPadIR pad(std::string reference) {
-  return {.id = "p", .number = "1", .pad_stack = std::move(reference), .at = {10, 20, 0},
-          .size = {1, 1}, .layers = {"F.Cu"}};
+  FootprintPadIR result{};
+  result.id = "p"; result.number = "1"; result.pad_stack = std::move(reference);
+  result.at = {10, 20, 0}; result.size = {1, 1}; result.layers = {"F.Cu"};
+  return result;
 }
 
 FootprintPackageIR package(std::vector<FootprintPadStackIR> stacks, std::vector<FootprintPadIR> pads) {
-  FootprintIR footprint{.name = "index-test", .pad_stacks = std::move(stacks), .pads = std::move(pads)};
+  FootprintIR footprint{};
+  footprint.name = "index-test"; footprint.pad_stacks = std::move(stacks); footprint.pads = std::move(pads);
   FootprintPackageIR result;
   result.footprints.push_back(std::move(footprint));
   return result;
@@ -94,16 +102,15 @@ void validator_uses_first_name_or_id_match() {
 
 DisaFootprintRecordSet records(std::size_t size, bool unique) {
   DisaFootprintRecordSet result;
-  result.rectangles.push_back({.id = "rectangle", .position = {-0.5, 0.5}, .width = 1, .height = 1});
-  result.pad_shapes.push_back({.id = "shape", .shapes = {"rectangle"}});
-  DisaFootprintRecord footprint{.id = "footprint", .name = "projection-test"};
+  result.rectangles.push_back({"rectangle", {-0.5, 0.5}, 1, 1});
+  result.pad_shapes.push_back({"shape", {"rectangle"}});
+  DisaFootprintRecord footprint{"footprint", "projection-test", {}, {}};
   for (std::size_t index = 0; index < size; ++index) {
     const auto id = "s" + std::to_string(unique ? index : 0);
     if (unique || index == 0)
-      result.pad_stacks.push_back({.id = id, .name = id, .pad_stack_type = "SMDPad",
-                                  .layer_pad_shapes = {{.layer = "TopLayer", .regular_pad = "shape"}}});
+      result.pad_stacks.push_back({id, id, "SMDPad", {{"TopLayer", "shape", {}, {}}}, {}});
     const auto pad_id = "p" + std::to_string(index);
-    result.pads.push_back({.id = pad_id, .number = std::to_string(index), .pad_stack = id});
+    result.pads.push_back({pad_id, {}, {}, std::to_string(index), id});
     footprint.pads.push_back(pad_id);
   }
   result.footprints.push_back(std::move(footprint));

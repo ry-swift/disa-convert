@@ -64,16 +64,16 @@ constexpr Fields neutral[] = {
 constexpr Fields legacy[] = {
     {"Symbol", "IsHomogeneous|Purpose"}, {"Footprint", "Purpose"},
 };
-bool listed(std::span<const Fields> rules, std::string_view owner, std::string_view field) {
+bool listed(ArrayView<Fields> rules, std::string_view owner, std::string_view field) {
   return std::any_of(rules.begin(), rules.end(), [&](const auto& r) {
     return owner == r.owner && member(r.names, field);
   });
 }
 }  // namespace
 
-std::span<const SchemaField> standard_fields() { return kStandardFields; }
-std::span<const SchemaRoot> standard_roots() { return kStandardRoots; }
-std::span<const SchemaEnum> standard_enums() { return kStandardEnums; }
+ArrayView<SchemaField> standard_fields() { return kStandardFields; }
+ArrayView<SchemaRoot> standard_roots() { return kStandardRoots; }
+ArrayView<SchemaEnum> standard_enums() { return kStandardEnums; }
 bool is_empty_rectangle_chamfer(std::string_view owner, std::string_view field, std::string_view value) {
   // 标准倒角尺寸可省略且默认 0；历史空标签只在这两个字段上按未指定兼容。
   return owner == "Rectangle" && member("ChamferX|ChamferY", field) &&
@@ -252,12 +252,12 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
   };
   check(node, doc.nodes[node].name);
   if (doc.nodes[node].name == "Rectangle") {
-    const DisaSymbolRectangleRecord rectangle{
-        .width = disa_xml_number(doc, node, "Width").value_or(0),
-        .height = disa_xml_number(doc, node, "Height").value_or(0),
-        .chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX"),
-        .chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY"),
-        .corners = read_rectangle_corners(doc, node)};
+    DisaSymbolRectangleRecord rectangle{};
+    rectangle.width = disa_xml_number(doc, node, "Width").value_or(0);
+    rectangle.height = disa_xml_number(doc, node, "Height").value_or(0);
+    rectangle.chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX");
+    rectangle.chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY");
+    rectangle.corners = read_rectangle_corners(doc, node);
     try { validate_rectangle_chamfer(rectangle); }
     catch (const std::exception& error) { emit("INVALID_DISA_GEOMETRY", error.what(), node); }
   }

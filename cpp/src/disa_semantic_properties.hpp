@@ -4,7 +4,7 @@
 #include "disa_converter/symbol.hpp"
 #include "disa_xml_document.hpp"
 
-#include <span>
+#include "disa_converter/array_view.hpp"
 #include <unordered_map>
 
 namespace disa_converter::detail {
@@ -17,5 +17,5 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     const DisaXmlDocument& document, bool footprint);
 void consume_native_output_budget(const SExprNode& root, std::size_t& budget);
 void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
-                               std::span<const SemanticBinding> bindings);
+                               ArrayView<SemanticBinding> bindings);
 }  // namespace disa_converter::detail

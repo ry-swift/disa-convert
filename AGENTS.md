@@ -2,7 +2,7 @@
 
 ## 项目范围
 
-- 生产入口是 C++20 CLI `disa-converter`。
+- 生产入口是 C++17 CLI `disa-converter`。
 - 输入只允许 XML DSYM/DFOO；JSON、GSYM 和 GFTP 均不支持作为输入。
 - 输出只允许 GSYM (`gsch-symbol-lib`) 与 GFTP (`gftp-footprint`)。
 - 不增加 sidecar、新格式、反向 XML、原理图、IR JSON、Web/API/WASM、进程内 SDK 或我方 Java JAR。

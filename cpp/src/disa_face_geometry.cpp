@@ -201,7 +201,7 @@ DisaFaceGeometry sample_disa_face(const std::string& ref, const DisaFootprintRec
   validate_geometry_segments(max_segments);
   DisaFaceGeometry face;
   const auto stroke = std::find_if(records.strokes.begin(), records.strokes.end(), [&](const auto& item) { return item.id == ref; });
-  if (stroke != records.strokes.end() && maps.arcs.contains(stroke->curve)) {
+  if (stroke != records.strokes.end() && maps.arcs.find(stroke->curve) != maps.arcs.end()) {
     face = arc_stroke_face(*maps.arcs.at(stroke->curve), stroke->width, max_segments);
     validate_disa_face(face, work);
     return face;
@@ -304,10 +304,10 @@ std::vector<std::vector<Point2D>> decompose_disa_face(const DisaFaceGeometry& fa
       consume(work);
       active.push_back(starts[next_edge++]);
     }
-    std::erase_if(active, [&](std::size_t index) {
+    active.erase(std::remove_if(active.begin(), active.end(), [&](std::size_t index) {
       consume(work);
       return std::max(edges[index].a.x, edges[index].b.x) <= left;
-    });
+    }), active.end());
     std::vector<std::pair<long double, std::size_t>> crossings;
     // 仅扫描跨过当前条带的活动边；不再为每列重复遍历所有远处边。
     for (const auto i : active) {

@@ -1,3 +1,4 @@
+#include "disa_converter/string_utils.hpp"
 #include "disa_text_effects.hpp"
 #include "disa_geometry.hpp"
 
@@ -34,10 +35,10 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
   if (definition) {
     const auto& align = definition->align;
     if (!supported_text_align(align)) throw std::runtime_error("文字对齐方式无原生映射");
-    if (align.ends_with("Left")) effects.justify.push_back("left");
-    if (align.ends_with("Right")) effects.justify.push_back("right");
-    if (align.starts_with("Top")) effects.justify.push_back("top");
-    if (align.starts_with("Bottom")) effects.justify.push_back("bottom");
+    if (ends_with(align, "Left")) effects.justify.push_back("left");
+    if (ends_with(align, "Right")) effects.justify.push_back("right");
+    if (starts_with(align, "Top")) effects.justify.push_back("top");
+    if (starts_with(align, "Bottom")) effects.justify.push_back("bottom");
     if (definition->width) {
       if (!std::isfinite(*definition->width) || *definition->width < 0)
         throw std::runtime_error("字体字符宽比必须为有限非负数");

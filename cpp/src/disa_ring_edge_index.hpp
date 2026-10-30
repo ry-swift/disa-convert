@@ -7,7 +7,7 @@
 namespace disa_converter::detail {
 class DisaRingEdgeIndex {
  public:
-  DisaRingEdgeIndex(std::span<const Point2D> ring, std::size_t& work) : ring_(ring), work_(work) {
+  DisaRingEdgeIndex(ArrayView<Point2D> ring, std::size_t& work) : ring_(ring), work_(work) {
     if (ring.size() < 2) throw std::runtime_error("环边索引缺少有效边");
     const auto count = ring.size() - 1;
     consume(count);
@@ -28,7 +28,7 @@ class DisaRingEdgeIndex {
  private:
   struct Box { double low_x, low_y, high_x, high_y; };
   struct Node { Box bounds; std::size_t begin, end, left = 0, right = 0; };
-  std::span<const Point2D> ring_;
+  ArrayView<Point2D> ring_;
   std::size_t& work_;
   std::vector<std::size_t> order_;
   std::vector<Box> boxes_;

@@ -2,6 +2,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 using namespace disa_converter;
 namespace {
@@ -9,13 +10,18 @@ FootprintPackageIR sample() {
   FootprintIR footprint;
   footprint.id = "f";
   footprint.name = "polygon-guard";
-  footprint.pad_stacks.push_back({.id = "s", .name = "s", .type = "smd", .size = {2, 2},
-      .shape = "custom", .layers = {"F.Cu"},
-      .layer_shapes = {{.layer = "F.Cu", .size = {2, 2}, .shape = "custom",
-          .outline = {{0, 0}, {2, 0}, {1, 1}, {2, 2}, {0, 2}, {0, 0}}}}});
-  footprint.pads.push_back({.id = "p", .number = "1", .pad_stack = "s", .type = "smd",
-      .at = {3, 4, 20}, .size = {2, 2}, .shape = "custom", .layers = {"F.Cu"}});
-  return {.footprints = {footprint}};
+  FootprintPadStackLayerIR layer{};
+  layer.layer = "F.Cu"; layer.size = {2, 2}; layer.shape = "custom";
+  layer.outline = {{0, 0}, {2, 0}, {1, 1}, {2, 2}, {0, 2}, {0, 0}};
+  FootprintPadStackIR stack{};
+  stack.id = "s"; stack.name = "s"; stack.type = "smd"; stack.size = {2, 2};
+  stack.shape = "custom"; stack.layers = {"F.Cu"}; stack.layer_shapes = {layer};
+  footprint.pad_stacks.push_back(std::move(stack));
+  FootprintPadIR pad{};
+  pad.id = "p"; pad.number = "1"; pad.pad_stack = "s"; pad.type = "smd";
+  pad.at = {3, 4, 20}; pad.size = {2, 2}; pad.shape = "custom"; pad.layers = {"F.Cu"};
+  footprint.pads.push_back(std::move(pad));
+  return {{footprint}};
 }
 template <class Edit> void rejects(Edit edit) {
   auto input = sample();
@@ -46,8 +52,9 @@ int main() {
     rejects([](auto& f) { f.pad_stacks[0].layer_shapes.clear(); });
     rejects([](auto& f) { f.pad_stacks.clear(); });
     rejects([](auto& f) {
-      f.pad_stacks[0].layer_shapes[0].anti_pad = FootprintPadShapeIR{
-          .size = {2, 2}, .shape = "custom", .outline = {{0, 0}, {2, 0}, {0, 2}, {0, 0}}};
+      FootprintPadShapeIR anti{};
+      anti.size = {2, 2}; anti.shape = "custom"; anti.outline = {{0, 0}, {2, 0}, {0, 2}, {0, 0}};
+      f.pad_stacks[0].layer_shapes[0].anti_pad = std::move(anti);
     });
     rejects([](auto& f) {
       // 源轮廓远离栈锚点时，放置角量化可能放大到超出制造误差合同。

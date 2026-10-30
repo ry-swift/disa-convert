@@ -112,9 +112,16 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
       const auto hole_rotation = stack ? stack->drill_rotation : pad.drill_rotation;
       if ((drill && !drill_size(hole_shape, *drill, hole_rotation)) ||
           ((pad.type == "thru_hole" || pad.type == "np_thru_hole") && !drill)) return true;
-      const auto frame = stack ? detail::common_pad_stack_frame(*stack)
-          : detail::common_pad_stack_frame(FootprintPadStackIR{.size = pad.size, .shape = pad.shape,
-              .drill_size = drill, .layers = pad.layers, .drill_shape = hole_shape, .drill_rotation = hole_rotation});
+      FootprintPadStackIR fallback{};
+      if (!stack) {
+        fallback.size = pad.size;
+        fallback.shape = pad.shape;
+        fallback.drill_size = drill;
+        fallback.layers = pad.layers;
+        fallback.drill_shape = hole_shape;
+        fallback.drill_rotation = hole_rotation;
+      }
+      const auto frame = detail::common_pad_stack_frame(stack ? *stack : fallback);
       if (!frame) return true;
       constexpr double degrees_per_radian = 57.2957795130823208768;
       const auto angle = pad.at.rotation / degrees_per_radian;

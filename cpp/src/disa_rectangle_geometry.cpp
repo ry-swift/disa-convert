@@ -11,7 +11,7 @@ bool same(Point2D a, Point2D b) { return a.x == b.x && a.y == b.y; }
 }  // namespace
 
 std::array<DisaRectangleCorner, 4> read_rectangle_corners(const DisaXmlDocument& doc, std::size_t node,
-    std::span<const std::string> names) {
+    ArrayView<std::string> names) {
   std::array<DisaRectangleCorner, 4> result{};
   constexpr std::string_view fields[]{"ChamferUL", "ChamferUR", "ChamferLR", "ChamferLL"};
   for (std::size_t i = 0; i < result.size(); ++i) {

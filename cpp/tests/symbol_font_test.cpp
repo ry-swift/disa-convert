@@ -24,7 +24,10 @@ std::string font_source(std::string weight = "0.1", std::string family = "defaul
       "<Shapes>property</Shapes><Shapes>pin</Shapes></SubPart></Symbol></root>";
 }
 CliResult convert(const std::string& source) {
-  return run_conversion({.input_name = "font.dsym", .input_format = "disa-xml-dsym"}, source);
+  ConversionRequest request{};
+  request.input_name = "font.dsym";
+  request.input_format = "disa-xml-dsym";
+  return run_conversion(request, source);
 }
 bool diagnosed(const CliResult& result, std::string_view code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });

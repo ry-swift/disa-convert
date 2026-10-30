@@ -36,12 +36,10 @@ bool contains_forbidden_name(std::string text) {
 void converts_dsym_to_gsym_without_forbidden_fields() {
   const std::string fixture = "cpp/tests/fixtures/standard-symbol.dsym";
   const auto source = read_fixture(fixture);
-  const auto result = disa_converter::run_conversion({
-      .input_name = fixture,
-      .input_format = "auto",
-      .output_format = "auto",
-      .source_bytes = source.size(),
-  }, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = fixture;
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(result.ok, "Expected DSYM conversion success: " + fixture);
   require(result.artifacts.size() == 1U, "Expected one GSYM artifact.");
   require(result.metrics.symbol_count == 1U, "Known DSYM symbol count must remain stable.");
@@ -57,12 +55,10 @@ void converts_dsym_to_gsym_without_forbidden_fields() {
 void converts_dfoo_to_gftp_without_forbidden_fields() {
   const std::string fixture = "cpp/tests/fixtures/standard-smd.dfoo";
   const auto source = read_fixture(fixture);
-  const auto result = disa_converter::run_conversion({
-      .input_name = fixture,
-      .input_format = "auto",
-      .output_format = "auto",
-      .source_bytes = source.size(),
-  }, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = fixture;
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(result.ok, "Expected DFOO conversion success: " + fixture);
   require(result.artifacts.size() == 1U, "Expected one GFTP artifact.");
   require(result.metrics.footprint_count == 1U && result.metrics.pad_count == 1U &&
@@ -79,12 +75,12 @@ void converts_dfoo_to_gftp_without_forbidden_fields() {
 
 void blocks_cross_kind_output() {
   const auto source = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  const auto result = disa_converter::run_conversion({
-      .input_name = "video_schlib_VCC.xml.dsym",
-      .input_format = "disa-xml-dsym",
-      .output_format = "gftp-footprint",
-      .source_bytes = source.size(),
-  }, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "video_schlib_VCC.xml.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.output_format = "gftp-footprint";
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(!result.ok, "Expected cross-kind output to fail.");
   require(result.exit_code == 2, "Expected argument exit code for incompatible formats.");
   require(result.artifacts.empty(), "Failed conversion must not publish artifacts.");
@@ -92,13 +88,19 @@ void blocks_cross_kind_output() {
 
 void rejects_retired_json_inputs() {
   for (const auto& format : {std::string("disa-json-dsym"), std::string("disa-json-dfoo")}) {
-    const auto result = disa_converter::run_conversion({.input_name = "legacy.json", .input_format = format,
-                                                         .source_bytes = 2U}, "{}");
+    disa_converter::ConversionRequest request{};
+    request.input_name = "legacy.json";
+    request.input_format = format;
+    request.source_bytes = 2U;
+    const auto result = disa_converter::run_conversion(request, "{}");
     require(!result.ok && result.exit_code == 2 && result.diagnostics.front().code == "CLI_ARGUMENT_ERROR" &&
                 result.diagnostics.front().message == "JSON DISA input is no longer supported.",
             "Explicit JSON DISA formats must fail with the retirement diagnostic.");
   }
-  const auto automatic = disa_converter::run_conversion({.input_name = "legacy.json", .source_bytes = 2U}, "{}");
+  disa_converter::ConversionRequest request{};
+  request.input_name = "legacy.json";
+  request.source_bytes = 2U;
+  const auto automatic = disa_converter::run_conversion(request, "{}");
   require(!automatic.ok && automatic.exit_code == 1 &&
               automatic.diagnostics.front().code == "DISA_FORMAT_DETECTION_FAILED" &&
               automatic.diagnostics.front().message == "JSON DISA input is no longer supported.",
@@ -107,14 +109,18 @@ void rejects_retired_json_inputs() {
 
 void strips_long_and_short_xml_suffixes() {
   const auto dsym = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  const auto symbol = disa_converter::run_conversion({.input_name = "sys.dsym", .input_format = "disa-xml-dsym",
-                                                       .source_bytes = dsym.size()}, dsym);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "sys.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.source_bytes = dsym.size();
+  const auto symbol = disa_converter::run_conversion(request, dsym);
   require(symbol.ok && symbol.artifacts.front().filename == "sys.gsym", "Short DSYM suffix must be stripped.");
 
   const auto dfoo = read_fixture("cpp/tests/fixtures/standard-smd.dfoo");
-  const auto footprint = disa_converter::run_conversion({.input_name = "short.dfoo",
-                                                          .input_format = "disa-xml-dfoo",
-                                                          .source_bytes = dfoo.size()}, dfoo);
+  request.input_name = "short.dfoo";
+  request.input_format = "disa-xml-dfoo";
+  request.source_bytes = dfoo.size();
+  const auto footprint = disa_converter::run_conversion(request, dfoo);
   require(footprint.ok && footprint.artifacts.front().filename == "short.gftp", "Short DFOO suffix must be stripped.");
 }
 
@@ -144,14 +150,16 @@ void rejects_native_inputs() {
            std::tuple{std::string("native.gftp"), std::string("gftp-footprint"),
                       std::string("(footprint \"native\" (version 20240108) (generator \"test\"))")},
        }) {
-    const auto automatic = disa_converter::run_conversion(
-        {.input_name = name, .source_bytes = source.size()}, source);
+    disa_converter::ConversionRequest request{};
+    request.input_name = name;
+    request.source_bytes = source.size();
+    const auto automatic = disa_converter::run_conversion(request, source);
     require(!automatic.ok && automatic.exit_code == 1 && automatic.artifacts.empty() &&
                 automatic.diagnostics.front().code == "DISA_FORMAT_DETECTION_FAILED",
             "Auto native input must fail during format detection.");
 
-    const auto explicit_input = disa_converter::run_conversion(
-        {.input_name = name, .input_format = format, .source_bytes = source.size()}, source);
+    request.input_format = format;
+    const auto explicit_input = disa_converter::run_conversion(request, source);
     require(!explicit_input.ok && explicit_input.exit_code == 2 && explicit_input.artifacts.empty() &&
                 explicit_input.diagnostics.front().code == "CLI_ARGUMENT_ERROR",
             "Explicit native input must fail as an unsupported CLI argument.");
@@ -160,8 +168,10 @@ void rejects_native_inputs() {
 
 void reports_stdout_schema_2_metrics() {
   const auto source = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  const auto result = disa_converter::run_conversion(
-      {.input_name = "video_schlib_VCC.xml.dsym", .source_bytes = source.size()}, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "video_schlib_VCC.xml.dsym";
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   const auto json = disa_converter::result_to_json(result);
   require(json.find("\"schemaVersion\":\"2.0\"") != std::string::npos,
           "stdout must use schemaVersion 2.0.");
@@ -174,8 +184,11 @@ void splits_multi_footprint_projection() {
   const auto closing_root = source.find("</root>");
   require(closing_root != std::string::npos, "Expected DFOO root terminator.");
   source.insert(closing_root, "<Footprint><ID>second</ID><Name>second</Name></Footprint>");
-  const auto result = disa_converter::run_conversion({.input_name = "multi.dfoo", .input_format = "disa-xml-dfoo",
-                                                       .source_bytes = source.size()}, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "multi.dfoo";
+  request.input_format = "disa-xml-dfoo";
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(result.ok && result.artifacts.size() == 2 && result.metrics.footprint_count == 2,
           "多个封装必须按源顺序拆分");
   for (const auto& artifact : result.artifacts)
@@ -185,24 +198,31 @@ void splits_multi_footprint_projection() {
 
 void resolves_suffixes_and_rejects_ambiguous_or_illegal_routes() {
   const auto xml = read_fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  require(disa_converter::run_conversion({.input_name = "UPPER.XML.DSYM", .source_bytes = xml.size()}, xml).ok,
+  disa_converter::ConversionRequest request{};
+  request.input_name = "UPPER.XML.DSYM";
+  request.source_bytes = xml.size();
+  require(disa_converter::run_conversion(request, xml).ok,
           "XML family suffix detection must be case-insensitive.");
   for (const auto& name : {std::string("ambiguous.xml"), std::string("-")}) {
-    const auto result = disa_converter::run_conversion({.input_name = name, .source_bytes = xml.size()}, xml);
+    request.input_name = name;
+    const auto result = disa_converter::run_conversion(request, xml);
     require(!result.ok && result.artifacts.empty() && result.diagnostics.front().code == "DISA_FORMAT_DETECTION_FAILED",
             "Plain XML and stdin must require an explicit XML family.");
   }
-  require(disa_converter::run_conversion({.input_name = "ambiguous.xml", .input_format = "disa-xml-dsym",
-                                           .source_bytes = xml.size()}, xml).ok,
+  request.input_name = "ambiguous.xml";
+  request.input_format = "disa-xml-dsym";
+  require(disa_converter::run_conversion(request, xml).ok,
           "Explicit XML family must remain accepted for plain XML names.");
 
-  const auto same_format = disa_converter::run_conversion(
-      {.input_name = "route.input", .input_format = "disa-xml-dsym", .output_format = "disa-xml-dsym",
-       .source_bytes = xml.size()}, xml);
+  request.input_name = "route.input";
+  request.output_format = "disa-xml-dsym";
+  const auto same_format = disa_converter::run_conversion(request, xml);
   require(!same_format.ok && same_format.exit_code == 2 && same_format.artifacts.empty(),
           "Only the exact two forward conversion routes may run.");
-  const auto wrapped = disa_converter::run_conversion(
-      {.input_name = "wrapped.gsym", .source_bytes = 43U}, "(wrapper (gsch_symbol_lib (version 1)))");
+  request = {};
+  request.input_name = "wrapped.gsym";
+  request.source_bytes = 43U;
+  const auto wrapped = disa_converter::run_conversion(request, "(wrapper (gsch_symbol_lib (version 1)))");
   require(!wrapped.ok && wrapped.artifacts.empty() &&
               wrapped.diagnostics.front().code == "DISA_FORMAT_DETECTION_FAILED",
           "S-expression input must fail during format detection.");

@@ -4,6 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -17,27 +18,20 @@ disa_converter::FootprintPackageIR package_with_stack(bool plated, std::string s
   footprint.name = "minimal";
   footprint.value = "minimal";
   footprint.reference = "U1";
-  footprint.pad_stacks.push_back({
-      .id = "s1",
-      .name = "s1",
-      .type = plated ? "through-pin" : "np_thru_hole",
-      .size = {1.5, 1.5},
-      .shape = std::move(shape),
-      .drill_size = disa_converter::Point2D{0.8, 0.8},
-      .drill_plated = plated,
-      .layers = {"*.Cu", "*.Mask"},
-  });
-  footprint.pads.push_back({
-      .id = "p1",
-      .number = "1",
-      .pad_stack = "s1",
-      .type = plated ? "thru_hole" : "np_thru_hole",
-      .size = {1.5, 1.5},
-      .shape = "rect",
-      .drill_size = disa_converter::Point2D{0.8, 0.8},
-      .layers = {"*.Cu", "*.Mask"},
-  });
-  return {.footprints = {std::move(footprint)}};
+  disa_converter::FootprintPadStackIR stack{};
+  stack.id = "s1"; stack.name = "s1";
+  stack.type = plated ? "through-pin" : "np_thru_hole";
+  stack.size = {1.5, 1.5}; stack.shape = std::move(shape);
+  stack.drill_size = disa_converter::Point2D{0.8, 0.8}; stack.drill_plated = plated;
+  stack.layers = {"*.Cu", "*.Mask"};
+  footprint.pad_stacks.push_back(std::move(stack));
+  disa_converter::FootprintPadIR pad{};
+  pad.id = "p1"; pad.number = "1"; pad.pad_stack = "s1";
+  pad.type = plated ? "thru_hole" : "np_thru_hole";
+  pad.size = {1.5, 1.5}; pad.shape = "rect";
+  pad.drill_size = disa_converter::Point2D{0.8, 0.8}; pad.layers = {"*.Cu", "*.Mask"};
+  footprint.pads.push_back(std::move(pad));
+  return {{std::move(footprint)}};
 }
 
 void exports_valid_stack_and_blocks_unsafe_stacks() {

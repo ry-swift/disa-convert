@@ -40,7 +40,7 @@ FootprintDiagnostic blocking(std::string code, std::string message, std::string 
 CurveClosureResult normalize_silkscreen_seam(std::vector<Point2D>& points, const std::string& reference,
     const DisaSymbolMaps& maps, const std::string& layer, double width, std::size_t& remaining_work) {
   if ((layer != "F.SilkS" && layer != "B.SilkS") ||
-      !std::isfinite(width) || width <= 0 || points.size() < 3 || !maps.polycurves.contains(reference)) return {};
+      !std::isfinite(width) || width <= 0 || points.size() < 3 || maps.polycurves.find(reference) == maps.polycurves.end()) return {};
   const auto first = points.front(), last = points.back();
   const auto gap = std::hypot(first.x - last.x, first.y - last.y);
   if (gap == 0 || gap >= width / 2 || quantize_s_expr_decimal(first.x) != quantize_s_expr_decimal(last.x) ||
@@ -55,7 +55,7 @@ CurveClosureResult normalize_silkscreen_seam(std::vector<Point2D>& points, const
   const auto scale = *(move_start ? start.computed_scale : end.computed_scale);
   // DISA 4001.23 §4.1.2.3 按笔画区域定义封装线；重叠丝印仅规范化机器误差级计算端。
   if (!snap_computed_ring_endpoints(points, scale, move_start)) return {};
-  return {.normalized = true, .gap = gap, .displacement = gap, .bound = computed_endpoint_error_bound(scale)};
+  return {true, gap, gap, computed_endpoint_error_bound(scale)};
 }
 
 std::vector<Point2D> footprint_curve_points(const std::string& reference, const DisaSymbolMaps& maps,
@@ -88,7 +88,7 @@ std::vector<Point2D> footprint_curve_points(const std::string& reference, const 
       const bool no_op = zero_line || segment.size() == 1;
       const auto start = curve_endpoint(child, maps, remaining_work, true, depth + 1);
       append_curve_segment(points, segment, max_segments, no_op, previous, start, closed_seams_normalized);
-      previous = no_op ? CurveEndpoint{.anchor = start.anchor} :
+      previous = no_op ? CurveEndpoint{{}, false, start.anchor} :
           curve_endpoint(child, maps, remaining_work, false, depth + 1);
     }
     if (points.empty()) throw std::runtime_error("封装组合曲线不能为空");
@@ -113,7 +113,7 @@ std::vector<Point2D> footprint_curve_points(const std::string& reference, const 
     approximated = true;
     return sample_arc(circle->second->center, circle->second->radius, 0, 2 * 3.14159265358979323846, max_segments);
   }
-  if (!maps.line_segments.contains(reference)) approximated = true;
+  if (maps.line_segments.find(reference) == maps.line_segments.end()) approximated = true;
   auto points = sample_symbol_curve(reference, maps, max_segments, 0, &remaining_work);
   return points;
 }
@@ -147,9 +147,8 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
       const std::vector<Point2D> radius_line{*center, {center->x + width / 2, center->y}};
       validate_target_polyline(radius_line);
       projected_identity_bytes += per_segment;
-      footprint.lines.push_back({.id = owner_id + "-0", .source_stamp = derived_stamp(owner_stamp, "0"),
-          .start = *center, .end = {center->x + width / 2, center->y}, .layer = layer,
-          .width = 0, .source_id = owner_id, .dot_radius = width / 2});
+      footprint.lines.push_back({owner_id + "-0", derived_stamp(owner_stamp, "0"),
+          *center, {center->x + width / 2, center->y}, layer, 0, owner_id, width / 2});
       diagnostics.push_back({"warning", "DISA_POINT_STROKE", "正宽零长笔画按同位置实心圆盘表达", "$.FootprintLine." + owner_id});
       return;
     }
@@ -168,9 +167,9 @@ void append_footprint_curve_lines(FootprintIR& footprint, const std::string& ref
       throw GeometryResourceLimit("封装曲线来源身份复制超过128MiB存储预算");
     projected_identity_bytes += (points.size() - 1) * per_segment;
     for (std::size_t index = 1; index < points.size(); ++index)
-      footprint.lines.push_back({.id = owner_id + "-" + std::to_string(index - 1),
-        .source_stamp = derived_stamp(owner_stamp, std::to_string(index - 1)),
-        .start = points[index - 1], .end = points[index], .layer = layer, .width = width, .source_id = owner_id});
+      footprint.lines.push_back({owner_id + "-" + std::to_string(index - 1),
+        derived_stamp(owner_stamp, std::to_string(index - 1)),
+        points[index - 1], points[index], layer, width, owner_id, {}});
     if (approximated) diagnostics.push_back({"warning", "FOOTPRINT_DRAWING_APPROXIMATED",
         "曲线离散，轮廓误差不超过 0.001 mm", "$.FootprintLine." + owner_id});
     if (seams_normalized) diagnostics.push_back({"warning", "DISA_COMPUTED_SEAM",

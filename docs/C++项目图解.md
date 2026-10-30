@@ -174,14 +174,16 @@ int main(int argc, char** argv) {
   try {
     check(argc == 2, "用法：read_core <仓库根目录>");
     const std::string root_utf8 = argv[1];
-    const std::filesystem::path root(std::u8string(root_utf8.begin(), root_utf8.end()));
+    const auto root = std::filesystem::u8path(root_utf8.begin(), root_utf8.end());
     const auto symbol = observe(root / "cpp/tests/fixtures/standard-symbol.dsym", "disa-xml-dsym");
     const auto footprint = observe(root / "cpp/tests/fixtures/standard-smd.dfoo", "disa-xml-dfoo");
     check(symbol.metrics.symbol_count == 1, "标准符号数量异常");
     check(footprint.metrics.footprint_count == 1 && footprint.metrics.pad_count == 1 &&
               footprint.metrics.graphic_count == 1, "标准封装统计异常");
-    const auto failed = disa_converter::run_conversion(
-        {.input_name = "broken.dsym", .input_format = "disa-xml-dsym"}, "<root>");
+    disa_converter::ConversionRequest broken{};
+    broken.input_name = "broken.dsym";
+    broken.input_format = "disa-xml-dsym";
+    const auto failed = disa_converter::run_conversion(broken, "<root>");
     check(!failed.ok && failed.exit_code != 0 && failed.artifacts.empty() &&
               !failed.diagnostics.empty(), "畸形 XML 应失败且不返回产物");
     std::cout << "standard=1 symbol; standard=1 footprint,1 pad,1 graphic; 错误路径通过\n";

@@ -1,4 +1,5 @@
 #include "disa_converter/converter.hpp"
+#include "disa_converter/string_utils.hpp"
 #include "disa_converter/footprint.hpp"
 #include "disa_converter/sexpr.hpp"
 
@@ -38,7 +39,9 @@ std::string region(std::string geometry = circle, std::string layer = "TopLayer"
       "</FootprintRegion>", "<Shapes>rule</Shapes>");
 }
 CliResult convert(const std::string& source) {
-  return run_conversion({.input_name = "keepout.dfoo", .input_format = "disa-xml-dfoo"}, source);
+  ConversionRequest request{};
+  request.input_name = "keepout.dfoo"; request.input_format = "disa-xml-dfoo";
+  return run_conversion(request, source);
 }
 SExprNode output(const CliResult& result) {
   std::string failure;
@@ -121,7 +124,7 @@ void supports_simple_polygon_and_convex_boundaries() {
 
 std::string semantic_value(const SExprNode& target, std::string_view suffix) {
   for (const auto& item : target.items)
-    if (headed(item, "property") && item.items.size() == 3 && item.items[1].value.ends_with(suffix))
+    if (headed(item, "property") && item.items.size() == 3 && ends_with(item.items[1].value, suffix))
       return item.items[2].value;
   throw std::runtime_error("区域语义属性丢失");
 }
@@ -193,7 +196,7 @@ void distinguishes_region_mutations_and_invalid_geometry() {
   invalid.shape = "Circle";
   invalid.radius = 0;
   footprint.keepouts.push_back(invalid);
-  require(!export_gftp({.footprints = {footprint}}).ok, "出口必须拒绝被篡改为零半径的IR");
+  require(!export_gftp({{footprint}}).ok, "出口必须拒绝被篡改为零半径的IR");
 }
 
 void preserves_horizontal_font_alignment() {

@@ -6,7 +6,7 @@
 
 namespace disa_converter::detail {
 std::array<DisaRectangleCorner, 4> read_rectangle_corners(const DisaXmlDocument& doc, std::size_t node,
-    std::span<const std::string> names = {});
+    ArrayView<std::string> names = {});
 bool rectangle_has_chamfer(const DisaSymbolRectangleRecord& rectangle);
 void validate_rectangle_chamfer(const DisaSymbolRectangleRecord& rectangle);
 std::vector<Point2D> rectangle_outline(const DisaSymbolRectangleRecord& rectangle,

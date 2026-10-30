@@ -51,8 +51,11 @@ std::string active_xml(const std::string& geometry, bool footprint, const std::s
       "<Name>arc</Name><SubPart><Name>1</Name><Shapes>sh</Shapes></SubPart></Symbol>"));
 }
 CliResult convert(const std::string& source, bool footprint = false, std::size_t segments = 4096) {
-  return run_conversion({.input_name = footprint ? "arc.dfoo" : "arc.dsym",
-      .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym", .max_curve_segments = segments}, source);
+  ConversionRequest request{};
+  request.input_name = footprint ? "arc.dfoo" : "arc.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  request.max_curve_segments = segments;
+  return run_conversion(request, source);
 }
 bool diagnosed(const CliResult& result, std::string_view code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& item) {
@@ -101,11 +104,12 @@ void signed_sweep_and_shared_period_preserve_trace() {
 }
 
 void native_gsym_uses_the_same_signed_arc() {
-  DisaSymbolArcRecord arc{.id = "a", .center = {3, 4}, .radius = 2,
-      .start_angle = 3 * pi / 2, .end_angle = pi};
+  DisaSymbolArcRecord arc{"a", {3, 4}, 2, 3 * pi / 2, pi};
   DisaSymbolMaps maps;
   maps.arcs.emplace("a", &arc);
-  const DisaSymbolShapeRecord shape{.id = "sh", .shape = "a"};
+  DisaSymbolShapeRecord shape{};
+  shape.id = "sh";
+  shape.shape = "a";
   const auto graphic = graphic_from_symbol_shape(shape, maps, nullptr, {});
   require(graphic && graphic->kind == "arc", "非整圆应保留原生三点圆弧");
   near(*graphic->start, {3, 2});
@@ -119,11 +123,10 @@ void native_gsym_uses_the_same_signed_arc() {
 }
 
 void rotated_elliptic_arcs_and_nested_curves_keep_direction() {
-  DisaSymbolEllipticArcRecord arc{.id = "a", .center = {3, 4}, .radius_x = 2, .radius_y = 1,
-      .axis_x = {0, 1}, .start_angle = 0, .end_angle = -pi / 2};
-  DisaSymbolLineSegmentRecord line{.id = "l", .start = {4, 4}, .end = {4, 3}};
-  DisaSymbolPolycurveRecord inner{.id = "inner", .curves = {"a", "l"}};
-  DisaSymbolPolycurveRecord outer{.id = "outer", .curves = {"inner"}};
+  DisaSymbolEllipticArcRecord arc{"a", {3, 4}, 2, 1, {0, 1}, 0, -pi / 2};
+  DisaSymbolLineSegmentRecord line{"l", {4, 4}, {4, 3}};
+  DisaSymbolPolycurveRecord inner{"inner", {"a", "l"}};
+  DisaSymbolPolycurveRecord outer{"outer", {"inner"}};
   DisaSymbolMaps maps;
   maps.elliptic_arcs.emplace("a", &arc);
   maps.line_segments.emplace("l", &line);
@@ -147,8 +150,12 @@ void rotated_elliptic_arcs_and_nested_curves_keep_direction() {
 
 void tiny_full_ellipses_keep_area_or_fail_precision() {
   for (const auto sign : {-1.0, 1.0}) {
-    DisaSymbolEllipticArcRecord arc{.id = "a", .radius_x = 0.0002, .radius_y = 0.0001,
-        .start_angle = 0, .end_angle = sign * tau};
+    DisaSymbolEllipticArcRecord arc{};
+    arc.id = "a";
+    arc.radius_x = 0.0002;
+    arc.radius_y = 0.0001;
+    arc.start_angle = 0;
+    arc.end_angle = sign * tau;
     DisaSymbolMaps maps;
     maps.elliptic_arcs.emplace("a", &arc);
     const auto points = sample_symbol_curve("a", maps, 4);

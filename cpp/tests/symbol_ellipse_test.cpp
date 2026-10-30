@@ -39,8 +39,12 @@ std::string source_xml(double rx, double ry, Point2D center = {3.937, -2.286},
 }
 
 CliResult convert(const std::string& source) {
-  return run_conversion({.input_name = "ellipse.dsym", .input_format = "disa-xml-dsym",
-                         .output_format = "auto", .source_bytes = source.size()}, source);
+  ConversionRequest request{};
+  request.input_name = "ellipse.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.output_format = "auto";
+  request.source_bytes = source.size();
+  return run_conversion(request, source);
 }
 
 const SExprNode* find(const SExprNode& node, std::string_view head) {

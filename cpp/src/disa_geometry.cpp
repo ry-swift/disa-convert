@@ -60,7 +60,7 @@ void validate_geometry_segments(std::size_t max_segments) {
   if (max_segments == 0 || max_segments > kMaxCurveSegments)
     throw GeometryResourceLimit("曲线段数预算必须在 1..1048576 范围内");
 }
-void validate_target_polyline(std::span<const Point2D> points) {
+void validate_target_polyline(ArrayView<Point2D> points) {
   if (points.size() < 2) throw GeometryPrecisionLimit("目标图形缺少可表达的非零边");
   const auto same = [](Point2D a, Point2D b) { return a.x == b.x && a.y == b.y; };
   const auto rounded = [](Point2D point) {
@@ -141,7 +141,7 @@ std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, dou
     throw GeometryPrecisionLimit("开放圆弧计算端点发生碰撞，不能将源开口当作闭环");
   return out;
 }
-std::vector<Point2D> sample_bezier(std::span<const Point2D> controls, std::size_t max_segments,
+std::vector<Point2D> sample_bezier(ArrayView<Point2D> controls, std::size_t max_segments,
                                   std::size_t* shared_work) {
   validate_geometry_segments(max_segments);
   if (controls.size() < 2) throw std::runtime_error("贝塞尔曲线至少需要两个控制点");
@@ -199,7 +199,7 @@ std::vector<Point2D> sample_bezier(std::span<const Point2D> controls, std::size_
   }
   return out;
 }
-void append_connected(std::vector<Point2D>& result, std::span<const Point2D> segment,
+void append_connected(std::vector<Point2D>& result, ArrayView<Point2D> segment,
                       std::size_t max_segments, bool source_zero_line,
                       std::optional<double> previous_computed_scale,
                       std::optional<double> next_computed_scale,

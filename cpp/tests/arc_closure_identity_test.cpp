@@ -45,12 +45,14 @@ std::string source(double start, double end, bool elliptic, bool footprint) {
 }
 CliResult convert(double start, double end, bool elliptic, bool footprint) {
   const auto xml = source(start, end, elliptic, footprint);
-  return run_conversion({.input_name = footprint ? "closure.dfoo" : "closure.dsym",
-      .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym", .source_bytes = xml.size()}, xml);
+  ConversionRequest request{};
+  request.input_name = footprint ? "closure.dfoo" : "closure.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  request.source_bytes = xml.size();
+  return run_conversion(request, xml);
 }
 std::vector<Point2D> ellipse(double start, double end) {
-  DisaSymbolEllipticArcRecord arc{.id = "a", .center = {}, .radius_x = 2, .radius_y = 1,
-      .axis_x = {1, 0}, .start_angle = start, .end_angle = end};
+  DisaSymbolEllipticArcRecord arc{"a", {}, 2, 1, {1, 0}, start, end};
   DisaSymbolMaps maps;
   maps.elliptic_arcs.emplace(arc.id, &arc);
   return sample_symbol_curve(arc.id, maps, 4096);
@@ -77,9 +79,10 @@ void exact_full_turns_and_translations_remain_supported() {
 }
 void near_turns_cannot_become_closed() {
   for (const double sign : {-1.0, 1.0}) {
-    for (const auto [start, end] : {std::pair{0.0, sign * (tau - 1e-14)},
+    for (const auto angles : {std::pair{0.0, sign * (tau - 1e-14)},
           {0.0, sign * std::nextafter(tau, 0.0)}, {0.0, sign * (tau + 1e-14)},
           {sign * 1e-16, sign * tau}, {sign * tau, sign * (2 * tau - 1e-14)}}) {
+      const auto start = angles.first, end = angles.second;
       precision_failure([&] { normalize_arc_angles(start, end, 2); });
       precision_failure([&] { sample_arc({}, 1, start, end); });
       precision_failure([&] { ellipse(start, end); });

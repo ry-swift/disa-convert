@@ -7,6 +7,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 using namespace disa_converter;
 namespace {
@@ -27,16 +28,14 @@ void close(double actual, double expected, const std::string& label, double tole
 }
 DisaFootprintRecordSet records(std::string geometry = "rect") {
   DisaFootprintRecordSet value;
-  value.footprints.push_back({.id = "f", .name = "native-pad", .pads = {"pad"}});
-  value.pads.push_back({.id = "pad", .location = {3, 4}, .number = "1", .pad_stack = "stack",
-                        .rotation = pi / 2});
-  value.pad_stacks.push_back({.id = "stack", .name = "stack", .pad_stack_type = "BlindBuriedVia",
-      .layer_pad_shapes = {{.layer = "TopLayer", .regular_pad = "shape"},
-                          {.layer = "TopSolderMaskLayer", .regular_pad = "shape"},
-                          {.layer = "TopPasteMaskLayer", .regular_pad = "shape"}}});
-  value.pad_shapes.push_back({.id = "shape", .shapes = {std::move(geometry)}});
-  value.rectangles.push_back({.id = "rect", .position = {0, 0}, .width = 2, .height = 1});
-  value.circles.push_back({.id = "circle", .center = {2, -1}, .radius = 1});
+  value.footprints.push_back({"f", "native-pad", {"pad"}, {}});
+  value.pads.push_back({"pad", {}, {3, 4}, "1", "stack", pi / 2});
+  value.pad_stacks.push_back({"stack", "stack", "BlindBuriedVia",
+      {{"TopLayer", "shape", {}, {}}, {"TopSolderMaskLayer", "shape", {}, {}},
+       {"TopPasteMaskLayer", "shape", {}, {}}}, {}});
+  value.pad_shapes.push_back({"shape", {std::move(geometry)}});
+  value.rectangles.push_back({"rect", {0, 0}, 2, 1});
+  value.circles.push_back({"circle", {2, -1}, 1});
   return value;
 }
 FootprintPackageIR project(const DisaFootprintRecordSet& source) {
@@ -89,10 +88,9 @@ void local_rotation_is_part_of_native_pad_frame() {
 void circular_drill_uses_the_shared_center_and_plating() {
   for (const bool plated : {false, true}) {
     auto source = records("circle");
-    source.circles.push_back({.id = "hole", .center = {1, -1}, .radius = 0.25});
-    source.pad_stacks.front().drill = DisaDrillRecord{.hole_shape = "hole", .plated = plated,
-        .positions = {{1, 0}}, .hole_tolerance = Point2D{0.1, 0.2},
-        .figure = DisaDrillFigureRecord{.type = "Triangle", .characters = "A", .width = 1, .height = 2}};
+    source.circles.push_back({"hole", {1, -1}, 0.25});
+    source.pad_stacks.front().drill = DisaDrillRecord{"hole", plated, {{1, 0}}, Point2D{0.1, 0.2},
+        DisaDrillFigureRecord{"Triangle", "A", 1, 2}};
     const auto input = project(source);
     const auto target = exported(input);
     const auto& at = child(child(target, "pad"), "at");
@@ -123,9 +121,14 @@ void circular_drill_uses_the_shared_center_and_plating() {
 void implicit_layers_keep_the_source_center_with_an_offset_drill() {
   FootprintIR footprint;
   footprint.name = "implicit-offset";
-  footprint.pad_stacks.push_back({.id = "stack", .name = "stack", .type = "through-pin", .size = {2, 1},
-      .shape = "rect", .drill_size = Point2D{0.5, 0.5}, .layers = {"F.Cu"}, .drill_offset = {1, 0}});
-  footprint.pads.push_back({.number = "1", .pad_stack = "stack", .type = "thru_hole", .at = {3, 4, 90}});
+  FootprintPadStackIR stack{};
+  stack.id = "stack"; stack.name = "stack"; stack.type = "through-pin"; stack.size = {2, 1};
+  stack.shape = "rect"; stack.drill_size = Point2D{0.5, 0.5};
+  stack.layers = {"F.Cu"}; stack.drill_offset = {1, 0};
+  footprint.pad_stacks.push_back(std::move(stack));
+  FootprintPadIR pad{};
+  pad.number = "1"; pad.pad_stack = "stack"; pad.type = "thru_hole"; pad.at = {3, 4, 90};
+  footprint.pads.push_back(std::move(pad));
   FootprintPackageIR package;
   package.footprints.push_back(std::move(footprint));
   const auto target = exported(package);
@@ -138,8 +141,8 @@ void implicit_layers_keep_the_source_center_with_an_offset_drill() {
 }
 void straight_stroke_becomes_native_oval() {
   auto source = records("stroke");
-  source.strokes.push_back({.id = "stroke", .curve = "segment", .width = 1});
-  source.line_segments.push_back({.id = "segment", .start = {0, 0}, .end = {2, 0}});
+  source.strokes.push_back({"stroke", "segment", 1});
+  source.line_segments.push_back({"segment", {0, 0}, {2, 0}});
   const auto target = exported(project(source));
   const auto& oval = child(child(child(child(target, "gpadstack"), "design_layer"), "regularpad"), "oval");
   close(number(child(oval, "width")), 3000000, "胶囊总长度", 0);
@@ -151,8 +154,8 @@ void straight_stroke_becomes_native_oval() {
   source.line_segments.front().end = {2, 2};
   const auto rotated = exported(project(source));
   close(number(child(child(rotated, "pad"), "at"), 3), 135, "斜线胶囊原生方向");
-  source.line_segments.push_back({.id = "second", .start = {2, 2}, .end = {3, 2}});
-  source.polycurves.push_back({.id = "bent", .curves = {"segment", "second"}});
+  source.line_segments.push_back({"second", {2, 2}, {3, 2}});
+  source.polycurves.push_back({"bent", {"segment", "second"}});
   source.strokes.front().curve = "bent";
   std::vector<FootprintDiagnostic> diagnostics;
   footprint_package_from_disa_records(source, diagnostics);
@@ -166,10 +169,14 @@ void orthogonal_shapes_share_native_axes_without_losing_dimensions() {
   stack.layer_shapes[1].shape = "oval";
   stack.layer_shapes[1].rotation = pi / 2;
   stack.layer_shapes[1].size = {3, 0.5};
-  stack.layer_shapes[0].thermal_pad = FootprintPadShapeIR{.size = {4, 1}, .offset = {1, -0.5},
-                                                        .shape = "oval", .rotation = pi / 2};
-  stack.layer_shapes[0].anti_pad = FootprintPadShapeIR{.size = {5, 0.75}, .offset = {1, -0.5},
-                                                     .shape = "rect", .rotation = pi / 2};
+  FootprintPadShapeIR thermal_shape{};
+  thermal_shape.size = {4, 1}; thermal_shape.offset = {1, -0.5};
+  thermal_shape.shape = "oval"; thermal_shape.rotation = pi / 2;
+  stack.layer_shapes[0].thermal_pad = std::move(thermal_shape);
+  FootprintPadShapeIR anti_shape{};
+  anti_shape.size = {5, 0.75}; anti_shape.offset = {1, -0.5};
+  anti_shape.shape = "rect"; anti_shape.rotation = pi / 2;
+  stack.layer_shapes[0].anti_pad = std::move(anti_shape);
   const auto target = exported(input);
   const auto& native = child(target, "gpadstack");
   const auto& thermal = child(child(child(native, "design_layer"), "theramlpad"), "oval");
@@ -195,10 +202,14 @@ void independent_offsets_follow_the_shared_rotated_frame() {
                     -0.5 + 0.5 * x + std::sqrt(3.0) / 2 * y};
   };
   stack.layer_shapes[1].offset = shifted(0.2, -0.3);
-  stack.layer_shapes[0].thermal_pad = FootprintPadShapeIR{.size = {3, 1}, .offset = shifted(-0.4, 0.5),
-      .shape = "oval", .rotation = pi / 6};
-  stack.layer_shapes[0].anti_pad = FootprintPadShapeIR{.size = {5, 0.5}, .offset = shifted(0.6, -0.7),
-      .shape = "rect", .rotation = pi / 6 + pi / 2};
+  FootprintPadShapeIR thermal_shape{};
+  thermal_shape.size = {3, 1}; thermal_shape.offset = shifted(-0.4, 0.5);
+  thermal_shape.shape = "oval"; thermal_shape.rotation = pi / 6;
+  stack.layer_shapes[0].thermal_pad = std::move(thermal_shape);
+  FootprintPadShapeIR anti_shape{};
+  anti_shape.size = {5, 0.5}; anti_shape.offset = shifted(0.6, -0.7);
+  anti_shape.shape = "rect"; anti_shape.rotation = pi / 6 + pi / 2;
+  stack.layer_shapes[0].anti_pad = std::move(anti_shape);
   const auto target = exported(input);
   const auto& at = child(child(target, "pad"), "at");
   close(number(at), 3 + 1.5 / std::sqrt(2.0), "共轴偏移只按源放置角旋转一次");

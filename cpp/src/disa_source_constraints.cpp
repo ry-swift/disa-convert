@@ -12,7 +12,7 @@
 namespace disa_converter::detail {
 std::vector<DisaXmlDiagnostic> validate_source_constraints(
     const DisaXmlDocument& doc, std::size_t node, std::string_view owner,
-    std::span<const std::string> names) {
+    ArrayView<std::string> names) {
   std::vector<DisaXmlDiagnostic> out;
   if (owner == "Symbol" || owner == "Footprint" || owner == "PadStack" || owner == "PadShape")
     out = validate_disa_tolerances(doc, node, names);
@@ -78,11 +78,12 @@ std::vector<DisaXmlDiagnostic> validate_source_constraints(
         (number("ChamferX").value_or(0) < 0 || number("ChamferY").value_or(0) < 0))
       out.push_back({"warning", "DISA_INACTIVE_CHAMFER",
           "零尺寸且无角类型的占位矩形不使用负倒角，投影为0", doc.nodes[node].path});
-    const DisaSymbolRectangleRecord rectangle{
-        .width = number("Width").value_or(0), .height = number("Height").value_or(0),
-        .chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX", names),
-        .chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY", names),
-        .corners = read_rectangle_corners(doc, node, names)};
+    DisaSymbolRectangleRecord rectangle{};
+    rectangle.width = number("Width").value_or(0);
+    rectangle.height = number("Height").value_or(0);
+    rectangle.chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX", names);
+    rectangle.chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY", names);
+    rectangle.corners = read_rectangle_corners(doc, node, names);
     try { validate_rectangle_chamfer(rectangle); }
     catch (const std::exception& error) { fail("INVALID_DISA_GEOMETRY", error.what()); }
   }

@@ -12,11 +12,13 @@
 namespace disa_converter::detail {
 DisaFootprintImageRecord read_footprint_image_record(const DisaXmlDocument& document,
     std::size_t node, std::string id, std::optional<std::string> uuid) {
-  DisaFootprintImageRecord image{.id = std::move(id), .uuid = std::move(uuid),
-      .layer = disa_xml_text(document, node, "Layer").value_or(""),
-      .board = disa_xml_text(document, node, "Board").value_or(""),
-      .keep_ratio = disa_xml_bool(document, node, "KeepRatio"),
-      .mirrored = disa_xml_bool(document, node, "Mirror")};
+  DisaFootprintImageRecord image{};
+  image.id = std::move(id);
+  image.uuid = std::move(uuid);
+  image.layer = disa_xml_text(document, node, "Layer").value_or("");
+  image.board = disa_xml_text(document, node, "Board").value_or("");
+  image.keep_ratio = disa_xml_bool(document, node, "KeepRatio");
+  image.mirrored = disa_xml_bool(document, node, "Mirror");
   for (const auto child : disa_xml_children(document, node, "Source")) {
     std::string source;
     for (const auto text : document.nodes[child].children)
@@ -54,8 +56,8 @@ std::vector<FootprintKeepoutIR> project_footprint_image(const DisaFootprintImage
   // 已取证Source为全局坐标且与Board等框；再次按Board拟合会移动已有图片几何。
   auto projected_bytes = projected_identity_bytes;
   const auto first_diagnostic = diagnostics.size();
-  auto pieces = project_footprint_regions({.id = image.id, .uuid = image.uuid, .layer = image.layer,
-      .region_type = "Fill", .shape = image.sources.front()}, records, maps, footprint_name,
+  auto pieces = project_footprint_regions({image.id, image.uuid, image.layer,
+      "Fill", image.sources.front(), {}}, records, maps, footprint_name,
       diagnostics, max_segments, projected_bytes);
   for (auto index = first_diagnostic; index < diagnostics.size(); ++index)
     diagnostics[index].path = path;

@@ -1,4 +1,5 @@
 #include "disa_converter/converter.hpp"
+#include "disa_converter/string_utils.hpp"
 #include "disa_converter/sexpr.hpp"
 
 #include <algorithm>
@@ -46,8 +47,10 @@ std::string source(const std::string& fields, std::string size = "2", bool hidde
                 "<Shapes>shape</Shapes></Footprint>") + "</root>";
 }
 CliResult convert(const std::string& xml, bool symbol = false) {
-  return run_conversion({.input_name = symbol ? "font.dsym" : "font.dfoo",
-                         .input_format = symbol ? "disa-xml-dsym" : "disa-xml-dfoo"}, xml);
+  ConversionRequest request{};
+  request.input_name = symbol ? "font.dsym" : "font.dfoo";
+  request.input_format = symbol ? "disa-xml-dsym" : "disa-xml-dfoo";
+  return run_conversion(request, xml);
 }
 SExprNode output(const CliResult& result) {
   std::string details;
@@ -66,10 +69,10 @@ void all_nine_alignments() {
     const auto& effects = child(footprint_text(tree), "effects");
     const auto* justify = find(effects, "justify");
     std::vector<std::string> expected;
-    if (align.ends_with("Left")) expected.push_back("left");
-    if (align.ends_with("Right")) expected.push_back("right");
-    if (align.starts_with("Top")) expected.push_back("top");
-    if (align.starts_with("Bottom")) expected.push_back("bottom");
+    if (ends_with(align, "Left")) expected.push_back("left");
+    if (ends_with(align, "Right")) expected.push_back("right");
+    if (starts_with(align, "Top")) expected.push_back("top");
+    if (starts_with(align, "Bottom")) expected.push_back("bottom");
     require((justify ? justify->items.size() - 1 : 0) == expected.size(), "九种对齐必须逐项映射");
     for (std::size_t i = 0; i < expected.size(); ++i)
       require(justify->items[i + 1].value == expected[i], "水平或竖直对齐方向改变");

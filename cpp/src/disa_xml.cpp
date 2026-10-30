@@ -58,8 +58,8 @@ std::vector<std::string> child_texts(const DisaXmlDocument& document, std::size_
 Point2D point(const DisaXmlDocument& document, std::size_t parent, std::string_view name) {
   const auto groups = detail::disa_xml_children(document, parent, name);
   if (groups.empty()) return {};
-  return {.x = detail::disa_xml_number(document, groups.front(), "X").value_or(0.0),
-          .y = detail::disa_xml_number(document, groups.front(), "Y").value_or(0.0)};
+  return {detail::disa_xml_number(document, groups.front(), "X").value_or(0.0),
+          detail::disa_xml_number(document, groups.front(), "Y").value_or(0.0)};
 }
 
 std::optional<std::string> attribute(const detail::DisaXmlNode& node, std::string_view name) {
@@ -114,14 +114,17 @@ std::vector<Reference> references(const DisaXmlDocument& document, const Object&
 }  // namespace
 
 DisaSymbolPackage parse_disa_symbol_package_xml(std::string_view source) {
+  detail::DisaXmlLimits limits{};
+  limits.max_bytes = detail::kMaxDisaSymbolPackageBytes;
   return detail::parse_disa_symbol_package_document(detail::parse_disa_xml_document(
-      source, {.max_bytes = detail::kMaxDisaSymbolPackageBytes}));
+      source, limits));
 }
 
 DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument owner,
                                                              SymbolLibraryIR* projected_library,
                                                              std::size_t max_curve_segments) {
-  DisaSymbolPackage package{.format_id = "disa-xml-dsym"};
+  DisaSymbolPackage package{};
+  package.format_id = "disa-xml-dsym";
   auto* document = &owner;
   if (projected_library) *projected_library = {};
   if (document->diagnostics.empty()) detail::normalize_disa_namespace(*document);
@@ -206,8 +209,8 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
   for (const auto index : active) if (objects[index].type == "Text2D") active_texts.insert(objects[index].id);
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
-    if (!supported(object.type) || object.id.empty() || duplicate_objects.contains(index)) continue;
-    if (!active.contains(index)) continue;
+    if (!supported(object.type) || object.id.empty() || duplicate_objects.find(index) != duplicate_objects.end()) continue;
+    if (active.find(index) == active.end()) continue;
     const bool embedded = object.type == "Text2D" ? embedded_fonts.matches(object.node) :
         object.type == "FontDefinition" && embedded_fonts.covers_font(object.node, active_texts);
     for (const auto& d : detail::validate_standard_object(*document, object.node, false, false, embedded))
@@ -215,23 +218,23 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
     const auto node = object.node;
     const auto& id = object.id;
     if (object.type == "SymbolAttribute") package.attributes.push_back({
-        .id = id, .key = detail::disa_xml_text(*document, node, "Key").value_or(""),
-        .value = detail::disa_xml_text(*document, node, "Value").value_or(""),
-        .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
-        .value_visible = detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true),
-        .fill_color = detail::disa_color(*document, node, "FillColor")});
+        id, detail::disa_xml_text(*document, node, "Key").value_or(""),
+        detail::disa_xml_text(*document, node, "Value").value_or(""),
+        detail::disa_xml_text(*document, node, "Text").value_or(""),
+        detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true),
+        detail::disa_color(*document, node, "FillColor")});
     else if (object.type == "FontDefinition") package.font_definitions.push_back({
-        .id = id, .align = detail::disa_xml_text(*document, node, "Align").value_or(""),
-        .font_family = detail::disa_xml_text(*document, node, "FontFamily").value_or(""),
-        .italic = detail::disa_xml_bool(*document, node, "Italic"),
-        .weight = detail::disa_xml_number(*document, node, "Weight"),
-        .width = detail::disa_xml_number(*document, node, "Width")});
+        id, detail::disa_xml_text(*document, node, "Align").value_or(""),
+        detail::disa_xml_text(*document, node, "FontFamily").value_or(""),
+        detail::disa_xml_bool(*document, node, "Italic"),
+        detail::disa_xml_number(*document, node, "Weight"),
+        detail::disa_xml_number(*document, node, "Width")});
     else if (object.type == "Text2D") {
       package.texts.push_back({
-        .id = id, .font_definition = detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),
-        .font_size = detail::disa_xml_number(*document, node, "FontSize"), .origin = point(*document, node, "OriginPoint"),
-        .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
-        .text = detail::disa_xml_text(*document, node, "Text").value_or("")});
+        id, detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),
+        detail::disa_xml_number(*document, node, "FontSize"), point(*document, node, "OriginPoint"),
+        detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
+        detail::disa_xml_text(*document, node, "Text").value_or(""), {}});
       if (embedded) try {
         package.texts.back().glyphs = std::make_shared<const std::vector<std::vector<Point2D>>>(
             embedded_fonts.project(node, max_curve_segments, font_work).polygons);
@@ -244,90 +247,94 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
       catch (const std::exception& error) { block(package, "INVALID_DISA_GEOMETRY", error.what(), document->nodes[node].path); }
     }
     else if (object.type == "SymbolText") package.symbol_texts.push_back(
-        {.id = id, .text = detail::disa_xml_text(*document, node, "Text").value_or(""),
-         .fill_color = detail::disa_color(*document, node, "FillColor")});
+        {id, detail::disa_xml_text(*document, node, "Text").value_or(""),
+         detail::disa_color(*document, node, "FillColor")});
     else if (object.type == "Rectangle") package.rectangles.push_back(
-        {.id = id, .position = point(*document, node, "Position"),
-         .width = detail::disa_xml_number(*document, node, "Width").value_or(0.0),
-         .height = detail::disa_xml_number(*document, node, "Height").value_or(0.0),
-         .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
-         .chamfer_x = detail::compatible_rectangle_chamfer(*document, node, "ChamferX"),
-         .chamfer_y = detail::compatible_rectangle_chamfer(*document, node, "ChamferY"),
-         .corners = detail::read_rectangle_corners(*document, node)});
+        {id, point(*document, node, "Position"),
+         detail::disa_xml_number(*document, node, "Width").value_or(0.0),
+         detail::disa_xml_number(*document, node, "Height").value_or(0.0),
+         detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
+         detail::compatible_rectangle_chamfer(*document, node, "ChamferX"),
+         detail::compatible_rectangle_chamfer(*document, node, "ChamferY"),
+         detail::read_rectangle_corners(*document, node)});
     else if (object.type == "LineSegment2D") package.line_segments.push_back(
-        {.id = id, .start = point(*document, node, "StartPoint"), .end = point(*document, node, "EndPoint")});
+        {id, point(*document, node, "StartPoint"), point(*document, node, "EndPoint")});
     else if (object.type == "Polycurve2D") package.polycurves.push_back(
-        {.id = id, .curves = child_texts(*document, node, "Curve")});
+        {id, child_texts(*document, node, "Curve")});
     else if (object.type == "BezierCurve2D") {
-      DisaSymbolBezierRecord curve{.id = id};
+      DisaSymbolBezierRecord curve{id, {}};
       for (const auto control : detail::disa_xml_children(*document, node, "ControlPoint"))
         curve.points.push_back({detail::disa_xml_number(*document, control, "X").value_or(0),
                                 detail::disa_xml_number(*document, control, "Y").value_or(0)});
       package.beziers.push_back(std::move(curve));
     }
     else if (object.type == "Circle2D") package.circles.push_back(
-        {.id = id, .center = point(*document, node, "CenterPoint"),
-         .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0)});
+        {id, point(*document, node, "CenterPoint"),
+         detail::disa_xml_number(*document, node, "Radius").value_or(0.0)});
     else if (object.type == "Ellipse2D") package.ellipses.push_back(
-        {.id = id, .center = point(*document, node, "CenterPoint"),
-         .radius_x = detail::disa_xml_number(*document, node, "RadiusX").value_or(0.0),
-         .radius_y = detail::disa_xml_number(*document, node, "RadiusY").value_or(0.0),
-         .axis_x = detail::disa_xml_children(*document, node, "AxisX").empty()
+        {id, point(*document, node, "CenterPoint"),
+         detail::disa_xml_number(*document, node, "RadiusX").value_or(0.0),
+         detail::disa_xml_number(*document, node, "RadiusY").value_or(0.0),
+         detail::disa_xml_children(*document, node, "AxisX").empty()
                        ? Point2D{1.0, 0.0} : point(*document, node, "AxisX")});
     else if (object.type == "Arc2D") package.arcs.push_back(
-        {.id = id, .center = point(*document, node, "CenterPoint"),
-         .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0),
-         .start_angle = detail::disa_xml_number(*document, node, "StartAngle").value_or(0.0),
-         .end_angle = detail::disa_xml_number(*document, node, "EndAngle").value_or(0.0)});
+        {id, point(*document, node, "CenterPoint"),
+         detail::disa_xml_number(*document, node, "Radius").value_or(0.0),
+         detail::disa_xml_number(*document, node, "StartAngle").value_or(0.0),
+         detail::disa_xml_number(*document, node, "EndAngle").value_or(0.0)});
     else if (object.type == "EllipticArc2D") package.elliptic_arcs.push_back(
-        {.id = id, .center = point(*document, node, "CenterPoint"),
-         .radius_x = detail::disa_xml_number(*document, node, "RadiusX").value_or(0.0),
-         .radius_y = detail::disa_xml_number(*document, node, "RadiusY").value_or(0.0),
-         .axis_x = detail::disa_xml_children(*document, node, "AxisX").empty()
+        {id, point(*document, node, "CenterPoint"),
+         detail::disa_xml_number(*document, node, "RadiusX").value_or(0.0),
+         detail::disa_xml_number(*document, node, "RadiusY").value_or(0.0),
+         detail::disa_xml_children(*document, node, "AxisX").empty()
                        ? Point2D{1.0, 0.0} : point(*document, node, "AxisX"),
-         .start_angle = detail::disa_xml_number(*document, node, "StartAngle").value_or(0.0),
-         .end_angle = detail::disa_xml_number(*document, node, "EndAngle").value_or(0.0)});
+         detail::disa_xml_number(*document, node, "StartAngle").value_or(0.0),
+         detail::disa_xml_number(*document, node, "EndAngle").value_or(0.0)});
     else if (object.type == "NGON") package.ngons.push_back(
-        {.id = id, .center = point(*document, node, "CenterPoint"),
-         .radius = detail::disa_xml_number(*document, node, "Radius").value_or(0.0),
-         .sides = detail::disa_xml_number(*document, node, "Sides").value_or(0.0),
-         .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
-         .inscribed = detail::disa_xml_bool(*document, node, "IsCircumscribed").value_or(true)});
+        {id, point(*document, node, "CenterPoint"),
+         detail::disa_xml_number(*document, node, "Radius").value_or(0.0),
+         detail::disa_xml_number(*document, node, "Sides").value_or(0.0),
+         detail::disa_xml_number(*document, node, "Rotation").value_or(0.0),
+         detail::disa_xml_bool(*document, node, "IsCircumscribed").value_or(true)});
     else if (object.type == "SymbolShape") package.symbol_shapes.push_back(
-        {.id = id, .shape = detail::disa_xml_text(*document, node, "Shape").value_or(""),
-         .line_width = detail::disa_xml_number(*document, node, "LineWidth"),
-         .line_style = detail::disa_xml_text(*document, node, "LineStyle"),
-         .fill_style = detail::disa_xml_text(*document, node, "FillStyle"),
-         .line_visible = detail::disa_xml_bool(*document, node, "LineVisible"),
-         .fill_visible = detail::disa_xml_bool(*document, node, "FillVisible"),
-         .line_color = detail::disa_color(*document, node, "LineColor"),
-         .fill_color = detail::disa_color(*document, node, "FillColor"),
-         .fill_line_width = detail::disa_xml_number(*document, node, "FillLineWidth")});
+        {id, detail::disa_xml_text(*document, node, "Shape").value_or(""),
+         detail::disa_xml_number(*document, node, "LineWidth"),
+         detail::disa_xml_text(*document, node, "LineStyle"),
+         detail::disa_xml_text(*document, node, "FillStyle"),
+         detail::disa_xml_bool(*document, node, "LineVisible"),
+         detail::disa_xml_bool(*document, node, "FillVisible"),
+         detail::disa_color(*document, node, "LineColor"),
+         detail::disa_color(*document, node, "FillColor"),
+         detail::disa_xml_number(*document, node, "FillLineWidth")});
     else if (object.type == "SymbolAttachment") package.attachments.push_back({
-        .id = id, .board = detail::disa_xml_text(*document, node, "Board").value_or(""),
-        .source = detail::disa_xml_text(*document, node, "Source").value_or(""),
-        .mirror = detail::disa_xml_bool(*document, node, "Mirror").value_or(false),
-        .keep_ratio = detail::disa_xml_bool(*document, node, "KeepRatio").value_or(false)});
+        id, detail::disa_xml_text(*document, node, "Board").value_or(""),
+        detail::disa_xml_text(*document, node, "Source").value_or(""),
+        detail::disa_xml_bool(*document, node, "Mirror").value_or(false),
+        detail::disa_xml_bool(*document, node, "KeepRatio").value_or(false)});
     else if (object.type == "Pin") {
       const auto location = point(*document, node, "Location");
-      package.pins.push_back({.id = id,
-        .electrical_type = detail::disa_xml_text(*document, node, "ElectricalType").value_or("Power"),
-        .at = {.x = location.x, .y = location.y,
-               .rotation = detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / detail::kDisaPi},
-        .length = detail::disa_xml_number(*document, node, "PinLength").value_or(0.0),
-        .visible = detail::disa_xml_bool(*document, node, "PinVisible").value_or(true),
-        .pin_shape = detail::disa_xml_text(*document, node, "PinShape").value_or("Line"),
-        .name_attribute_id = detail::disa_xml_text(*document, node, "PinName").value_or(""),
-        .number_attribute_id = detail::disa_xml_text(*document, node, "PinNumber").value_or(""),
-        .attributes = child_texts(*document, node, "Attribute")});
+      DisaPinRecord pin{};
+      pin.id = id;
+      pin.electrical_type = detail::disa_xml_text(*document, node, "ElectricalType").value_or("Power");
+      pin.at = {location.x, location.y,
+                detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / detail::kDisaPi};
+      pin.length = detail::disa_xml_number(*document, node, "PinLength").value_or(0.0);
+      pin.visible = detail::disa_xml_bool(*document, node, "PinVisible").value_or(true);
+      pin.pin_shape = detail::disa_xml_text(*document, node, "PinShape").value_or("Line");
+      pin.name_attribute_id = detail::disa_xml_text(*document, node, "PinName").value_or("");
+      pin.number_attribute_id = detail::disa_xml_text(*document, node, "PinNumber").value_or("");
+      pin.attributes = child_texts(*document, node, "Attribute");
+      package.pins.push_back(std::move(pin));
     } else if (object.type == "Symbol") {
-      DisaSymbolRecord symbol{.id = id, .name = detail::disa_xml_text(*document, node, "Name").value_or(id),
-                              .purpose = detail::disa_xml_text(*document, node, "Purpose").value_or(""),
-                              .homogeneous = detail::disa_xml_bool(*document, node, "IsHomogeneous")};
+      DisaSymbolRecord symbol{};
+      symbol.id = id;
+      symbol.name = detail::disa_xml_text(*document, node, "Name").value_or(id);
+      symbol.purpose = detail::disa_xml_text(*document, node, "Purpose").value_or("");
+      symbol.homogeneous = detail::disa_xml_bool(*document, node, "IsHomogeneous");
       for (const auto subpart : detail::disa_xml_children(*document, node, "SubPart"))
-        symbol.subparts.push_back({.name = detail::disa_xml_text(*document, subpart, "Name").value_or("1"),
-                                   .shapes = child_texts(*document, subpart, "Shapes"),
-                                   .mode = detail::disa_xml_text(*document, subpart, "Mode")});
+        symbol.subparts.push_back({detail::disa_xml_text(*document, subpart, "Name").value_or("1"),
+                                   child_texts(*document, subpart, "Shapes"),
+                                   detail::disa_xml_text(*document, subpart, "Mode")});
       package.symbols.push_back(std::move(symbol));
     }
   }

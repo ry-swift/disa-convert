@@ -26,15 +26,17 @@ SourceEndpoint source_endpoint(const std::string& reference, const DisaSymbolMap
   if (work == 0 || depth >= 128) throw GeometryResourceLimit("闭环来源检查超过引用工作量或深度预算");
   --work;
   if (const auto found = maps.line_segments.find(reference); found != maps.line_segments.end())
-    return {.anchor = first ? found->second->start : found->second->end};
+    return {first ? found->second->start : found->second->end};
   if (const auto found = maps.beziers.find(reference); found != maps.beziers.end()) {
     const auto& points = found->second->points;
-    return points.empty() ? SourceEndpoint{} : SourceEndpoint{.anchor = first ? points.front() : points.back()};
+    return points.empty() ? SourceEndpoint{} : SourceEndpoint{first ? points.front() : points.back()};
   }
   if (const auto found = maps.arcs.find(reference); found != maps.arcs.end()) {
     const auto& arc = *found->second;
     const auto angle = first ? arc.start_angle : arc.end_angle;
-    SourceEndpoint result{.arc = &arc, .angle = angle};
+    SourceEndpoint result{};
+    result.arc = &arc;
+    result.angle = angle;
     constexpr double half_pi = 1.57079632679489661923;
     const auto quarter = std::round(angle / half_pi);
     // 只认严格四分之一周与无损代数锚点，不以邻近角度猜测闭合。
@@ -47,19 +49,22 @@ SourceEndpoint source_endpoint(const std::string& reference, const DisaSymbolMap
     }
     return result;
   }
-  if (const auto found = maps.elliptic_arcs.find(reference); found != maps.elliptic_arcs.end())
-    return {.elliptic_arc = found->second,
-        .angle = first ? found->second->start_angle : found->second->end_angle};
+  if (const auto found = maps.elliptic_arcs.find(reference); found != maps.elliptic_arcs.end()) {
+    SourceEndpoint result{};
+    result.elliptic_arc = found->second;
+    result.angle = first ? found->second->start_angle : found->second->end_angle;
+    return result;
+  }
   if (const auto found = maps.circles.find(reference); found != maps.circles.end())
-    return {.closed_object = &found->second->id};
+    return {{}, nullptr, nullptr, &found->second->id};
   if (const auto found = maps.ellipses.find(reference); found != maps.ellipses.end())
-    return {.closed_object = &found->second->id};
+    return {{}, nullptr, nullptr, &found->second->id};
   if (const auto found = maps.rectangles.find(reference); found != maps.rectangles.end()) {
     if (found->second->width == 0 || found->second->height == 0) return {};
-    return {.closed_object = &found->second->id};
+    return {{}, nullptr, nullptr, &found->second->id};
   }
   if (const auto found = maps.ngons.find(reference); found != maps.ngons.end())
-    return {.closed_object = &found->second->id};
+    return {{}, nullptr, nullptr, &found->second->id};
   if (const auto found = maps.polycurves.find(reference); found != maps.polycurves.end()) {
     const auto& children = found->second->curves;
     if (!children.empty())
@@ -97,7 +102,7 @@ bool footprint_layer_requires_closed(std::string_view layer) {
       layer == "ComponentCavityLayer" || layer == "PinSolderingLayer";
 }
 
-void append_curve_segment(std::vector<Point2D>& points, std::span<const Point2D> segment,
+void append_curve_segment(std::vector<Point2D>& points, ArrayView<Point2D> segment,
     std::size_t max_segments, bool source_noop, CurveEndpoint previous, CurveEndpoint next,
     bool* closed_seams_normalized) {
   const bool conflict = previous.anchor && next.anchor && !same(*previous.anchor, *next.anchor);

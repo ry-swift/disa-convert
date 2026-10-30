@@ -1,4 +1,5 @@
 #include "disa_converter/converter.hpp"
+#include "disa_converter/string_utils.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -19,8 +20,10 @@ std::string graphic(const std::string& fields = "", const std::string& symbol_fi
       "<SubPart><Name>1</Name><Shapes>g</Shapes></SubPart></Symbol>");
 }
 CliResult convert(const std::string& source, bool footprint = false) {
-  return run_conversion({.input_name = footprint ? "test.dfoo" : "test.dsym",
-      .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym"}, source);
+  ConversionRequest request{};
+  request.input_name = footprint ? "test.dfoo" : "test.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  return run_conversion(request, source);
 }
 void blocked(const std::string& source, const std::string& code, bool footprint = false) {
   const auto result = convert(source, footprint);
@@ -63,7 +66,7 @@ void source_constraints() {
       "<NGON><ID>x</ID><Radius>1</Radius><Sides>4</Sides></NGON>",
       "<Polycurve2D><ID>x</ID><Curve>l</Curve></Polycurve2D>"}) {
     for (const auto* owner : {"Polycurve2D", "Stroke"}) {
-      if (std::string_view(owner) == "Polycurve2D" && std::string_view(geometry).starts_with("<Rectangle>"))
+      if (std::string_view(owner) == "Polycurve2D" && starts_with(geometry, "<Rectangle>"))
         continue;  // 矩形作为曲线引用已由原始XML兼容测试覆盖。
       const auto object = "<" + std::string(owner) + "><ID>p</ID><Curve>x</Curve></" + owner + ">";
       blocked(root(line + geometry + object + "<Symbol><ID>s</ID><Name>x</Name></Symbol>"),

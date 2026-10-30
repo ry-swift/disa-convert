@@ -1,11 +1,13 @@
 #include "../src/disa_parse_internal.hpp"
 #include "../src/disa_semantics.hpp"
+#include "disa_converter/string_utils.hpp"
 
 #include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 using namespace disa_converter;
@@ -51,9 +53,9 @@ void projection_occurrences() {
   same_projection(source(false, false, "<LineVisible>false</LineVisible><LineColor>FF0000FF</LineColor>"));
   const auto parsed = parse_disa_symbol_package_xml(source());
   require(parsed.diagnostics.size() >= 3, "缺少逐次引用告警");
-  require(parsed.diagnostics[parsed.diagnostics.size() - 3].path.ends_with("Shapes[0]") &&
-          parsed.diagnostics[parsed.diagnostics.size() - 2].path.ends_with("Shapes[1]") &&
-          parsed.diagnostics.back().path.ends_with("Shapes[2]"), "重复及隐藏引用没有保留原诊断路径");
+  require(ends_with(parsed.diagnostics[parsed.diagnostics.size() - 3].path, "Shapes[0]") &&
+          ends_with(parsed.diagnostics[parsed.diagnostics.size() - 2].path, "Shapes[1]") &&
+          ends_with(parsed.diagnostics.back().path, "Shapes[2]"), "重复及隐藏引用没有保留原诊断路径");
   const auto library = to_symbol_library_ir(parsed);
   require(library.symbols.front().units.front().graphics.size() == 2, "隐藏结果挤掉后续图形");
   auto invalid = source();
@@ -99,11 +101,15 @@ void raw_tree_and_owned_parser() {
 }
 void standalone_mutation_and_id_priority() {
   DisaSymbolPackage package;
-  package.symbols.push_back({.id = "s", .name = "manual", .subparts = {{.name = "1", .shapes = {"same"}}}});
-  package.circles.push_back({.id = "c", .radius = 2});
-  package.symbol_shapes.push_back({.id = "same", .shape = "c"});
-  package.texts.push_back({.id = "t", .text = "text"});
-  package.symbol_texts.push_back({.id = "same", .text = "t"});
+  package.symbols.push_back({"s", "manual", {{"1", {"same"}, {}}}, {}, {}});
+  package.circles.push_back({"c", {}, 2});
+  DisaSymbolShapeRecord shape{};
+  shape.id = "same"; shape.shape = "c";
+  package.symbol_shapes.push_back(std::move(shape));
+  DisaSymbolTextRecord text{};
+  text.id = "t"; text.text = "text";
+  package.texts.push_back(std::move(text));
+  package.symbol_texts.push_back({"same", "t", {}});
   validate_disa_symbol_package(package);
   require(!has_blocking_disa_diagnostic(package), "独立校验优先级改变");
   const auto first = to_symbol_library_ir(package);
@@ -111,7 +117,9 @@ void standalone_mutation_and_id_priority() {
   package.circles.front().radius = 5;
   const auto second = to_symbol_library_ir(package);
   require(serialize_gsym(first) != serialize_gsym(second), "手工包修改后使用陈旧投影");
-  package.attributes.push_back({.id = "same", .key = "extra", .value = "value"});
+  DisaSymbolAttributeRecord attribute{};
+  attribute.id = "same"; attribute.key = "extra"; attribute.value = "value";
+  package.attributes.push_back(std::move(attribute));
   require(to_symbol_library_ir(package).symbols.front().units.front().graphics.front().kind == "circle",
           "独立投影 Attribute 与图形同 ID 行为改变");
 }

@@ -1,4 +1,5 @@
 #include "disa_converter/converter.hpp"
+#include "disa_converter/string_utils.hpp"
 #include "../src/disa_semantics.hpp"
 
 #include <algorithm>
@@ -41,8 +42,10 @@ void located(const Diagnostic& diagnostic, std::initializer_list<std::string_vie
             "诊断缺少定位片段 " + std::string(fragment) + ": " + diagnostic.message);
 }
 CliResult rejected(const std::string& xml, bool footprint = false) {
-  const auto result = run_conversion({.input_name = footprint ? "test.dfoo" : "test.dsym",
-                                     .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym"}, xml);
+  ConversionRequest request{};
+  request.input_name = footprint ? "test.dfoo" : "test.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  const auto result = run_conversion(request, xml);
   require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && result.output_files.empty(),
           "扩展输入必须阻断且不能产生输出");
   require(count(result.diagnostics, "DISA_EXTENSION_UNSUPPORTED") == 1, "每份扩展输入必须保留且仅保留一条汇总");
@@ -157,15 +160,17 @@ void subtree_suppression_keeps_security_and_reference_checks() {
 void batch_diagnostics_keep_source_names() {
   const auto first = root(symbol("<firstUnknown/>"));
   const auto second = root(symbol("<secondUnknown/>"));
-  const auto result = run_conversion({.input_name = "batch", .input_format = "disa-xml-dsym",
-                                     .batch_files = {{"first.dsym", first}, {"second.dsym", second}},
-                                     .input_directory_name = "batch"}, {});
+  ConversionRequest request{};
+  request.input_name = "batch"; request.input_format = "disa-xml-dsym";
+  request.batch_files = {{"first.dsym", first}, {"second.dsym", second}};
+  request.input_directory_name = "batch";
+  const auto result = run_conversion(request, {});
   require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && result.output_files.empty(),
           "含扩展的批量输入必须整体拒绝且无输出");
   const auto found = details(result.diagnostics);
   require(found.size() == 2 && count(result.diagnostics, "DISA_EXTENSION_UNSUPPORTED") == 2,
           "批量输入应按源文件保留明细和各自汇总");
-  require(found[0].message.starts_with("first.dsym: ") && found[1].message.starts_with("second.dsym: "),
+  require(starts_with(found[0].message, "first.dsym: ") && starts_with(found[1].message, "second.dsym: "),
           "批量明细必须保留文件名和输入顺序");
   located(found[0], {"Symbol/firstUnknown", "$.Symbol[0].firstUnknown[0]"});
   located(found[1], {"Symbol/secondUnknown", "$.Symbol[0].secondUnknown[0]"});
@@ -183,7 +188,9 @@ void diagnostic_expansion_is_bounded() {
             count(result.diagnostics, "RESOURCE_LIMIT_EXCEEDED") == 1,
             "长 ID 放大的诊断必须按资源预算明确拒绝且无输出");
   };
-  resource_failure(run_conversion({.input_name = "large.dsym", .input_format = "disa-xml-dsym"}, xml(fields)));
+  ConversionRequest request{};
+  request.input_name = "large.dsym"; request.input_format = "disa-xml-dsym";
+  resource_failure(run_conversion(request, xml(fields)));
 
   fields.resize(fields.size() / 2);
   const auto half = xml(fields);
@@ -193,9 +200,10 @@ void diagnostic_expansion_is_bounded() {
             count(document.diagnostics, "DISA_EXTENSION_UNSUPPORTED") == 1,
             "批量资源用例的单份输入必须低于局部诊断预算");
   }
-  resource_failure(run_conversion({.input_name = "batch", .input_format = "disa-xml-dsym",
-                                   .batch_files = {{"one.dsym", half}, {"two.dsym", half}, {"three.dsym", half}},
-                                   .input_directory_name = "batch"}, {}));
+  request.input_name = "batch";
+  request.batch_files = {{"one.dsym", half}, {"two.dsym", half}, {"three.dsym", half}};
+  request.input_directory_name = "batch";
+  resource_failure(run_conversion(request, {}));
 }
 }  // namespace
 

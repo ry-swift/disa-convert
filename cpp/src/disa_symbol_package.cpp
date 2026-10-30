@@ -64,20 +64,18 @@ std::unordered_map<std::string, const Record*> by_id(const std::vector<Record>& 
   return result;
 }
 DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package, std::size_t max_curve_segments) {
-  return {.pins = by_id(package.pins),
-          .attributes = by_id(package.attributes), .fonts = by_id(package.font_definitions),
-          .texts = by_id(package.texts), .symbol_texts = by_id(package.symbol_texts),
-          .symbol_shapes = by_id(package.symbol_shapes),
-          .attachments = by_id(package.attachments),
-          .line_segments = by_id(package.line_segments), .polycurves = by_id(package.polycurves),
-          .circles = by_id(package.circles), .ellipses = by_id(package.ellipses),
-          .arcs = by_id(package.arcs), .rectangles = by_id(package.rectangles), .beziers = by_id(package.beziers),
-          .elliptic_arcs = by_id(package.elliptic_arcs), .ngons = by_id(package.ngons),
-          .max_curve_segments = max_curve_segments};
+  return {by_id(package.pins),
+          by_id(package.attributes), by_id(package.font_definitions),
+          by_id(package.texts), by_id(package.symbol_texts),
+          by_id(package.symbol_shapes), by_id(package.attachments),
+          by_id(package.line_segments), by_id(package.polycurves),
+          by_id(package.circles), by_id(package.ellipses),
+          by_id(package.arcs), by_id(package.rectangles), by_id(package.beziers),
+          by_id(package.elliptic_arcs), by_id(package.ngons), max_curve_segments};
 }
 std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps) {
   if (text == nullptr) return std::nullopt;
-  if (text->glyphs) return TextEffects{.glyphs = text->glyphs};
+  if (text->glyphs) return TextEffects{{}, {}, {}, text->glyphs};
   const auto found = maps.fonts.find(text->font_definition);
   return detail::project_disa_text_effects(text->font_size, found == maps.fonts.end() ? nullptr : found->second,
                                           text->font_size == 0.0);
@@ -91,7 +89,7 @@ void apply_text_color(std::optional<TextEffects>& effects, const std::vector<dou
 }
 std::optional<Placement2D> at_from_text(const DisaSymbolTextRecord* text) {
   if (text == nullptr) return std::nullopt;
-  return Placement2D{.x = text->origin.x, .y = text->origin.y, .rotation = text->rotation * 180.0 / detail::kDisaPi};
+  return Placement2D{text->origin.x, text->origin.y, text->rotation * 180.0 / detail::kDisaPi};
 }
 std::optional<SymbolGraphic> graphic_from_text_record(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps) {
   if (text == nullptr) return std::nullopt;
@@ -191,7 +189,7 @@ void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, cons
                           GraphicProjection* projection) {
   std::optional<SymbolGraphic> graphic;
   if (projection) {
-    if (maps.attributes.contains(shape_ref)) return;
+    if (maps.attributes.find(shape_ref) != maps.attributes.end()) return;
     graphic = std::move(projection->values.at(projection->next++));
   } else if (const auto shape = maps.symbol_shapes.find(shape_ref); shape != maps.symbol_shapes.end()) {
     graphic = graphic_from_symbol_shape(*shape->second, maps, nullptr, {}, maps.max_curve_segments);
@@ -202,11 +200,11 @@ void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, cons
   } else if (const auto text = maps.texts.find(shape_ref); text != maps.texts.end()) {
     graphic = graphic_from_text_record(text->second, maps);
   }
-  if (graphic) unit.graphics.push_back({.id = unit.id + "/graphic:" + encode_id_component(shape_ref),
-      .kind = graphic->kind, .graphic = std::move(*graphic), .source_id = shape_ref,
-      .source_type = maps.symbol_shapes.contains(shape_ref) ? "SymbolShape" :
-                     maps.attachments.contains(shape_ref) ? "SymbolAttachment" :
-                     maps.symbol_texts.contains(shape_ref) ? "SymbolText" : "Text2D"});
+  if (graphic) unit.graphics.push_back({unit.id + "/graphic:" + encode_id_component(shape_ref),
+      graphic->kind, std::move(*graphic), shape_ref,
+      maps.symbol_shapes.find(shape_ref) != maps.symbol_shapes.end() ? "SymbolShape" :
+                     maps.attachments.find(shape_ref) != maps.attachments.end() ? "SymbolAttachment" :
+                     maps.symbol_texts.find(shape_ref) != maps.symbol_texts.end() ? "SymbolText" : "Text2D"});
 }
 void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
                              const std::string& target_name, GraphicProjection* projection) {
@@ -242,7 +240,7 @@ void append_synthesized_subpart(SymbolIR& symbol, const DisaSubPartRecord& sourc
 // 校验和投影必须使用相同的缺省子部件，避免无 SubPart 时跳过错误诊断而丢图形。
 std::vector<DisaSubPartRecord> symbol_subparts(const DisaSymbolRecord& symbol, const DisaSymbolPackage& package) {
   if (!symbol.subparts.empty()) return symbol.subparts;
-  DisaSubPartRecord fallback{.name = "1"};
+  DisaSubPartRecord fallback{};
   for (const auto& shape : package.symbol_shapes) fallback.shapes.push_back(shape.id);
   for (const auto& text : package.symbol_texts) fallback.shapes.push_back(text.id);
   for (const auto& pin : package.pins) fallback.shapes.push_back(pin.id);
@@ -312,7 +310,7 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
     symbol.purpose = source_symbol.purpose;
     if (const auto semantics = package.semantic_properties.find(source_symbol.id);
         semantics != package.semantic_properties.end()) symbol.semantics = semantics->second;
-    symbol.pin_names = PinDisplayOptions{.offset = 1.016};
+    symbol.pin_names = PinDisplayOptions{{}, 1.016};
     std::unordered_set<std::string> owned_attributes;
     const auto subparts = symbol_subparts(source_symbol, package);
     // 属性可被别的符号的引脚复用；只能排除当前符号活动引脚占用的标签。
@@ -336,10 +334,10 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
       pin_attributes.insert(pin->second->attributes.begin(), pin->second->attributes.end());
     }
     for (const auto& subpart : subparts)
-      for (const auto& ref : subpart.shapes) if (maps.attributes.contains(ref)) owned_attributes.insert(ref);
+      for (const auto& ref : subpart.shapes) if (maps.attributes.find(ref) != maps.attributes.end()) owned_attributes.insert(ref);
     for (const auto& attribute : package.attributes) {
-      if (!owned_attributes.contains(attribute.id)) continue;
-      if (subparts.size() > 1 || pin_attributes.contains(attribute.id)) continue;
+      if (owned_attributes.find(attribute.id) == owned_attributes.end()) continue;
+      if (subparts.size() > 1 || pin_attributes.find(attribute.id) != pin_attributes.end()) continue;
       if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) continue;
       symbol.properties.push_back(property_from_attribute(symbol.id, attribute, maps));
     }
@@ -350,8 +348,8 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
         append_explicit_subpart(symbol, source_subpart, maps, symbol.name + "_" + std::to_string(index + 1) + "_1", projection);
         for (const auto& ref : source_subpart.shapes) {
           const auto attribute = maps.attributes.find(ref);
-          if (attribute == maps.attributes.end() || pin_attributes.contains(ref)) continue;
-          if (!attribute->second->text.empty() && !maps.texts.contains(attribute->second->text)) continue;
+          if (attribute == maps.attributes.end() || pin_attributes.find(ref) != pin_attributes.end()) continue;
+          if (!attribute->second->text.empty() && maps.texts.find(attribute->second->text) == maps.texts.end()) continue;
           symbol.units.back().properties.push_back(property_from_attribute(symbol.units.back().id, *attribute->second, maps));
         }
       } else if (!is_bare_disa_subpart_name(source_subpart.name) &&

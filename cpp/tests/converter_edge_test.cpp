@@ -76,11 +76,10 @@ void projects_ellipses_and_blocks_static_attributes() {
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
       "<RadiusY>3</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>",
       "<Shapes>sh</Shapes>");
-  const auto result = disa_converter::run_conversion({.input_name = "equal.dsym",
-                                                       .input_format = "disa-xml-dsym",
-                                                       .output_format = "auto",
-                                                       .source_bytes = equal.size()},
-                                                      equal);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "equal.dsym"; request.input_format = "disa-xml-dsym";
+  request.source_bytes = equal.size();
+  const auto result = disa_converter::run_conversion(request, equal);
   require(result.ok && result.artifacts.size() == 1U, "Equal-radius ellipse must convert.");
   require(result.artifacts.front().content.find("(circle") != std::string::npos,
           "Equal-radius ellipse must produce a GSYM circle.");
@@ -88,8 +87,9 @@ void projects_ellipses_and_blocks_static_attributes() {
   const auto attributed = minimal_symbol(
       "<SymbolAttribute><ID>a</ID><Key>Part Number</Key><Value>ABC</Value><ValueVisible>false</ValueVisible>"
       "</SymbolAttribute>", "<Shapes>a</Shapes>");
-  const auto static_property = disa_converter::run_conversion(
-      {.input_name = "static.dsym", .input_format = "disa-xml-dsym"}, attributed);
+  request = {};
+  request.input_name = "static.dsym"; request.input_format = "disa-xml-dsym";
+  const auto static_property = disa_converter::run_conversion(request, attributed);
   require(static_property.ok && static_property.artifacts.size() == 1 &&
               has_native_hidden_property(static_property.artifacts.front().content, "Part Number", "ABC"),
           "单部件属性已有原生可编辑表达，不应误作静态部件属性阻断");
@@ -145,39 +145,36 @@ void require_blocked(const disa_converter::CliResult& result, std::string_view c
 void blocks_arbitrary_xml() {
   const std::string arbitrary = "<customer:anything xmlns:customer=\"urn:customer\"><unknown/></customer:anything>";
   for (const auto& format : {std::string("disa-xml-dsym"), std::string("disa-xml-dfoo")}) {
-    const auto result = disa_converter::run_conversion({.input_name = "arbitrary.xml",
-                                                         .input_format = format,
-                                                         .source_bytes = arbitrary.size()}, arbitrary);
+    disa_converter::ConversionRequest request{};
+    request.input_name = "arbitrary.xml"; request.input_format = format;
+    request.source_bytes = arbitrary.size();
+    const auto result = disa_converter::run_conversion(request, arbitrary);
     require_blocked(result, "XML_NAMESPACE_MISMATCH");
   }
 }
 
 void blocks_unknown_or_invalid_active_semantics() {
   const auto reachable = minimal_symbol("<Future><ID>x</ID></Future>", "<Shapes>x</Shapes>");
-  const auto unknown = disa_converter::run_conversion({.input_name = "unknown.dsym",
-                                                        .input_format = "disa-xml-dsym",
-                                                        .source_bytes = reachable.size()},
-                                                       reachable);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "unknown.dsym"; request.input_format = "disa-xml-dsym";
+  request.source_bytes = reachable.size();
+  const auto unknown = disa_converter::run_conversion(request, reachable);
   require_blocked(unknown, "DISA_EXTENSION_UNSUPPORTED");
 
   const auto invalid_number = minimal_symbol(
       "<Pin><ID>p</ID><PinLength>bad</PinLength><PinName>a</PinName><PinNumber>a</PinNumber></Pin>"
       "<SymbolAttribute><ID>a</ID><Key>Pin Name</Key><Value>P</Value></SymbolAttribute>",
       "<Shapes>p</Shapes>");
-  const auto invalid = disa_converter::run_conversion({.input_name = "invalid.dsym",
-                                                        .input_format = "disa-xml-dsym",
-                                                        .source_bytes = invalid_number.size()},
-                                                       invalid_number);
+  request.input_name = "invalid.dsym"; request.source_bytes = invalid_number.size();
+  const auto invalid = disa_converter::run_conversion(request, invalid_number);
   require_blocked(invalid, "INVALID_DISA_NUMBER");
 
   const auto unequal = minimal_symbol(
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
       "<RadiusY>4</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>",
       "<Shapes>sh</Shapes>");
-  const auto ellipse = disa_converter::run_conversion({.input_name = "ellipse.dsym",
-                                                        .input_format = "disa-xml-dsym",
-                                                        .source_bytes = unequal.size()},
-                                                       unequal);
+  request.input_name = "ellipse.dsym"; request.source_bytes = unequal.size();
+  const auto ellipse = disa_converter::run_conversion(request, unequal);
   require(ellipse.ok && ellipse.exit_code == 0 && ellipse.artifacts.size() == 1U &&
           count_code(ellipse.diagnostics, "SYMBOL_ELLIPSE_APPROXIMATED") == 1U,
           "Non-circular ellipse must produce a complete artifact with a warning.");
@@ -207,10 +204,10 @@ void converts_extended_dfoo_with_rectangular_hole() {
       "<FootprintRegion><ID>region</ID><Layer>MultipleLayer</Layer><RegionType>Fill</RegionType>"
       "<Shape>polygon</Shape></FootprintRegion><Footprint><ID>fp</ID><Name>extended</Name><Pad>pad</Pad>"
       "<Shapes>label</Shapes><Shapes>line</Shapes><Shapes>region</Shapes></Footprint>");
-  const auto result = disa_converter::run_conversion({.input_name = "rectangular-hole.dfoo",
-                                                       .input_format = "disa-xml-dfoo",
-                                                       .source_bytes = source.size()},
-                                                      source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "rectangular-hole.dfoo"; request.input_format = "disa-xml-dfoo";
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(result.ok && result.exit_code == 0 && result.artifacts.size() == 1U,
           "已有扩展图形与真矩形孔必须完整转换");
   const auto& content = result.artifacts.front().content;
@@ -228,10 +225,10 @@ void maps_standard_physical_graphic_layers() {
         "<FootprintLine><ID>line</ID><Layer>" + std::string(layer) +
         "</Layer><LineWidth>0.1</LineWidth><Shape>segment</Shape></FootprintLine>"
         "<Footprint><ID>fp</ID><Name>layer-map</Name><Shapes>line</Shapes></Footprint>");
-    return disa_converter::run_conversion({.input_name = "layer-map.dfoo",
-                                           .input_format = "disa-xml-dfoo",
-                                           .source_bytes = source.size()},
-                                          source);
+    disa_converter::ConversionRequest request{};
+    request.input_name = "layer-map.dfoo"; request.input_format = "disa-xml-dfoo";
+    request.source_bytes = source.size();
+    return disa_converter::run_conversion(request, source);
   };
 
   for (const auto& [disa_layer, gftp_layer] : {
@@ -265,37 +262,34 @@ void blocks_mixed_batches_atomically() {
                       fixture("cpp/tests/fixtures/standard-symbol.dsym")},
            std::tuple{std::string("disa-xml-dfoo"), std::string("known.dfoo"), fixture("cpp/tests/fixtures/standard-smd.dfoo")},
        }) {
-    const auto result = disa_converter::run_conversion({
-        .input_format = format,
-        .batch_files = {{file_name, known}, {"incomplete.xml", arbitrary}},
-        .input_directory_name = "batch",
-        .source_bytes = known.size() + arbitrary.size(),
-    }, {});
+    disa_converter::ConversionRequest request{};
+    request.input_format = format;
+    request.batch_files = {{file_name, known}, {"incomplete.xml", arbitrary}};
+    request.input_directory_name = "batch";
+    request.source_bytes = known.size() + arbitrary.size();
+    const auto result = disa_converter::run_conversion(request, {});
     require_blocked(result, "XML_NAMESPACE_MISMATCH");
   }
 }
 
 void merges_dsym_batch_and_splits_dfoo_batch() {
   const auto dsym = fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  const auto symbols = disa_converter::run_conversion({
-      .input_format = "disa-xml-dsym",
-      .output_format = "auto",
-      .batch_files = {{"a.xml.dsym", dsym}, {"b.dsym", dsym}},
-      .input_directory_name = "symbols",
-      .source_bytes = dsym.size() * 2U,
-  }, {});
+  disa_converter::ConversionRequest request{};
+  request.input_format = "disa-xml-dsym";
+  request.batch_files = {{"a.xml.dsym", dsym}, {"b.dsym", dsym}};
+  request.input_directory_name = "symbols";
+  request.source_bytes = dsym.size() * 2U;
+  const auto symbols = disa_converter::run_conversion(request, {});
   require(symbols.ok && symbols.metrics.symbol_count == 2U, "Expected two merged symbols.");
   require(symbols.artifacts.size() == 1U && symbols.artifacts.front().filename == "symbols.gsym",
           "Expected one directory-named GSYM.");
 
   const auto dfoo = fixture("cpp/tests/fixtures/standard-smd.dfoo");
-  const auto footprints = disa_converter::run_conversion({
-      .input_format = "disa-xml-dfoo",
-      .output_format = "auto",
-      .batch_files = {{"BUSPCI.xml.dfoo", dfoo}, {"BUSPCI-copy.dfoo", dfoo}},
-      .input_directory_name = "footprints",
-      .source_bytes = dfoo.size() * 2U,
-  }, {});
+  request.input_format = "disa-xml-dfoo";
+  request.batch_files = {{"BUSPCI.xml.dfoo", dfoo}, {"BUSPCI-copy.dfoo", dfoo}};
+  request.input_directory_name = "footprints";
+  request.source_bytes = dfoo.size() * 2U;
+  const auto footprints = disa_converter::run_conversion(request, {});
   require(footprints.ok && footprints.artifacts.size() == 2U, "Expected two GFTP artifacts.");
   require(footprints.artifacts[0].filename == "BUSPCI.gftp" &&
               footprints.artifacts[1].filename == "BUSPCI-copy.gftp",
@@ -303,29 +297,28 @@ void merges_dsym_batch_and_splits_dfoo_batch() {
 }
 
 void rejects_malformed_and_honors_explicit_family() {
-  const auto malformed = disa_converter::run_conversion({.input_name = "bad.dsym", .source_bytes = 8U},
-                                                          "<root><");
+  disa_converter::ConversionRequest request{};
+  request.input_name = "bad.dsym"; request.source_bytes = 8U;
+  const auto malformed = disa_converter::run_conversion(request, "<root><");
   require(!malformed.ok && malformed.exit_code == 1 && malformed.artifacts.empty(),
           "Malformed input must fail without artifacts.");
 
   const auto dfoo = fixture("cpp/tests/fixtures/standard-smd.dfoo");
-  const auto mismatch = disa_converter::run_conversion({
-      .input_name = "BUSPCI.xml.dfoo",
-      .input_format = "disa-xml-dsym",
-      .output_format = "gsch-symbol-lib",
-      .source_bytes = dfoo.size(),
-  }, dfoo);
+  request.input_name = "BUSPCI.xml.dfoo";
+  request.input_format = "disa-xml-dsym";
+  request.output_format = "gsch-symbol-lib";
+  request.source_bytes = dfoo.size();
+  const auto mismatch = disa_converter::run_conversion(request, dfoo);
   require_blocked(mismatch, "MISSING_ACTIVE_ROOT");
 }
 
 void keeps_stdout_small() {
   const auto source = fixture("cpp/tests/fixtures/standard-symbol.dsym");
-  const auto result = disa_converter::run_conversion({
-      .input_name = "video_schlib_VCC.xml.dsym",
-      .input_format = "disa-xml-dsym",
-      .output_format = "auto",
-      .source_bytes = source.size(),
-  }, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "video_schlib_VCC.xml.dsym";
+  request.input_format = "disa-xml-dsym";
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(result.ok && !contains_forbidden(result.artifacts.front().content), "XML conversion must stay clean.");
   const auto json = disa_converter::result_to_json(result);
   require(json.find("\"document\"") == std::string::npos, "Removed document field must stay absent.");
@@ -336,12 +329,10 @@ void detects_xml_kind_from_suffix() {
   const std::string source =
       "<?xml version=\"1.0\"?><root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
       "<Footprint><ID>f1</ID><Name>minimal</Name></Footprint></root>";
-  const auto result = disa_converter::run_conversion({
-      .input_name = "minimal.XML.DFOO",
-      .input_format = "auto",
-      .output_format = "auto",
-      .source_bytes = source.size(),
-  }, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "minimal.XML.DFOO";
+  request.source_bytes = source.size();
+  const auto result = disa_converter::run_conversion(request, source);
   require(result.ok && result.artifacts.front().format_id == "gftp-footprint",
           "XML auto detection must use the case-insensitive family suffix.");
 }
@@ -349,8 +340,10 @@ void detects_xml_kind_from_suffix() {
 void rejects_oversized_input_before_format_detection() {
   std::string source(5U * 1024U * 1024U + 1U, ' ');
   source.front() = '{';
-  const auto result = disa_converter::run_conversion({.input_name = "large.json", .source_bytes = source.size(),
-                                                       .max_bytes = 5U * 1024U * 1024U}, source);
+  disa_converter::ConversionRequest request{};
+  request.input_name = "large.json"; request.source_bytes = source.size();
+  request.max_bytes = 5U * 1024U * 1024U;
+  const auto result = disa_converter::run_conversion(request, source);
   require(!result.ok && !result.diagnostics.empty() && result.diagnostics.front().code == "DISA_INPUT_TOO_LARGE",
           "Oversized input must stop before document parsing.");
 }

@@ -47,7 +47,8 @@ std::string gftp_line_subclass_layer_name(std::string_view layer) {
 }
 SExprNode gftp_effects_to_list(const FootprintTextIR& text) {
   const double size = text.font_size > 0.0 ? text.font_size : 1.0;
-  const DisaFontDefinitionRecord fallback{.align = text.align};
+  DisaFontDefinitionRecord fallback{};
+  fallback.align = text.align;
   const auto projected = text.effects ? text.effects : detail::project_disa_text_effects(size, &fallback);
   const auto font = projected && projected->font ? *projected->font : TextEffects::Font{};
   const auto dimensions = font.size.value_or(Point2D{size, size});
@@ -169,22 +170,20 @@ struct GftpPadStacks {
   }
 };
 FootprintPadStackIR stack_from_pad(const FootprintPadIR& pad, std::string name) {
-  return {.id = std::move(name),
-          .name = pad.pad_stack.empty() ? "" : pad.pad_stack,
-          .type = pad.type,
-          .size = pad.size,
-          .shape = pad.shape,
-          .drill_size = pad.drill_size,
-          .drill_plated = pad.type != "np_thru_hole",
-          .layers = pad.layers,
-          .drill_shape = pad.drill_shape,
-          .drill_rotation = pad.drill_rotation};
+  FootprintPadStackIR result{};
+  result.id = std::move(name);
+  result.name = pad.pad_stack.empty() ? "" : pad.pad_stack;
+  result.type = pad.type; result.size = pad.size; result.shape = pad.shape;
+  result.drill_size = pad.drill_size; result.drill_plated = pad.type != "np_thru_hole";
+  result.layers = pad.layers;
+  result.drill_shape = pad.drill_shape; result.drill_rotation = pad.drill_rotation;
+  return result;
 }
 GftpPadStacks referenced_gftp_pad_stacks(const FootprintIR& footprint) {
   GftpPadStacks stacks;
   for (const auto& stack : footprint.pad_stacks) {
     const auto name = stack_export_name(stack);
-    if (!name.empty() && !stacks.names.contains(name)) stacks.append(stack);
+    if (!name.empty() && stacks.names.find(name) == stacks.names.end()) stacks.append(stack);
   }
   for (std::size_t index = 0; index < footprint.pads.size(); ++index) {
     const auto& pad = footprint.pads[index];
@@ -201,12 +200,14 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
   auto layer_shapes = stack.layer_shapes;
   if (layer_shapes.empty()) {
     for (const auto& layer : stack.layers) {
+      FootprintPadStackLayerIR projected{};
+      projected.size = stack.size; projected.shape = stack.shape;
       if (layer == "*.Mask") {
-        layer_shapes.push_back({.layer = "F.Mask", .size = stack.size, .shape = stack.shape});
-        layer_shapes.push_back({.layer = "B.Mask", .size = stack.size, .shape = stack.shape});
-      } else {
-        layer_shapes.push_back({.layer = layer, .size = stack.size, .shape = stack.shape});
-      }
+        projected.layer = "F.Mask";
+        layer_shapes.push_back(projected);
+        projected.layer = "B.Mask";
+      } else projected.layer = layer;
+      layer_shapes.push_back(std::move(projected));
     }
   }
   const auto add_missing_layer = [&](std::string layer) {
@@ -215,9 +216,8 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
     const auto primary = std::find_if(layer_shapes.begin(), layer_shapes.end(), [](const auto& item) {
       return item.layer == "F.Cu" || item.layer == "B.Cu" || item.layer == "*.Cu";
     });
-    auto inherited = primary == layer_shapes.end()
-                         ? FootprintPadStackLayerIR{.size = stack.size, .shape = stack.shape}
-                         : *primary;
+    auto inherited = primary == layer_shapes.end() ? FootprintPadStackLayerIR{} : *primary;
+    if (primary == layer_shapes.end()) { inherited.size = stack.size; inherited.shape = stack.shape; }
     inherited.layer = std::move(layer);
     layer_shapes.push_back(std::move(inherited));
   };
@@ -311,7 +311,8 @@ SExprNode gftp_pad_to_list(const FootprintPadIR& pad, std::string pad_stack_name
 }
 }  // namespace
 std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newline) {
-  const FootprintIR fallback{.name = "footprint"};
+  FootprintIR fallback{};
+  fallback.name = "footprint";
   const auto& footprint = package.footprints.empty() ? fallback : package.footprints.front();
   const std::string name = footprint.name.empty() ? "footprint" : footprint.name;
   FootprintTextIR reference_text;
@@ -361,7 +362,7 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
         has_property(footprint, attribute.key, attribute.value)) {
       continue;
     }
-    root.push_back(gftp_property_to_list({.key = attribute.key, .value = attribute.value}));
+    root.push_back(gftp_property_to_list({attribute.key, attribute.value}));
   }
   for (const auto& line : footprint.lines) root.push_back(gftp_line_to_list(line));
   std::vector<detail::SemanticBinding> region_bindings;
@@ -382,8 +383,10 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   auto document = list(std::move(root));
   const auto bindings = detail::collect_gftp_semantic_bindings(document, footprint, region_bindings);
   detail::append_semantic_properties(document, footprint.semantics, bindings);
-  return print_s_expr_document({.expressions = {std::move(document)}},
-                               {.trailing_newline = trailing_newline, .style = SExprPrintStyle::Expanded});
+  SExprPrintOptions options{};
+  options.trailing_newline = trailing_newline;
+  options.style = SExprPrintStyle::Expanded;
+  return print_s_expr_document({{std::move(document)}, {}}, options);
 }
 
 }  // namespace disa_converter

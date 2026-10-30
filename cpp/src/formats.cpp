@@ -34,7 +34,7 @@ std::string strip_suffix(std::string name, std::string_view suffix) {
 
 }  // namespace
 
-std::span<const FormatInfo> all_format_infos() { return {kFormats.data(), kFormats.size()}; }
+ArrayView<FormatInfo> all_format_infos() { return {kFormats.data(), kFormats.size()}; }
 
 const FormatInfo* find_format(std::string_view name) {
   for (const auto& format : kFormats) {

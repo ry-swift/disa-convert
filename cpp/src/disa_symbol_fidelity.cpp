@@ -43,7 +43,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   for (const auto& symbol : package.symbols) {
     std::unordered_set<std::string> pins;
     for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes)
-      if (maps.pins.contains(ref)) pins.insert(ref);
+      if (maps.pins.find(ref) != maps.pins.end()) pins.insert(ref);
     std::unordered_set<std::string> pin_attributes;
     for (const auto& id : pins) {
       pin_attributes.insert(maps.pins.at(id)->name_attribute_id);
@@ -55,7 +55,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       for (const auto& ref : subpart.shapes) {
         const auto attribute = maps.attributes.find(ref);
         if (attribute == maps.attributes.end()) continue;
-        if (!keys.insert(attribute->second->key).second || pin_attributes.contains(ref))
+        if (!keys.insert(attribute->second->key).second || pin_attributes.find(ref) != pin_attributes.end())
           package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
               "重复属性键或显式属性与引脚标签双重引用不能被静默去重",
               "$.Symbol." + symbol.id + ".SubPart." + subpart.name));
@@ -64,11 +64,11 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
     for (const bool names : {true, false}) {
       bool hidden = false, positioned = false, unpositioned = false;
       for (const auto& pin : package.pins) {
-        if (!pin.visible || (!symbol.subparts.empty() && !pins.contains(pin.id))) continue;
+        if (!pin.visible || (!symbol.subparts.empty() && pins.find(pin.id) == pins.end())) continue;
         if ((names ? pin.name : pin.number).empty()) continue;
         const auto attribute = maps.attributes.find(names ? pin.name_attribute_id : pin.number_attribute_id);
         if (attribute != maps.attributes.end() && !attribute->second->value_visible) { hidden = true; continue; }
-        if (attribute != maps.attributes.end() && maps.texts.contains(attribute->second->text)) positioned = true;
+        if (attribute != maps.attributes.end() && maps.texts.find(attribute->second->text) != maps.texts.end()) positioned = true;
         else unpositioned = true;
       }
       if (unpositioned && (hidden || positioned))
@@ -79,7 +79,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
     if (symbol.subparts.size() <= 1) continue;
     std::unordered_map<std::string, std::string> values;
     for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes) {
-      if (pin_attributes.contains(ref)) continue;
+      if (pin_attributes.find(ref) != pin_attributes.end()) continue;
       const auto found = maps.attributes.find(ref);
       if (found == maps.attributes.end()) continue;
       const auto& attribute = *found->second;

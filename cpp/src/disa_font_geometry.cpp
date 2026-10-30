@@ -1,3 +1,4 @@
+#include "disa_converter/string_utils.hpp"
 #include "disa_font_geometry.hpp"
 #include "disa_face_geometry.hpp"
 #include "disa_geometry.hpp"
@@ -39,11 +40,11 @@ void read_geometry(const DisaXmlDocument& doc, std::size_t node, double scale, D
   };
   const auto text = [&](std::string_view key) { return disa_xml_text(doc, node, key).value_or(""); };
   const auto& type = doc.nodes[node].name;
-  if (type == "Rectangle") r.rectangles.push_back({.id = id, .position = point("Position", scale),
-      .width = number("Width") * scale, .height = number("Height") * scale, .rotation = number("Rotation"),
-      .chamfer_x = compatible_rectangle_chamfer(doc, node, "ChamferX") * scale,
-      .chamfer_y = compatible_rectangle_chamfer(doc, node, "ChamferY") * scale,
-      .corners = read_rectangle_corners(doc, node)});
+  if (type == "Rectangle") r.rectangles.push_back({id, point("Position", scale),
+      number("Width") * scale, number("Height") * scale, number("Rotation"),
+      compatible_rectangle_chamfer(doc, node, "ChamferX") * scale,
+      compatible_rectangle_chamfer(doc, node, "ChamferY") * scale,
+      read_rectangle_corners(doc, node)});
   else if (type == "Circle2D") r.circles.push_back({id, point("CenterPoint", scale), number("Radius") * scale});
   else if (type == "LineSegment2D") r.line_segments.push_back({id, point("StartPoint", scale), point("EndPoint", scale)});
   else if (type == "Arc2D") r.arcs.push_back({id, point("CenterPoint", scale), number("Radius") * scale,
@@ -62,7 +63,7 @@ void read_geometry(const DisaXmlDocument& doc, std::size_t node, double scale, D
     else r.elliptic_arcs.push_back({id, point("CenterPoint", scale), number("RadiusX") * scale,
         number("RadiusY") * scale, axis, number("StartAngle"), number("EndAngle")});
   } else if (type == "BezierCurve2D") {
-    DisaSymbolBezierRecord curve{.id = id};
+    DisaSymbolBezierRecord curve{id, {}};
     for (const auto child : disa_xml_children(doc, node, "ControlPoint"))
       curve.points.push_back({disa_xml_number(doc, child, "X").value_or(0) * scale,
                               disa_xml_number(doc, child, "Y").value_or(0) * scale});
@@ -99,7 +100,7 @@ bool DisaEmbeddedFonts::covers_font(std::size_t font, const std::unordered_set<s
   const auto consumers = texts_by_font_.find(id.value_or(""));
   if (consumers == texts_by_font_.end()) return false;
   for (const auto node : consumers->second) {
-    if (!active_texts.contains(disa_xml_text(doc_, node, "ID").value_or(""))) continue;
+    if (active_texts.find(disa_xml_text(doc_, node, "ID").value_or("")) == active_texts.end()) continue;
     if (!matches(node)) return false;
     found = true;
   }
@@ -136,7 +137,7 @@ EmbeddedText DisaEmbeddedFonts::project(std::size_t text, std::size_t max_segmen
     consume(work);
     auto id = std::move(pending.front()); pending.pop_front();
     if (!visited.insert(id).second) continue;
-    if (!ids_.contains(id)) throw std::runtime_error("内嵌字形缺少引用: " + id);
+    if (ids_.find(id) == ids_.end()) throw std::runtime_error("内嵌字形缺少引用: " + id);
     const auto node = ids_.at(id);
     for (const auto& error : validate_standard_object(doc_, node, true))
       if (error.severity == "blocking") throw std::runtime_error(error.message);
@@ -151,8 +152,8 @@ EmbeddedText DisaEmbeddedFonts::project(std::size_t text, std::size_t max_segmen
   maps.elliptic_arcs = index(records.elliptic_arcs); maps.beziers = index(records.beziers); maps.ngons = index(records.ngons);
   EmbeddedText result;
   const auto align = disa_xml_text(doc_, font, "Align").value_or("Center");
-  const double dx = align.ends_with("Left") ? 0 : align.ends_with("Right") ? -width : -width / 2;
-  const double dy = align.starts_with("Bottom") ? 0 : align.starts_with("Top") ? -height : -height / 2;
+  const double dx = ends_with(align, "Left") ? 0 : ends_with(align, "Right") ? -width : -width / 2;
+  const double dy = starts_with(align, "Bottom") ? 0 : starts_with(align, "Top") ? -height : -height / 2;
   const auto origin = disa_xml_children(doc_, text, "OriginPoint");
   const Point2D at = origin.empty() ? Point2D{} : Point2D{disa_xml_number(doc_, origin.front(), "X").value_or(0),
                                                          disa_xml_number(doc_, origin.front(), "Y").value_or(0)};
@@ -167,7 +168,7 @@ EmbeddedText DisaEmbeddedFonts::project(std::size_t text, std::size_t max_segmen
   if (inverted || faces.size() > 1) {
     auto polygons = font_face_boolean(faces, inverted, max_segments, work);
     faces.clear();
-    for (auto& polygon : polygons) faces.push_back({.outline = std::move(polygon)});
+    for (auto& polygon : polygons) faces.push_back({std::move(polygon), {}});
   }
   for (auto& face : faces) {
     const auto transform = [&](std::vector<Point2D>& ring) {

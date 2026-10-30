@@ -86,23 +86,23 @@ CurveEndpoint curve_endpoint(const std::string& ref, const DisaSymbolMaps& maps,
   --work;
   if (const auto found = maps.arcs.find(ref); found != maps.arcs.end()) {
     const auto& arc = *found->second;
-    return {.computed_scale = std::max({1.0, std::abs(arc.center.x), std::abs(arc.center.y),
+    return {std::max({1.0, std::abs(arc.center.x), std::abs(arc.center.y),
         arc.radius * std::max({1.0, std::abs(arc.start_angle), std::abs(arc.end_angle)})}),
-        .anchor = curve_source_anchor(ref, maps, first, work, depth)};
+        false, curve_source_anchor(ref, maps, first, work, depth)};
   }
   if (const auto found = maps.elliptic_arcs.find(ref); found != maps.elliptic_arcs.end()) {
     const auto& arc = *found->second;
-    return {.computed_scale = std::max({1.0, std::abs(arc.center.x), std::abs(arc.center.y),
+    return {std::max({1.0, std::abs(arc.center.x), std::abs(arc.center.y),
         std::max(arc.radius_x, arc.radius_y) *
-            std::max({1.0, std::abs(arc.start_angle), std::abs(arc.end_angle)})})};
+            std::max({1.0, std::abs(arc.start_angle), std::abs(arc.end_angle)})}), false, {}};
   }
   if (const auto line = maps.line_segments.find(ref); line != maps.line_segments.end())
-    return {.source_zero_line = line->second->start.x == line->second->end.x &&
+    return {{}, line->second->start.x == line->second->end.x &&
                                 line->second->start.y == line->second->end.y,
-            .anchor = first ? line->second->start : line->second->end};
+            first ? line->second->start : line->second->end};
   if (const auto bezier = maps.beziers.find(ref); bezier != maps.beziers.end()) {
     if (!bezier->second->points.empty())
-      return {.anchor = first ? bezier->second->points.front() : bezier->second->points.back()};
+      return {{}, false, first ? bezier->second->points.front() : bezier->second->points.back()};
     return {};
   }
   const auto polycurve = maps.polycurves.find(ref);
@@ -113,10 +113,10 @@ CurveEndpoint curve_endpoint(const std::string& ref, const DisaSymbolMaps& maps,
       const auto endpoint = curve_endpoint(curves[first ? i : curves.size() - 1 - i], maps, work, first, depth + 1);
       // 零长Line接点已锚定实际采样末点，不能再把它当作可移动的计算端。
       if (first) return endpoint;
-      if (!endpoint.source_zero_line) return trailing_anchor ? CurveEndpoint{.anchor = trailing_anchor} : endpoint;
+      if (!endpoint.source_zero_line) return trailing_anchor ? CurveEndpoint{{}, false, trailing_anchor} : endpoint;
       if (!trailing_anchor) trailing_anchor = endpoint.anchor;
     }
-    return {.source_zero_line = true, .anchor = trailing_anchor};
+    return {{}, true, trailing_anchor};
   }
   return {};
 }
@@ -125,7 +125,7 @@ bool is_linear_symbol_curve(const std::string& reference, const DisaSymbolMaps& 
                             std::size_t& remaining_work, std::size_t depth) {
   if (depth >= 128 || remaining_work == 0) throw GeometryResourceLimit("面轮廓超过引用工作量或深度预算");
   --remaining_work;
-  if (maps.line_segments.contains(reference)) return true;
+  if (maps.line_segments.find(reference) != maps.line_segments.end()) return true;
   if (const auto rectangle = maps.rectangles.find(reference); rectangle != maps.rectangles.end())
     return !rectangle_has_chamfer(*rectangle->second) ||
         std::none_of(rectangle->second->corners.begin(), rectangle->second->corners.end(),
@@ -195,7 +195,7 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
       const bool no_op = zero_line || segment.size() == 1;
       const auto start = curve_endpoint(child, maps, remaining_work, true, depth + 1);
       append_curve_segment(points, segment, max_segments, no_op, previous, start, closed_seams_normalized);
-      previous = no_op ? CurveEndpoint{.anchor = start.anchor} :
+      previous = no_op ? CurveEndpoint{{}, false, start.anchor} :
           curve_endpoint(child, maps, remaining_work, false, depth + 1);
     }
     if (points.empty()) throw std::runtime_error("组合曲线不能为空");

@@ -1,6 +1,6 @@
 # DISA Converter
 
-面向 PC 团队交付的 C++20 XML DISA 单向转换 CLI。
+面向 PC 团队交付的 C++17 XML DISA 单向转换 CLI。
 
 ## 内部 C++ 团队从这里开始
 

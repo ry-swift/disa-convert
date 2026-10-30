@@ -37,8 +37,10 @@ std::string variant(std::string source, std::string_view kind, std::string_view 
   return source;
 }
 CliResult convert(const std::string& source, bool footprint) {
-  return run_conversion({.input_name = footprint ? "corners.dfoo" : "corners.dsym",
-      .input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym"}, source);
+  ConversionRequest request{};
+  request.input_name = footprint ? "corners.dfoo" : "corners.dsym";
+  request.input_format = footprint ? "disa-xml-dfoo" : "disa-xml-dsym";
+  return run_conversion(request, source);
 }
 void blocked(const CliResult& result, std::string_view code) {
   require(!result.ok && result.exit_code == 1 && result.artifacts.empty() && has(result.diagnostics, code),
@@ -112,8 +114,9 @@ void rejects(Function run, const char* message) {
 }
 void outline_geometry() {
   using namespace disa_converter::detail;
-  DisaSymbolRectangleRecord rectangle{.position = {3, 4}, .width = 2, .height = 1,
-      .chamfer_x = 0.2, .chamfer_y = 0.1};
+  DisaSymbolRectangleRecord rectangle{};
+  rectangle.position = {3, 4}; rectangle.width = 2; rectangle.height = 1;
+  rectangle.chamfer_x = 0.2; rectangle.chamfer_y = 0.1;
   const auto ordinary = rectangle_outline(rectangle);
   require(ordinary.size() == 5 && area(ordinary) == 2, "无活动角须保留矩形完整面积");
   rectangle.corners[0] = DisaRectangleCorner::LineSegment;

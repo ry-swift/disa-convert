@@ -1,4 +1,5 @@
 #include "disa_semantics.hpp"
+#include "disa_converter/string_utils.hpp"
 #include "disa_standard.hpp"
 #include "disa_source_constraints.hpp"
 #include "disa_compatibility.hpp"
@@ -85,9 +86,9 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
     for (const auto& attr : node.attributes) {
       if (!attributes.insert(attr.name).second) block("XML_MALFORMED", "XML 属性重复", index);
       if (attr.name == "xmlns") bindings[""] = attr.value;
-      else if (attr.name.starts_with("xmlns:")) bindings[attr.name.substr(6)] = attr.value;
+      else if (starts_with(attr.name, "xmlns:")) bindings[attr.name.substr(6)] = attr.value;
       else extension = true;
-      if ((attr.name == "xmlns" || attr.name.starts_with("xmlns:")) &&
+      if ((attr.name == "xmlns" || starts_with(attr.name, "xmlns:")) &&
           ((attr.name == "xmlns:xml" && attr.value != "http://www.w3.org/XML/1998/namespace") ||
           attr.name == "xmlns:xmlns" || (attr.value == "http://www.w3.org/2000/xmlns/") ||
           (attr.name != "xmlns:xml" && attr.value == "http://www.w3.org/XML/1998/namespace")))
@@ -111,7 +112,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
     if (!standard[index]) extension = true;
     attributes.clear();
     for (const auto& attr : node.attributes) {
-      if (attr.name == "xmlns" || attr.name.starts_with("xmlns:")) continue;
+      if (attr.name == "xmlns" || starts_with(attr.name, "xmlns:")) continue;
       const auto separator = attr.name.find(':');
       const auto key = separator == attr.name.npos ? "{}" + attr.name :
           "{" + uri_for(attr.name) + "}" + attr.name.substr(separator + 1);
@@ -144,7 +145,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
   };
   auto check_attributes = [&](std::size_t node, std::string_view owner, std::string_view id) {
     for (const auto& attr : doc.nodes[node].attributes) {
-      if (attr.name == "xmlns" || attr.name.starts_with("xmlns:")) continue;
+      if (attr.name == "xmlns" || starts_with(attr.name, "xmlns:")) continue;
       unsupported("UNSUPPORTED_DISA_FIELD", " XML 属性 " + std::string(owner) + "/@" + attr.name,
                   id, node, "/@" + attr.name);
     }
@@ -166,7 +167,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
     if (doc.nodes[index].type != DisaXmlNodeType::Element) continue;
     objects.push_back(index);
     const auto id = trim(disa_xml_text(doc, index, "ID", names).value_or(""));
-    const bool known = standard[index] && schema.contains(names[index]);
+    const bool known = standard[index] && schema.find(names[index]) != schema.end();
     if (known && id.empty()) block("XML_MALFORMED", "标准对象需要非空 ID", index);
     if (!id.empty() && !ids.emplace(id, index).second) block("DUPLICATE_DISA_ID", "对象 ID 重复: " + id, index);
     if (standard[index] && names[index] == (footprint ? "Footprint" : "Symbol"))
@@ -196,7 +197,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
       }
       if (++counts[value_name] > f->maximum && f->maximum != 0)
         block("INVALID_DISA_CARDINALITY", "字段超过标准最大次数: " + value_name, child);
-      if (schema.contains(f->type)) { validate(object, child, f->type, id); continue; }
+      if (schema.find(f->type) != schema.end()) { validate(object, child, f->type, id); continue; }
       check_attributes(child, std::string(owner) + "/" + value_node.name, id);
       const auto value = trim(content(doc, child));
       for (auto nested : value_node.children)
@@ -213,7 +214,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
           if (owner == "Polycurve2D" && f->name == "Curve" && type == "Rectangle")
             result.diagnostics.push_back({"warning", "DISA_RECTANGLE_CURVE_REFERENCE",
                 "矩形曲线引用按实际闭合轮廓兼容 (" + value_node.path + ")", "compatibility"});
-          if (standard[target->second] && schema.contains(type) && !member(reference_types(owner, f->name), type))
+          if (standard[target->second] && schema.find(type) != schema.end() && !member(reference_types(owner, f->name), type))
             block("INVALID_DISA_REFERENCE_TYPE", "引用对象类型与字段角色不匹配: " + type, child);
         }
       }
@@ -230,13 +231,13 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
         block("INVALID_DISA_COLOR", "颜色需要八位 RGBA", child);
       if (member("xs:int|xs:integer|xs:positiveInteger", f->type)) {
         auto digits = std::string_view(value);
-        const bool negative = digits.starts_with('-');
-        if (digits.starts_with('+') || negative) digits.remove_prefix(1);
+        const bool negative = starts_with(digits, '-');
+        if (starts_with(digits, '+') || negative) digits.remove_prefix(1);
         bool valid = !digits.empty() && digits.find_first_not_of("0123456789") == digits.npos;
         if (f->type == "xs:positiveInteger") valid = valid && !negative && digits.find_first_not_of('0') != digits.npos;
         if (f->type == "xs:int" && valid) {
           auto input = std::string_view(value);
-          if (input.starts_with('+')) input.remove_prefix(1);
+          if (starts_with(input, '+')) input.remove_prefix(1);
           std::int32_t number = 0;
           const auto parsed = std::from_chars(input.data(), input.data() + input.size(), number);
           valid = parsed.ec == std::errc{} && parsed.ptr == input.data() + input.size();
@@ -248,7 +249,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
         if (is_empty_rectangle_chamfer(owner, f->name, value)) continue;
         double number = 0;
         auto input = std::string_view(value);
-        if (input.starts_with('+')) input.remove_prefix(1);
+        if (starts_with(input, '+')) input.remove_prefix(1);
         const auto parsed = std::from_chars(input.data(), input.data() + input.size(), number);
         if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size() || !std::isfinite(number))
           block("INVALID_DISA_NUMBER", "数值必须为合法有限数值", child);
@@ -268,7 +269,7 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
   check_attributes(*doc.root_index, "root", {});
   for (auto object : objects) {
     const auto id = trim(disa_xml_text(doc, object, "ID", names).value_or(""));
-    if (standard[object] && schema.contains(names[object])) validate(object, object, names[object], id);
+    if (standard[object] && schema.find(names[object]) != schema.end()) validate(object, object, names[object], id);
     else unsupported("UNSUPPORTED_DISA_OBJECT_TYPE", "对象 root/" + doc.nodes[object].name, id, object);
   }
   // 空锡膏矩形是历史占位；其它焊盘及孔仍要求正尺寸，与兼容视图是否生成无关。

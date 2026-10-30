@@ -1,7 +1,7 @@
 #pragma once
 
 #include <optional>
-#include <span>
+#include "disa_converter/array_view.hpp"
 #include <string>
 #include <string_view>
 
@@ -28,7 +28,7 @@ struct FormatInfo {
   bool supports_directory = false;
 };
 
-std::span<const FormatInfo> all_format_infos();
+ArrayView<FormatInfo> all_format_infos();
 const FormatInfo* find_format(std::string_view name);
 const FormatInfo* find_format(FormatId id);
 std::optional<std::string_view> auto_output_format_for_input(std::string_view input_format);

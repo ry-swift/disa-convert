@@ -6,7 +6,7 @@
 namespace disa_converter::detail {
 
 std::vector<DisaXmlDiagnostic> validate_symbol_attachment(
-    const DisaXmlDocument& document, std::size_t node, std::span<const std::string> names = {});
+    const DisaXmlDocument& document, std::size_t node, ArrayView<std::string> names = {});
 
 std::optional<SymbolGraphic> graphic_from_symbol_attachment(
     const DisaSymbolAttachmentRecord& attachment, const DisaSymbolMaps& maps,
