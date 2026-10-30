@@ -9,6 +9,8 @@ last_updated: "2026-10-30"
 
 ## Current Position
 
+- 2026-10-30：完成261030-pun全部GSYM内部属性清理，现行合同覆盖下方历史GSYM语义保留约定。代码9e5ec9b；业务同名前缀保持，未承载元数据逐符号告警，Netflag/Netport明确拒绝，GFTP保持。fresh Release/Werror、86/86 CTest、stdout schema、前向smoke、14份DSYM+BUSPCI全部转换/回读、211字段覆盖核对及扫描/diff通过。A0924_1从436属性减到4，删除432内部字段后原生AST完全一致，A/B和20引脚保持；BUSPCI输出字节不变，源摘要不变。Genesis不可用，未做GUI/保存重开；AOCI收尾状态见quick/261030-pun-gsym/261030-pun-SUMMARY.md，未推送。
+
 - 2026-10-30：五份DISA标准补齐结构语义、Pin.Attribute、NoneElectric/Mechanical与普通文字FontSubsetting（多面/洞、镜像、正负扩展XOR），新增211字段覆盖清单和完整缺口说明。fresh配置构建、80/80 CTest、schema、smoke、14 DSYM/BUSPCI、扫描/diff通过；全量7085中7038生成及独立回读成功，47阻断按39附件/5半径/2拓扑/1精度分列，源及CLI摘要未变。新结构12成功/171篡改/1资源拒绝，字形64成功/60篡改/14拒绝，枚举81成功/12合法阻断/13非法拒绝。完整支持尚未实现；目标编辑器/制造未验，AOCI入口缺失待维护，未提交推送。见quick/261030-k9x-disa/261030-k9x-SUMMARY.md及docs/DISA标准覆盖与缺口.md。
 
 - 2026-10-30：按用户确认兼容引脚名成对局部上划线，原生名称和定位标签一致；歧义整串保留并告警，源记录/编号/普通文本保持，Overline=true仍拒绝。代码提交f687c73，fresh Release、77/77 CTest、schema、smoke、14 DSYM/BUSPCI及扫描/diff通过；新增31成功/1拒绝/10篡改检出，A0924_1回读通过且只改4处目标字符串。Genesis显示未验，AOCI入口缺失待维护，未推送。见quick/261030-jg6-pin-name-overline/261030-jg6-SUMMARY.md。
@@ -49,7 +51,7 @@ last_updated: "2026-10-30"
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
 - stdout: schemaVersion 2.0 JSON
-- Completeness: exit0表示当前已支持且不丢弃已声明活动语义的目标转换成功；只允许有界绘图近似，不能告警后丢弃电气/制造语义。尚有代码和目标表达缺口，不宣称任意DISA全面兼容
+- Completeness: exit0表示当前已支持的原生目标投影成功；GSYM不生成内部语义属性，省略的源元数据按符号明确告警，不承诺全量无损。未表达的关键电气连接/制造语义仍阻断，Netflag/Netport不得降级；GFTP语义属性合同保持。尚有代码和目标表达缺口，不宣称任意DISA全面兼容
 - Budgets: 输入默认32MiB，--max-bytes贯通核心/XML；--max-curve-segments默认4096、范围1..1048576；Bezier每次采样8M工作量；总输出256MiB
 - Exit codes: 0/1/2/3
 
@@ -66,6 +68,7 @@ last_updated: "2026-10-30"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261030-pun | 清理全部GSYM内部语义属性 | 2026-10-30 | 9e5ec9b | fresh Release/Werror、86/86及全部门禁通过；A0924删除432属性、原生AST相同；GFTP字节不变；Genesis未验，AOCI见摘要 | [261030-pun-gsym](./quick/261030-pun-gsym/) |
 | 261030-jg6 | 引脚名局部上划线兼容 | 2026-10-30 | f687c73 | fresh Release、77/77 CTest及全部门禁通过；31成功/1拒绝/10篡改检出；A0924_1源未改；Genesis未验、AOCI待办 | [261030-jg6-pin-name-overline](./quick/261030-jg6-pin-name-overline/) |
 | 261030-itu | Phantom双点划线文件级支持 | 2026-10-30 | 7eb8af6 | fresh Release、75/75 CTest及全部门禁通过；35成功/5拒绝/38篡改检出；Genesis未验、AOCI待办 | [261030-itu-phantom-line-style](./quick/261030-itu-phantom-line-style/) |
 | 261029-nyh | 高、中优先级实际语料兼容修复 | 2026-10-29 | 外部3c9bee7；本任务未提交 | 独立快照70/70及全部门禁通过；7036/7085生成及回读，新增29、零回退；10非附件阻塞及39缺附件；尾部35中断重跑通过；Genesis未验、AOCI待办 | [261029-nyh-disa](./quick/261029-nyh-disa/) |
@@ -101,7 +104,7 @@ last_updated: "2026-10-30"
 - 2026-10-14历史性能报告：`C:/Users/86177/AppData/Local/Temp/disa-perf-20261014-abc5f406/perf-final/report.json`，CLI SHA256 `221dcbb7bd5823ad67b77ad466b01bc94a200f97f9c7c822668de88f8e03c351`。4000独立栈、300椭圆的耗时/内存结论仅针对该程序及旧合同，不证明2026-10-27版本。Windows符号链接当时因权限1314跳过。
 - 历史语料验收记录：`C:/Users/86177/AppData/Local/Temp/disa-video-verified-8jc4h_kn/validation-report.json`，CLI SHA256 `6c495e5530c4836270407e76ebb4cbc11d1817a278fa456de1b2ae129a9d9107`；非本轮结果。
 
-- 输出没有完整源模型或源XML载荷；本轮新增DISA.Semantics原生property合同供集成方读取数值及对象归属，外部编辑后需重建Target绑定。148个目标格式样例只提供结构证据；Genesis界面和制造行为尚未验收，按用户补充不纳入本轮。
+- 输出没有完整源模型或源XML载荷；DISA.Semantics原生property合同现仅用于GFTP，外部编辑后需重建Target绑定。GSYM停止生成该内部属性，旧产物须从源XML重转；依赖旧GSYM元数据的消费方需要调整。148个目标格式样例只提供结构证据，Genesis界面和制造行为尚未验收。
 - 本轮必须原样执行14份DSYM/BUSPCI及扩展语料；规范保真门禁可能拒绝旧版有损成功样本，需保留精确诊断和源哈希，不能清洗源文件或沿用旧版全部成功声明。
 - Windows、UOS、银河麒麟不能用 macOS 开发证据代替真实目标机验证。
 - 历史规划资料只用于追溯，不得重新进入活动构建或发布路径。
@@ -110,4 +113,4 @@ last_updated: "2026-10-30"
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-10-30 - 完成261030-itu Phantom双点划线文件级支持；代码7eb8af6，75/75 CTest及schema/smoke/历史语料/扫描通过，未推送。Genesis实际行为、截图原文件及AOCI维护仍未验证；保留外部暂存缓存，详见quick/261030-itu-phantom-line-style/261030-itu-SUMMARY.md。
+Last activity: 2026-10-30 - 完成261030-pun GSYM内部属性清理；代码9e5ec9b，86/86 CTest及schema/smoke/历史语料/扫描通过，未推送。Genesis不可用，AOCI收尾见quick/261030-pun-gsym/261030-pun-SUMMARY.md。

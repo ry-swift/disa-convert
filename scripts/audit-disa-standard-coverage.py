@@ -22,16 +22,16 @@ RULES = {
     'Polygon2D': ('未完成', '区域、字形面洞有界分解；普通焊盘仅直边无洞子集', 'test-fidelity-readback.py'),
     'Donut': ('未完成', '区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口', 'test-embedded-fonts.py'),
     'Stroke': ('未完成', '直线、正宽点、半周内圆弧及整周内洞偏移面；开放大弧/退化内偏移/Bezier/椭圆弧仍阻断', 'test-arc-stroke.py / test-standard-blockers.py'),
-    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；匹配内嵌字形时完整参数保留且不重复排版；无字形的高级排版仍阻断', 'test-embedded-fonts.py'),
-    'FontSubsetting': ('未完成', '普通文字、属性及引脚标签按Text+FontDefinition匹配；属性值须一致；源参数与实际字形归属均回读，复杂Stroke及其它填充层仍缺口', 'test-embedded-fonts.py / test-attribute-glyphs.py'),
+    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断', 'test-embedded-fonts.py'),
+    'FontSubsetting': ('未完成', '按Text+FontDefinition匹配，属性值须一致；实际字形独立回读；GSYM源参数省略告警，GFTP保留参数及Target；复杂Stroke及其它填充层仍缺口', 'test-embedded-fonts.py / test-attribute-glyphs.py'),
     'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
-    'Symbol': ('未完成', '模式/同质性property保留；四种特殊连接用途仍阻断；不是原生模式切换验收', 'test-standard-structure.py'),
-    'SubPart': ('属性保留', '按声明顺序记录名称、Mode、Shapes及实际单元Target；不承诺目标切换/互换行为', 'test-standard-structure.py'),
+    'Symbol': ('未完成', '保留原生符号、子件、业务属性和图形；内部元数据省略告警；Netflag/Netport及其它未支持的特殊连接用途阻断', 'test-standard-structure.py'),
+    'SubPart': ('原生投影/元数据省略', '保持单元顺序和图元归属；源名称、Mode和引用清单不再写property，不承诺模式切换/互换', 'test-standard-structure.py'),
     'Pin': ('未完成', '9种电气类型、8种图形及附加属性；Ground/Terminator、混合标签定位仍缺口', 'test-standard-enums.py'),
     'SymbolShape': ('未完成', '原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断', 'test-symbol-fill.py / test-standard-enums.py'),
-    'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面，原文隐藏保留、颜色及来源绑定', 'test-embedded-fonts.py'),
-    'SymbolAttribute': ('未完成', '键值/可见性与归属property，子件及引脚支持匹配内嵌字形；键显示、重复键与部分混合定位仍阻断', 'test-standard-structure.py / test-attribute-glyphs.py'),
-    'SymbolAttachment': ('属性保留', '附件内容与Board/Mirror/KeepRatio保留并绑定占位框；缺失附件是源问题，占位显示不等于内容丢失', 'test-attachment-readback.py'),
+    'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面，保留原文与颜色；来源由源角色和原生节点独立核对，不输出Target', 'test-embedded-fonts.py'),
+    'SymbolAttribute': ('未完成', '符号业务字段、子件文字和引脚标签按角色投影；不再复制内部Key/Value/显隐元数据；键显示、重复键与部分混合定位仍阻断', 'test-standard-structure.py / test-attribute-glyphs.py'),
+    'SymbolAttachment': ('静态占位/元数据省略', '保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断', 'test-attachment-readback.py'),
     'Footprint': ('原生支持/属性保留', '多封装根及顺序、名称、引用；Mechanical原用途property保留', 'test-standard-structure.py'),
     'Pad': ('原生支持', '实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束', 'test-fidelity-readback.py'),
     'PadShape': ('未完成', '圆/矩形/直线Stroke/等距切角/直边无洞polygon；多Shape、带洞及曲边组合仍缺口', 'test-fidelity-readback.py'),
@@ -44,7 +44,7 @@ RULES = {
     'FootprintAttribute': ('未完成', '键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功', 'test-attribute-glyphs.py / test-standard-blockers.py'),
     'FootprintRegion': ('未完成', 'Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断', 'test-standard-enums.py'),
     'FootprintImage': ('未完成', '等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据', 'test-image-union.py / test-fidelity-readback.py'),
-    'ZeroDomain': ('属性保留', '容差类型、IsZero、精确数值与重复顺序；不改变既有制造/采样误差界', 'test-standard-enums.py'),
+    'ZeroDomain': ('GSYM省略/GFTP保留', 'GSYM容差元数据省略告警；GFTP保留类型、IsZero、精确数值与重复顺序；均不改变既有制造/采样误差界', 'test-standard-enums.py'),
 }
 ABSTRACT = {'EntRoot', 'Curve2D', 'Loop2D', 'Face2D', 'SymbolBase', 'FootprintBase'}
 POINTS = {'Direction2D', 'Position2D', 'Vector2Dd'}
@@ -54,7 +54,11 @@ def classify(owner, name):
     if owner in ABSTRACT: return '范围不适用', '抽象基类不作为独立输入；字段继承到具体对象后按对应行验收', 'standard_rules_test.cpp'
     if owner in POINTS: return '原生支持', '二维坐标/方向；有限数值与目标精度验证', 'test-fidelity-readback.py'
     if owner not in RULES: raise ValueError('新对象需要人工覆盖裁决: ' + owner)
-    if owner == 'SymbolShape' and name == 'FillLineWidth': return '有界近似/属性保留', '图案条带真实线宽且原值保留；Solid按源实心面表达', 'test-symbol-fill.py'
+    if owner == 'SymbolShape' and name == 'FillLineWidth': return '有界近似/元数据省略', '保留图案条带实际线宽，Solid按源实心面表达；原值不再写property并告警', 'test-symbol-fill.py'
+    if owner == 'Pin' and name == 'Attribute':
+        return '静态文字/元数据省略', '附加属性按引脚归属投影文字；源键、引用及编辑语义不再用property保存并告警', 'test-standard-structure.py / test-attribute-glyphs.py'
+    if (owner.startswith('Symbol') or owner in ('Pin', 'SubPart')) and name in ('Depth', 'Tolerance', 'PinColor', 'IsHomogeneous', 'Mode'):
+        return '元数据省略', '输入仍校验；GSYM不生成内部属性，以GSYM_METADATA_NOT_EXPORTED汇总类别数量；不宣称层叠/颜色/编辑行为已实现', 'test-standard-structure.py / test-fidelity-readback.py'
     if name in ('Depth', 'Tolerance', 'PinColor', 'IsHomogeneous', 'Mode', 'HoleTolerance') or owner == 'Pin' and name == 'Attribute':
         return '属性保留', '原值、顺序、对象归属及Target绑定；不推定消费端执行', 'test-standard-structure.py / test-fidelity-readback.py'
     if owner == 'Text2D' and name in ('Mirror', 'InvertedExpansion'):

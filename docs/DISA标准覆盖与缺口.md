@@ -2,6 +2,8 @@
 
 核对日期：2026-10-30。适用范围仅为 XML DSYM→GSYM、DFOO→GFTP。**目前仍有未完成项，不能宣称这五份标准在当前转换范围内已完整支持。** 本轮继续补齐六种填充、属性与引脚字形、圆弧Stroke和静态多面图片；合法功能被明确拒绝仍属于未完成，不计入支持率。
 
+GSYM属性清理后的合同：只输出内建字段和可表达的真实业务属性，不再生成`DISA.Semantics`内部字段，源中真实同名前缀业务属性不误删。原生图形、引脚和子件静态文字沿用已支持投影；未承载元数据按源符号以`GSYM_METADATA_NOT_EXPORTED`汇总源字段类别和数量，不承诺完整DISA语义无损。GFTP原语义属性合同保持；后文验收批次均为清理前历史证据。
+
 ## 标准清单与判定方法
 
 | 标准 | 本项目适用要求 | 范围边界 |
@@ -16,7 +18,7 @@
 
 [逐字段覆盖清单](DISA逐字段覆盖清单.md)记录每个字段的标准来源、类型/枚举、最小与最大次数、XSD default、实现条件及验证入口。它由人工审查的状态规则和 XSD 共同生成，不能用字段命中自动推定支持。生成器 `scripts/audit-disa-standard-coverage.py <PDF文本目录> --check` 可核对文档漂移；未显式声明的 default 记为“未声明”。XSD 缺省 minOccurs=1 与历史兼容行为分别记录，不机械增加必填门禁。
 
-状态采用原生支持、有界近似、属性保留、未完成、范围不适用。一个对象有成功子集但仍存在合法组合缺口时，仍列未完成。验证入口代表查证位置，不表示该文件里的每个字段组合均有成功证据。
+状态采用原生支持、有界近似、属性保留、告警省略、未完成、范围不适用。属性保留用于GFTP原合同；GSYM未原生承载的内部字段告警省略。一个对象有成功子集但仍存在合法组合缺口时，仍列未完成。验证入口代表查证位置，不表示该文件里的每个字段组合均有成功证据。
 
 ## 引用与组合约束
 
@@ -29,7 +31,7 @@
 | Text2D.FontDefinition | 指向字体定义；普通文字按支持子集投影，非默认高级参数不得静默丢弃 |
 | FontSubsetting.FontDefinition/FontShape | 字体与原文联合匹配；FontShape 引用 Face2D；单位字号、BottomLeft 基准，完整排版已在字形中，不重复应用字体样式 |
 | Text2D.InvertedExpansion | 省略或完整四项，顺序为上、右、下、左；矩形与字形集合异或，负扩展不能误作简单挖洞 |
-| Symbol.SubPart.Shapes | 指向符号角色对象；保持顺序、子件归属及模式；Name+Mode 唯一性检查保留 |
+| Symbol.SubPart.Shapes | 指向符号角色对象；保持顺序与原生子件归属，Name+Mode 唯一性检查保留；Mode元数据告警省略 |
 | Pin.PinName/PinNumber/Attribute | 各自引用 SymbolAttribute；附加属性不能冒充名称或编号，也不能提升为其它子件的父属性 |
 | SymbolShape.Shape | 遵守 4001.22 的图形引用类型；Face2D 字形成功不意味着 Polygon2D 可直接用于 SymbolShape |
 | Pad.PadStack、LayerPadShape 三角色 | 分别绑定实际栈及 Regular/Thermal/Anti 形状；不可合并制造角色或自动补正铜 |
@@ -43,29 +45,29 @@
 
 | 内容 | 解析 → 内部记录/IR → 导出 → 独立回读 | 验证 |
 | --- | --- | --- |
-| SubPart.Mode、IsHomogeneous | `disa_xml` → 结构记录 → `disa_structure_semantics`/既有隐藏 property；包含名称、模式、Shapes 顺序与实际单元 Target | `test-standard-structure.py`，真假布尔、空模式、中文模式、多子件、全部隐藏图形 |
-| Pin.Attribute | 引用解析 → PinIR 附加属性 → 自身静态文字与精确属性语义，绑定实际 pin 和文字节点 | 同上；不承诺目标编辑器的附加属性交互 |
-| NoneElectric、Mechanical | 用途原值保留并绑定当前根；NoneElectric 排除 BOM/上板，仅隐藏合成标签 | 结构及枚举测试；不改源引脚类型 |
-| SymbolAttribute | 精确键值和显式可见性进入语义 property，继续保留子件/引脚归属 | 结构篡改回读；重复键、键的可视排版仍有缺口 |
+| SubPart.Mode、IsHomogeneous | 保留输入解析、唯一性校验及原生子件归属；模式/同质声明不再进入GSYM，告警省略 | `test-standard-structure.py`；SYMBOL_STRUCTURE_STATIC说明不承诺模式切换或自动互换 |
+| Pin.Attribute | 引用解析 → PinIR 附加属性 → 所属引脚的静态文字；附加元数据不再写入GSYM | 同上；不承诺目标编辑器的附加属性交互 |
+| NoneElectric、Mechanical | NoneElectric保留非器件标记，仅隐藏合成标签，用途原值省略；Mechanical继续由GFTP property保留 | SYMBOL_NON_ELECTRIC_STATIC与原DISA_PURPOSE_PRESERVED分别说明边界；不改源引脚类型 |
+| SymbolAttribute | 父级真实业务属性、子件/引脚静态文字与原生显隐保持；不再生成额外键值及归属语义property | 结构篡改回读；重复键、键的可视排版仍有缺口 |
 | FontSubsetting | `disa_font_geometry` 按 Text+FontDefinition 匹配并采样，`disa_font_boolean` 处理多面并集与反相；不可变共享字形进入 TextEffects | `test-embedded-fonts.py`，DSYM/DFOO 双路线 |
 | 字形目标表达 | 原文为隐藏原生文字；实际面写为 GSYM 实心 polyline 或已有 Fill 层的 GFTP 区域；每片绑定源文字 | `verify_embedded_fonts.py` 从源独立构造参考边界，使用独立条带覆盖比较，不复用生产投影 |
 
-内嵌字形适用于 **SymbolText、FootprintText、SymbolAttribute、FootprintAttribute，以及引脚名称、编号和附加属性**。SymbolAttribute.Value须与匹配Text2D.Text一致，不能用另一字符串的字形替代。已覆盖九种对齐、大小字号、镜像后旋转、洞、直线及已支持圆弧Stroke、Donut、多面重叠、正负扩展异或、透明颜色、完全抵消、重复引用与跨子件复用。原生引脚名称和编号仍保留电气值；可视字形绑定所属属性和单元。反相矩形需保持有限正尺寸；退化或反向组合仍作为目标表达缺口阻断。支持非默认字距/行距、装饰线、完整合法字重等参数的前提是存在匹配的最终字形；源参数精确保留，不重复排版。
+内嵌字形适用于 **SymbolText、FootprintText、SymbolAttribute、FootprintAttribute，以及引脚名称、编号和附加属性**。SymbolAttribute.Value须与匹配Text2D.Text一致，不能用另一字符串的字形替代。已覆盖九种对齐、大小字号、镜像后旋转、洞、直线及已支持圆弧Stroke、Donut、多面重叠、正负扩展异或、透明颜色、完全抵消、重复引用与跨子件复用。原生引脚名称和编号仍保留电气值；可视字形保持所属属性和单元。反相矩形需保持有限正尺寸；退化或反向组合仍作为目标表达缺口阻断。支持非默认字距/行距、装饰线、完整合法字重等参数的前提是存在匹配的最终字形，不重复排版。GSYM保留原文和实际字形面，源参数元数据省略并告警；GFTP继续精确保留源参数。
 
 4001.22 §4.2.4 明确允许工具决定图案网格大小及间距。本项目六种样式使用世界原点对齐、间距 `max(1 mm, 4×FillLineWidth)`，与源闭合面求交；交叉条带先并集，分片不重叠，轮廓仅绘制一次。线宽、颜色、隐藏状态、样式原值及对象使用次数独立验收。
 
 圆弧Stroke支持小于等于半周的开放圆弧及严格整周，要求半线宽小于中心线半径；正负方向面积一致，完整圆环保留内洞。Bezier、椭圆弧、开放大弧或内侧偏移退化仍明确阻断。图片Source允许多个Polygon2D、Donut及已支持Stroke，按真实面并集合并、保留洞；只支持显式Mirror=false、KeepRatio=false和无旋转/倒角的等框Board。
 
-曲线在字号缩放后采样，保留 0.001 mm 绘图误差界、段数和共享 8M 工作预算；分片共享交点后再变换，避免旋转量化产生接缝。字形共享数据及投影复制另有内存预算，源参数计入既有输出预算。**既有 0.005 mm 例外仅用于常规四角等半径圆角焊盘，未推广到孔、热焊或其它形状。**
+曲线在字号缩放后采样，保留 0.001 mm 绘图误差界、段数和共享 8M 工作预算；分片共享交点后再变换，避免旋转量化产生接缝。字形共享数据及投影复制另有内存预算，GSYM原生节点与GFTP节点/语义属性均计入既有输出预算。**既有 0.005 mm 例外仅用于常规四角等半径圆角焊盘，未推广到孔、热焊或其它形状。**
 
-附件内容保存、Netport、原有子件属性、Phantom 以及直边无洞多边形焊盘保持回归。SymbolAttachment 已有内容、Board/Mirror/KeepRatio 和归属保留；当前占位框属于显示边界，不能再写成“附件数据未保存”。
+原有子件文字、Phantom以及直边无洞多边形焊盘保持原生投影。SymbolAttachment保留已有占位框，源内容及Board/Mirror/KeepRatio等内部元数据不再写入GSYM，并告警说明省略；不能把占位框解释为附件内容无损保存。Netflag/Netport在缺少原生用途表达时明确拒绝，不继续沿用旧版属性保留成功合同。
 
 ## 尚未完成的合法功能
 
 | 类别 | 具体缺口 | 继续工作的依据 |
 | --- | --- | --- |
 | 文字 | 无匹配内嵌字形的高级排版、一般字重、GSYM镜像/反相；属性值与字形不匹配；未支持的Stroke字形及填充层；退化或反向反相矩形 | 缺乏确定的字形、布局或目标填充表达，不能用近似系统字体替代 |
-| 符号连接 | DifferentialPairs、OffPageConnector、Short、Block；Ground、Terminator | 缺少可证实的等价连接表达，不降级成普通符号或其它引脚类型 |
+| 符号连接 | Netflag、Netport、DifferentialPairs、OffPageConnector、Short、Block；Ground、Terminator | 缺少可证实的等价连接表达，TARGET_SEMANTICS_UNCONFIRMED阻断，不降级成普通符号或其它引脚类型 |
 | 显示与属性 | SymbolShape.Mirror；属性键显示、混合标签独立定位/可见性、重复符号属性键归属 | 镜像表未说明轴和基准；键与混合标签布局缺少可证位置，不能凭目标默认排版补造 |
 | 几何与焊盘 | 部分Stroke偏移面、零宽点图元、多Shape焊盘、带洞/曲边多边形焊盘、一般圆角和非对称倒角、非共轴层形状 | 区域/字形几何不得机械套用到制造；需目标表达及独立整轮廓证明 |
 | 钻孔与栈 | 多孔阵列、一般圆角/切角矩形孔、纯机械孔/纯负片栈、复杂Thermal/Anti形状和部分层映射 | 4001.23表16当前限定Circle2D、Rectangle；其它任意Loop孔形不列为本版合法适用功能。无正铜不补铜，不删孔、不以外接框替代 |
@@ -75,7 +77,7 @@
 
 本轮检查本地 `video` 目录下 77 个 GPAD 原生产物：regularpad 样例为 circle/square/oval/rectangle，热焊和隔离为这些类型及 none，钻孔只有已知 type 0/1。该子集未提供多孔、任意异形孔或 regularpad none 的新证据；它不是“目标格式不支持”的证明，也不替代既有压缩归档证据。
 
-## 2026-10-30 继续补齐的最终验收
+## 2026-10-30 继续补齐的最终验收（GSYM清理前历史记录）
 
 证据目录：`C:/Users/86177/AppData/Local/Temp/disa-standard-gaps-20261030/`。从全新CMake/Ninja Release目录构建，最终CLI SHA256为`d7db300eacb2b0738a5a08c04fe7a2dfe80875213ea41fc9253488dddc6573bc`，未新增生产依赖。
 
