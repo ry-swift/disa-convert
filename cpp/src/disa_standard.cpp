@@ -3,6 +3,7 @@
 #include "disa_rectangle_geometry.hpp"
 #include "disa_source_constraints.hpp"
 #include "disa_compatibility.hpp"
+#include "disa_text_effects.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -123,6 +124,9 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       ? validate_source_constraints(doc, node, doc.nodes[node].name)
                                           : validate_disa_tolerances(doc, node);
   const auto id = disa_xml_text(doc, node, "ID").value_or("?");
+  const auto family = disa_xml_text(doc, node, "FontFamily").value_or("");
+  const bool numbered = footprint && !embedded_font && doc.nodes[node].name == "FontDefinition" &&
+      numbered_footprint_font(family);
   const auto emit = [&](std::string code, std::string message, std::size_t at) {
     out.push_back({"blocking", std::move(code),
                    "对象 " + id + ": " + message, doc.nodes[at].path});
@@ -173,8 +177,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         const auto weight = disa_xml_number(doc, parent, name);
         const auto family = disa_xml_text(doc, parent, "FontFamily").value_or("");
         // 内置字体采用线粗/字号比例；不能把比例值当成 TrueType 的数百级字重。
-        const bool stroke_ratio = (family.empty() || family == "default") &&
-            weight && *weight > 0.0 && *weight <= 0.2;
+        const bool stroke_ratio = weight && stroke_font_weight(family, *weight, footprint);
         if (!stroke_ratio && weight != 0.0 && weight != 400.0 && weight != 700.0)
           emit("TARGET_SEMANTICS_UNCONFIRMED", "目标不能通过常规/粗体等价表达此字重", child);
       }
@@ -239,18 +242,33 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       }
       else if (policy == "neutral-only" && !empty_chamfer &&
                !(embedded_font && (owner == "FontDefinition" || (owner == "Text2D" && name == "Mirror"))) &&
-               !(footprint && owner == "Text2D" && name == "Mirror")) {
+               !(footprint && owner == "Text2D" && name == "Mirror") &&
+               !(numbered && owner == "FontDefinition" && member("CharSpace|LineSpace", name))) {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false
                                                      : disa_xml_number(doc, parent, name) == 0.0;
         if (!zero) emit("TARGET_SEMANTICS_UNCONFIRMED", "非中性字段尚无保真目标表达: " + name, child);
       }
       if (owner == "FontDefinition" && name == "Width" && disa_xml_number(doc, parent, name).value_or(0) < 0)
         emit("INVALID_DISA_GEOMETRY", "字体字宽比例不得为负", child);
+      if (numbered && member("CharSpace|LineSpace", name) && disa_xml_number(doc, parent, name).value_or(0) < 0)
+        emit("INVALID_DISA_GEOMETRY", "字体间距比例不得为负", child);
     }
     if (member("Position2D|Direction2D|Vector2Dd", owner) && (counts["X"] != 1 || counts["Y"] != 1))
       emit("INVALID_DISA_GEOMETRY", "二维数值必须同时给出 X 和 Y", parent);
   };
   check(node, doc.nodes[node].name);
+  if (numbered && std::none_of(out.begin(), out.end(), [](const auto& d) { return d.severity == "blocking"; })) {
+    const auto parameters = "FontFamily=" + family + ", Width=" + disa_xml_text(doc, node, "Width").value_or("0") +
+        ", Weight=" + disa_xml_text(doc, node, "Weight").value_or("0") +
+        ", CharSpace=" + disa_xml_text(doc, node, "CharSpace").value_or("0") +
+        ", LineSpace=" + disa_xml_text(doc, node, "LineSpace").value_or("0");
+    out.push_back({"warning", "FOOTPRINT_FONT_SUBSTITUTED", "对象 " + id + ": " + parameters +
+        "；数字字体标识采用目标默认字体，保留尺寸与线粗，不承诺原字形一致", doc.nodes[node].path});
+    if (disa_xml_number(doc, node, "CharSpace").value_or(0) != 0 ||
+        disa_xml_number(doc, node, "LineSpace").value_or(0) != 0)
+      out.push_back({"warning", "FOOTPRINT_TEXT_SPACING_UNVERIFIED", "对象 " + id + ": " + parameters +
+          "；间距按比例乘字号写入原生文字块，目标软件显示尚未验证；非零行距仅支持单行", doc.nodes[node].path});
+  }
   if (doc.nodes[node].name == "Rectangle") {
     DisaSymbolRectangleRecord rectangle{};
     rectangle.width = disa_xml_number(doc, node, "Width").value_or(0);

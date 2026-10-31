@@ -3,7 +3,7 @@
 #include "gftp_exporter_helpers.hpp"
 #include "gftp_pad_shape_exporter.hpp"
 #include "gftp_semantic_bindings.hpp"
-#include "disa_text_effects.hpp"
+#include "gftp_text_blocks.hpp"
 #include "footprint_geometry.hpp"
 #include <algorithm>
 #include <cctype>
@@ -45,27 +45,6 @@ std::string gftp_line_subclass_layer_name(std::string_view layer) {
   if (layer == "F.SilkS") return "Silkscreen_Top";
   return gftp_layer_name(layer);
 }
-SExprNode gftp_effects_to_list(const FootprintTextIR& text) {
-  const double size = text.font_size > 0.0 ? text.font_size : 1.0;
-  DisaFontDefinitionRecord fallback{};
-  fallback.align = text.align;
-  const auto projected = text.effects ? text.effects : detail::project_disa_text_effects(size, &fallback);
-  const auto font = projected && projected->font ? *projected->font : TextEffects::Font{};
-  const auto dimensions = font.size.value_or(Point2D{size, size});
-  std::vector<SExprNode> fields{symbol_atom("font"),
-      list({symbol_atom("size"), number_atom(dimensions.x), number_atom(dimensions.y)}),
-      list({symbol_atom("thickness"), number_atom(font.thickness.value_or(0.15))})};
-  if (font.bold) fields.push_back(list({symbol_atom("bold"), symbol_atom(*font.bold ? "yes" : "no")}));
-  if (font.italic) fields.push_back(list({symbol_atom("italic"), symbol_atom(*font.italic ? "yes" : "no")}));
-  if (font.face) fields.push_back(list({symbol_atom("face"), string_atom(*font.face)}));
-  auto effects = list({symbol_atom("effects"), list(std::move(fields))});
-  if (projected && !projected->justify.empty()) {
-    std::vector<SExprNode> justify{symbol_atom("justify")};
-    for (const auto& align : projected->justify) justify.push_back(symbol_atom(align));
-    effects.items.push_back(list(std::move(justify)));
-  }
-  return effects;
-}
 double gftp_y(double value) { return -value; }
 std::uint64_t fnv1a64(std::string_view value, std::uint64_t seed) {
   std::uint64_t hash = seed;
@@ -98,7 +77,7 @@ void append_tstamp(std::vector<SExprNode>& items, const std::optional<std::strin
   items.push_back(list({symbol_atom("tstamp"), source_stamp_atom(*source_stamp)}));
 }
 SExprNode gftp_text_to_list(std::string kind, std::string value, const FootprintTextIR& text,
-                            int subclass, std::string subclass_name) {
+                            int subclass, std::string subclass_name, detail::GftpTextBlocks& text_blocks) {
   const std::string layer = text.layer.empty() ? "Silkscreen_Top" : gftp_layer_name(text.layer);
   std::vector<SExprNode> items{
       symbol_atom("fp_text"),
@@ -113,7 +92,7 @@ SExprNode gftp_text_to_list(std::string kind, std::string value, const Footprint
   // 原生 C0402/SOP8 gftp 的 fp_text 以直属 hide 原子控制可见性。
   if (text.hidden) items.push_back(symbol_atom("hide"));
   if (text.mirrored) items.push_back(list({symbol_atom("mirror"), number_atom(1)}));
-  items.push_back(gftp_effects_to_list(text));
+  text_blocks.append_effects(items, text);
   append_tstamp(items, text.source_stamp);
   return list(std::move(items));
 }
@@ -264,7 +243,8 @@ SExprNode gftp_pad_stack_to_list(const FootprintPadStackIR& stack) {
                                                               : list({symbol_atom("none")})})};
       // 真实 Genesis gpad 文件使用此拼写，不得改写成 thermalpad。
       if (layer.thermal_pad)
-        design.push_back(list({symbol_atom("theramlpad"), detail::gftp_pad_shape_to_node(*layer.thermal_pad, frame)}));
+        design.push_back(list({symbol_atom("theramlpad"), detail::gftp_pad_shape_to_node(*layer.thermal_pad, frame,
+            stack_export_name(stack) + ":" + layer.layer + ":thermal")}));
       if (layer.anti_pad)
         design.push_back(list({symbol_atom("antipad"), detail::gftp_pad_shape_to_node(*layer.anti_pad, frame)}));
       items.push_back(list(std::move(design)));
@@ -341,9 +321,10 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   root.push_back(list({symbol_atom("tags"), string_atom(name)}));
   const auto pad_stacks = referenced_gftp_pad_stacks(footprint);
   for (const auto& stack : pad_stacks.values) root.push_back(gftp_pad_stack_to_list(stack));
-  root.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des"));
-  root.push_back(gftp_text_to_list("value", value_text.value, value_text, 1,
-                                   "Component Value"));
+  detail::GftpTextBlocks text_blocks;
+  std::vector<SExprNode> text_nodes;
+  text_nodes.push_back(gftp_text_to_list("reference", reference_text.value, reference_text, 8, "Ref Des", text_blocks));
+  text_nodes.push_back(gftp_text_to_list("value", value_text.value, value_text, 1, "Component Value", text_blocks));
   for (const auto& attribute : footprint.attributes) {
     // 标准角色只有一个位置；其余同名属性仍作为可编辑user文字保留，不覆盖其值与样式。
     if (&attribute == reference_source || &attribute == value_source) continue;
@@ -352,8 +333,10 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
     if (text.layer.empty()) text.layer = attribute.layer;
     if (!text.source_stamp) text.source_stamp = stable_uuid("user-text|" + name + "|" + attribute.id);
     const auto value = text.value.empty() ? attribute.value : text.value;
-    root.push_back(gftp_text_to_list("user", value, text, 1, "User Text"));
+    text_nodes.push_back(gftp_text_to_list("user", value, text, 1, "User Text", text_blocks));
   }
+  text_blocks.append_settings(root);
+  for (auto& text : text_nodes) root.push_back(std::move(text));
   for (const auto& property : footprint.properties) {
     if (!property.key.empty()) root.push_back(gftp_property_to_list(property));
   }

@@ -104,11 +104,14 @@ add_library(disa_converter_core STATIC
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
   src/footprint_pad_geometry.cpp
+  src/footprint_pad_layers.cpp
+  src/footprint_thermal_geometry.cpp
   src/disa_face_geometry.cpp
   src/footprint_region_geometry.cpp
   src/footprint_image_geometry.cpp
   src/footprint_ir.cpp
   src/gftp_exporter.cpp
+  src/gftp_text_blocks.cpp
   src/gftp_region_exporter.cpp
   src/footprint_exporter.cpp
   src/converter.cpp
@@ -203,6 +206,9 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_tolerance_tests tests/tolerance_test.cpp)
   disa_converter_add_test(disa_converter_gftp_semantic_bindings_tests tests/gftp_semantic_bindings_test.cpp)
   disa_converter_add_test(disa_converter_footprint_font_tests tests/footprint_font_test.cpp)
+  disa_converter_add_test(disa_converter_footprint_numbered_font_tests tests/footprint_numbered_font_test.cpp)
+  disa_converter_add_test(disa_converter_layer_merge_tests tests/footprint_layer_merge_test.cpp)
+  disa_converter_add_test(disa_converter_thermal_geometry_tests tests/footprint_thermal_geometry_test.cpp)
   disa_converter_add_test(disa_converter_footprint_keepout_tests tests/footprint_keepout_test.cpp)
   disa_converter_add_test(disa_converter_pad_native_geometry_tests tests/pad_native_geometry_test.cpp)
   disa_converter_add_test(disa_converter_pad_approximation_tests tests/pad_approximation_test.cpp)
@@ -218,6 +224,12 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-structure.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_embedded_fonts_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-embedded-fonts.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_numbered_fonts_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-numbered-fonts.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_layer_roles_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-layer-role-merge.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_thermal_pad_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-thermal-pad-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_standard_enums_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-enums.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_symbol_fill_readback

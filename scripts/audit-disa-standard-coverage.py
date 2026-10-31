@@ -22,7 +22,7 @@ RULES = {
     'Polygon2D': ('未完成', '区域、字形面洞有界分解；普通焊盘仅直边无洞子集', 'test-fidelity-readback.py'),
     'Donut': ('未完成', '区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口', 'test-embedded-fonts.py'),
     'Stroke': ('未完成', '直线、正宽点、半周内圆弧及整周内洞偏移面；开放大弧/退化内偏移/Bezier/椭圆弧仍阻断', 'test-arc-stroke.py / test-standard-blockers.py'),
-    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断', 'test-embedded-fonts.py'),
+    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收', 'test-numbered-fonts.py / test-embedded-fonts.py'),
     'FontSubsetting': ('未完成', '按Text+FontDefinition匹配，属性值须一致；实际字形独立回读；GSYM源参数省略告警，GFTP保留参数及Target；复杂Stroke及其它填充层仍缺口', 'test-embedded-fonts.py / test-attribute-glyphs.py'),
     'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
     'Symbol': ('未完成', '保留原生符号、子件、业务属性和图形；内部元数据省略告警；Netflag/Netport及其它未支持的特殊连接用途阻断', 'test-standard-structure.py'),
@@ -34,9 +34,9 @@ RULES = {
     'SymbolAttachment': ('静态占位/元数据省略', '保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断', 'test-attachment-readback.py'),
     'Footprint': ('原生支持/属性保留', '多封装根及顺序、名称、引用；Mechanical原用途property保留', 'test-standard-structure.py'),
     'Pad': ('原生支持', '实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束', 'test-fidelity-readback.py'),
-    'PadShape': ('未完成', '圆/矩形/直线Stroke/等距切角/直边无洞polygon；多Shape、带洞及曲边组合仍缺口', 'test-fidelity-readback.py'),
-    'PadStack': ('未完成', '类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口', 'test-standard-enums.py'),
-    'LayerPadShape': ('未完成', '既有层的Regular/Thermal/Anti三角色；其它制造层和复杂负片仍缺目标证据', 'test-fidelity-readback.py'),
+    'PadShape': ('未完成', '既有原生形状及直边polygon；热焊无洞分离直线/圆弧多片告警兼容，保留连接桥；常规多Shape、内洞及交叠仍缺口，目标导入未验', 'test-thermal-pad-readback.py / test-fidelity-readback.py'),
+    'PadStack': ('未完成', '类型property与物理孔铜分开；单层纯负片告警兼容；非共轴、多孔及全栈无正铜仍缺口', 'test-layer-role-merge.py / test-standard-enums.py'),
+    'LayerPadShape': ('未完成', '同源层互补三角色合并，同角色异引用拒绝；热焊多片及纯负片层告警兼容；其它制造层/复杂Anti仍缺口，目标导入未验', 'test-layer-role-merge.py / test-thermal-pad-readback.py'),
     'Drill': ('未完成', '正文表16限定Circle2D/Rectangle；单圆孔、长圆槽、直角矩形孔已支持，多孔及一般倒角孔仍阻断', 'test-fidelity-readback.py / test-standard-blockers.py'),
     'DrillFigure': ('属性保留', '12枚举、字符、宽高按孔栈归属保留；不作为孔的制造几何', 'test-standard-enums.py'),
     'FootprintLine': ('原生支持/有界近似', '原生或采样曲线，保留层、线宽及闭合身份', 'test-fidelity-readback.py'),
@@ -113,7 +113,7 @@ def main():
     if roots != set(re.findall(r'\{(22|23), "([^"]+)"\}', runtime)) or len(roots) != 45:
         raise ValueError('XSD与运行时45根声明不一致')
     lines = ['# DISA 2025 逐字段覆盖清单', '',
-             '由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-30人工语义审查。211行与三份正式XSD交叉核对。', '',
+             '由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-31人工语义审查。211行与三份正式XSD交叉核对。', '',
              '本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1仅记作证据，不机械应用为历史输入门禁。正文/组合约束及最终验收见[标准覆盖说明](DISA标准覆盖与缺口.md)。', '',
              '| 标准部分 | 对象.字段 | 类型/枚举 | XSD最小..最大 / default | 状态 | 条件、组合与缺口 | 现有验证入口 |',
              '| --- | --- | --- | --- | --- | --- | --- |']

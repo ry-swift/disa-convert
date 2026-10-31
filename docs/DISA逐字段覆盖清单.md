@@ -1,6 +1,6 @@
 # DISA 2025 逐字段覆盖清单
 
-由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-30人工语义审查。211行与三份正式XSD交叉核对。
+由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-31人工语义审查。211行与三份正式XSD交叉核对。
 
 本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1仅记作证据，不机械应用为历史输入门禁。正文/组合约束及最终验收见[标准覆盖说明](DISA标准覆盖与缺口.md)。
 
@@ -46,17 +46,17 @@
 | 11/22/23 | `EllipticArc2D.StartAngle` | xs:double | 1..1 / 未声明 | 有界近似 | 有向椭圆弧、整周与连续性验证 | `test-graphic-readback.py` |
 | 11/22/23 | `EntRoot.ID` | xs:ID | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 11/22/23 | `Face2D.ID` | xs:ID | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
-| 11/22/23 | `FontDefinition.Align` | CenterRight, TopLeft, TopCenter, BottomLeft, TopRight, BottomCenter, BottomRight, CenterLeft, Center | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.CharSpace` | xs:double | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.FontFamily` | xs:string | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.Italic` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.LineSpace` | xs:double | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.Overline` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.Strikenout` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.Underline` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.Weight` | xs:float | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
-| 11/22/23 | `FontDefinition.Width` | xs:float | 0..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；匹配内嵌字形不重复排版；GSYM保留实际字形，源参数省略告警，GFTP参数仍用property保留；无字形的高级排版仍阻断 | `test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Align` | CenterRight, TopLeft, TopCenter, BottomLeft, TopRight, BottomCenter, BottomRight, CenterLeft, Center | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.CharSpace` | xs:double | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.FontFamily` | xs:string | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Italic` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.LineSpace` | xs:double | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Overline` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Strikenout` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Underline` | xs:boolean | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Weight` | xs:float | 1..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
+| 11/22/23 | `FontDefinition.Width` | xs:float | 0..1 / 未声明 | 未完成 | 普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收 | `test-numbered-fonts.py / test-embedded-fonts.py` |
 | 11/22/23 | `FontSubsetting.FontDefinition` | xs:IDREF | 1..1 / 未声明 | 未完成 | 按Text+FontDefinition匹配，属性值须一致；实际字形独立回读；GSYM源参数省略告警，GFTP保留参数及Target；复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
 | 11/22/23 | `FontSubsetting.FontShape` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | 按Text+FontDefinition匹配，属性值须一致；实际字形独立回读；GSYM源参数省略告警，GFTP保留参数及Target；复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
 | 11/22/23 | `FontSubsetting.Height` | xs:double | 1..1 / 未声明 | 未完成 | 按Text+FontDefinition匹配，属性值须一致；实际字形独立回读；GSYM源参数省略告警，GFTP保留参数及Target；复杂Stroke及其它填充层仍缺口 | `test-embedded-fonts.py / test-attribute-glyphs.py` |
@@ -102,10 +102,10 @@
 | 23 | `FootprintText.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口 | `test-embedded-fonts.py` |
 | 23 | `FootprintText.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口 | `test-embedded-fonts.py` |
 | 23 | `FootprintText.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口 | `test-embedded-fonts.py` |
-| 23 | `LayerPadShape.AntiPad` | xs:IDREF | 0..1 / 未声明 | 未完成 | 既有层的Regular/Thermal/Anti三角色；其它制造层和复杂负片仍缺目标证据 | `test-fidelity-readback.py` |
-| 23 | `LayerPadShape.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 既有层的Regular/Thermal/Anti三角色；其它制造层和复杂负片仍缺目标证据 | `test-fidelity-readback.py` |
-| 23 | `LayerPadShape.RegularPad` | xs:IDREF | 0..1 / 未声明 | 未完成 | 既有层的Regular/Thermal/Anti三角色；其它制造层和复杂负片仍缺目标证据 | `test-fidelity-readback.py` |
-| 23 | `LayerPadShape.ThermalPad` | xs:IDREF | 0..1 / 未声明 | 未完成 | 既有层的Regular/Thermal/Anti三角色；其它制造层和复杂负片仍缺目标证据 | `test-fidelity-readback.py` |
+| 23 | `LayerPadShape.AntiPad` | xs:IDREF | 0..1 / 未声明 | 未完成 | 同源层互补三角色合并，同角色异引用拒绝；热焊多片及纯负片层告警兼容；其它制造层/复杂Anti仍缺口，目标导入未验 | `test-layer-role-merge.py / test-thermal-pad-readback.py` |
+| 23 | `LayerPadShape.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 同源层互补三角色合并，同角色异引用拒绝；热焊多片及纯负片层告警兼容；其它制造层/复杂Anti仍缺口，目标导入未验 | `test-layer-role-merge.py / test-thermal-pad-readback.py` |
+| 23 | `LayerPadShape.RegularPad` | xs:IDREF | 0..1 / 未声明 | 未完成 | 同源层互补三角色合并，同角色异引用拒绝；热焊多片及纯负片层告警兼容；其它制造层/复杂Anti仍缺口，目标导入未验 | `test-layer-role-merge.py / test-thermal-pad-readback.py` |
+| 23 | `LayerPadShape.ThermalPad` | xs:IDREF | 0..1 / 未声明 | 未完成 | 同源层互补三角色合并，同角色异引用拒绝；热焊多片及纯负片层告警兼容；其它制造层/复杂Anti仍缺口，目标导入未验 | `test-layer-role-merge.py / test-thermal-pad-readback.py` |
 | 11/22/23 | `LineSegment2D.EndPoint` | Position2D | 1..1 / 未声明 | 未完成 | 非零线段原生；正宽点笔画为圆盘，零宽点仍缺表达 | `test-fidelity-readback.py` |
 | 11/22/23 | `LineSegment2D.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 非零线段原生；正宽点笔画为圆盘，零宽点仍缺表达 | `test-fidelity-readback.py` |
 | 11/22/23 | `LineSegment2D.StartPoint` | Position2D | 1..1 / 未声明 | 未完成 | 非零线段原生；正宽点笔画为圆盘，零宽点仍缺表达 | `test-fidelity-readback.py` |
@@ -121,14 +121,14 @@
 | 23 | `Pad.PadNumber` | xs:string | 1..1 / 未声明 | 原生支持 | 实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束 | `test-fidelity-readback.py` |
 | 23 | `Pad.PadStack` | xs:IDREF | 1..1 / 未声明 | 原生支持 | 实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束 | `test-fidelity-readback.py` |
 | 23 | `Pad.Rotation` | xs:double | 1..1 / 未声明 | 原生支持 | 实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束 | `test-fidelity-readback.py` |
-| 23 | `PadShape.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 圆/矩形/直线Stroke/等距切角/直边无洞polygon；多Shape、带洞及曲边组合仍缺口 | `test-fidelity-readback.py` |
-| 23 | `PadShape.Shape` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | 圆/矩形/直线Stroke/等距切角/直边无洞polygon；多Shape、带洞及曲边组合仍缺口 | `test-fidelity-readback.py` |
+| 23 | `PadShape.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 既有原生形状及直边polygon；热焊无洞分离直线/圆弧多片告警兼容，保留连接桥；常规多Shape、内洞及交叠仍缺口，目标导入未验 | `test-thermal-pad-readback.py / test-fidelity-readback.py` |
+| 23 | `PadShape.Shape` | xs:IDREF | 1..unbounded / 未声明 | 未完成 | 既有原生形状及直边polygon；热焊无洞分离直线/圆弧多片告警兼容，保留连接桥；常规多Shape、内洞及交叠仍缺口，目标导入未验 | `test-thermal-pad-readback.py / test-fidelity-readback.py` |
 | 23 | `PadShape.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 23 | `PadStack.Drill` | Drill | 0..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口 | `test-standard-enums.py` |
-| 23 | `PadStack.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口 | `test-standard-enums.py` |
-| 23 | `PadStack.LayerPadShape` | LayerPadShape | 1..unbounded / 未声明 | 未完成 | 类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口 | `test-standard-enums.py` |
-| 23 | `PadStack.Name` | xs:string | 1..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口 | `test-standard-enums.py` |
-| 23 | `PadStack.PadStackType` | ThroughPad, Fiducial, MountingHole, MechanicalHole, ToolingHole, SMDPad, MicroVia, BlindBuriedVia, SlotHole, TestPoint, Via | 1..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；非共轴、多孔、无正铜或纯负片栈仍缺口 | `test-standard-enums.py` |
+| 23 | `PadStack.Drill` | Drill | 0..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；单层纯负片告警兼容；非共轴、多孔及全栈无正铜仍缺口 | `test-layer-role-merge.py / test-standard-enums.py` |
+| 23 | `PadStack.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；单层纯负片告警兼容；非共轴、多孔及全栈无正铜仍缺口 | `test-layer-role-merge.py / test-standard-enums.py` |
+| 23 | `PadStack.LayerPadShape` | LayerPadShape | 1..unbounded / 未声明 | 未完成 | 类型property与物理孔铜分开；单层纯负片告警兼容；非共轴、多孔及全栈无正铜仍缺口 | `test-layer-role-merge.py / test-standard-enums.py` |
+| 23 | `PadStack.Name` | xs:string | 1..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；单层纯负片告警兼容；非共轴、多孔及全栈无正铜仍缺口 | `test-layer-role-merge.py / test-standard-enums.py` |
+| 23 | `PadStack.PadStackType` | ThroughPad, Fiducial, MountingHole, MechanicalHole, ToolingHole, SMDPad, MicroVia, BlindBuriedVia, SlotHole, TestPoint, Via | 1..1 / 未声明 | 未完成 | 类型property与物理孔铜分开；单层纯负片告警兼容；非共轴、多孔及全栈无正铜仍缺口 | `test-layer-role-merge.py / test-standard-enums.py` |
 | 23 | `PadStack.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 22 | `Pin.Attribute` | xs:IDREF | 0..unbounded / 未声明 | 静态文字/元数据省略 | 附加属性按引脚归属投影文字；源键、引用及编辑语义不再用property保存并告警 | `test-standard-structure.py / test-attribute-glyphs.py` |
 | 22 | `Pin.Depth` | xs:double | 1..1 / 未声明 | 元数据省略 | 输入仍校验；GSYM不生成内部属性，以GSYM_METADATA_NOT_EXPORTED汇总类别数量；不宣称层叠/颜色/编辑行为已实现 | `test-standard-structure.py / test-fidelity-readback.py` |

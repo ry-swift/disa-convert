@@ -46,6 +46,7 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
                std::min(std::round(shape.size.x * 1000000.0), std::round(shape.size.y * 1000000.0));
   };
   const auto valid_outline = [&](const auto& shape) {
+    if (!shape.contours.empty()) return false;
     if (shape.shape != "custom") return shape.outline.empty();
     return shape.rotation == 0 && shape.outline.size() >= 4 &&
         std::all_of(shape.outline.begin(), shape.outline.end(), raw_point);
@@ -79,15 +80,25 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
           ((stack.shape == "chamferedrect" || stack.shape == "custom") && stack.layer_shapes.empty())) return true;
       for (const auto& layer : stack.layers) if (!supported_layer(layer)) return true;
       for (const auto& layer : stack.layer_shapes) {
+        if (!layer.regular_present && !layer.thermal_pad && !layer.anti_pad) return true;
         if (!supported_layer(layer.layer) ||
             (layer.regular_present && (!supported_shape(layer.shape) || !shape_size(layer.shape, layer.size) ||
                                        !raw_point(layer.offset) || !std::isfinite(layer.rotation) ||
                                        !valid_chamfer(layer) || !valid_outline(layer) || !valid_approximation(layer)))) return true;
         for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
-          if (*negative && (!copper_layer(layer.layer) || !supported_shape((*negative)->shape) || (*negative)->shape == "custom" ||
-              !shape_size((*negative)->shape, (*negative)->size) || !raw_point((*negative)->offset) ||
-              !std::isfinite((*negative)->rotation) || !valid_chamfer(**negative) || !valid_outline(**negative) ||
-              (*negative)->approximation_error_mm != 0)) return true;
+          if (*negative) {
+            const auto& shape = **negative;
+            if (!copper_layer(layer.layer) || !supported_shape(shape.shape) ||
+                !shape_size(shape.shape, shape.size) || !raw_point(shape.offset) ||
+                !std::isfinite(shape.rotation) || !valid_chamfer(shape)) return true;
+            if (shape.shape == "custom") {
+              if (negative != &layer.thermal_pad || !shape.outline.empty() || shape.contours.empty() ||
+                  shape.rotation != 0 || !std::isfinite(shape.approximation_error_mm) ||
+                  shape.approximation_error_mm < 0 || shape.approximation_error_mm > 0.00035) return true;
+              for (const auto& ring : shape.contours)
+                if (ring.size() < 4 || !std::all_of(ring.begin(), ring.end(), raw_point)) return true;
+            } else if (!valid_outline(shape) || shape.approximation_error_mm != 0) return true;
+          }
       }
       if (stack.layer_shapes.empty() && (stack.layers.empty() || !shape_size(stack.shape, stack.size))) return true;
       const bool requires_drill = stack.type == "through-pin" || stack.type == "thru_hole" ||
@@ -196,9 +207,9 @@ GftpExportResult export_gftp(const FootprintPackageIR& package, bool trailing_ne
       }
       for (const auto& layer : stack.layer_shapes) {
         if (!layer.regular_present) {
-          result.diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-              "无常规形状的负片层尚缺 GFTP 原生样例，不能假定 regularpad none 等价"));
-          return result;
+          result.diagnostics.push_back({"warning", "FOOTPRINT_NEGATIVE_LAYER_COMPATIBILITY",
+              "焊盘栈 " + stack.id + " 的 " + layer.layer +
+                  " 仅含负片，以 regularpad none 保留空正铜及独立负片；Genesis 导入未验证", "export"});
         }
       }
     }

@@ -29,12 +29,13 @@ GSYM属性清理后的合同：只输出内建字段和可表达的真实业务�
 | Polygon2D.Outline/Hole | 轮廓与洞角色独立；验证连续性、闭合、绕向、自交、洞包含和接触；不得填洞 |
 | Circle2D.Radius | 4001.11 附录 A.3.3.4 表 A.11 明确大于 0；零/负半径按非法源处理，不能与合法零尺寸矩形的目标点表达缺口混淆 |
 | Text2D.FontDefinition | 指向字体定义；普通文字按支持子集投影，非默认高级参数不得静默丢弃 |
+| DFOO数字FontDefinition | 默认字体替代并告警；正比例字重小于1，字宽/字距/行距按实际字号写原生文字块；非零行距多行仍阻断，目标字体与显示未验收 |
 | FontSubsetting.FontDefinition/FontShape | 字体与原文联合匹配；FontShape 引用 Face2D；单位字号、BottomLeft 基准，完整排版已在字形中，不重复应用字体样式 |
 | Text2D.InvertedExpansion | 省略或完整四项，顺序为上、右、下、左；矩形与字形集合异或，负扩展不能误作简单挖洞 |
 | Symbol.SubPart.Shapes | 指向符号角色对象；保持顺序与原生子件归属，Name+Mode 唯一性检查保留；Mode元数据告警省略 |
 | Pin.PinName/PinNumber/Attribute | 各自引用 SymbolAttribute；附加属性不能冒充名称或编号，也不能提升为其它子件的父属性 |
 | SymbolShape.Shape | 遵守 4001.22 的图形引用类型；Face2D 字形成功不意味着 Polygon2D 可直接用于 SymbolShape |
-| Pad.PadStack、LayerPadShape 三角色 | 分别绑定实际栈及 Regular/Thermal/Anti 形状；不可合并制造角色或自动补正铜 |
+| Pad.PadStack、LayerPadShape 三角色 | 同源层的分条声明合并互补角色，同角色异引用拒绝；保持Regular/Thermal/Anti独立归属，不补造正铜；纯负片层及分片热焊按用户授权兼容并告警 |
 | Drill.HoleShape/DrillArray | 孔轮廓、每个位置及金属化必须等价；当前仅已取证单孔子集，合法多孔继续阻断 |
 | FootprintRegion.Shape/Layer | 面、洞、层及全部规则保持；Fill/Keepout 需要已知的真实目标层表达 |
 | FootprintImage.Source/Board | Source 为 Face2D，Board 为 Rectangle；静态多源并集的等框子集已实现，一般比例/镜像变换仍未完成 |
@@ -69,8 +70,8 @@ GSYM属性清理后的合同：只输出内建字段和可表达的真实业务�
 | 文字 | 无匹配内嵌字形的高级排版、一般字重、GSYM镜像/反相；属性值与字形不匹配；未支持的Stroke字形及填充层；退化或反向反相矩形 | 缺乏确定的字形、布局或目标填充表达，不能用近似系统字体替代 |
 | 符号连接 | Netflag、Netport、DifferentialPairs、OffPageConnector、Short、Block；Ground、Terminator | 缺少可证实的等价连接表达，TARGET_SEMANTICS_UNCONFIRMED阻断，不降级成普通符号或其它引脚类型 |
 | 显示与属性 | SymbolShape.Mirror；属性键显示、混合标签独立定位/可见性、重复符号属性键归属 | 镜像表未说明轴和基准；键与混合标签布局缺少可证位置，不能凭目标默认排版补造 |
-| 几何与焊盘 | 部分Stroke偏移面、零宽点图元、多Shape焊盘、带洞/曲边多边形焊盘、一般圆角和非对称倒角、非共轴层形状 | 区域/字形几何不得机械套用到制造；需目标表达及独立整轮廓证明 |
-| 钻孔与栈 | 多孔阵列、一般圆角/切角矩形孔、纯机械孔/纯负片栈、复杂Thermal/Anti形状和部分层映射 | 4001.23表16当前限定Circle2D、Rectangle；其它任意Loop孔形不列为本版合法适用功能。无正铜不补铜，不删孔、不以外接框替代 |
+| 几何与焊盘 | 部分Stroke偏移面、零宽点图元、常规多Shape焊盘、带洞/一般曲边多边形焊盘、一般圆角和非对称倒角、非共轴层形状 | 热焊的无洞分离直线/圆弧轮廓另有兼容路径，保留所有片与连接桥；目标导入仍待验证 |
+| 钻孔与栈 | 多孔阵列、一般圆角/切角矩形孔、全栈无正铜的纯机械孔/纯负片栈、内洞/交叠热焊和复杂Anti形状及部分层映射 | 单层无正铜已告警兼容但不补铜；4001.23表16孔仍限Circle2D、Rectangle；不删孔、不以外接框替代 |
 | 区域与图片 | 未映射层Fill/Keepout；FootprintImage Mirror、KeepRatio及一般Board变换 | 层行为和图片变换约定尚未证明，不重复或猜测变换 |
 
 `FootprintAttribute.KeyVisible=true`现与符号属性一致，报`TARGET_SEMANTICS_UNCONFIRMED`。旧版只保存该声明但没有绘制键名，不能继续算作显示等价。原始语料中4份文件含此声明，需作为合法功能缺口单列，不能归为源错误。

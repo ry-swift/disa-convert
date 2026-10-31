@@ -1,6 +1,7 @@
 """从源几何独立核对焊盘全局轮廓；允许等价的栈锚点与局部角重基准。"""
 import math
 from verify_rectangle_geometry import rectangle_parameters
+from verify_pad_layer_roles import merged_layer_roles
 
 
 COPPER = {"TopLayer": ("BEGIN LAYER",), "BottomLayer": ("END LAYER",),
@@ -188,6 +189,9 @@ def contour_error(actual_kind, actual_size, actual_angle, source_kind, source_si
 
 
 def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
+    if expected[0] == "thermal_custom":
+        from verify_thermal_pad import compare_thermal
+        return compare_thermal(actual, expected[1], target_at, source_at)
     if actual[0] == "custom" or expected[0] == "custom":
         from verify_polygon_pad import compare_polygon
         compare_polygon(actual, expected, target_at, source_at)
@@ -234,27 +238,32 @@ def layer_pairs(source_stack, native_stack, objects):
         if one(node, "mappedname", 2)[1] != mapped_name:
             raise ValueError("制造映射层名称被改变")
     expected_layers, expected_masks, result = set(), set(), []
-    for layer in source_stack.findall("LayerPadShape"):
-        name = layer.findtext("Layer", "").strip()
+    for name, source_roles in merged_layer_roles(source_stack, ROLES, COPPER):
         native = [native_layers.get(key) for key in COPPER.get(name, ())]
         if name in COPPER:
             expected_layers.update(COPPER[name])
         elif name in MASK:
+            if any(role != "RegularPad" for role in source_roles):
+                raise ValueError("非铜层热焊或隔离角色尚无独立回读映射")
             native = [masks.get(MASK[name])]
         else:
             raise ValueError("源制造层没有独立回读映射")
         expected_roles = set()
         empty_paste = False
         for source_role, target_role in ROLES.items():
-            ref = layer.findtext(source_role, "").strip()
+            ref = source_roles.get(source_role, "")
             if not ref:
                 continue
             shape = objects[ref]
             geometries = shape.findall("Shape")
-            if len(geometries) != 1:
+            if source_role == "ThermalPad" and geometries and all(objects[(g.text or "").strip()].tag == "Polygon2D" for g in geometries):
+                from verify_thermal_pad import source_thermal
+                expected = ("thermal_custom", source_thermal(shape, objects), (0, 0), 0)
+            elif len(geometries) != 1:
                 raise ValueError("独立回读尚未实现复合焊盘")
-            geometry = objects[(geometries[0].text or "").strip()]
-            expected = source_shape(geometry, objects, source_role == "RegularPad")
+            else:
+                geometry = objects[(geometries[0].text or "").strip()]
+                expected = source_shape(geometry, objects, source_role == "RegularPad")
             if expected[0] != "custom" and name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
                 empty_paste = True
                 continue
@@ -271,6 +280,10 @@ def layer_pairs(source_stack, native_stack, objects):
                 if native_layer is None:
                     raise ValueError("铜层丢失")
                 roles = {key for key in ROLES.values() if children(native_layer, key)}
+                if "regularpad" not in expected_roles:
+                    if one(native_layer, "regularpad") != ["regularpad", ["none"]]:
+                        raise ValueError("无常规焊盘的源层被增加正片形状")
+                    roles.remove("regularpad")
                 if roles != expected_roles:
                     raise ValueError("制造层正负片角色被增加或删除")
         elif empty_paste and masks.get(MASK[name]) is not None:

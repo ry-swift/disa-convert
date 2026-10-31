@@ -151,8 +151,9 @@ void preserves_negative_shapes_and_multiple_layers() {
   require(!negative_layer.regular_present && negative_layer.thermal_pad && negative_layer.anti_pad,
           "IR必须保留纯负片层的真实定义");
   const auto no_regular = export_gftp(optional_source.ir);
-  require(!no_regular.ok && no_regular.diagnostics.front().code == "TARGET_SEMANTICS_UNCONFIRMED",
-          "尚缺原生regularpad none样例时不得凭类推成功");
+  require(no_regular.ok && std::any_of(no_regular.diagnostics.begin(), no_regular.diagnostics.end(), [](const auto& d) {
+    return d.severity == "warning" && d.code == "FOOTPRINT_NEGATIVE_LAYER_COMPATIBILITY";
+  }), "用户授权的纯负片层兼容必须告警且不得补造正铜");
 }
 
 void rejects_lossy_holes() {

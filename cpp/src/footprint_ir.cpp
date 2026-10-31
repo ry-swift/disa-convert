@@ -1,5 +1,7 @@
 #include "disa_converter/footprint.hpp"
 #include "footprint_geometry.hpp"
+#include "footprint_pad_layers.hpp"
+#include "footprint_thermal_geometry.hpp"
 #include "footprint_region_geometry.hpp"
 #include "footprint_image_geometry.hpp"
 #include "disa_geometry.hpp"
@@ -123,6 +125,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
   const auto attributes = by_id(records.attributes);
   const auto lines = by_id(records.lines);
   const auto fonts = by_id(records.fonts);
+  const auto polygons = by_id(records.polygons);
 
   FootprintPackageIR package;
   for (std::size_t footprint_index = 0; footprint_index < records.footprints.size(); ++footprint_index) {
@@ -159,21 +162,31 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                                        "$.PadStack." + stack->second->id));
         continue;
       }
-      for (const auto& layer_shape : stack->second->layer_pad_shapes) {
-        const auto projection = [&](const std::string& reference, bool approximate = false) -> std::optional<FootprintPadShapeIR> {
+      const auto merged_layers = detail::merge_disa_pad_layer_roles(*stack->second, diagnostics);
+      if (!merged_layers) continue;
+      for (const auto& layer_shape : *merged_layers) {
+        const auto projection = [&](const std::string& reference, bool approximate = false,
+                                    bool thermal = false) -> std::optional<FootprintPadShapeIR> {
           if (reference.empty()) return std::nullopt;
           const auto shape = pad_shapes.find(reference);
-          if (shape != pad_shapes.end())
+          if (shape != pad_shapes.end()) {
+            const bool polygon_only = !shape->second->shapes.empty() && std::all_of(
+                shape->second->shapes.begin(), shape->second->shapes.end(), [&](const auto& id) {
+                  return polygons.find(id) != polygons.end();
+                });
+            if (thermal && polygon_only)
+              return detail::project_thermal_pad_shape(*shape->second, records, curve_maps, diagnostics);
             return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, records, diagnostics, approximate);
+          }
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE", "焊盘形状引用不存在: " + reference,
                                          "$.PadStack." + stack->second->id));
           return std::nullopt;
         };
         const auto regular = projection(layer_shape.regular_pad, true);
-        const auto thermal = projection(layer_shape.thermal_pad);
+        const auto thermal = projection(layer_shape.thermal_pad, false, true);
         const auto anti = projection(layer_shape.anti_pad);
-        if ((thermal && thermal->shape == "custom") || (anti && anti->shape == "custom")) {
-          diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "多边形热焊或隔离负片尚缺原生样例",
+        if (anti && anti->shape == "custom") {
+          diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "多边形隔离负片尚未支持",
                                          "$.PadStack." + stack->second->id + ".LayerPadShape"));
           continue;
         }
@@ -317,8 +330,16 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                 glyph.source_type = attr->second->source_type;
                 footprint.keepouts.push_back(std::move(glyph));
               }
-            } else text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
-                text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only);
+            } else {
+              if (definition && detail::numbered_footprint_font(definition->font_family) &&
+                  definition->line_space.value_or(0) != 0 && text.value.find_first_of("\r\n") != text.value.npos) {
+                diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
+                    "数字字体的非零行距尚未校准多行排版", "$.Text2D." + text.id));
+                continue;
+              }
+              text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
+                  text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only, true);
+            }
             if (text.font_size > 0 && text.effects && text.effects->font) {
               const auto& font_style = *text.effects->font;
               const bool collapsed = (font_style.size && (quantize_s_expr_decimal(font_style.size->x) == 0 ||

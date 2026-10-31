@@ -1,5 +1,6 @@
 """独立比较符号及封装文本的源字体与原生 effects，不调用生产投影。"""
 import math
+from verify_numbered_fonts import numbered_family, read_text_blocks, verify_numbered_style
 
 
 def _children(node, key):
@@ -75,13 +76,15 @@ def _verify_color(font, role):
         raise ValueError("全透明文字被改成目标主题色哨兵")
 
 
-def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=False):
+def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=False, blocks=None):
     effects = _children(actual, "effects")
     if footprint and effects and "hide" in effects[0]:
         raise ValueError("封装文字 hide 必须放在 fp_text 直属位置")
     actual_hidden = "hide" in actual if footprint else bool(effects and "hide" in effects[0])
     from verify_embedded_fonts import subset_for
     if subset_for(text, objects) is not None:
+        if footprint and (_children(actual, 'textblk') or _children(_text_style(actual), 'line_spacing')):
+            raise ValueError('内嵌字形不得重复应用数字字体排版')
         if actual[0] in ('name', 'number'):
             return  # 引脚原生标签由符号级显示开关隐藏，逐单元检查负责核对该开关。
         if not actual_hidden:
@@ -130,13 +133,16 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     elif actual_size:
         raise ValueError("源未声明的字号被改成了显式尺寸")
     family = definition.findtext("FontFamily", "") if definition is not None else ""
-    expected_face = family if family not in ("", "default") else None
+    numbered = footprint and numbered_family(family)
+    if numbered and declared_size is None:
+        raise ValueError('数字字体文字块缺少明确字号')
+    expected_face = family if family not in ("", "default") and not numbered else None
     faces = _children(font, "face")
     if (faces and (len(faces) != 1 or faces[0] != ["face", expected_face])) or (not faces and expected_face):
         raise ValueError("文字字体名称被改变或使用了假默认字体")
     italic = definition is not None and definition.findtext("Italic", "false").strip() in ("true", "1")
     weight = float(definition.findtext("Weight", "0")) if definition is not None else 0
-    fractional = family in ("", "default") and 0 < weight <= 0.2
+    fractional = (family in ("", "default") and 0 < weight <= 0.2) or (numbered and 0 < weight < 1)
     if not math.isfinite(weight) or (weight not in (0, 400, 700) and not fractional):
         raise ValueError("源字体字重不在当前可投影范围")
     if fractional and declared_size is None:
@@ -162,8 +168,13 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
             raise ValueError('可见或未明确隐藏的文字笔画不能量化为零')
     elif thickness:
         raise ValueError("非比例字体被增加笔画线粗")
+    if numbered:
+        verify_numbered_style(actual, font, definition, text, size, width, expected, blocks or {},
+                              _hidden_dimensions_allowed(text, objects, actual_hidden))
+    elif _children(actual, 'textblk') or _children(font, 'line_spacing'):
+        raise ValueError('非数字字体被增加了文字块或间距')
     if definition is not None:
-        if any(float(definition.findtext(field, "0")) != 0 for field in ("CharSpace", "LineSpace")) or any(
+        if (not numbered and any(float(definition.findtext(field, "0")) != 0 for field in ("CharSpace", "LineSpace"))) or any(
                 definition.findtext(field, "false").strip() not in ("false", "0") for field in ("Overline", "Strikenout", "Underline")):
             raise ValueError("源文字包含当前尚无等价投影的间距或装饰")
 
@@ -248,6 +259,7 @@ def footprint_text_roles(footprint, objects):
 
 
 def verify_footprint_text_styles(tree, footprint, objects):
+    blocks = read_text_blocks(tree)
     texts = list(_children(tree, "fp_text"))
     roles = footprint_text_roles(footprint, objects)
     layers = {"TopSilkscreenLayer": "Silkscreen_Top", "BottomSilkscreenLayer": "Silkscreen_Bottom",
@@ -270,7 +282,7 @@ def verify_footprint_text_styles(tree, footprint, objects):
                                       for a, b, tolerance in zip(at[1:], (x, -y, angle), (0.0000011, 0.0000011, 0.00011))):
                 continue
             try:
-                _verify_text_style(actual, text, source, objects, hidden=hidden, footprint=True)
+                _verify_text_style(actual, text, source, objects, hidden=hidden, footprint=True, blocks=blocks)
             except ValueError:
                 continue
             matched = actual

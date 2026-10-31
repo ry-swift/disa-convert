@@ -107,6 +107,9 @@ struct TextEffects {
     std::optional<std::string> face;
     std::optional<double> thickness;
     std::vector<double> color;
+    // 仅封装数字字体兼容路径使用；原始比例已按实际字号转换为毫米。
+    std::optional<double> char_space_mm;
+    std::optional<double> line_space_mm;
   };
 
   std::optional<Font> font;

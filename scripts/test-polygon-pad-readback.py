@@ -92,7 +92,11 @@ def execute(cli, directory):
     curved = source().replace('<Outline>c0</Outline>', '<Outline>circle</Outline>')
     run('curved', curved.replace('</root>', '<Circle2D><ID>circle</ID><Radius>1</Radius></Circle2D></root>'), False)
     for role in ('ThermalPad', 'AntiPad'):
-        run(role, source().replace('<RegularPad>s0</RegularPad>', f'<RegularPad>s0</RegularPad><{role}>s0</{role}>'), False)
+        run(role, source().replace('<RegularPad>s0</RegularPad>', f'<RegularPad>s0</RegularPad><{role}>s0</{role}>'),
+            role == 'ThermalPad')
+        if role == 'ThermalPad':
+            assert any(d['code'] == 'FOOTPRINT_THERMAL_COMPATIBILITY' and d['severity'] == 'warning'
+                       for d in rows[-1]['diagnostics'])
     run('budget', source(), False, ('--max-curve-segments', '3'))
 
     tree = read_tree(out)

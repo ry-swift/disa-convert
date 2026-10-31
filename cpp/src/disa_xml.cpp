@@ -228,7 +228,9 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
         detail::disa_xml_text(*document, node, "FontFamily").value_or(""),
         detail::disa_xml_bool(*document, node, "Italic"),
         detail::disa_xml_number(*document, node, "Weight"),
-        detail::disa_xml_number(*document, node, "Width")});
+        detail::disa_xml_number(*document, node, "Width"),
+        detail::disa_xml_number(*document, node, "CharSpace"),
+        detail::disa_xml_number(*document, node, "LineSpace")});
     else if (object.type == "Text2D") {
       package.texts.push_back({
         id, detail::disa_xml_text(*document, node, "FontDefinition").value_or(""),

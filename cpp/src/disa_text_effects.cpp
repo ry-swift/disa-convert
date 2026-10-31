@@ -23,9 +23,20 @@ bool supported_text_align(std::string_view align) {
   return align.empty() || std::find(values.begin(), values.end(), align) != values.end();
 }
 
+bool numbered_footprint_font(std::string_view family) {
+  return !family.empty() && family.find_first_not_of('0') != family.npos &&
+      std::all_of(family.begin(), family.end(), [](char ch) { return ch >= '0' && ch <= '9'; });
+}
+
+bool stroke_font_weight(std::string_view family, double weight, bool footprint) {
+  if (!std::isfinite(weight) || weight <= 0) return false;
+  return footprint && numbered_footprint_font(family) ? weight < 1 :
+      (family.empty() || family == "default") && weight <= 0.2;
+}
+
 std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
                                                     const DisaFontDefinitionRecord* definition,
-                                                    bool hidden_dimensions) {
+                                                    bool hidden_dimensions, bool footprint) {
   TextEffects effects;
   TextEffects::Font font;
   if (size) {
@@ -51,11 +62,31 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
       }
     }
     const auto& family = definition->font_family;
-    if (!family.empty() && family != "default") font.face = family;
+    const bool numbered = footprint && numbered_footprint_font(family);
+    if (!numbered && !family.empty() && family != "default") font.face = family;
+    if (numbered) {
+      if (!size) throw std::invalid_argument("封装数字字体需要明确的 FontSize");
+      const auto spacing = [&](std::optional<double> ratio) {
+        const auto value = ratio.value_or(0);
+        if (!std::isfinite(value) || value < 0)
+          throw std::invalid_argument("字体间距比例必须为有限非负数");
+        const auto mm = value * *size;
+        if (value > 0) {
+          if (*size > 0 && mm == 0) throw GeometryPrecisionLimit("字体间距乘积下溢为零");
+          validate_dimension(mm, *size == 0 && hidden_dimensions);
+        }
+        return mm;
+      };
+      font.char_space_mm = spacing(definition->char_space);
+      font.line_space_mm = spacing(definition->line_space);
+      // line_spacing 使用百万分之一毫米整数，不能越过 double 可精确表达的整数范围。
+      if (*font.line_space_mm * kSExprDecimalScale > 9007199254740991.0)
+        throw GeometryPrecisionLimit("字体行距超过目标整数精度范围");
+    }
     if (definition->italic == true) font.italic = true;
     if (definition->weight) {
       const auto weight = *definition->weight;
-      const bool stroke_ratio = (family.empty() || family == "default") && weight > 0 && weight <= 0.2;
+      const bool stroke_ratio = stroke_font_weight(family, weight, footprint);
       if (stroke_ratio) {
         if (!size) throw std::invalid_argument("描边字体的比例字重需要明确的正 FontSize");
         font.thickness = *size * weight;

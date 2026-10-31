@@ -385,10 +385,10 @@ flowchart TD
 | LineSegment2D | N | fp_line，保留端点/宽度及层 |
 | NGON | N/A | 新增正多边形闭合轮廓到fp_line，保留边数和内外接语义 |
 | Pad | N、C/T | 编号、源锚点、实例旋转和栈绑定；共同基准投影，源旋转只应用一次；共轴层与孔可独立偏心，90°换轴保留孔方向；中心差、位置、尺寸及角度合计不超过0.001mm，真正非共轴旋转仍阻断 |
-| PadShape | N、C/T | 单圆、矩形、直线或共线Stroke胶囊及直边无洞Polygon2D原生custom子集；局部角与Pad角合成；多Shape、曲边/带洞、非共线Stroke等复杂焊盘仍未完成 |
+| PadShape | N、C/T | 单圆、矩形、直线或共线Stroke胶囊及直边无洞Polygon2D；热焊无洞分离直线/圆弧多片按用户授权告警兼容，保留连接桥；常规多Shape、带洞、非共线Stroke仍未完成，Genesis消费待验 |
 | PadStack | N/P、C/T | 原PadStackType按property保留；原生smd/through-pin/slot按孔与层几何表达；非圆层与孔须共轴，中心差受总轮廓误差预算约束，不能将类型保留解释为盲孔制造行为 |
 | Polycurve2D | N/A | 共享标准Curve2D曲线；组合连续性和段数受限，非Curve2D引用阻断 |
-| Polygon2D | N/A、C/T | 区域外环/洞可转原生填充或规则面；开放环自动闭合，检查采样及量化后的面积、绕向、自交、洞包含/接触；洞分片共享交点并核对整数网格面积；复合焊盘仍未完成 |
+| Polygon2D | N/A、C/T | 区域外环/洞可转原生填充或规则面；开放环自动闭合，检查采样及量化后的面积、绕向、自交、洞包含/接触；洞分片共享交点并核对整数网格面积；热焊无洞分离轮廓另有兼容路径，常规复合焊盘仍未完成 |
 | Rectangle | N/A、C/T | 普通及逐角直线/椭圆轮廓、区域；焊盘由左上角求中心，支持四角等距直线chamferedrect及严格circle/oval归约；常规四角等半径圆角额外允许同框circle/oval近似并告警，形状与量化总误差不超过0.005mm；孔仍只允许精确归约，其它一般圆角或切角仍有缺口 |
 | Stroke | N/A、C/T | 直线或共线焊盘Stroke保留胶囊几何并输出原生oval；区域支持直线Stroke圆帽面；弯曲Stroke偏置/并集及复杂焊盘未完成 |
 | Text2D | N/A/P、C/T | 原生文字及直属mirror 1；匹配字形按单位字号与对齐变换一次并保留参数；反相字形按真实集合XOR实现，无匹配字形的反相仍阻断 |
@@ -417,7 +417,7 @@ flowchart TD
 | Rectangle倒角尺寸与四角类型 | 缺省/空尺寸按0，确认的0/1类型别名；未声明角为直角 | 任一轴为零时等价普通矩形；图形共用逐角轮廓，常规焊盘允许等距直线切角、严格circle/oval归约及总误差不超过5μm的四角等半径近似；近似不用于孔、热焊和隔离形状；别名不扩展其它枚举 |
 | 图形/文字/属性Layer | 原标准映射及非空自定义名称完整保留 | N；空白层阻断；自定义层创建、显示、保存尚未做Genesis验收 |
 | LayerPadShape.RegularPad/ThermalPad/AntiPad | GFTP design_layer的regularpad/theramlpad/antipad | N子集：有regular的圆/矩形/直线胶囊，尺寸和中心可不同，非圆形须共轴；offsetX/Y保留相对基准偏移，注意真实拼写theramlpad |
-| 缺RegularPad的负片层 | 当前导出门禁 | T且相关代码仍需完善；148个目标样例未证明regularpad none，不能推定等价 |
+| 缺RegularPad的负片层 | 用户授权兼容 | 原样保留空正铜及负片，以regularpad none输出并告警；不补铜，Genesis消费待验；全栈无正铜仍拒绝 |
 | MultipleLayer/InnerLayer及指定内层 | 已确认默认层规则及现有栈映射 | N子集；不同内层各自复杂栈/指定范围为C/T，不能任意合并为通孔 |
 | 每层独立形状/局部偏移/旋转 | IR保留真实中心与局部角；共轴独立中心用已有offsetX/Y | 原共心路径保留；新路径以孔或首个正铜形状为基准，偏移逆转共同局部角后写出，源放置旋转一次；量化后的全局中心、方向和尺寸共用0.001mm总界，不可合并层角仍阻断 |
 | Drill.HoleShape/DrillArray/Plated | Circle2D圆孔、Rectangle直角矩形孔与精确长圆槽孔分别输出drill type 0/3/1及真实宽高、金属化；孔中心为几何中心加唯一DrillArray | N子集；非圆孔原生栈为slot，孔角参与共同基准及90°换轴；偏心时以孔中心重基准并保留各层相对位置，量化合计不超过0.001mm；多孔、一般圆角或切角孔、异形孔和真正非共轴旋转继续失败 |

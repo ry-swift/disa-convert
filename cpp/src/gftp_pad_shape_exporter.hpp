@@ -13,14 +13,18 @@ SExprNode gftp_pad_shape_to_node(const Shape& layer, FootprintPadFrame frame, st
   };
   SExprNode node;
   if (layer.shape == "custom") {
-    const auto points = native_pad_polygon(layer.outline, frame);
     node = list({symbol_atom("custom"), list({symbol_atom("name"), string_atom(std::move(custom_name))}),
                  list({symbol_atom("offsetX"), number_atom(0)}), list({symbol_atom("offsetY"), number_atom(0)})});
-    for (std::size_t i = 1; i < points.size(); ++i)
-      node.items.push_back(list({symbol_atom("gr_line"),
-          list({symbol_atom("start"), number_atom(raw(points[i - 1].x)), number_atom(raw(-points[i - 1].y))}),
-          list({symbol_atom("end"), number_atom(raw(points[i].x)), number_atom(raw(-points[i].y))}),
-          list({symbol_atom("width"), number_atom(0)})}));
+    const auto append = [&](const std::vector<Point2D>& outline) {
+      const auto points = native_pad_polygon(outline, frame);
+      for (std::size_t i = 1; i < points.size(); ++i)
+        node.items.push_back(list({symbol_atom("gr_line"),
+            list({symbol_atom("start"), number_atom(raw(points[i - 1].x)), number_atom(raw(-points[i - 1].y))}),
+            list({symbol_atom("end"), number_atom(raw(points[i].x)), number_atom(raw(-points[i].y))}),
+            list({symbol_atom("width"), number_atom(0)})}));
+    };
+    if (layer.contours.empty()) append(layer.outline);
+    else for (const auto& outline : layer.contours) append(outline);
     return node;
   }
   if (layer.shape == "circle") {

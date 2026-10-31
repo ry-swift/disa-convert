@@ -2,6 +2,7 @@
 #include "disa_geometry.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "disa_face_geometry.hpp"
+#include "footprint_thermal_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -294,24 +295,35 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
   }
   // 隐式层形状仍以源锚点为中心，孔心重基准不能改变其源位置。
   if (stack->layer_shapes.empty()) check(stack->shape, stack->size, {}, 0);
+  const auto check_contour = [&](const std::vector<Point2D>& outline, double shape_error) {
+    const auto local = native_pad_polygon(outline, frame);
+    for (std::size_t i = 0; i < local.size(); ++i) {
+      const auto source = outline[i];
+      const Point2D actual{quantize_s_expr_decimal(center.x) + std::cos(native_angle) * local[i].x - std::sin(native_angle) * local[i].y,
+                           quantize_s_expr_decimal(center.y) + std::sin(native_angle) * local[i].x + std::cos(native_angle) * local[i].y};
+      const Point2D expected{pad.at.x + std::cos(source_angle) * source.x - std::sin(source_angle) * source.y,
+                             pad.at.y + std::sin(source_angle) * source.x + std::cos(source_angle) * source.y};
+      if (!std::isfinite(actual.x) || !std::isfinite(actual.y) ||
+          shape_error + std::hypot(actual.x - expected.x, actual.y - expected.y) > kGeometryTolerance - 1e-8)
+        throw GeometryPrecisionLimit("多边形焊盘形状、放置与顶点量化总误差超过0.001mm");
+    }
+    return local;
+  };
   for (const auto& layer : stack->layer_shapes) {
-    if (layer.regular_present && layer.shape == "custom") {
-      const auto local = native_pad_polygon(layer.outline, frame);
-      for (std::size_t i = 0; i < local.size(); ++i) {
-        const auto source = layer.outline[i];
-        const Point2D actual{quantize_s_expr_decimal(center.x) + std::cos(native_angle) * local[i].x - std::sin(native_angle) * local[i].y,
-                             quantize_s_expr_decimal(center.y) + std::sin(native_angle) * local[i].x + std::cos(native_angle) * local[i].y};
-        const Point2D expected{pad.at.x + std::cos(source_angle) * source.x - std::sin(source_angle) * source.y,
-                               pad.at.y + std::sin(source_angle) * source.x + std::cos(source_angle) * source.y};
-        if (!std::isfinite(actual.x) || !std::isfinite(actual.y) ||
-            std::hypot(actual.x - expected.x, actual.y - expected.y) > kGeometryTolerance - 1e-8)
-          throw GeometryPrecisionLimit("多边形焊盘放置与顶点量化总误差超过0.001mm");
-      }
-    } else if (layer.regular_present)
+    if (layer.regular_present && layer.shape == "custom") check_contour(layer.outline, 0);
+    else if (layer.regular_present)
       check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius, layer.approximation_error_mm);
     for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
-      if (*negative) check((*negative)->shape, (*negative)->size, (*negative)->offset, (*negative)->rotation,
-                           (*negative)->chamfer_radius);
+      if (*negative) {
+        if ((*negative)->shape == "custom") {
+          std::vector<std::vector<Point2D>> native_contours;
+          for (const auto& ring : (*negative)->contours)
+            native_contours.push_back(check_contour(ring, (*negative)->approximation_error_mm));
+          std::size_t work = kGeometryMaxWork;
+          validate_thermal_contours(native_contours, work);
+        } else check((*negative)->shape, (*negative)->size, (*negative)->offset, (*negative)->rotation,
+                     (*negative)->chamfer_radius);
+      }
   }
   if (stack->drill_size)
     check(drill_shape_name(stack->drill_shape), *stack->drill_size, stack->drill_offset, stack->drill_rotation);

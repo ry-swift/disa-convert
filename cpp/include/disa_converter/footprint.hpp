@@ -55,7 +55,8 @@ struct FootprintPadShapeIR {
   double rotation = 0.0;  // 局部几何角度，单位弧度。
   double chamfer_radius = 0.0;
   std::vector<Point2D> outline;  // custom 的闭合边界，坐标仍处于源焊盘栈坐标系。
-  double approximation_error_mm = 0.0;  // 常规焊盘形状近似误差，须与最终放置量化合并计费。
+  double approximation_error_mm = 0.0;  // 形状近似误差，须与最终放置量化合并计费。
+  std::vector<std::vector<Point2D>> contours{};  // 热隔离负片的独立闭环，不得以连接线拼成一个面。
 };
 
 struct FootprintPadStackLayerIR {
@@ -71,6 +72,7 @@ struct FootprintPadStackLayerIR {
   double chamfer_radius = 0.0;
   std::vector<Point2D> outline;
   double approximation_error_mm = 0.0;
+  std::vector<std::vector<Point2D>> contours{};
 };
 
 enum class FootprintDrillShape { Circle, Oval, Rectangle };

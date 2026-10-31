@@ -346,7 +346,9 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
         detail::disa_xml_text(*document, node, "FontFamily").value_or(""),
         detail::disa_xml_bool(*document, node, "Italic"),
         detail::disa_xml_number(*document, node, "Weight"),
-        detail::disa_xml_number(*document, node, "Width")});
+        detail::disa_xml_number(*document, node, "Width"),
+        detail::disa_xml_number(*document, node, "CharSpace"),
+        detail::disa_xml_number(*document, node, "LineSpace")});
     } else if (object.type == "FootprintAttribute" || object.type == "FootprintText") records.attributes.push_back(
         {id, detail::footprint_xml_uuid(*document, node),
          object.type == "FootprintAttribute"

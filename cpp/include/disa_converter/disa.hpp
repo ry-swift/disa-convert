@@ -65,6 +65,8 @@ struct DisaFontDefinitionRecord {
   std::optional<bool> italic;
   std::optional<double> weight;
   std::optional<double> width;
+  std::optional<double> char_space;
+  std::optional<double> line_space;
 };
 
 struct DisaSymbolTextRecord {
