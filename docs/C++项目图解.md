@@ -358,7 +358,7 @@ flowchart TD
 | Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
 | Stroke | A、C/T | 内嵌字形支持直线圆帽及正宽点面；弯曲Stroke真实偏移面仍未完成 |
 | Symbol | N/W、C/T | 保留多符号/子件及Drawing静态、NoneElectric非器件投影；模式/同质性等元数据告警省略；Netflag/Netport及其它特殊连接用途阻断，不承诺原生模式切换 |
-| SymbolAttachment | W、C/T | 保留已有占位框，源内容及Board/Mirror/KeepRatio等元数据告警省略；缺失附件仍阻断，占位框不代表附件内容保留 |
+| SymbolAttachment | W、C/T | 保留已有占位框，源内容及Board/Mirror/KeepRatio等元数据告警省略；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断；占位框不代表附件内容保留 |
 | SymbolAttribute | N、C/T | 可表达的父级可编辑属性、键值和隐藏；独立子件可编辑属性、键显示及颜色等仍有门禁 |
 | SymbolShape | N/A/W、C/T | 已支持几何和线/填充子集；FillLineWidth继续参与图案投影，Depth/FillLineWidth源元数据不再写property；Mirror等边界见字段组矩阵 |
 | SymbolText | N/W、C/T | Text2D文本到原生text，字体颜色原生输出，Depth元数据告警省略 |

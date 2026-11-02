@@ -54,6 +54,8 @@ GSYM仅输出内建字段和可表达的真实业务属性，不再生成`DISA.S
 
 Pin的ElectricalType、Location、PinLength、Rotation必须显式提供，包括未被符号引用的Pin。缺失时报MISSING_REQUIRED_DISA_FIELD，退出码为1，且不创建或覆盖输出；请修正源文件，不能依赖旧版补造的Power、原点、零长度或零旋转。显式零长度仍按已授权兼容保留并告警。附件占位框不包含原始附件内容，SYMBOL_ATTACHMENT_PLACEHOLDER不表示载荷已保存。
 
+SymbolAttachment.Source仅有非空`blob:`引用时，无需修改源文件或增加参数：工具报告`ATTACHMENT_SOURCE_UNRESOLVED` warning，继续转换图框、文字和附件占位框；没有其它阻断时退出码为0。该告警不再表示整份转换失败，请按severity判断。工具不读取外部附件，也不能从引用还原图片；空引用、非法Data URL、错误Board及资源限制仍阻断，失败时不创建或覆盖产物。
+
 `Symbol.Purpose=Netflag/Netport`因缺少已证实的原生网络/层次用途表达，以`TARGET_SEMANTICS_UNCONFIRMED`拒绝且不发布产物。Drawing继续静态导出，NoneElectric继续非器件输出，均排除BOM/上板并仅隐藏合成Reference/Value；不保存用途元数据或推测网络名、作用域。显式零长引脚仍保留0并告警，负值或非有限值拒绝。
 
 DFOO线、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续映射，其余保留大小写、空格及 `/`，不猜层用途。空白层和未知焊盘制造层阻断。区域规则尚无完整映射，不能因为其层名可编码就降级为轮廓成功。Genesis自定义层创建、显示和保存未验收。

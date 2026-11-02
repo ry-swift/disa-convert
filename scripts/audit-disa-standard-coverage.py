@@ -31,7 +31,7 @@ RULES = {
     'SymbolShape': ('未完成', '原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断', 'test-symbol-fill.py / test-standard-enums.py'),
     'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面，保留原文与颜色；来源由源角色和原生节点独立核对，不输出Target', 'test-embedded-fonts.py'),
     'SymbolAttribute': ('未完成', '按角色投影；引脚名/编号只保留原生标签，内嵌字形退为默认字体并告警；不复制内部元数据；键显示、重复键仍阻断', 'test-standard-structure.py / test-attribute-glyphs.py'),
-    'SymbolAttachment': ('静态占位/元数据省略', '保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断', 'test-attachment-readback.py'),
+    'SymbolAttachment': ('静态占位/元数据省略', '保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断', 'test-attachment-readback.py'),
     'Footprint': ('原生支持/属性保留', '多封装根及顺序、名称、引用；Mechanical原用途property保留', 'test-standard-structure.py'),
     'Pad': ('原生支持', '实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束', 'test-fidelity-readback.py'),
     'PadShape': ('未完成', '既有原生形状及直边polygon；热焊无洞分离直线/圆弧多片告警兼容，保留连接桥；常规多Shape、内洞及交叠仍缺口，目标导入未验', 'test-thermal-pad-readback.py / test-fidelity-readback.py'),

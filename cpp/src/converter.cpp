@@ -148,8 +148,12 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
     if (!valid_document(full, result, file_name, diagnostic_bytes)) return;
     try {
       SymbolLibraryIR parsed;
-      const auto package = detail::parse_disa_symbol_package_document(std::move(full.xml), &parsed,
-                                                                    request.max_curve_segments);
+      auto package = detail::parse_disa_symbol_package_document(std::move(full.xml), &parsed,
+                                                               request.max_curve_segments);
+      // 完整源校验已逐附件报告缺失载荷，保留其Source路径和批量文件名，不重复汇总。
+      package.diagnostics.erase(std::remove_if(package.diagnostics.begin(), package.diagnostics.end(),
+          [](const auto& d) { return d.severity == "warning" && d.code == "ATTACHMENT_SOURCE_UNRESOLVED"; }),
+          package.diagnostics.end());
       if (collect_diagnostics(package.diagnostics, result)) {
         if (parsed.symbols.size() != full.roots.size()) {
           unavailable(result, "目标符号数量与源根对象不一致");

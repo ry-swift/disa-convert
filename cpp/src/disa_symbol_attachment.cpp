@@ -11,6 +11,7 @@ namespace {
 struct BlobIssue {
   std::string code;
   std::string message;
+  std::string severity = "blocking";
 };
 
 bool xml_space(char value) {
@@ -82,11 +83,15 @@ bool base64_payload(std::string_view value) {
 std::optional<BlobIssue> blob_issue(std::string_view source) {
   if (source.size() > 1024U * 1024U)
     return BlobIssue{"RESOURCE_LIMIT_EXCEEDED", "附件Source超过目标单atom的1MiB预算"};
-  if (starts_with(source, "blob:"))
-    return BlobIssue{"ATTACHMENT_SOURCE_UNRESOLVED", "附件Source仅有blob引用，缺少可恢复的实际内容；请提供内嵌Data URL附件"};
+  if (starts_with(source, "blob:")) {
+    if (trim(source.substr(5)).empty())
+      return BlobIssue{"INVALID_DISA_BLOB", "附件blob引用不能为空"};
+    return BlobIssue{"ATTACHMENT_SOURCE_UNRESOLVED",
+        "附件Source仅有blob引用，实际附件内容无法恢复；仅输出Board占位边框，未渲染附件内容", "warning"};
+  }
   const auto comma = source.find(',');
   if (!starts_with(source, "data:") || comma == source.npos)
-    return BlobIssue{"INVALID_DISA_BLOB", "附件Source必须是内嵌data:<MIME>;base64,<数据>"};
+    return BlobIssue{"INVALID_DISA_BLOB", "附件Source必须是非空blob引用或内嵌data:<MIME>;base64,<数据>"};
   auto header = source.substr(5, comma - 5);
   constexpr std::string_view encoding = ";base64";
   if (!ends_with(header, encoding))
@@ -121,7 +126,8 @@ std::vector<DisaXmlDiagnostic> validate_symbol_attachment(
     const auto text = disa_xml_text(document, node, field, names).value_or("");
     if (std::string_view(field) == "Source") {
       if (auto issue = blob_issue(text))
-        diagnostics.push_back({"blocking", std::move(issue->code), std::move(issue->message), document.nodes[at].path});
+        diagnostics.push_back({std::move(issue->severity), std::move(issue->code), std::move(issue->message),
+                               document.nodes[at].path});
     } else if (std::string_view(field) == "Board") {
       if (trim(text).empty()) diagnostics.push_back({"blocking", "MISSING_OBJECT_REFERENCE",
           "SymbolAttachment.Board必须引用Rectangle", document.nodes[at].path});
@@ -138,7 +144,8 @@ std::vector<DisaXmlDiagnostic> validate_symbol_attachment(
 std::optional<SymbolGraphic> graphic_from_symbol_attachment(
     const DisaSymbolAttachmentRecord& attachment, const DisaSymbolMaps& maps,
     std::vector<DisaDiagnostic>* diagnostics, std::string path, std::size_t max_curve_segments) {
-  if (auto issue = blob_issue(attachment.source)) {
+  // 缺失载荷已在Source校验告警，多次投影不重复源告警。
+  if (auto issue = blob_issue(attachment.source); issue && issue->severity == "blocking") {
     if (diagnostics) diagnostics->push_back(disa_blocking(std::move(issue->code), std::move(issue->message), path));
     return std::nullopt;
   }

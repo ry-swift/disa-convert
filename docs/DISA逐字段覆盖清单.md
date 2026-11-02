@@ -172,12 +172,12 @@
 | 22 | `Symbol.Purpose` | Drawing, DifferentialPairs, Component, NoneElectric, Netflag, OffPageConnector, Short, Block, Netport | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、业务属性和图形；内部元数据省略告警；Netflag/Netport及其它未支持的特殊连接用途阻断 | `test-standard-structure.py` |
 | 22 | `Symbol.SubPart` | SubPart | 1..unbounded / 未声明 | 未完成 | 保留原生符号、子件、业务属性和图形；内部元数据省略告警；Netflag/Netport及其它未支持的特殊连接用途阻断 | `test-standard-structure.py` |
 | 22 | `Symbol.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 元数据省略 | 输入仍校验；GSYM不生成内部属性，以GSYM_METADATA_NOT_EXPORTED汇总类别数量；不宣称层叠/颜色/编辑行为已实现 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 22 | `SymbolAttachment.Board` | xs:IDREF | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断 | `test-attachment-readback.py` |
+| 22 | `SymbolAttachment.Board` | xs:IDREF | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py` |
 | 22 | `SymbolAttachment.Depth` | xs:double | 1..1 / 未声明 | 元数据省略 | 输入仍校验；GSYM不生成内部属性，以GSYM_METADATA_NOT_EXPORTED汇总类别数量；不宣称层叠/颜色/编辑行为已实现 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 22 | `SymbolAttachment.ID` | xs:ID | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断 | `test-attachment-readback.py` |
-| 22 | `SymbolAttachment.KeepRatio` | xs:boolean | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断 | `test-attachment-readback.py` |
-| 22 | `SymbolAttachment.Mirror` | xs:boolean | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断 | `test-attachment-readback.py` |
-| 22 | `SymbolAttachment.Source` | BLOB | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；缺失附件仍阻断 | `test-attachment-readback.py` |
+| 22 | `SymbolAttachment.ID` | xs:ID | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py` |
+| 22 | `SymbolAttachment.KeepRatio` | xs:boolean | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py` |
+| 22 | `SymbolAttachment.Mirror` | xs:boolean | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py` |
+| 22 | `SymbolAttachment.Source` | BLOB | 1..1 / 未声明 | 静态占位/元数据省略 | 保留既有占位框；附件载荷和布局元数据不进入GSYM，必须告警，不能宣称内容无损；非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py` |
 | 22 | `SymbolAttribute.Depth` | xs:double | 1..1 / 未声明 | 元数据省略 | 输入仍校验；GSYM不生成内部属性，以GSYM_METADATA_NOT_EXPORTED汇总类别数量；不宣称层叠/颜色/编辑行为已实现 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 22 | `SymbolAttribute.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | 按角色投影；引脚名/编号只保留原生标签，内嵌字形退为默认字体并告警；不复制内部元数据；键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
 | 22 | `SymbolAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 按角色投影；引脚名/编号只保留原生标签，内嵌字形退为默认字体并告警；不复制内部元数据；键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
