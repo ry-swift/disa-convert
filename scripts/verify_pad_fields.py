@@ -2,7 +2,7 @@
 import math
 from verify_rectangle_geometry import rectangle_parameters
 from verify_pad_layer_roles import merged_layer_roles
-
+from verify_legacy_pad_origin import pad_source_shape
 
 COPPER = {"TopLayer": ("BEGIN LAYER",), "BottomLayer": ("END LAYER",),
           "InnerLayer": ("DEFAULT INTERNAL",),
@@ -263,7 +263,7 @@ def layer_pairs(source_stack, native_stack, objects):
                 raise ValueError("独立回读尚未实现复合焊盘")
             else:
                 geometry = objects[(geometries[0].text or "").strip()]
-                expected = source_shape(geometry, objects, source_role == "RegularPad")
+                expected = pad_source_shape(source_stack, geometry, objects, source_role == "RegularPad")
             if expected[0] != "custom" and name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
                 empty_paste = True
                 continue

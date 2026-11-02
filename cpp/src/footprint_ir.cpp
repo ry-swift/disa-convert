@@ -128,6 +128,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
   const auto polygons = by_id(records.polygons);
 
   FootprintPackageIR package;
+  std::unordered_map<std::string, bool> normalized_stacks;
   for (std::size_t footprint_index = 0; footprint_index < records.footprints.size(); ++footprint_index) {
     const auto& record = records.footprints[footprint_index];
     FootprintIR footprint;
@@ -164,6 +165,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       }
       const auto merged_layers = detail::merge_disa_pad_layer_roles(*stack->second, diagnostics);
       if (!merged_layers) continue;
+      const auto* legacy_rectangle = detail::legacy_centered_pad_rectangle(*stack->second, pad_shapes, rectangles);
       for (const auto& layer_shape : *merged_layers) {
         const auto projection = [&](const std::string& reference, bool approximate = false,
                                     bool thermal = false) -> std::optional<FootprintPadShapeIR> {
@@ -182,7 +184,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                                          "$.PadStack." + stack->second->id));
           return std::nullopt;
         };
-        const auto regular = projection(layer_shape.regular_pad, true);
+        auto regular = projection(layer_shape.regular_pad, true);
+        if (regular && legacy_rectangle) regular->offset = {};
         const auto thermal = projection(layer_shape.thermal_pad, false, true);
         const auto anti = projection(layer_shape.anti_pad);
         if (anti && anti->shape == "custom") {
@@ -257,6 +260,11 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       if (inserted) append_pad_stack(footprint, *stack->second, stack_name, *projected_shape, drill_size, *layers,
                                     std::move(layer_shapes), drill ? drill->offset : Point2D{},
                                     drill_shape, drill ? drill->rotation : 0);
+      if (inserted && legacy_rectangle && normalized_stacks.emplace(stack->second->id, true).second)
+        diagnostics.push_back({"warning", "FOOTPRINT_LEGACY_PAD_ORIGIN_NORMALIZED",
+            "焊盘栈 " + stack->second->id + " 的矩形 " + legacy_rectangle->id +
+                " 使用历史半宽/半高定位写法，局部中心恢复原点并保留实例位置与旋转",
+            "$.PadStack." + stack->second->id});
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";
       footprint.pads.push_back({
