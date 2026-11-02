@@ -119,8 +119,8 @@ def main():
         for electrical, expected, name in (('Power', 'power_in', ''), ('Undefined', 'unspecified', '1')):
             case = convert(electrical, symbol_source(electrical, pin_name=name, electrical=electrical, visible=False))
             assert pin(case[2])[1] == expected and one(pin(case[2]), 'name')[1] == name and 'hide' in pin(case[2])
-        omitted = convert('omitted-length', symbol_source('omitted-length').replace('<PinLength>1.75</PinLength>', ''))
-        assert one(pin(omitted[2]), 'length')[1] == '0'
+        zero = convert('zero-length', symbol_source('zero-length').replace('<PinLength>1.75</PinLength>', '<PinLength>0</PinLength>'))
+        assert one(pin(zero[2]), 'length')[1] == '0'
         escaped = convert('escaped', symbol_source('escaped', name='供电 "A"\\B & <GND>', pin_name='V"CC\\ & 地',
                                                    explicit=True, collision=True))
         props = children(symbol(escaped[2]), 'property')

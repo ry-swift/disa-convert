@@ -281,6 +281,10 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-line-style-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_attachment_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attachment-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_required_pin_fields
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-required-pin-fields.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_native_sample_audit
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-native-samples.py")
     add_test(NAME disa_converter_netflag_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-netflag-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_gsym_metadata_readback

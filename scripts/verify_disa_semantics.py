@@ -266,13 +266,26 @@ def validate_source_pins(root):
     validate_hidden_zero_texts(root)
     # 验证入口复核显式标准约束；通用 XML 解析仍可用于失败语料的事实盘点。
     for pin in root.findall("Pin"):
-        for field in ("PinLength", "Rotation"):
-            element = pin.find(field)
-            if element is None:
-                continue
-            value = float(element.text or "")
-            if not math.isfinite(value) or (value < 0 if field == "PinLength" else abs(value) > math.tau):
-                raise ValueError("源 Pin." + field + " 不符合非负长度或正负2pi范围约束")
+        label = "源 Pin[" + pin.findtext("ID", "?") + "]."
+        for field in ("ElectricalType", "Location", "PinLength", "Rotation"):
+            elements = pin.findall(field)
+            if len(elements) != 1 or (field != "Location" and (not elements[0].text or len(elements[0]))):
+                raise ValueError(label + field + " 必须显式且唯一，标量不能为空或包含子元素")
+        if pin.findtext("ElectricalType") not in ("Input", "Output", "Bidirectional", "ThreeState", "Passive",
+                "Undefined", "Power", "OpenCollector", "OpenEmitter", "Ground", "Terminator"):
+            raise ValueError(label + "ElectricalType 不符合标准枚举")
+        if {node.tag for node in pin.find("Location")} != {"X", "Y"}:
+            raise ValueError(label + "Location 必须明确给出 X 和 Y")
+        for field in ("Location/X", "Location/Y", "PinLength", "Rotation"):
+            elements = pin.findall(field)
+            if len(elements) != 1 or len(elements[0]):
+                raise ValueError(label + field + " 必须是唯一数值")
+            raw = (elements[0].text or "").strip()
+            if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", raw):
+                raise ValueError(label + field + " 必须是合法数值")
+            value = float(raw)
+            if not math.isfinite(value) or (field == "PinLength" and value < 0) or (field == "Rotation" and abs(value) > math.tau):
+                raise ValueError(label + field + " 不符合有限数值、非负长度或正负2pi范围约束")
 
 
 def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SOURCE_BYTES) -> dict:

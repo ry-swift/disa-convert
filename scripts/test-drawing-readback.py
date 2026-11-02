@@ -44,7 +44,8 @@ def symbol_source(name, purpose='Drawing', explicit=False, collision=False, pin_
             geometry += ('<SymbolAttribute><ID>' + identity(suffix) + '</ID><Key>' + suffix + '</Key><Value>' +
                          value + '</Value></SymbolAttribute>')
         geometry += ('<Pin><ID>' + identity('pin') + '</ID><PinName>' + identity('pn') + '</PinName><PinNumber>' +
-                     identity('num') + '</PinNumber><PinLength>' + pin_length + '</PinLength></Pin>')
+                     identity('num') + '</PinNumber><PinLength>' + pin_length + '</PinLength>'
+                     '<ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>')
         refs.append(identity('pin'))
     return geometry + ('<Symbol><ID>' + identity('s/~') + '</ID><Name>' + name + '</Name><Purpose>' + purpose +
                        '</Purpose><SubPart><Name>1</Name>' + ''.join('<Shapes>' + ref + '</Shapes>' for ref in refs) +

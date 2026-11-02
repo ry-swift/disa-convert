@@ -29,10 +29,10 @@
   <SymbolAttribute><ID>nn3</ID><Key>DifferentNumberKey</Key><Value>11</Value><Text>nn3t</Text><ValueVisible>false</ValueVisible></SymbolAttribute>
   <SymbolAttribute><ID>pn4</ID><Key>DifferentNameKey</Key><Value>B2</Value><Text>pn4t</Text></SymbolAttribute>
   <SymbolAttribute><ID>nn4</ID><Key>DifferentNumberKey</Key><Value>12</Value><Text>nn4t</Text></SymbolAttribute>
-  <Pin><ID>p1</ID><PinName>pn1</PinName><PinNumber>nn1</PinNumber><ElectricalType>Input</ElectricalType><PinLength>2</PinLength><Location><X>-3</X><Y>1</Y></Location></Pin>
-  <Pin><ID>p2</ID><PinName>pn2</PinName><PinNumber>nn2</PinNumber><ElectricalType>Output</ElectricalType><PinLength>2</PinLength><Location><X>-3</X><Y>2</Y></Location></Pin>
-  <Pin><ID>p3</ID><PinName>pn3</PinName><PinNumber>nn3</PinNumber><ElectricalType>Passive</ElectricalType><PinLength>2</PinLength><Location><X>14</X><Y>1</Y></Location></Pin>
-  <Pin><ID>p4</ID><PinName>pn4</PinName><PinNumber>nn4</PinNumber><ElectricalType>Power</ElectricalType><PinLength>2</PinLength><Location><X>14</X><Y>2</Y></Location></Pin>
+  <Pin><ID>p1</ID><PinName>pn1</PinName><PinNumber>nn1</PinNumber><ElectricalType>Input</ElectricalType><PinLength>2</PinLength><Location><X>-3</X><Y>1</Y></Location><Rotation>0</Rotation></Pin>
+  <Pin><ID>p2</ID><PinName>pn2</PinName><PinNumber>nn2</PinNumber><ElectricalType>Output</ElectricalType><PinLength>2</PinLength><Location><X>-3</X><Y>2</Y></Location><Rotation>0</Rotation></Pin>
+  <Pin><ID>p3</ID><PinName>pn3</PinName><PinNumber>nn3</PinNumber><ElectricalType>Passive</ElectricalType><PinLength>2</PinLength><Location><X>14</X><Y>1</Y></Location><Rotation>0</Rotation></Pin>
+  <Pin><ID>p4</ID><PinName>pn4</PinName><PinNumber>nn4</PinNumber><ElectricalType>Power</ElectricalType><PinLength>2</PinLength><Location><X>14</X><Y>2</Y></Location><Rotation>0</Rotation></Pin>
   <LineSegment2D><ID>lineA</ID><StartPoint><X>0</X><Y>0</Y></StartPoint><EndPoint><X>4</X><Y>4</Y></EndPoint></LineSegment2D>
   <LineSegment2D><ID>lineB</ID><StartPoint><X>10</X><Y>10</Y></StartPoint><EndPoint><X>14</X><Y>14</Y></EndPoint></LineSegment2D>
   <SymbolShape><ID>shapeA</ID><Shape>lineA</Shape><LineWidth>0.1</LineWidth><LineStyle>Solid</LineStyle><FillStyle>None</FillStyle></SymbolShape>

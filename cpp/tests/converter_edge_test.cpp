@@ -162,7 +162,8 @@ void blocks_unknown_or_invalid_active_semantics() {
   require_blocked(unknown, "DISA_EXTENSION_UNSUPPORTED");
 
   const auto invalid_number = minimal_symbol(
-      "<Pin><ID>p</ID><PinLength>bad</PinLength><PinName>a</PinName><PinNumber>a</PinNumber></Pin>"
+      "<Pin><ID>p</ID><PinLength>bad</PinLength><PinName>a</PinName><PinNumber>a</PinNumber>"
+      "<ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>"
       "<SymbolAttribute><ID>a</ID><Key>Pin Name</Key><Value>P</Value></SymbolAttribute>",
       "<Shapes>p</Shapes>");
   request.input_name = "invalid.dsym"; request.source_bytes = invalid_number.size();

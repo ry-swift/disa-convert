@@ -27,7 +27,10 @@ std::vector<DisaXmlDiagnostic> validate_source_constraints(
     return disa_xml_number(doc, node, field, names);
   };
   if (owner == "Pin") {
-    // 4001.22 §4.2.8 约束显式引脚值；缺省字段仍沿用历史兼容行为。
+    const auto id = disa_xml_text(doc, node, "ID", names).value_or("?");
+    for (const auto field : {"ElectricalType", "Location", "PinLength", "Rotation"})
+      if (count(field) == 0)
+        fail("MISSING_REQUIRED_DISA_FIELD", "对象 " + id + ": 缺少必需字段 Pin." + field);
     constexpr double tau = 6.28318530717958647692;
     if (const auto length = number("PinLength"); length && std::isfinite(*length)) {
       if (*length < 0) fail("INVALID_DISA_GEOMETRY", "Pin.PinLength 不得为负");

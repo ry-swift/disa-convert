@@ -42,7 +42,8 @@ void source_preserved() {
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
       "<SymbolAttribute><ID>n</ID><Key>Pin Name</Key><Value>~A1~/CS</Value></SymbolAttribute>"
       "<SymbolAttribute><ID>num</ID><Key>Pin Number</Key><Value>~NUMBER~</Value></SymbolAttribute>"
-      "<Pin><ID>p</ID><PinName>n</PinName><PinNumber>num</PinNumber><PinLength>1</PinLength></Pin>"
+      "<Pin><ID>p</ID><PinName>n</PinName><PinNumber>num</PinNumber><PinLength>1</PinLength>"
+      "<ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>"
       "<Symbol><ID>s</ID><Name>overline</Name><SubPart><Name>1</Name><Shapes>p</Shapes></SubPart></Symbol></root>");
   require(!has_blocking_disa_diagnostic(package), "合法局部标记不应阻断解析");
   require(package.pins.at(0).name == "~A1~/CS" && package.attributes.at(0).value == "~A1~/CS",

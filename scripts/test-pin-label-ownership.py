@@ -37,8 +37,11 @@ def source(hidden_names=(), hidden_numbers=(), hidden_pins=(), positioned=True,
             if positioned and not (mixed and i == 0): node(attribute, 'Text', role + str(i) + 't')
         pin = ET.SubElement(root, 'Pin')
         for key, value in (('ID', 'p' + str(i)), ('PinName', 'n' + str(i)), ('PinNumber', 'v' + str(i)),
-                           ('PinLength', 1), ('ElectricalType', 'Passive'), ('PinVisible', 'false' if i in hidden_pins else 'true')):
+                           ('PinLength', 1), ('Rotation', 0), ('ElectricalType', 'Passive'), ('PinVisible', 'false' if i in hidden_pins else 'true')):
             node(pin, key, value)
+        position = ET.SubElement(pin, 'Location')
+        node(position, 'X', 0)
+        node(position, 'Y', 0)
     if note:
         text = ET.SubElement(root, 'SymbolText')
         node(text, 'ID', 'note')

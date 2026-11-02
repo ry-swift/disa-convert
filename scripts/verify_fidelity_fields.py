@@ -12,7 +12,7 @@ def verify_pin_types(source_pins, target_pins, objects):
                   "ThreeState": "tri_state", "Passive": "passive", "Undefined": "unspecified",
                   "Power": "power_in", "OpenCollector": "open_collector", "OpenEmitter": "open_emitter"}
     def source_key(pin):
-        expected = electrical.get(pin.findtext("ElectricalType", "Power"))
+        expected = electrical.get(pin.findtext("ElectricalType"))
         if expected is None:
             raise ValueError("尚无已验证的引脚电气类型表达")
         def label(field):

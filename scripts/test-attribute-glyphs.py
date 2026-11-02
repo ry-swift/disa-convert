@@ -24,7 +24,7 @@ def source(fp=False, role='attribute', hidden=False, multi=False, transparent=Fa
     raw = raw.replace('<Text>t</Text>', '<Text>t</Text><Key>Custom</Key><Value>字形 A</Value>' + ('<ValueVisible>false</ValueVisible>' if hidden else ''))
     if transparent: raw = raw.replace('224466FF', '22446600')
     if role != 'attribute':
-        pin = '<SymbolAttribute><ID>num</ID><Key>Number</Key><Value>1</Value></SymbolAttribute><Pin><ID>pin</ID><PinName>g</PinName><PinNumber>num</PinNumber><ElectricalType>Passive</ElectricalType><Location><X>1</X><Y>1</Y></Location><PinLength>2</PinLength>'
+        pin = '<SymbolAttribute><ID>num</ID><Key>Number</Key><Value>1</Value></SymbolAttribute><Pin><ID>pin</ID><PinName>g</PinName><PinNumber>num</PinNumber><ElectricalType>Passive</ElectricalType><Location><X>1</X><Y>1</Y></Location><PinLength>2</PinLength><Rotation>0</Rotation>'
         if role == 'extra':
             pin = pin.replace('<PinName>g</PinName>', '<PinName>num</PinName>') + '<Attribute>g</Attribute>'
         if role == 'hidden-pin': pin += '<PinVisible>false</PinVisible>'

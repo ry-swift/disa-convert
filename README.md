@@ -60,7 +60,7 @@ ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSoldering
 
 `Symbol.Purpose=Netflag/Netport`缺少已证实的原生用途表达，现以`TARGET_SEMANTICS_UNCONFIRMED`阻断且不发布产物；不能在移除内部属性后降级成普通器件。不从符号名猜网络名或作用域，不将Input改为Power。旧版依赖内部属性的产物应从原XML重新转换；CLI参数与stdout schema 2.0不变。
 
-显式PinLength允许零并给出兼容告警，保留点连接；负值和非有限值拒绝。Pin.Rotation须在[-2π,2π]内。独立回读对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
+所有Pin（包括未引用对象）必须显式提供ElectricalType、Location、PinLength、Rotation；缺失以MISSING_REQUIRED_DISA_FIELD阻断，诊断定位对象及字段，不补造电源类型、原点或方向。空值、非法值和重复字段仍按各自源错误拒绝，独立回读采用相同必需字段合同。显式PinLength允许零并给出兼容告警，保留点连接；负值和非有限值拒绝。Pin.Rotation须在[-2π,2π]内。独立回读对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 
 FootprintImage支持静态内嵌几何子集：多个Polygon2D、Donut及已支持Stroke Source按实际面并集合并，显式Mirror=false和KeepRatio=false，正尺寸且无旋转/活跃倒角的Rectangle Board，并要求Source全局轮廓与Board等框。复用面洞分解，不重复缩放，保留Depth、Layer和Target归属；一般变换和真实坏拓扑继续阻断。SymbolAttachment沿用已有占位框投影，缺失附件仍阻断；附件源内容及布局元数据不再写入GSYM，告警说明省略，不能把占位框当作附件内容保留。
 

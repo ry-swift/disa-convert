@@ -54,6 +54,9 @@ def classify(owner, name):
     if owner in ABSTRACT: return '范围不适用', '抽象基类不作为独立输入；字段继承到具体对象后按对应行验收', 'standard_rules_test.cpp'
     if owner in POINTS: return '原生支持', '二维坐标/方向；有限数值与目标精度验证', 'test-fidelity-readback.py'
     if owner not in RULES: raise ValueError('新对象需要人工覆盖裁决: ' + owner)
+    if owner == 'Pin' and name in ('ElectricalType', 'Location', 'PinLength', 'Rotation'):
+        state, condition, _ = RULES[owner]
+        return state, '显式必需，缺失阻断且不补默认值；' + condition, 'test-required-pin-fields.py / test-standard-enums.py'
     if owner == 'SymbolShape' and name == 'FillLineWidth': return '有界近似/元数据省略', '保留图案条带实际线宽，Solid按源实心面表达；原值不再写property并告警', 'test-symbol-fill.py'
     if owner == 'Pin' and name == 'Attribute':
         return '静态文字/元数据省略', '附加属性按引脚归属投影文字；源键、引用及编辑语义不再用property保存并告警', 'test-standard-structure.py / test-attribute-glyphs.py'

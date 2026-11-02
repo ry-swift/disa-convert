@@ -2,6 +2,8 @@
 
 生产树只执行 XML DSYM→GSYM 与 XML DFOO→GFTP。XML 格式只读，GSYM/GFTP 格式只写；`auto` 不接受 GSYM/GFTP 输入。
 
+Pin.ElectricalType、Location、PinLength、Rotation为本轮明确要求的必需字段；活动及未引用Pin均检查，缺失报MISSING_REQUIRED_DISA_FIELD，不补造Power或零值。直接解析、CLI和独立回读采用同一合同；显式零长度兼容保持，其他字段不因此全面收紧。
+
 DSYM引脚名称、编号按PinName/PinNumber引用写入对应原生pin的name/number，不另发独立text或字形面；说明文字、业务属性及引脚附加属性保持各自角色。同类标签全隐藏时使用全局hide，混合显隐统一原生显示并告警；布局及内嵌字体替代分别报告PIN_LABEL_POSITION_APPROXIMATED、PIN_LABEL_FONT_APPROXIMATED，混合显隐报告PIN_LABEL_VISIBILITY_APPROXIMATED。保留电气值和可表达样式，不承诺自由标签位置或逐引脚显隐无损；旧GSYM须从原XML重转，Genesis显示未验收。
 
 DFOO属性仅键可见时（KeyVisible=true、ValueVisible=false），关联Text2D必须提供非空显示文字。原文字及位置、字体、旋转、镜像以user文字或匹配内嵌字形保留；RefDes等显示别名不替换为Key。选中的Designator/Name/value真实值分别保存为隐藏reference/value，重复属性的每份标签保持。可见键名仍受字号与目标精度门禁约束。键值同时显示、缺少源显示文字及DSYM键名显示继续明确拒绝，Genesis显示另行验收。

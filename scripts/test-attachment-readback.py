@@ -41,6 +41,10 @@ def main():
         assert process.returncode == 0 and verify(output, [source])['ok'], result
         assert any(d['code'] == 'GSYM_METADATA_NOT_EXPORTED' and 'Attachment=' in d['message']
                    for d in result['diagnostics']), result
+        placeholders = [d for d in result['diagnostics'] if d['code'] == 'SYMBOL_ATTACHMENT_PLACEHOLDER']
+        assert placeholders and all(d['severity'] == 'warning' and '仅输出Board占位边框' in d['message'] and
+            '附件载荷和布局元数据未写入GSYM' in d['message'] and '内容未渲染' in d['message']
+            for d in placeholders), result
         original = read_tree(output)
         owner = children(original, 'symbol')[0]
         assert {p[1] for p in children(owner, 'property')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}

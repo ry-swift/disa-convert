@@ -122,7 +122,8 @@ void positioned_pin_attributes_keep_independent_colors() {
       "<FillColor>D15408CC</FillColor></SymbolAttribute>"
       "<SymbolAttribute><ID>number</ID><Key>PinNumber</Key><Value>42</Value><Text>shared</Text>"
       "<FillColor>0A64F2FF</FillColor></SymbolAttribute>"
-      "<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength></Pin>"
+      "<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength>"
+      "<ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>"
       "<Symbol><ID>symbol</ID><Name>pin-colors</Name><SubPart><Name>1</Name><Shapes>pin</Shapes>"
       "</SubPart></Symbol></root>"));
   require_color(find(root, "name", "PINNAME"), {209, 84, 8, 0.8});

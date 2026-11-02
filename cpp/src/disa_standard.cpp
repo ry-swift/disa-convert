@@ -287,9 +287,9 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
     catch (const std::exception& error) { emit("INVALID_DISA_GEOMETRY", error.what(), node); }
   }
   if (!footprint && doc.nodes[node].name == "Pin") {
-    const auto type = disa_xml_text(doc, node, "ElectricalType").value_or("Power");
+    const auto type = disa_xml_text(doc, node, "ElectricalType");
     if (type == "Ground" || type == "Terminator")
-      emit("TARGET_SEMANTICS_UNCONFIRMED", "引脚电气类型无已证实映射: " + type, node);
+      emit("TARGET_SEMANTICS_UNCONFIRMED", "引脚电气类型无已证实映射: " + *type, node);
   }
   if (footprint && doc.nodes[node].name == "PadStack") {
     const auto type = disa_xml_text(doc, node, "PadStackType").value_or("");

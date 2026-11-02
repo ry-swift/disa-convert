@@ -21,6 +21,7 @@ def symbol(mode=None, homogeneous=None, purpose='Component', extra=False, multi=
     if extra:
         attrs += '<SymbolAttribute><ID>a</ID><Key>Voltage</Key><Value>3.3V</Value><ValueVisible>false</ValueVisible></SymbolAttribute>'
     pin = '<Pin><ID>p</ID><ElectricalType>Input</ElectricalType><PinName>n</PinName><PinNumber>v</PinNumber>'
+    pin += '<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation>'
     pin += ('<Attribute>a</Attribute>' if extra else '') + '</Pin>'
     part = '<SubPart><Name>A</Name>' + (f'<Mode>{escape(mode)}</Mode>' if mode is not None else '') + '<Shapes>p</Shapes></SubPart>'
     if multi:

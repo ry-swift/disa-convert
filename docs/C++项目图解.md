@@ -405,6 +405,7 @@ flowchart TD
 | Symbol/Footprint.Purpose | Component原生投影、Drawing静态与NoneElectric非器件输出；Mechanical沿GFTP property保留 | GSYM用途原值省略；Netflag/Netport与DifferentialPairs、OffPageConnector、Short、Block均为C/T，不改电气类型替代连接语义 |
 | Symbol.IsHomogeneous | 显式true/false仍解析，保留原生子件归属；声明元数据告警省略 | W；不承诺目标自动执行单元互换 |
 | Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射 | Ground/Terminator为C/T；不得降为Power/Passive；11种枚举识别不等于全部可转换 |
+| Pin.ElectricalType/Location/PinLength/Rotation必需性 | 活动及未引用Pin、直接解析、CLI与独立回读共同检查显式源字段 | 缺失报MISSING_REQUIRED_DISA_FIELD；空值、非法和重复分别拒绝，不补Power或零值；显式零长兼容保持 |
 | Pin.Attribute/PinColor/Depth | 附加属性保持所属引脚的静态文字，附加元数据、PinColor/Depth不写property | N/W；附加属性不能误当名称/编号，不承诺目标附加属性交互或引脚颜色行为 |
 | PinName/PinNumber/Text/ValueVisible | 按引用归属仅输出原生name/number，不追加独立text或字形；使用目标布局 | W；同类全隐藏保留，混合显隐统一显示；位置、显隐及内嵌字体替代分别告警，非DISA无损布局 |
 | SymbolAttribute键值与属性归属 | 父级真实业务属性、子件/引脚静态文字及原生显隐保持，不生成额外语义property | 按源角色和原生对象独立核对；独立子件可编辑交互未验证，键显示及重复键仍有缺口 |

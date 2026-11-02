@@ -75,8 +75,10 @@ void coverage_and_unknown_fields() {
   const auto source = symbol("<Circle2D><ID>c</ID><Radius>1</Radius><FutureFlag>true</FutureFlag></Circle2D>"
                               "<SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>");
   blocked(convert(source), "DISA_EXTENSION_UNSUPPORTED");
-  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>invented</ElectricalType></Pin>")), "INVALID_DISA_ENUM");
-  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>Ground</ElectricalType></Pin>")), "TARGET_SEMANTICS_UNCONFIRMED");
+  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>invented</ElectricalType>"
+      "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation></Pin>")), "INVALID_DISA_ENUM");
+  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>Ground</ElectricalType>"
+      "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation></Pin>")), "TARGET_SEMANTICS_UNCONFIRMED");
   blocked(convert(symbol("<Polycurve2D><ID>c</ID><Curve>c</Curve></Polycurve2D><SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>")), "CYCLIC_DISA_REFERENCE");
   for (const auto& enumeration : detail::standard_enums()) {
     const auto definitions = detail::standard_fields();
@@ -87,7 +89,12 @@ void coverage_and_unknown_fields() {
     while (begin < values.size()) {
       const auto end = values.find('|', begin);
       const auto value = values.substr(begin, end == values.npos ? end : end - begin);
-      auto doc = detail::parse_disa_xml_document(root(field(std::string(f->owner), "<ID>a</ID>" + field(std::string(f->name), value))));
+      auto fields = "<ID>a</ID>" + field(std::string(f->name), value);
+      if (f->owner == "Pin") {
+        if (f->name != "ElectricalType") fields += "<ElectricalType>Power</ElectricalType>";
+        fields += "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation>";
+      }
+      auto doc = detail::parse_disa_xml_document(root(field(std::string(f->owner), fields)));
       const auto node = detail::disa_xml_children(doc, *doc.root_index, f->owner).front();
       const auto diagnostics = detail::validate_standard_object(doc, node, false);
       const bool invalid = std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) { return d.code == "INVALID_DISA_ENUM"; });
@@ -160,7 +167,8 @@ void pin_text_and_property_ownership() {
       {"OutputLow", "output_low"}, {"FallingEdgeClock", "edge_clock_high"}}) {
     const auto result = convert(symbol("<SymbolAttribute><ID>name</ID><Key>Pin Name</Key><Value>N</Value></SymbolAttribute>"
         "<SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>"
-        "<Pin><ID>sh</ID><PinName>name</PinName><PinNumber>number</PinNumber><ElectricalType>Input</ElectricalType>" + field("PinShape", source) + "</Pin>"));
+        "<Pin><ID>sh</ID><PinName>name</PinName><PinNumber>number</PinNumber><ElectricalType>Input</ElectricalType>"
+        "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation>" + field("PinShape", source) + "</Pin>"));
     require(result.ok && compact(result.artifacts.front().content).find(std::string("(pin input ") + target) != std::string::npos,
             "引脚样式必须逐一映射");
   }
@@ -168,7 +176,8 @@ void pin_text_and_property_ownership() {
       "<Text2D><ID>text</ID><FontDefinition>font</FontDefinition><FontSize>1</FontSize>" + point("OriginPoint", 4, 5) + "<Text>LABEL</Text></Text2D>"
       "<SymbolAttribute><ID>name</ID><Key>Pin Name</Key><Value>LABEL</Value><Text>text</Text></SymbolAttribute>"
       "<SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>"
-      "<Pin><ID>p</ID><PinName>name</PinName><PinNumber>number</PinNumber><ElectricalType>Input</ElectricalType></Pin>"
+      "<Pin><ID>p</ID><PinName>name</PinName><PinNumber>number</PinNumber><ElectricalType>Input</ElectricalType>"
+      "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation></Pin>"
       "<SymbolAttribute><ID>a</ID><Key>OwnerA</Key><Value>A</Value></SymbolAttribute>"
       "<SymbolAttribute><ID>b</ID><Key>OwnerB</Key><Value>B</Value></SymbolAttribute>"
       "<Symbol><ID>s1</ID><Name>A</Name><SubPart><Name>1</Name><Shapes>a</Shapes><Shapes>p</Shapes></SubPart>"

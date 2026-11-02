@@ -210,11 +210,18 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
   for (std::size_t index = 0; index < objects.size(); ++index) {
     const auto& object = objects[index];
     if (!supported(object.type) || object.id.empty() || duplicate_objects.find(index) != duplicate_objects.end()) continue;
-    if (active.find(index) == active.end()) continue;
+    const bool is_active = active.find(index) != active.end();
+    if (!is_active && object.type != "Pin") continue;
     const bool embedded = object.type == "Text2D" ? embedded_fonts.matches(object.node) :
         object.type == "FontDefinition" && embedded_fonts.covers_font(object.node, active_texts);
-    for (const auto& d : detail::validate_standard_object(*document, object.node, false, false, embedded))
+    bool invalid = false;
+    for (const auto& d : detail::validate_standard_object(*document, object.node, false, false, embedded)) {
+      // 未引用引脚只约束源合法性，Ground 等目标尚无映射的合法值无需投影。
+      if (!is_active && d.code == "TARGET_SEMANTICS_UNCONFIRMED") continue;
       package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
+      invalid = invalid || d.severity == "blocking";
+    }
+    if (!is_active || (object.type == "Pin" && invalid)) continue;
     const auto node = object.node;
     const auto& id = object.id;
     if (object.type == "SymbolAttribute") package.attributes.push_back({
@@ -314,13 +321,15 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
         detail::disa_xml_bool(*document, node, "Mirror").value_or(false),
         detail::disa_xml_bool(*document, node, "KeepRatio").value_or(false)});
     else if (object.type == "Pin") {
-      const auto location = point(*document, node, "Location");
+      // 仅消费通过字段存在性、唯一性及数值校验的显式值。
+      const auto location = detail::disa_xml_children(*document, node, "Location").front();
       DisaPinRecord pin{};
       pin.id = id;
-      pin.electrical_type = detail::disa_xml_text(*document, node, "ElectricalType").value_or("Power");
-      pin.at = {location.x, location.y,
-                detail::disa_xml_number(*document, node, "Rotation").value_or(0.0) * 180.0 / detail::kDisaPi};
-      pin.length = detail::disa_xml_number(*document, node, "PinLength").value_or(0.0);
+      pin.electrical_type = *detail::disa_xml_text(*document, node, "ElectricalType");
+      pin.at = {*detail::disa_xml_number(*document, location, "X"),
+                *detail::disa_xml_number(*document, location, "Y"),
+                *detail::disa_xml_number(*document, node, "Rotation") * 180.0 / detail::kDisaPi};
+      pin.length = *detail::disa_xml_number(*document, node, "PinLength");
       pin.visible = detail::disa_xml_bool(*document, node, "PinVisible").value_or(true);
       pin.pin_shape = detail::disa_xml_text(*document, node, "PinShape").value_or("Line");
       pin.name_attribute_id = detail::disa_xml_text(*document, node, "PinName").value_or("");

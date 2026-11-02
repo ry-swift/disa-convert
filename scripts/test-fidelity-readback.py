@@ -57,7 +57,7 @@ def semantic_symbol_source():
     attributes += '<SymbolAttribute><ID>number</ID><Key>PinNumber</Key><Value>42</Value><Depth>3.5</Depth></SymbolAttribute>'
     attributes += ''.join(f'<SymbolAttribute><ID>collision{i}</ID><Key>{key}</Key><Value>BUSINESS{i}</Value></SymbolAttribute>'
                           for i, key in enumerate(('DISA.Semantics', 'DISA.Semantics_/Note')))
-    pin = '<Pin><ID>p/~1</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength><Depth>7.5</Depth><PinColor>0099aA7f</PinColor></Pin>'
+    pin = '<Pin><ID>p/~1</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength><ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation><Depth>7.5</Depth><PinColor>0099aA7f</PinColor></Pin>'
     refs = ''.join(f'<Shapes>{key}</Shapes>' for key in ('sh1', 'sh2', 'p/~1', 'collision0', 'collision1'))
     return root(geometry + attributes + pin + '<SymbolAttribute><ID>inactive</ID><Key>unused</Key><Depth>999</Depth></SymbolAttribute>'
                 '<Symbol><ID>s</ID><Name>semantics</Name><SubPart><Name>1</Name>' + refs + '</SubPart>' +
@@ -272,7 +272,7 @@ def main():
             '<FillColor>DD4422FF</FillColor></SymbolAttribute>'
             '<SymbolAttribute><ID>number</ID><Key>PinNumber</Key><Value>42</Value><Text>t</Text>'
             '<FillColor>2211FF40</FillColor></SymbolAttribute>'
-            '<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength></Pin>'
+            '<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength><ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>'
             '<Symbol><ID>s</ID><Name>font</Name><SubPart><Name>1</Name><Shapes>st</Shapes>'
             '<Shapes>plain</Shapes><Shapes>note</Shapes><Shapes>pin</Shapes></SubPart></Symbol>'), encoding="utf-8")
         output = convert(source, "font.gsym", "disa-xml-dsym")
@@ -349,7 +349,7 @@ def main():
             boolean_source.write_text(content, encoding='utf-8')
             convert(boolean_source, f'boolean-{visibility.strip()}.gsym', 'disa-xml-dsym')
         empty_pin = directory / 'empty-pin.dsym'
-        empty_pin.write_text(root('<Pin><ID>p</ID><PinLength>1</PinLength></Pin><Symbol><ID>s</ID><Name>empty-pin</Name><SubPart><Shapes>p</Shapes></SubPart></Symbol>'), encoding='utf-8')
+        empty_pin.write_text(root('<Pin><ID>p</ID><PinLength>1</PinLength><ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin><Symbol><ID>s</ID><Name>empty-pin</Name><SubPart><Shapes>p</Shapes></SubPart></Symbol>'), encoding='utf-8')
         empty_result = subprocess.run([str(cli), 'convert', '--input', str(empty_pin)], capture_output=True, text=True, encoding='utf-8')
         assert empty_result.returncode != 0 and not json.loads(empty_result.stdout)['ok']
         source = directory / 'font-styles.dfoo'

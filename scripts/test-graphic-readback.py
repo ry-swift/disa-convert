@@ -35,14 +35,16 @@ def root(objects):
 
 
 def self_tests():
+    pin_fields = '<ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location>'
     for field, values in (('PinLength', ('-1', 'nan', 'inf')),
                           ('Rotation', ('7', '-7', 'nan', 'inf'))):
         for value in values:
-            source = ET.fromstring(f'<root><Pin><{field}>{value}</{field}></Pin></root>')
+            other = '<Rotation>0</Rotation>' if field == 'PinLength' else '<PinLength>1</PinLength>'
+            source = ET.fromstring(f'<root><Pin>{pin_fields}{other}<{field}>{value}</{field}></Pin></root>')
             rejected(lambda: validate_source_pins(source), field + '=' + value)
-    for fields in ('', '<PinLength>0</PinLength>', '<PinLength>1e-9</PinLength>', '<Rotation>0</Rotation>',
-                   f'<Rotation>{math.tau}</Rotation>', f'<Rotation>{-math.tau}</Rotation>'):
-        validate_source_pins(ET.fromstring('<root><Pin>' + fields + '</Pin></root>'))
+    for length, rotation in ((0, 0), (1e-9, 0), (1, math.tau), (1, -math.tau)):
+        fields = f'<PinLength>{length}</PinLength><Rotation>{rotation}</Rotation>'
+        validate_source_pins(ET.fromstring('<root><Pin>' + pin_fields + fields + '</Pin></root>'))
 
     square = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
     def spike(height):
@@ -78,7 +80,8 @@ def self_tests():
     with tempfile.TemporaryDirectory(prefix='disa-readback-source-') as temporary:
         path = Path(temporary)
         source, output = path / 'source.dsym', path / 'target.gsym'
-        source.write_text(root('<Pin><ID>p</ID><PinLength>-1</PinLength></Pin>'), encoding='utf-8')
+        source.write_text(root('<Pin><ID>p</ID>' + pin_fields +
+                               '<PinLength>-1</PinLength><Rotation>0</Rotation></Pin>'), encoding='utf-8')
         output.write_text('(gsch_symbol_lib)', encoding='utf-8')
         assert xml_root(source).find('Pin') is not None, '通用源事实解析不能被严格验收校验阻断'
         rejected(lambda: verify(output, [source]), '验证入口必须拒绝源负长度')

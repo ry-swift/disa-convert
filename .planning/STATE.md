@@ -7,7 +7,11 @@ last_updated: "2026-11-02"
 
 # Project State
 
+Last activity: 2026-11-02 - Completed quick task 261102-nup：Pin关键字段与video全样本验收；未提交，Genesis待验。
+
 ## Current Position
+
+- 2026-11-02：完成261102-nup Pin关键字段与video全样本验收。ElectricalType/Location/PinLength/Rotation缺失明确拒绝，直接解析/CLI/独立回读一致，保留显式零长兼容；修正附件载荷省略告警。fresh Release/Werror、101/101 CTest、schema/smoke、原14DSYM+BUSPCI、211字段与diff通过。video 1060 XML中1040生成及回读通过、20原有Netflag/Netport拒绝，全部成功产物及扣除输出路径的stdout与基线一致；459原生参考语法/完整性通过。ZIP按用户要求排除，原业务资产摘要不变，新增1个系统元数据文件单列。Genesis及其他目标平台未验，AOCI待维护；无暂存提交推送。见quick/261102-nup-disa-video/261102-nup-SUMMARY.md。
 
 - 2026-11-02：修复GSYM引脚标签归属，PinName/PinNumber按DISA引用仅输出原生name/number，移除独立text/字形；全隐藏保留，布局、混合显隐及内嵌字体按用户授权兼容并告警。fresh Release/Werror、99/99 CTest、schema/smoke、14 DSYM+BUSPCI、211字段与扫描/diff通过；新增归属11成功/44篡改，字形27成功/167篡改。标准NE555保留8引脚、额外text从16降0；15符号其它结构一致、14封装输出字节一致、29份受保护样本摘要未变。Genesis及其它目标平台未验；AOCI入口不可用待维护，无正式写入/CAS，既有Recovery未知；未暂存提交推送。见debug/resolved/gsym-pin-label-ownership.md。
 
@@ -76,6 +80,7 @@ last_updated: "2026-11-02"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261102-nup | Pin关键字段校验、附件诊断与video全样本验收 | 2026-11-02 | 未提交 | 101/101；1060 XML中1040回读通过、20原有拒绝、零回退；459原生参考通过；Genesis待验、AOCI待维护 | [261102-nup-disa-video](./quick/261102-nup-disa-video/) |
 | 261102-fiy | 修复封装属性键名单独显示 | 2026-11-02 | 未提交 | fresh Release/Werror、95/95及本地门禁通过；5真实源成功，29份输出不变，源未改；Genesis/Windows未验、AOCI待维护 | [261102-fiy-dfoo](./quick/261102-fiy-dfoo/) |
 | 261102-exm | 修复历史矩形焊盘整体偏移 | 2026-11-02 | cbe2cac | fresh Release/Werror、94/94及全部本地门禁通过；50焊盘位置误差0，源未改；Genesis未验、AOCI待维护 | [261102-exm-legacy-pad-placement](./quick/261102-exm-legacy-pad-placement/) |
 | 261030-qgh | 核心、CLI及测试迁移至标准C++17 | 2026-10-30 | fea019e | fresh Release/Werror、87/87及全部本地门禁通过；132样本零差异，源未改；Windows/Linux原生未验、AOCI待维护 | [261030-qgh-cli-c-17](./quick/261030-qgh-cli-c-17/) |

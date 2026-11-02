@@ -28,7 +28,8 @@ void attribute_scope() {
       "<SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>";
   const std::string pin =
       "<Pin><ID>p</ID><ElectricalType>Input</ElectricalType><PinName>a</PinName>"
-      "<PinNumber>number</PinNumber></Pin>";
+      "<PinNumber>number</PinNumber><Location><X>0</X><Y>0</Y></Location>"
+      "<PinLength>0</PinLength><Rotation>0</Rotation></Pin>";
   const std::string first =
       "<Symbol><ID>one</ID><Name>First</Name><SubPart><Name>A</Name><Shapes>a</Shapes></SubPart></Symbol>";
   const std::string second =

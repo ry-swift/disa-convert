@@ -19,7 +19,8 @@ std::string font_source(std::string weight = "0.1", std::string family = "defaul
       "<SymbolAttribute><ID>property</ID><Key>Note</Key><Value>PROPERTY</Value><Text>text</Text></SymbolAttribute>"
       "<SymbolAttribute><ID>name</ID><Key>PinName</Key><Value>NAME</Value><Text>text</Text></SymbolAttribute>"
       "<SymbolAttribute><ID>number</ID><Key>PinNumber</Key><Value>1</Value></SymbolAttribute>"
-      "<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength></Pin>"
+      "<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength>"
+      "<ElectricalType>Power</ElectricalType><Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation></Pin>"
       "<Symbol><ID>symbol</ID><Name>font</Name><SubPart><Name>1</Name><Shapes>graphic</Shapes>"
       "<Shapes>property</Shapes><Shapes>pin</Shapes></SubPart></Symbol></root>";
 }

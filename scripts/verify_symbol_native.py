@@ -77,13 +77,13 @@ def _base(native, use, objects):
             if one(native, head)[1] != (expected_pin_name(value) if head == 'name' else value):
                 raise ValueError('引脚标签归属错误')
         position = one(native, 'at')[1:]
-        expected = [float(source.findtext('Location/' + axis, '0')) for axis in ('X', 'Y')]
-        expected.append(float(source.findtext('Rotation', '0')) * 180 / math.pi)
+        expected = [float(source.findtext('Location/' + axis)) for axis in ('X', 'Y')]
+        expected.append(float(source.findtext('Rotation')) * 180 / math.pi)
         if len(position) != 3:
             raise ValueError('引脚位置字段数量错误')
         for actual, value, tolerance in zip(position, expected, (.0000011, .0000011, .00011)):
             close(actual, value, '引脚位置', tolerance)
-        close(one(native, 'length')[1], float(source.findtext('PinLength', '0')), '引脚长度', .0000011)
+        close(one(native, 'length')[1], float(source.findtext('PinLength')), '引脚长度', .0000011)
         styles = {'Dot': 'inverted', 'Clock': 'clock', 'DotClock': 'inverted_clock',
                   'ClockLow': 'clock_low', 'InputLow': 'input_low', 'OutputLow': 'output_low',
                   'FallingEdgeClock': 'edge_clock_high'}

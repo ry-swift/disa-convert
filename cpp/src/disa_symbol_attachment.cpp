@@ -155,7 +155,7 @@ std::optional<SymbolGraphic> graphic_from_symbol_attachment(
   frame.fill_style = "None";
   auto graphic = graphic_from_symbol_shape(frame, maps, diagnostics, path, max_curve_segments);
   if (graphic && diagnostics) diagnostics->push_back({"warning", "SYMBOL_ATTACHMENT_PLACEHOLDER",
-      "附件内容由原生property保留；当前显示Board默认边框，原始附件内容未渲染", std::move(path)});
+      "仅输出Board占位边框；附件载荷和布局元数据未写入GSYM，实际附件内容未渲染", std::move(path)});
   return graphic;
 }
 
