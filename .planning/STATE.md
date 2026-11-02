@@ -7,9 +7,11 @@ last_updated: "2026-11-02"
 
 # Project State
 
-Last activity: 2026-11-02 - Completed SOIC-8焊盘定位与默认文字显示修复；102/102 CTest，未提交，Genesis待验。
+Last activity: 2026-11-02 - Completed 261102-r9v：Symbol公共字段去重与空Reference；f5b0291，102/102 CTest及本地门禁通过，字号保持，Genesis/AOCI待验。
 
 ## Current Position
+
+- 2026-11-02：完成261102-r9v多part字段去重与空Reference，业务提交f5b0291。等价且字体/显隐一致的Reference/Value共用首部件字段，确认A/B等后缀后D?A/D?B还原D；缺字段、值/样式冲突及内嵌字形保留原路径和告警。缺省Reference为空隐藏字段，所有字号和上划线编码保持。fresh Release/Werror、102/102 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过。A0924严格AST只改获准公共字段，A/B各10引脚和普通U注释保持；14历史符号只改缺省Reference，BUSPCI字节不变，17源摘要未变。Genesis/其它平台未验；AOCI无工具及项目配置入口，本轮无正式写入/CAS，既有Recovery未核实，维护待办；未推送。见quick/261102-r9v-symbol-part-reference/261102-r9v-SUMMARY.md。
 
 - 2026-11-02：完成SOIC-8显示修复：严格三层独立阻焊历史模式按铜中心共同平移，保留形状及层间差；合成reference/value默认隐藏，真实属性显隐保持。fresh Release/Werror、102/102 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过。截图8焊盘锚点误差0；冻结1060输入1040生成/回读、20原有拒绝，184封装1350焊盘及873封装881默认标签为唯一原生变化，94成功GSYM字节不变。语料运行中新增2份DSYM单列，原1060摘要未变；原始批量命令因目录集合变化退出1，冻结快照另行完整核验通过。Genesis/Windows未验，AOCI无入口待维护；未提交推送。见debug/resolved/soic8-genesis-display.md。
 
@@ -82,6 +84,7 @@ Last activity: 2026-11-02 - Completed SOIC-8焊盘定位与默认文字显示修
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261102-r9v | 修复Symbol多part字段重复与空Reference，字号保持 | 2026-11-02 | f5b0291 | 102/102及全部本地门禁通过；A0924严格AST、17源摘要通过；Genesis未验、AOCI待维护 | [261102-r9v-symbol-part-reference](./quick/261102-r9v-symbol-part-reference/) |
 | 261102-nup | Pin关键字段校验、附件诊断与video全样本验收 | 2026-11-02 | 未提交 | 101/101；1060 XML中1040回读通过、20原有拒绝、零回退；459原生参考通过；Genesis待验、AOCI待维护 | [261102-nup-disa-video](./quick/261102-nup-disa-video/) |
 | 261102-fiy | 修复封装属性键名单独显示 | 2026-11-02 | 未提交 | fresh Release/Werror、95/95及本地门禁通过；5真实源成功，29份输出不变，源未改；Genesis/Windows未验、AOCI待维护 | [261102-fiy-dfoo](./quick/261102-fiy-dfoo/) |
 | 261102-exm | 修复历史矩形焊盘整体偏移 | 2026-11-02 | cbe2cac | fresh Release/Werror、94/94及全部本地门禁通过；50焊盘位置误差0，源未改；Genesis未验、AOCI待维护 | [261102-exm-legacy-pad-placement](./quick/261102-exm-legacy-pad-placement/) |
@@ -131,4 +134,4 @@ Last activity: 2026-11-02 - Completed SOIC-8焊盘定位与默认文字显示修
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-11-02 - 完成GSYM引脚标签归属修复；99/99 CTest及全部本地门禁通过，标准NE555的16个额外text消除，电气信息与其它业务对象保持。Genesis/其它平台未验，AOCI待维护，未暂存提交推送；见debug/resolved/gsym-pin-label-ownership.md。
+Last activity: 2026-11-02 - 完成261102-r9v公共字段去重与空Reference；f5b0291，102/102 CTest及全部本地门禁通过，所有字号和上划线保持。Genesis/其它平台未验，AOCI待维护，未推送；见quick/261102-r9v-symbol-part-reference/261102-r9v-SUMMARY.md。
