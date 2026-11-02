@@ -42,11 +42,11 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
 
 同类型 DSYM 目录合并为一个 GSYM，源文件作用域隔离；DFOO 按封装输出，单文件多封装命名为 `<源名>__fp_<序号>.gftp`。每份 GFTP 只包含当前封装的目标节点。stdout 始终输出唯一 schemaVersion 2.0 JSON document；退出码为 `0` 成功、`1` 解析或导出失败、`2` 参数错误、`3` IO/路径/大小限制错误。
 
-## 2026-10-30 标准覆盖与保真边界
+## 2026-11-02 标准覆盖与保真边界
 
 依据用户提供的 DISA 4001.1、4001.11、4001.21、4001.22、4001.23—2025 核对。识别基线为211字段、13组枚举、21个DSYM与24个DFOO根声明；这不代表全部可转换。[逐对象与字段组矩阵](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)分别列出已实现、有界近似、本仓库未完成和目标表达待证明项。
 
-GSYM保留原生子件结构、引脚附加属性的静态文字及NoneElectric的非器件标记；Mode、IsHomogeneous、Depth、容差、源字体参数等内部信息不再写成属性，并明确告警。GFTP的Mechanical用途及原有元数据保留不变。匹配FontSubsetting的普通文字、属性及引脚标签可输出真实字形面，支持镜像、旋转、多面/洞及正负扩展反相；六种图案填充按标准允许的工具间距裁剪实际面，圆弧Stroke支持半周内开放圆弧和带内洞的整周子集。GSYM保留原文及实际图形，独立回读按源子件、角色和原生对象核对，不依赖生成的Target字段。属性键显示尚无可证排版，KeyVisible=true明确阻断。仍有合法标准功能缺口，见[标准覆盖说明](docs/DISA标准覆盖与缺口.md)及[211字段清单](docs/DISA逐字段覆盖清单.md)。
+GSYM保留原生子件结构、引脚附加属性的静态文字及NoneElectric的非器件标记；Mode、IsHomogeneous、Depth、容差、源字体参数等内部信息不再写成属性，并明确告警。GFTP的Mechanical用途及原有元数据保留不变。匹配FontSubsetting的普通文字、属性及引脚标签可输出真实字形面，支持镜像、旋转、多面/洞及正负扩展反相；六种图案填充按标准允许的工具间距裁剪实际面，圆弧Stroke支持半周内开放圆弧和带内洞的整周子集。GSYM保留原文及实际图形，独立回读按源子件、角色和原生对象核对，不依赖生成的Target字段。DFOO属性KeyVisible=true且ValueVisible=false时，按非空Text2D原文显示键名，保留坐标、样式及RefDes等别名，真实标准属性值继续隐藏；键值同时显示、缺少显示文字及DSYM键名显示仍阻断。仍有合法标准功能缺口，见[标准覆盖说明](docs/DISA标准覆盖与缺口.md)及[211字段清单](docs/DISA逐字段覆盖清单.md)。
 
 焊盘支持圆、矩形、直线Stroke胶囊原生oval及四角等距直线切角；圆角支持严格circle/oval归约，以及上文限定的0.005mm有界近似。单圆孔、精确长圆槽孔及直角矩形孔分别输出drill type 0/1/3，非圆孔原生栈为slot。非圆层与孔共轴时支持各层及孔中心不同，按真实孔中心或首个正铜形状重基准，以已有offsetX/offsetY保存局部偏移，并按共同局部角处理90°换轴；位置、偏移、角度和尺寸量化合计误差仍不超过0.001mm。Fill保留原有五层静态zone；PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer使用保留源层名的实心fp_poly及带洞分片，来源归属完整保留，不猜subclass编号。DFOO文字使用原生hide/mirror。原始栈类别、孔公差/符号、Keepin与额外区域规则沿用已有property保留精确值和真实对象归属，详见[语义属性合同](docs/C++项目图解.md#11-原生语义属性合同)。非共轴旋转、多孔、一般圆角或切角孔、异形孔、其它一般圆角焊盘与尚无映射的Fill层等仍明确阻断。
 

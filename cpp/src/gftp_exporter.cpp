@@ -308,6 +308,11 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   for (const auto& attribute : footprint.attributes) {
     auto text = attribute.text;
     text.hidden = text.hidden || !attribute.value_visible;
+    // 键标签与动态业务值分别承载，不能把 RefDes 等显示别名当作真实位号。
+    if (attribute.key_visible) {
+      text.value = attribute.value;
+      text.source_stamp = detail::derived_stamp(text.source_stamp, "hidden-value");
+    }
     if (is_reference_attribute(attribute.key)) { reference_text = text; reference_source = &attribute; }
     else if (is_value_attribute(attribute.key)) { value_text = text; value_source = &attribute; }
   }
@@ -327,9 +332,10 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   text_nodes.push_back(gftp_text_to_list("value", value_text.value, value_text, 1, "Component Value", text_blocks));
   for (const auto& attribute : footprint.attributes) {
     // 标准角色只有一个位置；其余同名属性仍作为可编辑user文字保留，不覆盖其值与样式。
-    if (&attribute == reference_source || &attribute == value_source) continue;
+    if (!attribute.key_visible && (&attribute == reference_source || &attribute == value_source)) continue;
     auto text = attribute.text;
-    text.hidden = text.hidden || !attribute.value_visible;
+    text.hidden = text.hidden || !(attribute.key_visible || attribute.value_visible);
+    if (attribute.key_visible) text.source_stamp = detail::derived_stamp(text.source_stamp, "key-label");
     if (text.layer.empty()) text.layer = attribute.layer;
     if (!text.source_stamp) text.source_stamp = stable_uuid("user-text|" + name + "|" + attribute.id);
     const auto value = text.value.empty() ? attribute.value : text.value;

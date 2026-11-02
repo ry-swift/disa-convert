@@ -41,7 +41,7 @@ RULES = {
     'DrillFigure': ('属性保留', '12枚举、字符、宽高按孔栈归属保留；不作为孔的制造几何', 'test-standard-enums.py'),
     'FootprintLine': ('原生支持/有界近似', '原生或采样曲线，保留层、线宽及闭合身份', 'test-fidelity-readback.py'),
     'FootprintText': ('未完成', '原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口', 'test-embedded-fonts.py'),
-    'FootprintAttribute': ('未完成', '键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功', 'test-attribute-glyphs.py / test-standard-blockers.py'),
+    'FootprintAttribute': ('未完成', '键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断', 'test-footprint-key-visible.py / test-attribute-glyphs.py'),
     'FootprintRegion': ('未完成', 'Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断', 'test-standard-enums.py'),
     'FootprintImage': ('未完成', '等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据', 'test-image-union.py / test-fidelity-readback.py'),
     'ZeroDomain': ('GSYM省略/GFTP保留', 'GSYM容差元数据省略告警；GFTP保留类型、IsZero、精确数值与重复顺序；均不改变既有制造/采样误差界', 'test-standard-enums.py'),
@@ -64,7 +64,7 @@ def classify(owner, name):
     if owner == 'Text2D' and name in ('Mirror', 'InvertedExpansion'):
         return '未完成', '匹配内嵌字形支持镜像和正负扩展XOR；DFOO原生Mirror已支持；无字形的GSYM镜像/反相仍缺口', 'test-embedded-fonts.py'
     if owner == 'Footprint' and name == 'Purpose': return '属性保留', 'Component/Mechanical均保留文件语义，未验收编辑器用途行为', 'test-standard-enums.py'
-    if owner == 'FootprintAttribute' and name == 'KeyVisible': return '未完成', 'false保留；true缺少可证键名排版，必须明确阻断', 'test-standard-blockers.py'
+    if owner == 'FootprintAttribute' and name == 'KeyVisible': return '未完成', 'false保持；true仅支持ValueVisible=false且关联Text2D非空，保留显示别名和布局；其它组合阻断', 'test-footprint-key-visible.py / test-standard-blockers.py'
     return RULES[owner]
 
 
@@ -113,7 +113,7 @@ def main():
     if roots != set(re.findall(r'\{(22|23), "([^"]+)"\}', runtime)) or len(roots) != 45:
         raise ValueError('XSD与运行时45根声明不一致')
     lines = ['# DISA 2025 逐字段覆盖清单', '',
-             '由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-31人工语义审查。211行与三份正式XSD交叉核对。', '',
+             '由 `scripts/audit-disa-standard-coverage.py` 生成；2026-11-02人工语义审查。211行与三份正式XSD交叉核对。', '',
              '本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1仅记作证据，不机械应用为历史输入门禁。正文/组合约束及最终验收见[标准覆盖说明](DISA标准覆盖与缺口.md)。', '',
              '| 标准部分 | 对象.字段 | 类型/枚举 | XSD最小..最大 / default | 状态 | 条件、组合与缺口 | 现有验证入口 |',
              '| --- | --- | --- | --- | --- | --- | --- |']

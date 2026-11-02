@@ -84,7 +84,7 @@ inline std::vector<SemanticBinding> collect_gftp_semantic_bindings(
     else if (attribute.key == "Name" || attribute.key == "value") value = &attribute;
   }
   for (const auto& attribute : footprint.attributes)
-    if (&attribute != reference && &attribute != value) users.push_back(&attribute);
+    if (attribute.key_visible || (&attribute != reference && &attribute != value)) users.push_back(&attribute);
   struct PropertyTarget { std::string key, value, path; };
   std::vector<PropertyTarget> properties;
   std::size_t line_index = 0, pad_index = 0, user_index = 0;

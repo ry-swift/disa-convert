@@ -40,6 +40,7 @@ struct FootprintAttributeIR {
   FootprintTextIR text;
   bool value_visible = true;
   std::string source_type = "FootprintAttribute";
+  bool key_visible = false;
 };
 
 struct FootprintPropertyIR {
@@ -236,6 +237,7 @@ struct DisaFootprintAttributeRecord {
   std::string text;
   bool value_visible = true;
   std::string source_type = "FootprintAttribute";
+  bool key_visible = false;
 };
 
 struct DisaFootprintLineRecord {

@@ -359,7 +359,7 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
          detail::disa_xml_text(*document, node, "Text").value_or(""),
          object.type == "FootprintText" ||
                           detail::disa_xml_bool(*document, node, "ValueVisible").value_or(true),
-         object.type});
+         object.type, detail::disa_xml_bool(*document, node, "KeyVisible").value_or(false)});
     else if (object.type == "FootprintLine") records.lines.push_back(
         {id, detail::footprint_xml_uuid(*document, node),
          detail::disa_xml_text(*document, node, "Layer").value_or(""),

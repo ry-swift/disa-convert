@@ -241,6 +241,8 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         }
       }
       else if (policy == "neutral-only" && !empty_chamfer &&
+               !(footprint && owner == "FootprintAttribute" && name == "KeyVisible" &&
+                 disa_xml_bool(doc, parent, "ValueVisible") == false) &&
                !(embedded_font && (owner == "FontDefinition" || (owner == "Text2D" && name == "Mirror"))) &&
                !(footprint && owner == "Text2D" && name == "Mirror") &&
                !(numbered && owner == "FontDefinition" && member("CharSpace|LineSpace", name))) {

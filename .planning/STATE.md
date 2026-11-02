@@ -9,6 +9,8 @@ last_updated: "2026-11-02"
 
 ## Current Position
 
+- 2026-11-02：完成261102-fiy封装属性键名单独显示修复。KeyVisible=true/ValueVisible=false及非空源Text2D支持user文字或内嵌字形，保留RefDes等别名与原布局，真实标准值仍隐藏；DSYM/双显/缺少文字继续阻断。fresh Release/Werror、95/95 CTest、schema/smoke、14 DSYM+BUSPCI、211字段核对及扫描/diff通过；新增15成功/8拒绝/30篡改检出，5份真实键显示文件回读通过，29份旧行为输出字节不变，21份受保护源摘要不变。Genesis/Windows包装程序未验，需重编译更新旧exe；AOCI入口不可用待维护，未提交推送。见quick/261102-fiy-dfoo/261102-fiy-SUMMARY.md。
+
 - 2026-11-02：完成261102-exm历史矩形焊盘定位回归修复，代码cbe2cac。仅无孔/空名/BlindBuriedVia/无负片/各层共用未旋转直角矩形且Position=(w/2,-h/2)的组合特征恢复原点，每源栈告警一次；标准偏心与孔保持。fresh Release/Werror、94/94 CTest、schema、smoke、14 DSYM+BUSPCI、扫描/diff通过；24定位边界用例和3篡改拒绝通过。三份真实样本50焊盘与原始坐标最大误差0，产物只改pad/at，19份受保护源摘要不变。Genesis未安装、导入未验；AOCI无工具且无项目配置，未进入正式写入/CAS，既有Recovery未确认，维护待办；未推送。见quick/261102-exm-legacy-pad-placement/261102-exm-SUMMARY.md。
 
 - 2026-10-30：完成261030-qgh C++17迁移，代码fea019e；保留现有工具链/依赖及转换合同，生产与测试不依赖C++20扩展。fresh Release/Werror、87/87 CTest（C++20基线86/86）、schema、smoke、14份DSYM+BUSPCI及扫描/diff通过；132样本退出码/stdout/stderr/产物字节零差异，111成功/21保持拒绝，源及sys.dsym未改。92条自有编译命令均为C++17，新增兼容测试通过ASan/UBSan，文档示例严格编译通过。Windows/Linux原生未验，AOCI工具不可用待维护，未推送；见quick/261030-qgh-cli-c-17/261030-qgh-SUMMARY.md。
@@ -72,6 +74,7 @@ last_updated: "2026-11-02"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261102-fiy | 修复封装属性键名单独显示 | 2026-11-02 | 未提交 | fresh Release/Werror、95/95及本地门禁通过；5真实源成功，29份输出不变，源未改；Genesis/Windows未验、AOCI待维护 | [261102-fiy-dfoo](./quick/261102-fiy-dfoo/) |
 | 261102-exm | 修复历史矩形焊盘整体偏移 | 2026-11-02 | cbe2cac | fresh Release/Werror、94/94及全部本地门禁通过；50焊盘位置误差0，源未改；Genesis未验、AOCI待维护 | [261102-exm-legacy-pad-placement](./quick/261102-exm-legacy-pad-placement/) |
 | 261030-qgh | 核心、CLI及测试迁移至标准C++17 | 2026-10-30 | fea019e | fresh Release/Werror、87/87及全部本地门禁通过；132样本零差异，源未改；Windows/Linux原生未验、AOCI待维护 | [261030-qgh-cli-c-17](./quick/261030-qgh-cli-c-17/) |
 | 261030-pun | 清理全部GSYM内部语义属性 | 2026-10-30 | 9e5ec9b | fresh Release/Werror、86/86及全部门禁通过；A0924删除432属性、原生AST相同；GFTP字节不变；Genesis未验，AOCI见摘要 | [261030-pun-gsym](./quick/261030-pun-gsym/) |
@@ -119,4 +122,4 @@ last_updated: "2026-11-02"
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-10-30 - 完成261030-qgh C++17迁移；代码fea019e，87/87 CTest及schema/smoke/历史语料/扫描通过，132样本与C++20基线零差异，未推送。Windows/Linux原生未验，AOCI工具不可用待维护；见quick/261030-qgh-cli-c-17/261030-qgh-SUMMARY.md。
+Last activity: 2026-11-02 - 完成261102-fiy封装键名显示修复；95/95 CTest及本地门禁通过，5真实源成功、29份旧输出不变，未提交推送。Genesis/Windows包装程序未验，AOCI工具不可用待维护；见quick/261102-fiy-dfoo/261102-fiy-SUMMARY.md。

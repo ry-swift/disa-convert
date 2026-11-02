@@ -298,8 +298,8 @@ def _bind_text(target, source, objects, values=None):
     text = objects.get(source.findtext("Text"))
     value = source.findtext("Value", "") if source.tag == "SymbolAttribute" else text.findtext("Text", "") if text is not None else ""
     if source.tag == "FootprintAttribute":
-        value = text.findtext("Text", "") if text is not None else ""
-        value = value or source.findtext("Value", "")
+        from verify_footprint_attributes import footprint_text_value
+        value = footprint_text_value(source, target[1], objects)
     if target[2 if target[0] == "fp_text" else 1] not in (values if values is not None else {value}):
         raise ValueError("语义 Target 绑定了其它文字内容")
     if text is not None:

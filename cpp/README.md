@@ -2,6 +2,8 @@
 
 生产树只执行 XML DSYM→GSYM 与 XML DFOO→GFTP。XML 格式只读，GSYM/GFTP 格式只写；`auto` 不接受 GSYM/GFTP 输入。
 
+DFOO属性仅键可见时（KeyVisible=true、ValueVisible=false），关联Text2D必须提供非空显示文字。原文字及位置、字体、旋转、镜像以user文字或匹配内嵌字形保留；RefDes等显示别名不替换为Key。选中的Designator/Name/value真实值分别保存为隐藏reference/value，重复属性的每份标签保持。可见键名仍受字号与目标精度门禁约束。键值同时显示、缺少源显示文字及DSYM键名显示继续明确拒绝，Genesis显示另行验收。
+
 CLI成功表示输入通过校验且已支持的原生目标节点已生成。GSYM不再追加转换器生成的`DISA.Semantics`属性；保留真实业务属性（包括同名前缀）、原生图形/引脚及子件静态文字，省略的内部元数据以每源符号一条`GSYM_METADATA_NOT_EXPORTED`汇总类别与数量，不承诺全DISA语义无损。GFTP原语义属性合同保持。未知扩展、未完成投影、关键目标表达缺口、非法输入及安全/资源限制均阻断。允许有界绘图近似及下述5μm常规圆角焊盘近似，其它电气连接/制造语义不能用warning代替保真。stdout结构仍为2.0；不携带完整源模型或自定义载荷。全部45根对象及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
 Drawing继续静态图形、文字和属性投影，NoneElectric继续非器件输出；排除BOM/上板并仅隐藏合成Reference/Value，用途原值、Mode/IsHomogeneous、源字体参数及其它内部语义不再序列化为property。Netflag/Netport因原生网络/层次用途表达尚未证实，以`TARGET_SEMANTICS_UNCONFIRMED`阻断且不发布产物，不猜网络名或强改引脚类型。多子件属性保留各自静态文字及显隐，不承诺编辑联动；SymbolAttachment只保留已有占位图形，源载荷和布局元数据的省略须告警。旧产物从原XML重转，具体见[实际语料兼容与交付](../docs/实际语料兼容与交付.md)。

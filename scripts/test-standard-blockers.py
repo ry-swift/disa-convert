@@ -28,7 +28,7 @@ def variants():
     symbol = (REPO / 'cpp/tests/fixtures/standard-symbol.dsym').read_text(encoding='utf-8')
     yield 'shape-mirror', symbol.replace('<Shape>l</Shape>', '<Shape>l</Shape><Mirror>true</Mirror>'), False
     yield 'symbol-key', symbol.replace('<Key>Pin Name</Key>', '<Key>Pin Name</Key><KeyVisible>true</KeyVisible>'), False
-    yield 'footprint-key', footprint_attribute_source().replace('<KeyVisible> false </KeyVisible>', '<KeyVisible>true</KeyVisible>'), True
+    yield 'footprint-key-and-value', footprint_attribute_source().replace('<KeyVisible> false </KeyVisible>', '<KeyVisible>true</KeyVisible>'), True
     # 标准没有定义混合定位时未定位标签的坐标，不能凭目标默认布局补造。
     mixed = symbol.replace('<Value>IN</Value>', '<Value>IN</Value><Text>t</Text>')
     mixed = mixed.replace('</root>', '<Text2D><ID>t</ID><Text>IN</Text><FontSize>1</FontSize></Text2D><SymbolAttribute><ID>other</ID><Value>B</Value></SymbolAttribute><Pin><ID>p2</ID><ElectricalType>Input</ElectricalType><PinName>other</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength><Location><X>1</X><Y>1</Y></Location></Pin></root>')

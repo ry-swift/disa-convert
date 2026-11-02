@@ -2,6 +2,7 @@
 import math
 from verify_pad_fields import children, one, close
 from verify_region_geometry import source_outline, closed, native_polygon, verify_coverage
+from verify_footprint_attributes import key_display
 
 
 def verify_void_witnesses(faces, rectangle, polygons):
@@ -111,7 +112,8 @@ def verify_glyph_group(targets, source, objects, uses=1):
                     raise ValueError('字形层归属改变')
                 polygons.append(native_polygon(one(target, 'boundary')))
     if (source.tag in ('SymbolText', 'SymbolAttribute') and source.findtext('FillColor', '').upper().endswith('00') or
-            source.tag.endswith('Attribute') and source.findtext('ValueVisible', 'true').strip() in ('false', '0')):
+            source.tag.endswith('Attribute') and not key_display(source) and
+            source.findtext('ValueVisible', 'true').strip() in ('false', '0')):
         if polygons:
             raise ValueError('透明字形不应发布可见面')
         return
@@ -174,7 +176,9 @@ def verify_glyph_uses(target, targets, owner, source, objects):
     identity = source.findtext('ID')
     if source.tag in ('FootprintText', 'FootprintAttribute'):
         uses = sum((r.text or '').strip() == identity for r in owner.findall('Shapes'))
-        verify_glyph_group([n for n in targets if n[0] != 'property'], source, objects, uses)
+        glyph_targets = [n for n in targets if n[0] != 'property' and not
+                         (key_display(source) and n[0] == 'fp_text' and n[1] in ('reference', 'value'))]
+        verify_glyph_group(glyph_targets, source, objects, uses)
         return
     if source.tag == 'SymbolAttribute':
         from verify_attribute_glyphs import verify_attribute_glyphs

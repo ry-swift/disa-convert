@@ -5,7 +5,7 @@
 #include "footprint_region_geometry.hpp"
 #include "footprint_image_geometry.hpp"
 #include "disa_geometry.hpp"
-#include "disa_text_effects.hpp"
+#include "footprint_attribute_projection.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -298,79 +298,15 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
             footprint.name, diagnostics, max_curve_segments, projected_identity_bytes);
         for (auto& item : projected) footprint.keepouts.push_back(std::move(item));
       } else if (const auto attr = attributes.find(shape_ref); attr != attributes.end()) {
-        FootprintTextIR text{};
-        text.id = attr->second->text;
-        text.source_stamp = stamp_or_stable_uuid(attr->second->uuid, footprint.name, "text", attr->second->id);
-        text.kind = attr->second->key;
-        text.value = attr->second->value;
-        if (const auto text_record = texts.find(attr->second->text); text_record != texts.end()) {
-          if (text_record->second->uuid) text.source_stamp = text_record->second->uuid;
-          text.value = text_record->second->text.empty() ? attr->second->value : text_record->second->text;
-          text.at = text_record->second->at;
-          text.mirrored = text_record->second->mirrored;
-          text.font_size = text_record->second->font_size.value_or(1.0);
-          const auto font = fonts.find(text_record->second->font_definition);
-          const auto* definition = font == fonts.end() ? nullptr : font->second;
-          if (definition) text.align = definition->align.empty() ? "Center" : definition->align;
-          try {
-            if (text_record->second->glyphs) {
-              if (!detail::footprint_fill_layer(attr->second->layer)) {
-                diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-                    "此字形填充层尚无等价投影", "$." + attr->second->source_type + "." + attr->second->id));
-                continue;
-              }
-              text.effects = TextEffects{{}, {}, {}, text_record->second->glyphs};
-              const auto bytes = attr->second->id.size() * 3 + attr->second->layer.size() * 2 +
-                  (text.source_stamp ? text.source_stamp->size() : 0) + 512;
-              for (const auto& polygon : *text_record->second->glyphs) {
-                const auto cost = bytes + polygon.size() * 256;
-                if (cost > 128U * 1024U * 1024U - projected_identity_bytes)
-                  throw detail::GeometryResourceLimit("字形投影复制超过128MiB预算");
-                projected_identity_bytes += cost;
-              }
-              if (attr->second->value_visible) for (const auto& polygon : *text_record->second->glyphs) {
-                FootprintKeepoutIR glyph{};
-                glyph.id = attr->second->id;
-                glyph.source_stamp = text.source_stamp;
-                glyph.layer = attr->second->layer;
-                glyph.outline = polygon;
-                glyph.region_type = "Fill";
-                glyph.source_type = attr->second->source_type;
-                footprint.keepouts.push_back(std::move(glyph));
-              }
-            } else {
-              if (definition && detail::numbered_footprint_font(definition->font_family) &&
-                  definition->line_space.value_or(0) != 0 && text.value.find_first_of("\r\n") != text.value.npos) {
-                diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED",
-                    "数字字体的非零行距尚未校准多行排版", "$.Text2D." + text.id));
-                continue;
-              }
-              text.effects = detail::project_disa_text_effects(text_record->second->font_size, definition,
-                  text.font_size == 0 ? !attr->second->value_visible : text_record->second->hidden_attribute_only, true);
-            }
-            if (text.font_size > 0 && text.effects && text.effects->font) {
-              const auto& font_style = *text.effects->font;
-              const bool collapsed = (font_style.size && (quantize_s_expr_decimal(font_style.size->x) == 0 ||
-                  quantize_s_expr_decimal(font_style.size->y) == 0)) ||
-                  (font_style.thickness && quantize_s_expr_decimal(*font_style.thickness) == 0);
-              if (collapsed) diagnostics.push_back({"warning", "DISA_HIDDEN_FONT_QUANTIZED",
-                  "全部消费者均为隐藏属性，显示尺寸按目标精度量化；原始字号、宽比与字重由语义属性保留", "$.Text2D." + text.id});
-            }
-          } catch (const detail::GeometryResourceLimit& error) {
-            diagnostics.push_back(blocking("RESOURCE_LIMIT_EXCEEDED", error.what(), "$.Text2D." + text.id));
-            continue;
-          } catch (const detail::GeometryPrecisionLimit& error) {
-            diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), "$.Text2D." + text.id));
-            continue;
-          } catch (const std::exception& error) {
-            diagnostics.push_back(blocking("INVALID_DISA_GEOMETRY", error.what(), "$.Text2D." + text.id));
-            continue;
-          }
-        }
-        text.layer = map_graphic_layer(attr->second->layer, diagnostics, "$.FootprintAttribute." + attr->second->id);
-        text.hidden = !attr->second->value_visible || (text.effects && text.effects->glyphs);
+        const auto found = texts.find(attr->second->text);
+        const auto* source = found == texts.end() ? nullptr : found->second;
+        const auto font = source ? fonts.find(source->font_definition) : fonts.end();
+        auto text = detail::project_footprint_attribute_text(*attr->second, source,
+            font == fonts.end() ? nullptr : font->second, footprint, diagnostics, projected_identity_bytes);
+        if (!text) continue;
+        text->layer = map_graphic_layer(attr->second->layer, diagnostics, "$.FootprintAttribute." + attr->second->id);
         footprint.attributes.push_back({attr->second->id, attr->second->key, attr->second->value,
-            text.layer, text, attr->second->value_visible, attr->second->source_type});
+            text->layer, *text, attr->second->value_visible, attr->second->source_type, attr->second->key_visible});
         if (attr->second->key == "Designator") footprint.reference = attr->second->value;
         else footprint.properties.push_back({attr->second->key, attr->second->value});
       } else {

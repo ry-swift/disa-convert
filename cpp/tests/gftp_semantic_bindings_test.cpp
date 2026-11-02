@@ -166,6 +166,40 @@ void source_record_map_reaches_the_export_ir() {
           package.footprints[1].semantics.objects[0].tolerances[0].limit == 0.25,
           "多根记录投影必须按源root ID传递semantics，不得串入其他封装");
 }
+
+void key_labels_keep_hidden_values_and_distinct_uses() {
+  DisaFootprintRecordSet records;
+  records.footprints.push_back({"fp", "key-label", {}, {"a", "b", "b"}});
+  records.texts.push_back({"text", {}, "RefDes", {2, 3, 0}, 1.2, "", false, false, {}});
+  for (const auto* id : {"a", "b"})
+    records.attributes.push_back({id, {}, "Designator", std::string("?") + id,
+        "TopSilkscreenLayer", "text", false, "FootprintAttribute", true});
+  std::vector<FootprintDiagnostic> diagnostics;
+  const auto package = footprint_package_from_disa_records(records, diagnostics);
+  require(diagnostics.empty(), "键单独显示必须可投影");
+  const auto& footprint = package.footprints.front();
+  const auto target = parse_s_expr_document(serialize_gftp(package)).expressions.front();
+  const auto bindings = collect_gftp_semantic_bindings(target, footprint);
+  require(paths(bindings, "FootprintAttribute", "a").size() == 1 &&
+          paths(bindings, "FootprintAttribute", "b").size() == 3,
+          "每次可见键标签和最终隐藏reference必须绑定实际来源");
+  std::set<std::string> stamps;
+  int labels = 0;
+  for (const auto& node : target.items) {
+    if (gftp_node_head(node) != "fp_text") continue;
+    const bool hidden = std::any_of(node.items.begin(), node.items.end(), [](const auto& part) {
+      return part.is_atom() && part.value == "hide";
+    });
+    if (node.items[1].value == "reference")
+      require(node.items[2].value == "?b" && hidden, "真实位号必须保持原值并隐藏");
+    if (node.items[1].value == "user") {
+      ++labels;
+      require(node.items[2].value == "RefDes" && !hidden, "键别名必须作为可见user文字保留");
+    }
+    require(stamps.emplace(gftp_child_value(node, "tstamp")).second, "复用文字和隐藏值不得重用tstamp");
+  }
+  require(labels == 3, "重复Shapes引用不能丢失某次键显示");
+}
 }  // namespace
 
 int main() {
@@ -173,6 +207,7 @@ int main() {
     one_to_many_and_roles_keep_source_identity();
     attribute_roles_and_overwritten_values_do_not_cross_bind();
     source_record_map_reaches_the_export_ir();
+    key_labels_keep_hidden_values_and_distinct_uses();
     return 0;
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

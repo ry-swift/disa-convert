@@ -1,6 +1,6 @@
 # DISA 2025 逐字段覆盖清单
 
-由 `scripts/audit-disa-standard-coverage.py` 生成；2026-10-31人工语义审查。211行与三份正式XSD交叉核对。
+由 `scripts/audit-disa-standard-coverage.py` 生成；2026-11-02人工语义审查。211行与三份正式XSD交叉核对。
 
 本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1仅记作证据，不机械应用为历史输入门禁。正文/组合约束及最终验收见[标准覆盖说明](DISA标准覆盖与缺口.md)。
 
@@ -70,13 +70,13 @@
 | 23 | `Footprint.Shapes` | xs:IDREF | 0..unbounded / 未声明 | 原生支持/属性保留 | 多封装根及顺序、名称、引用；Mechanical原用途property保留 | `test-standard-structure.py` |
 | 23 | `Footprint.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 23 | `FootprintAttribute.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 23 | `FootprintAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
-| 23 | `FootprintAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
-| 23 | `FootprintAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | false保留；true缺少可证键名排版，必须明确阻断 | `test-standard-blockers.py` |
-| 23 | `FootprintAttribute.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
-| 23 | `FootprintAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
-| 23 | `FootprintAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
-| 23 | `FootprintAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值、值可见性、原生文字或匹配内嵌字形；KeyVisible=true明确阻断，不再仅保存声明后成功 | `test-attribute-glyphs.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断 | `test-footprint-key-visible.py / test-attribute-glyphs.py` |
+| 23 | `FootprintAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断 | `test-footprint-key-visible.py / test-attribute-glyphs.py` |
+| 23 | `FootprintAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | false保持；true仅支持ValueVisible=false且关联Text2D非空，保留显示别名和布局；其它组合阻断 | `test-footprint-key-visible.py / test-standard-blockers.py` |
+| 23 | `FootprintAttribute.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断 | `test-footprint-key-visible.py / test-attribute-glyphs.py` |
+| 23 | `FootprintAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断 | `test-footprint-key-visible.py / test-attribute-glyphs.py` |
+| 23 | `FootprintAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断 | `test-footprint-key-visible.py / test-attribute-glyphs.py` |
+| 23 | `FootprintAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断 | `test-footprint-key-visible.py / test-attribute-glyphs.py` |
 | 23 | `FootprintBase.Depth` | xs:double | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 23 | `FootprintBase.ID` | xs:ID | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 23 | `FootprintBase.Layer` | xs:string | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |

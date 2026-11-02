@@ -1,6 +1,7 @@
 """独立比较符号及封装文本的源字体与原生 effects，不调用生产投影。"""
 import math
-from verify_numbered_fonts import numbered_family, read_text_blocks, verify_numbered_style
+from verify_numbered_fonts import numbered_family, verify_numbered_style
+from verify_footprint_attributes import footprint_text_roles, verify_footprint_text_styles
 
 
 def _children(node, key):
@@ -248,56 +249,3 @@ def verify_symbol_font_thickness(target, symbol, objects):
                         graphic(text, value, attribute)
         if texts:
             raise ValueError("符号子件出现源中没有的额外文字")
-
-
-def footprint_text_roles(footprint, objects):
-    sources = [objects[(ref.text or "").strip()] for ref in footprint.findall("Shapes")]
-    sources = [node for node in sources if node.tag in ("FootprintAttribute", "FootprintText")]
-    reference = next((i for i in range(len(sources) - 1, -1, -1) if sources[i].findtext("Key") == "Designator"), None)
-    value = next((i for i in range(len(sources) - 1, -1, -1) if sources[i].findtext("Key") in ("Name", "value")), None)
-    return [(source, "reference" if i == reference else "value" if i == value else "user") for i, source in enumerate(sources)]
-
-
-def verify_footprint_text_styles(tree, footprint, objects):
-    blocks = read_text_blocks(tree)
-    texts = list(_children(tree, "fp_text"))
-    roles = footprint_text_roles(footprint, objects)
-    layers = {"TopSilkscreenLayer": "Silkscreen_Top", "BottomSilkscreenLayer": "Silkscreen_Bottom",
-              "TopAssemblyLayer": "Assembly_Top", "BottomAssemblyLayer": "Assembly_Bottom"}
-    for source, kind in roles:
-        text = objects.get(source.findtext("Text"))
-        value = text.findtext("Text", "") if text is not None else ""
-        value = value or source.findtext("Value", "")
-        hidden = source.tag == "FootprintAttribute" and source.findtext("ValueVisible", "true").strip() in ("false", "0")
-        x, y = _point(text) if text is not None else (0, 0)
-        angle = float(text.findtext("Rotation", "0")) * 180 / math.pi if text is not None else 0
-        layer = source.findtext("Layer", "")
-        layer = layers.get(layer, layer)
-        matched = None
-        for actual in texts:
-            if actual[1:3] != [kind, value] or _one(actual, "layer")[1] != layer:
-                continue
-            at = _one(actual, "at")
-            if len(at) != 4 or not all(math.isclose(float(a), b, abs_tol=tolerance, rel_tol=0)
-                                      for a, b, tolerance in zip(at[1:], (x, -y, angle), (0.0000011, 0.0000011, 0.00011))):
-                continue
-            try:
-                _verify_text_style(actual, text, source, objects, hidden=hidden, footprint=True, blocks=blocks)
-            except ValueError:
-                continue
-            matched = actual
-            break
-        if matched is None:
-            raise ValueError("封装文字或属性的位置、可见性、层或字体样式丢失")
-        texts.remove(matched)
-    if any(node[1] == "user" for node in texts):
-        raise ValueError("封装出现源中没有的额外用户文字")
-    for kind, value in (("reference", "REF**"), ("value", tree[1])):
-        defaults = [node for node in texts if node[1] == kind]
-        expected_count = 0 if any(role == kind for source, role in roles) else 1
-        if len(defaults) != expected_count:
-            raise ValueError("封装标准文字或合成默认文字数量不一致")
-        for actual in defaults:
-            if actual[2] != value:
-                raise ValueError("封装默认文字内容与默认合同不一致")
-            _verify_text_style(actual, None, None, objects, footprint=True)

@@ -110,6 +110,7 @@ add_library(disa_converter_core STATIC
   src/footprint_region_geometry.cpp
   src/footprint_image_geometry.cpp
   src/footprint_ir.cpp
+  src/footprint_attribute_projection.cpp
   src/gftp_exporter.cpp
   src/gftp_text_blocks.cpp
   src/gftp_region_exporter.cpp
@@ -236,6 +237,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-symbol-fill.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_attribute_glyphs_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attribute-glyphs.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_footprint_key_visible
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-footprint-key-visible.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_arc_stroke_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-arc-stroke.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_image_union_readback
