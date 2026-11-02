@@ -2,12 +2,14 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-10-30"
+last_updated: "2026-11-02"
 ---
 
 # Project State
 
 ## Current Position
+
+- 2026-11-02：完成261102-exm历史矩形焊盘定位回归修复，代码cbe2cac。仅无孔/空名/BlindBuriedVia/无负片/各层共用未旋转直角矩形且Position=(w/2,-h/2)的组合特征恢复原点，每源栈告警一次；标准偏心与孔保持。fresh Release/Werror、94/94 CTest、schema、smoke、14 DSYM+BUSPCI、扫描/diff通过；24定位边界用例和3篡改拒绝通过。三份真实样本50焊盘与原始坐标最大误差0，产物只改pad/at，19份受保护源摘要不变。Genesis未安装、导入未验；AOCI无工具且无项目配置，未进入正式写入/CAS，既有Recovery未确认，维护待办；未推送。见quick/261102-exm-legacy-pad-placement/261102-exm-SUMMARY.md。
 
 - 2026-10-30：完成261030-qgh C++17迁移，代码fea019e；保留现有工具链/依赖及转换合同，生产与测试不依赖C++20扩展。fresh Release/Werror、87/87 CTest（C++20基线86/86）、schema、smoke、14份DSYM+BUSPCI及扫描/diff通过；132样本退出码/stdout/stderr/产物字节零差异，111成功/21保持拒绝，源及sys.dsym未改。92条自有编译命令均为C++17，新增兼容测试通过ASan/UBSan，文档示例严格编译通过。Windows/Linux原生未验，AOCI工具不可用待维护，未推送；见quick/261030-qgh-cli-c-17/261030-qgh-SUMMARY.md。
 
@@ -70,6 +72,7 @@ last_updated: "2026-10-30"
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261102-exm | 修复历史矩形焊盘整体偏移 | 2026-11-02 | cbe2cac | fresh Release/Werror、94/94及全部本地门禁通过；50焊盘位置误差0，源未改；Genesis未验、AOCI待维护 | [261102-exm-legacy-pad-placement](./quick/261102-exm-legacy-pad-placement/) |
 | 261030-qgh | 核心、CLI及测试迁移至标准C++17 | 2026-10-30 | fea019e | fresh Release/Werror、87/87及全部本地门禁通过；132样本零差异，源未改；Windows/Linux原生未验、AOCI待维护 | [261030-qgh-cli-c-17](./quick/261030-qgh-cli-c-17/) |
 | 261030-pun | 清理全部GSYM内部语义属性 | 2026-10-30 | 9e5ec9b | fresh Release/Werror、86/86及全部门禁通过；A0924删除432属性、原生AST相同；GFTP字节不变；Genesis未验，AOCI见摘要 | [261030-pun-gsym](./quick/261030-pun-gsym/) |
 | 261030-jg6 | 引脚名局部上划线兼容 | 2026-10-30 | f687c73 | fresh Release、77/77 CTest及全部门禁通过；31成功/1拒绝/10篡改检出；A0924_1源未改；Genesis未验、AOCI待办 | [261030-jg6-pin-name-overline](./quick/261030-jg6-pin-name-overline/) |
