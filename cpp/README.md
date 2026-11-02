@@ -10,7 +10,9 @@ Drawing继续静态图形、文字和属性投影，NoneElectric继续非器件�
 
 未声明的字段和XML属性逐项报告`UNSUPPORTED_DISA_FIELD`，未知对象报告`UNSUPPORTED_DISA_OBJECT_TYPE`；消息包含所属类型、原始名称、可取得的对象ID和XML路径，属性路径以`/@属性名`结尾。例如：`标准未声明字段 FontDefinition/lineSpace（对象 ID=f1）；请核对名称及源文件所用标准版本。 ($.FontDefinition[0].lineSpace[0])`。扩展明细按源顺序排列，未知子树只报告入口，其内部XML安全检查仍完整执行；已知标量上的属性同样检查，命名空间声明不算扩展。每个源文件仍保留一条`DISA_EXTENSION_UNSUPPORTED`汇总。stdout 2.0的`severity/code/message/category`四字段不变，分类仍为`parser`；诊断条数及计数指标可能增加，调用方应按诊断码识别问题，不依赖固定条数或数组位置。扩展消息在复制长ID前执行256 MiB诊断预算预检，批量源诊断共用该预算；超限以`RESOURCE_LIMIT_EXCEEDED`拒绝，不截断标识后继续生成产物。
 
-DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持EllipticArc2D、NGON及标准曲线组成的Polycurve。Polycurve和Stroke的Curve引用须指向标准Curve2D，不能嵌套引用Polycurve或Rectangle等Loop2D。DFOO的椭圆、Bezier、椭圆弧、NGON轮廓复用共用几何；圆、矩形及直线/共线Stroke胶囊焊盘输出原生circle/rectangle/oval，按共同局部基准与角度投影，实例源旋转只应用一次。HoleShape仍引用Circle2D或Rectangle：圆孔、直角矩形孔及四角Elliptic且ChamferX=ChamferY=min(Width,Height)/2的精确长圆槽孔分别输出drill type 0/3/1；等宽高的精确圆角孔归约圆孔。孔中心取真实几何中心加唯一DrillArray位置，局部旋转参与共同基准与90°换轴，保留孔尺寸及金属化；圆孔原生栈为through-pin，非圆孔为slot。原PadStackType、HoleTolerance与DrillFigure用既有property保留，钻孔符号宽高不作为制造孔尺寸，不宣称盲埋孔制造行为。
+DSYM椭圆等半径输出圆，否则按AxisX输出闭合折线；支持EllipticArc2D、NGON及标准曲线组成的Polycurve。Polycurve和Stroke的标准Curve引用限于Curve2D；Polycurve中的历史矩形另按既有轮廓兼容规则处理。DFOO额外兼容仅一个Circle2D且至少有一个、全部为FootprintLine.Shape消费者的Polycurve，报告DISA_CIRCLE_CURVE_REFERENCE；多段混合、其它消费者及DSYM单圆包装仍拒绝。DFOO的椭圆、Bezier、椭圆弧、NGON轮廓复用共用几何；圆、矩形及直线/共线Stroke胶囊焊盘输出原生circle/rectangle/oval，按共同局部基准与角度投影，实例源旋转只应用一次。HoleShape仍引用Circle2D或Rectangle：圆孔、直角矩形孔及四角Elliptic且ChamferX=ChamferY=min(Width,Height)/2的精确长圆槽孔分别输出drill type 0/3/1；等宽高的精确圆角孔归约圆孔。孔中心取真实几何中心加唯一DrillArray位置，局部旋转参与共同基准与90°换轴，保留孔尺寸及金属化；圆孔原生栈为through-pin，非圆孔为slot。原PadStackType、HoleTolerance与DrillFigure用既有property保留，钻孔符号宽高不作为制造孔尺寸，不宣称盲埋孔制造行为。
+
+FootprintAttribute的非标准FillColor仅兼容不透明黑色000000FF（十六进制大小写均可），原RGBA值以大写保存于既有逐对象语义property并保持Target绑定。FOOTPRINT_ATTRIBUTE_COLOR_PRESERVED明确说明显示采用目标图层颜色，Genesis颜色未验；不写原生font/color。其它颜色、非法值、重复字段、标量子对象、未知字段及XML属性继续阻断，不改变正式标准字段表。
 
 历史Arc保留原始有符号扫角，越界角仅两端整体平移整数周并给出兼容告警；标准正向角不改写，非法或精度不可靠输入仍阻断。正负整椭圆至少四段并验证量化闭环，拓扑检查保留8M工作预算。独立回读核对方向、完整轨迹和全部来源分段，包含微小弧线及额外线段篡改。
 

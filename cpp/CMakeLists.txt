@@ -162,6 +162,7 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
   disa_converter_add_test(disa_converter_cpp17_compat_tests tests/cpp17_compat_test.cpp)
   disa_converter_add_test(disa_converter_edge_tests tests/converter_edge_test.cpp)
   disa_converter_add_test(disa_converter_custom_layer_tests tests/dfoo_custom_layer_test.cpp)
+  disa_converter_add_test(disa_converter_footprint_legacy_circle_color_tests tests/footprint_legacy_circle_color_test.cpp)
   disa_converter_add_test(disa_converter_ellipse_tests tests/symbol_ellipse_test.cpp)
   disa_converter_add_test(disa_converter_standard_tests tests/standard_rules_test.cpp)
   disa_converter_add_test(disa_converter_source_constraints_tests tests/source_constraints_test.cpp)
@@ -239,6 +240,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-attribute-glyphs.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_footprint_key_visible
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-footprint-key-visible.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_footprint_legacy_circle_color_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-footprint-legacy-circle-color.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_arc_stroke_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-arc-stroke.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_image_union_readback

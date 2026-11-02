@@ -207,6 +207,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
         object.attachment = std::move(attachment);
       }
       if (object.source_type == "FootprintAttribute") {
+        object.footprint_attribute_color = disa_xml_text(doc, node, "FillColor");
         object.attribute_key = disa_xml_text(doc, node, "Key").value_or("");
         object.attribute_value = disa_xml_text(doc, node, "Value").value_or("");
         object.key_visible = disa_xml_bool(doc, node, "KeyVisible");
@@ -260,9 +261,12 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
         for (const auto& [key, value] : object.text_definition)
           consume(attachment_source_budget, key.size() + value.size());
       }
-      if (object.pin_color)
-        std::transform(object.pin_color->begin(), object.pin_color->end(), object.pin_color->begin(),
+      for (auto* color : {&object.pin_color, &object.footprint_attribute_color}) {
+        if (!color->has_value()) continue;
+        auto& value = color->value();
+        std::transform(value.begin(), value.end(), value.begin(),
                        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+      }
       if (has_values(object)) properties.objects.push_back(std::move(object));
       else if (object.source_type == "SymbolShape" || object.source_type == "SymbolText" ||
                object.source_type == "SymbolAttachment" || object.source_type == "FootprintLine" ||
@@ -327,6 +331,7 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
     if (object.fill_style) emit(base + "FillStyle", *object.fill_style);
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);
+    if (object.footprint_attribute_color) emit(base + "FillColor", *object.footprint_attribute_color);
     if (object.purpose) emit(base + "Purpose", *object.purpose);
     if (object.attachment) {
       const auto& attachment = *object.attachment;

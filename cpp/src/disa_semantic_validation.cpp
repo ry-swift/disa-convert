@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -127,16 +128,22 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
   }
   std::unordered_map<std::string_view, std::vector<SchemaField>> schema;
   for (const auto& f : standard_fields()) schema[f.owner].push_back(f);
+  // 兼容字段只加入本次校验视图，不改正式标准字段清单。
+  if (footprint) schema["FootprintAttribute"].push_back({"FootprintAttribute", "FillColor", "RGBA", 1});
+  const auto circle_wrappers = footprint ? footprint_circle_curve_wrappers(doc, names)
+                                         : std::unordered_set<std::size_t>{};
   std::size_t extension_bytes = 0;
+  const auto reserve_diagnostic = [&](std::initializer_list<std::size_t> sizes) {
+    for (const auto bytes : sizes) {
+      if (bytes > kConversionOutputLimit - extension_bytes)
+        throw GeometryResourceLimit("扩展及兼容诊断超过 256 MiB 输出预算");
+      extension_bytes += bytes;
+    }
+  };
   auto unsupported = [&](std::string code, std::string subject, std::string_view id,
                          std::size_t node, std::string_view suffix = {}) {
     // 在复制长 ID 前累计预算；固定余量覆盖文案和诊断元数据。
-    const std::size_t sizes[]{subject.size(), id.size(), doc.nodes[node].path.size(), suffix.size(), 256U};
-    for (const auto bytes : sizes) {
-      if (bytes > kConversionOutputLimit - extension_bytes)
-        throw GeometryResourceLimit("扩展诊断超过 256 MiB 输出预算");
-      extension_bytes += bytes;
-    }
+    reserve_diagnostic({subject.size(), id.size(), doc.nodes[node].path.size(), suffix.size(), 256U});
     extension = true;
     std::string message = "标准未声明" + subject;
     if (!id.empty()) message += "（对象 ID=" + std::string(id) + "）";
@@ -214,7 +221,14 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
           if (owner == "Polycurve2D" && f->name == "Curve" && type == "Rectangle")
             result.diagnostics.push_back({"warning", "DISA_RECTANGLE_CURVE_REFERENCE",
                 "矩形曲线引用按实际闭合轮廓兼容 (" + value_node.path + ")", "compatibility"});
-          if (standard[target->second] && schema.find(type) != schema.end() && !member(reference_types(owner, f->name), type))
+          const bool circle_wrapper = owner == "Polycurve2D" && f->name == "Curve" &&
+              type == "Circle2D" && circle_wrappers.count(node);
+          if (circle_wrapper) {
+            reserve_diagnostic({value_node.path.size(), 256U});
+            result.diagnostics.push_back({"warning", "DISA_CIRCLE_CURVE_REFERENCE",
+                "封装线独占的单圆包装按原圆轮廓兼容 (" + value_node.path + ")", "compatibility"});
+          }
+          if (!circle_wrapper && standard[target->second] && schema.find(type) != schema.end() && !member(reference_types(owner, f->name), type))
             block("INVALID_DISA_REFERENCE_TYPE", "引用对象类型与字段角色不匹配: " + type, child);
         }
       }
@@ -229,6 +243,14 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
         block("INVALID_DISA_BOOLEAN", "非法布尔值", child);
       if (f->type == "RGBA" && (value.size() != 8 || value.find_first_not_of("0123456789abcdefABCDEF") != value.npos))
         block("INVALID_DISA_COLOR", "颜色需要八位 RGBA", child);
+      else if (legacy_footprint_color_field(footprint, owner, value_name)) {
+        if (opaque_black_rgba(value)) {
+          reserve_diagnostic({id.size(), value_node.path.size(), 256U});
+          result.diagnostics.push_back({"warning", "FOOTPRINT_ATTRIBUTE_COLOR_PRESERVED",
+              "对象 " + std::string(id) + ": 非标准黑色字段由语义属性保留，文字显示采用目标图层颜色；"
+              "Genesis 显示尚未验证 (" + value_node.path + ")", "compatibility"});
+        } else unsupported("UNSUPPORTED_DISA_FIELD", "字段 " + std::string(owner) + "/" + value_node.name, id, child);
+      }
       if (member("xs:int|xs:integer|xs:positiveInteger", f->type)) {
         auto digits = std::string_view(value);
         const bool negative = starts_with(digits, '-');

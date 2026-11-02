@@ -59,6 +59,11 @@ def _expected_fields(active, objects=None):
             else:
                 fields[field] = ("number", _number(value))
         if node.tag in ("FootprintAttribute", "SymbolAttribute"):
+            if node.tag == "FootprintAttribute" and node.findall("FillColor"):
+                value = _scalar(node, "FillColor").upper()
+                if value != "000000FF":
+                    raise ValueError("非标准封装属性颜色仅兼容不透明黑色")
+                fields["FillColor"] = ("string", value)
             for field in ("Key", "Value"):
                 values = node.findall(field)
                 if len(values) > 1 or (values and len(values[0])):

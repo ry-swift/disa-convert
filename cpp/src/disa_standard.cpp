@@ -141,9 +141,12 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       if (doc.nodes[child].type != DisaXmlNodeType::Element) continue;
       const auto& name = doc.nodes[child].name;
       const auto count = ++counts[name];
-      const auto field = std::find_if(std::begin(kStandardFields), std::end(kStandardFields), [&](const auto& f) {
+      auto field = std::find_if(std::begin(kStandardFields), std::end(kStandardFields), [&](const auto& f) {
         return f.owner == owner && f.name == name;
       });
+      const bool legacy_color = legacy_footprint_color_field(footprint, owner, name);
+      constexpr SchemaField color_field{"FootprintAttribute", "FillColor", "RGBA", 1};
+      if (legacy_color) field = &color_field;
       // 既有时间戳扩展只影响输出标识，不接受其它未声明字段。
       if (field == std::end(kStandardFields)) {
         if (member("UUID|Uuid|uuid", name) && parent == node && count == 1) continue;
@@ -169,6 +172,8 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       }
       if (field->type == "RGBA" && disa_color(doc, parent, name).empty())
         emit("INVALID_DISA_COLOR", "颜色必须为八位 RGBA 十六进制值", child);
+      else if (legacy_color && !opaque_black_rgba(value))
+        emit("UNSUPPORTED_DISA_FIELD", "非标准颜色仅兼容不透明黑色", child);
       if (owner == "SymbolShape" && name == "LineStyle" && value == "Phantom")
         out.push_back({"warning", "PHANTOM_LINE_STYLE_UNVERIFIED",
             "对象 " + id + ": Phantom 按双点划线 dash_dot_dot 输出；Genesis 导入和显示尚未验证",
@@ -207,7 +212,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       else for (const auto nested : doc.nodes[child].children)
         if (doc.nodes[nested].type == DisaXmlNodeType::Element)
           emit("UNSUPPORTED_DISA_FIELD", "标量字段包含未声明子节点", nested);
-      const auto policy = standard_field_policy(owner, name);
+      const auto policy = legacy_color ? "mapped" : standard_field_policy(owner, name);
       if ((owner == "SubPart" && name == "Mode") ||
           (owner == "Symbol" && name == "IsHomogeneous" && disa_xml_bool(doc, parent, name) == true))
         out.push_back({"warning", "SYMBOL_STRUCTURE_STATIC",

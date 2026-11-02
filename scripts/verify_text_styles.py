@@ -56,6 +56,11 @@ def _flag(font, key):
 def _verify_color(font, role):
     colors = _children(font, "color")
     expected = role.findtext("FillColor") if role is not None else None
+    if role is not None and role.tag == "FootprintAttribute" and expected is not None:
+        # 历史黑色只保存在语义属性中，显示仍由图层决定，不能伪造原生文字颜色。
+        if expected.upper() != "000000FF" or colors:
+            raise ValueError("封装属性黑色兼容不得改变目标图层配色")
+        return
     if expected is None:
         if colors:
             raise ValueError("基础文本继承了其它使用角色的颜色")

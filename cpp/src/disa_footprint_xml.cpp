@@ -210,7 +210,7 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
     }
     objects.push_back(std::move(object));
   }
-
+  const auto circle_wrappers = detail::footprint_circle_curve_wrappers(*document);
   std::unordered_set<std::size_t> active;
   std::deque<std::size_t> pending;
   for (std::size_t index = 0; index < objects.size(); ++index) {
@@ -233,7 +233,8 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
         continue;
       }
       const auto& target = objects[found->second];
-      if (std::find(reference.allowed.begin(), reference.allowed.end(), target.type) == reference.allowed.end()) {
+      if (!(target.type == "Circle2D" && circle_wrappers.count(objects[source_index].node)) &&
+          std::find(reference.allowed.begin(), reference.allowed.end(), target.type) == reference.allowed.end()) {
         block(package, "UNSUPPORTED_DISA_OBJECT_TYPE", "DFOO reference targets unsupported object type " + target.type + '.',
              document->nodes[reference.field].path);
         continue;
