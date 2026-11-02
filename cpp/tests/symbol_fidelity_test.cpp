@@ -121,8 +121,8 @@ void visibility_and_properties() {
   auto visible = attribute;
   visible.replace(visible.find("false"), 5, "true");
   const auto static_text = convert(root(visible + symbol));
-  require(static_text.ok && diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
-          "可见子件属性保留静态文字并告警编辑边界");
+  require(static_text.ok && !diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
+          "可共用的可见标准字段不再输出静态文字告警");
 }
 }  // namespace
 int main() {

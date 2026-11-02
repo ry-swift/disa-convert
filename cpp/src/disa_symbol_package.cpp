@@ -366,7 +366,7 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
       if (!source_symbol.subparts.empty())
         for (auto unit = first_unit; unit < symbol.units.size(); ++unit) symbol.units[unit].source_subpart = index;
     }
-    if (subparts.size() > 1) detail::project_subpart_properties(symbol);
+    if (subparts.size() > 1) detail::project_subpart_properties(symbol, detail::common_subpart_properties(source_symbol, maps));
     apply_required_symbol_properties(symbol);
     detail::apply_pin_display_options(symbol);
     library.symbols.push_back(std::move(symbol));

@@ -28,8 +28,8 @@ def run():
     symbol = root.find('Symbol')
     objects = {node.findtext('ID'): node for node in root}
     angle = str(math.floor(0.123456789 * 180 / math.pi * 10 * 10000 + 0.5) / 10000)
-    target = ['symbol', 'S', *[['property', key, value, ['id', str(i)], ['effects'] + (['hide'] if i >= 2 else [])]
-                              for i, (key, value) in enumerate((('Reference', 'U'), ('Value', 'S'), ('Footprint', ''), ('Datasheet', '')))],
+    target = ['symbol', 'S', *[['property', key, value, ['id', str(i)], ['effects'] + (['hide'] if i != 1 else [])]
+                              for i, (key, value) in enumerate((('Reference', ''), ('Value', 'S'), ('Footprint', ''), ('Datasheet', '')))],
               ['symbol', 'S_1_1', ['text', 'A', ['at', '1.234568', '-2.345678', angle], ['effects']]],
               ['symbol', 'S_2_1', ['text', 'B', ['at', '-1.234568', '2.345678', '0'], ['effects']]]]
     check_symbol_units(target, symbol, objects)

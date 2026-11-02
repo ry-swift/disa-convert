@@ -59,6 +59,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="disa-native-contract-") as temporary:
         work = Path(temporary)
         sequence = 0
+        extra_mutations = 0
 
         def convert(text, kind="dsym", success=True):
             nonlocal sequence
@@ -181,6 +182,62 @@ def main():
                     continue
                 raise AssertionError("独立回读未发现父级副本或默认属性的可见性篡改")
 
+        def reject_changed(tree, source, mutate):
+            nonlocal extra_mutations
+            changed = copy.deepcopy(tree)
+            mutate(children(changed, 'symbol')[0])
+            tampered = work / 'tampered-common.gsym'
+            tampered.write_text(dump(changed), encoding='utf-8')
+            try:
+                verify(tampered, [source])
+            except ValueError:
+                extra_mutations += 1
+                return
+            raise AssertionError('独立回读未发现公共字段或回退文本篡改')
+
+        def prop(parent, key):
+            return next(p for p in children(parent, 'property') if p[1] == key)
+
+        common_source, common_outputs = convert(historical_dual.replace('<Value>B_VALUE</Value>', '<Value>A_VALUE</Value>'))
+        common_tree = read_tree(common_outputs[0])
+        common_parent = children(common_tree, 'symbol')[0]
+        assert prop(common_parent, 'Reference')[2] == 'D'
+        assert prop(common_parent, 'Value')[2] == 'A_VALUE'
+        assert all(t[1] not in ('D?A', 'D?B', 'A_VALUE')
+                   for u in children(common_parent, 'symbol') for t in children(u, 'text'))
+        reject_changed(common_tree, common_source, lambda p: prop(p, 'Reference').__setitem__(2, 'D?A'))
+        reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'effects').append('hide'))
+        reject_changed(common_tree, common_source, lambda p:
+                       one(one(one(prop(p, 'Reference'), 'effects'), 'font'), 'size').__setitem__(1, '2.4'))
+        for key, value in (('Reference', 'D?A'), ('Value', 'A_VALUE')):
+            def duplicate(parent):
+                original = prop(parent, key)
+                at = copy.deepcopy(one(original, 'at'))
+                at[3] = str(float(at[3]) * 10)
+                children(parent, 'symbol')[0].append(['text', value, at, copy.deepcopy(one(original, 'effects'))])
+            reject_changed(common_tree, common_source, duplicate)
+        conflict_source, conflict_outputs = convert(historical_dual)
+        conflict_tree = read_tree(conflict_outputs[0])
+        def drop_conflict(parent):
+            unit = children(parent, 'symbol')[1]
+            unit.remove(next(t for t in children(unit, 'text') if t[1] == 'B_VALUE'))
+        reject_changed(conflict_tree, conflict_source, drop_conflict)
+        for old, new in (('<Shapes>refB</Shapes>', ''),
+                         ('<ID>refB</ID>', '<ID>refB</ID><ValueVisible>false</ValueVisible>'),
+                         ('<ID>refBt</ID><FontDefinition>font</FontDefinition><FontSize>1.2</FontSize>',
+                          '<ID>refBt</ID><FontDefinition>font</FontDefinition><FontSize>2.4</FontSize>')):
+            convert(historical_dual.replace(old, new))
+        absent_source, absent_outputs = convert(symbol)
+        absent_tree = read_tree(absent_outputs[0])
+        assert prop(children(absent_tree, 'symbol')[0], 'Reference')[2] == ''
+        reject_changed(absent_tree, absent_source, lambda p: prop(p, 'Reference').__setitem__(2, 'U'))
+        for value in ('', 'DATA', 'U'):
+            explicit = symbol.replace('</SubPart>', '<Shapes>ref</Shapes></SubPart>').replace('</root>',
+                '<SymbolAttribute><ID>ref</ID><Key>Reference</Key><Value>' + value + '</Value></SymbolAttribute></root>')
+            _, outputs = convert(explicit)
+            reference = prop(children(read_tree(outputs[0]), 'symbol')[0], 'Reference')
+            assert reference[2] == value and not children(reference, 'effects')
+
         for bad in [symbol.replace("<ID>p</ID>", "<ID>s</ID>"),
                     symbol.replace("<Shapes>p</Shapes>", "<Shapes>missing</Shapes>"),
                     symbol.replace("<ElectricalType>Input", "<ElectricalType>Ground"),
@@ -252,7 +309,7 @@ def main():
         blocked.mkdir()
         (blocked / "protected.gsym").mkdir()
         expect_io_error(protected, blocked)
-        print(f"native contract passed: cliCases={sequence}; mutations=26; ioCases={7 if os.name == 'nt' else 4}; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
+        print(f"native contract passed: cliCases={sequence}; mutations={26 + extra_mutations}; ioCases={7 if os.name == 'nt' else 4}; per-unit visibility, defaults, ownership, text angles and atomic failures verified")
 
 
 if __name__ == "__main__":

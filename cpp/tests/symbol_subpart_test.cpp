@@ -58,6 +58,67 @@ CliResult convert(const std::string& xml) {
 bool diagnosed(const CliResult& result, std::string_view code) {
   return std::any_of(result.diagnostics.begin(), result.diagnostics.end(), [&](const auto& d) { return d.code == code; });
 }
+void common_fields() {
+  auto xml = source(true);
+  replace_field(xml, "<Value>B_VALUE</Value>", "<Value>A_VALUE</Value>");
+  const auto model = to_symbol_library_ir(parse_disa_symbol_package_xml(xml)).symbols.front();
+  for (const auto& key : {"Reference", "Value"}) {
+    const auto p = std::find_if(model.properties.begin(), model.properties.end(),
+                              [&](const auto& v) { return v.key == key; });
+    require(p != model.properties.end() && p->hidden != true, "公共字段必须保留源可见性");
+    require(p->value == (std::string(key) == "Reference" ? "D" : "A_VALUE"), "公共字段值或位号前缀错误");
+    require(p->at->x == 2 && p->effects->font->size->x == (std::string(key) == "Reference" ? 1.2 : 1.5),
+            "公共字段必须保留首部件位置及原字号");
+    for (const auto& unit : model.units)
+      require(std::none_of(unit.properties.begin(), unit.properties.end(),
+                          [&](const auto& v) { return v.key == key; }), "公共字段不能再生成部件静态副本");
+  }
+  for (const auto& unit : model.units) for (const auto& pin : unit.pins)
+    require(pin.name_effects->font->size->x == 1 && pin.number_effects->font->size->x == 1,
+            "字段去重不得改变引脚字号");
+  auto missing = source();
+  for (const auto& id : {"refA", "refB"}) erase_field(missing, "<Shapes>" + std::string(id) + "</Shapes>");
+  const auto empty = to_symbol_library_ir(parse_disa_symbol_package_xml(missing)).symbols.front().properties.front();
+  require(empty.key == "Reference" && empty.value.empty() && empty.hidden == true, "缺失位号必须为空且隐藏");
+}
+void common_field_boundaries() {
+  auto base = source(true);
+  replace_field(base, "<Value>B_VALUE</Value>", "<Value>A_VALUE</Value>");
+  for (const auto& change : {std::pair{"<Value>D?B</Value>", "<Value>Q?B</Value>"},
+      {"<Value>D?B</Value>", "<Value>D?BX</Value>"}, {"<Name>B</Name>", "<Name>X</Name>"},
+      {"<Shapes>refB</Shapes>", ""}, {"<ID>refB</ID>", "<ID>refB</ID><ValueVisible>false</ValueVisible>"},
+      {"<ID>refBt</ID><FontDefinition>font</FontDefinition><FontSize>1.2</FontSize>",
+       "<ID>refBt</ID><FontDefinition>font</FontDefinition><FontSize>2.4</FontSize>"}}) {
+    auto xml = base;
+    replace_field(xml, change.first, change.second);
+    const auto result = convert(xml);
+    require(result.ok && diagnosed(result, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "不兼容部件字段必须保留并告警");
+    const auto model = to_symbol_library_ir(parse_disa_symbol_package_xml(xml)).symbols.front();
+    require(model.properties.front().value == "D?A" && model.properties.front().hidden == true,
+            "冲突不能覆盖或截断源字段");
+    require(std::any_of(model.units.front().properties.begin(), model.units.front().properties.end(),
+                        [](const auto& p) { return p.key == "Reference" && p.value == "D?A"; }),
+            "回退必须保留部件原字段");
+  }
+  for (const auto& value : {"", "DATA", "D?AX"}) {
+    auto xml = base;
+    for (const auto& original : {"D?A", "D?B"})
+      replace_field(xml, "<Value>" + std::string(original) + "</Value>", "<Value>" + std::string(value) + "</Value>");
+    const auto model = to_symbol_library_ir(parse_disa_symbol_package_xml(xml)).symbols.front();
+    require(model.properties.front().value == value && model.properties.front().hidden != true,
+            "相同源位号不得截字、补U或改变显隐");
+  }
+  auto package = parse_disa_symbol_package_xml(base);
+  for (auto& text : package.texts) if (text.id == "refBt")
+    text.glyphs = std::make_shared<const std::vector<std::vector<Point2D>>>(
+        std::vector<std::vector<Point2D>>{{{0, 0}, {1, 0}, {0, 1}}});
+  const auto glyph = to_symbol_library_ir(package).symbols.front();
+  const auto retained = std::find_if(glyph.units[1].properties.begin(), glyph.units[1].properties.end(),
+                                    [](const auto& p) { return p.key == "Reference"; });
+  require(glyph.properties.front().hidden == true && retained != glyph.units[1].properties.end() &&
+          retained->value == "D?B" && retained->effects && retained->effects->glyphs,
+          "内嵌字形必须保留原子件归属");
+}
 void isolated_subparts() {
   const auto historical = convert(source(true));
   require(historical.ok && diagnosed(historical, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
@@ -67,7 +128,7 @@ void isolated_subparts() {
   const auto model = to_symbol_library_ir(package).symbols.front();
   require(model.units.size() == 2 && model.units[0].source_name == "A" && model.units[1].source_name == "B",
           "源部件名称与顺序必须保留");
-  require(!model.units[0].properties.empty() && !model.units[1].properties.empty(), "隐藏属性同样保留各子件位置及归属");
+  require(model.units[0].properties.empty() && model.units[1].properties.empty(), "相同隐藏公共属性不得保留静态副本");
   const auto result = convert(source());
   require(result.ok && !diagnosed(result, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "等价双部件转换必须成功");
   const auto document = parse_s_expr_document(result.artifacts.front().content);
@@ -118,7 +179,7 @@ void property_boundaries() {
       const bool synthesized = property.key == "Footprint" || property.key == "Datasheet" ||
           (property.key == "Reference" && (missing & 1)) || (property.key == "Value" && (missing & 2));
       require(property.synthesized == synthesized && (property.hidden == true) ==
-          (!synthesized || property.key == "Footprint" || property.key == "Datasheet"), "补齐属性可见性错误");
+          (!synthesized || property.key == "Reference" || property.key == "Footprint" || property.key == "Datasheet"), "补齐属性可见性错误");
     }
   }
 }
@@ -171,7 +232,7 @@ void label_boundaries() {
 }
 }
 int main() {
-  try { isolated_subparts(); property_boundaries(); text_angles(); label_boundaries(); }
+  try { common_fields(); common_field_boundaries(); isolated_subparts(); property_boundaries(); text_angles(); label_boundaries(); }
   catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
   return 0;
 }

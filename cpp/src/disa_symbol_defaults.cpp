@@ -1,6 +1,8 @@
 #include "disa_symbol_defaults.hpp"
+#include "disa_symbol_geometry.hpp"
 
 #include <algorithm>
+#include <tuple>
 
 namespace disa_converter::detail {
 namespace {
@@ -77,21 +79,94 @@ PropertyIR default_property(const SymbolIR& symbol, std::string key, std::string
           default_effects(font_size), true, {}};
 }
 
+bool same_attribute_style(const DisaSymbolAttributeRecord& a, const DisaSymbolAttributeRecord& b,
+                          const DisaSymbolMaps& maps) {
+  if (a.value_visible != b.value_visible || a.fill_color != b.fill_color) return false;
+  const DisaSymbolTextRecord empty_text{};
+  const DisaFontDefinitionRecord empty_font{};
+  const auto ta = maps.texts.find(a.text), tb = maps.texts.find(b.text);
+  const auto& x = ta == maps.texts.end() ? empty_text : *ta->second;
+  const auto& y = tb == maps.texts.end() ? empty_text : *tb->second;
+  // 内嵌字形已绑定部件绝对坐标，不能提升到只绘制一次的父字段。
+  if (x.glyphs || y.glyphs || x.font_size != y.font_size) return false;
+  const auto fa = maps.fonts.find(x.font_definition), fb = maps.fonts.find(y.font_definition);
+  const auto& f = fa == maps.fonts.end() ? empty_font : *fa->second;
+  const auto& g = fb == maps.fonts.end() ? empty_font : *fb->second;
+  return std::tie(f.align, f.font_family, f.italic, f.weight, f.width, f.char_space, f.line_space) ==
+         std::tie(g.align, g.font_family, g.italic, g.weight, g.width, g.char_space, g.line_space);
+}
+
+std::string unit_suffix(std::size_t index) {
+  std::string suffix;
+  do {
+    suffix.insert(suffix.begin(), static_cast<char>('A' + index % 26));
+    index /= 26;
+    if (index == 0) break;
+    --index;
+  } while (true);
+  return suffix;
+}
+
 }  // namespace
 
-void project_subpart_properties(SymbolIR& symbol) {
+std::unordered_map<std::string, std::string> common_subpart_properties(
+    const DisaSymbolRecord& symbol, const DisaSymbolMaps& maps) {
+  std::unordered_map<std::string, std::string> common;
+  if (symbol.subparts.size() < 2) return common;
+  for (const auto& key : {"Reference", "Value"}) {
+    std::vector<const DisaSymbolAttributeRecord*> attributes;
+    for (const auto& part : symbol.subparts) {
+      const DisaSymbolAttributeRecord* selected = nullptr;
+      bool duplicate = false;
+      for (const auto& ref : part.shapes) {
+        const auto found = maps.attributes.find(ref);
+        if (found == maps.attributes.end() || found->second->key != key) continue;
+        if (selected) duplicate = true;
+        selected = found->second;
+      }
+      if (!selected || duplicate || !same_attribute_style(*selected, attributes.empty() ? *selected : *attributes.front(), maps))
+        break;
+      attributes.push_back(selected);
+    }
+    if (attributes.size() != symbol.subparts.size()) continue;
+    const auto& first = attributes.front()->value;
+    if (std::all_of(attributes.begin(), attributes.end(), [&](const auto* a) { return a->value == first; })) {
+      common.emplace(key, first);
+      continue;
+    }
+    if (std::string_view(key) != "Reference") continue;
+    std::string prefix;
+    bool matches = true;
+    for (std::size_t i = 0; i < attributes.size(); ++i) {
+      const auto suffix = "?" + unit_suffix(i);
+      const auto& value = attributes[i]->value;
+      if (symbol.subparts[i].name != suffix.substr(1) || value.size() <= suffix.size() ||
+          value.compare(value.size() - suffix.size(), suffix.size(), suffix) != 0) { matches = false; break; }
+      const auto candidate = value.substr(0, value.size() - suffix.size());
+      if (i == 0) prefix = candidate;
+      else if (candidate != prefix) { matches = false; break; }
+    }
+    if (matches) common.emplace(key, std::move(prefix));
+  }
+  return common;
+}
+
+void project_subpart_properties(SymbolIR& symbol, const std::unordered_map<std::string, std::string>& common) {
   for (const auto& unit : symbol.units) {
     for (const auto& property : unit.properties) {
       // 同名必需属性按源部件及 Shapes 顺序取首值，不生成额外隐藏字段。
       if ((property.key == "Reference" || property.key == "Value" || property.key == "Footprint" ||
            property.key == "Datasheet") && !has_property(symbol.properties, property.key)) {
         symbol.properties.push_back(property);
-        // 仅隐藏重复的父级副本，保留部件文本的源可见性和补齐属性的默认行为。
-        symbol.properties.back().hidden = true;
+        const auto shared = common.find(property.key);
+        if (shared != common.end()) symbol.properties.back().value = shared->second;
+        else symbol.properties.back().hidden = true;
       }
     }
   }
-  // 隐藏属性同样保留在源子件；同名同值不能证明位置、样式和归属相同。
+  for (auto& unit : symbol.units)
+    unit.properties.erase(std::remove_if(unit.properties.begin(), unit.properties.end(),
+        [&](const auto& property) { return common.find(property.key) != common.end(); }), unit.properties.end());
 }
 
 void apply_pin_display_options(SymbolIR& symbol) {
@@ -122,7 +197,7 @@ void apply_required_symbol_properties(SymbolIR& symbol) {
   const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag" || symbol.purpose == "Netport" || symbol.purpose == "NoneElectric";
   std::vector<PropertyIR> required;
   if (!has_property(symbol.properties, "Reference"))
-    required.push_back(default_property(symbol, "Reference", "U", {center, top + 1.27, 0.0}, non_component, 1.27));
+    required.push_back(default_property(symbol, "Reference", "", {center, top + 1.27, 0.0}, true, 1.27));
   if (!has_property(symbol.properties, "Value"))
     required.push_back(default_property(symbol, "Value", symbol.name, {center, bottom - 1.27, 0.0}, non_component, 1.778));
   if (!has_property(symbol.properties, "Footprint"))

@@ -2,6 +2,7 @@
 #include "disa_symbol_common.hpp"
 #include "disa_text_effects.hpp"
 #include "disa_geometry.hpp"
+#include "disa_symbol_defaults.hpp"
 
 #include <unordered_map>
 #include <unordered_set>
@@ -83,15 +84,17 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
             "内嵌字形引脚标签保留属性值、字号和颜色，改用目标默认字体；源字形及排版效果未保留。", path});
     }
     if (symbol.subparts.size() <= 1) continue;
+    const auto common = common_subpart_properties(symbol, maps);
     std::unordered_map<std::string, std::string> values;
     for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes) {
       if (pin_attributes.find(ref) != pin_attributes.end()) continue;
       const auto found = maps.attributes.find(ref);
       if (found == maps.attributes.end()) continue;
       const auto& attribute = *found->second;
+      if (common.find(attribute.key) != common.end()) continue;
       const auto [previous, inserted] = values.emplace(attribute.key, attribute.value);
-      // 相同隐藏标准属性可提升；其余只保留各子件文字，明确编辑联动边界。
-      if (!parent_property(attribute.key) || attribute.value_visible ||
+      // 未合并的位号/值继续逐部件显示，字体、显隐或值差异不能被公共字段覆盖。
+      if (attribute.key == "Reference" || attribute.key == "Value" || !parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
         package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
             "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key,

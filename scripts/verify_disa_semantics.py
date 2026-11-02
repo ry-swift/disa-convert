@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 from pathlib import Path
 from collections import Counter
 from verify_pin_names import expected_pin_name
+from verify_symbol_properties import common_subpart_properties
 from xml.etree import ElementTree as ET
 
 MAX_BYTES = 256 * 1024 * 1024
@@ -194,12 +195,13 @@ def check_symbol_units(target, symbol, objects):
                 round(float(at[3]) / 10, 8), bool(effects and "hide" in effects[0]))
 
     # 单部件的公共图形/引脚拆分保持兼容；多部件逐单元核对，交换 A/B 也必须失败。
-    canonical = {}
+    canonical, common = {}, common_subpart_properties(symbol, objects)
     if len(parts) > 1:
         for refs in references:
             for attribute in refs:
                 if attribute.tag == 'SymbolAttribute' and attribute.findtext('ID') not in pin_attributes and attribute.findtext('Key') in required:
                     canonical.setdefault(attribute.findtext('Key'), attribute.findtext('Value', ''))
+        canonical.update({key: value for key, (_, value) in common.items()})
     for index, refs in enumerate(references):
         selected = [units[index]] if len(parts) > 1 else units
         source_pins = [r for r in refs if r.tag == "Pin"]
@@ -208,14 +210,14 @@ def check_symbol_units(target, symbol, objects):
             raise ValueError("逐单元引脚名称或编号归属错误")
         if len(parts) <= 1:
             attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
-            expected = {"Reference": "U", "Value": target[1], "Footprint": "", "Datasheet": ""}
+            expected = {"Reference": "", "Value": target[1], "Footprint": "", "Datasheet": ""}
             source_properties = {a.findtext("Key", ""): a for a in attributes}
             expected.update({key: a.findtext("Value", "") for key, a in source_properties.items()})
             if set(keys) != set(expected) or any(p[2] != expected[p[1]] for p in properties):
                 raise ValueError("单部件属性键或值与源属性不一致")
             for p in properties:
                 attribute = source_properties.get(p[1])
-                expected_hidden = not visible(attribute) if attribute is not None else non_component or p[1] in ("Footprint", "Datasheet")
+                expected_hidden = not visible(attribute) if attribute is not None else non_component or p[1] in ("Reference", "Footprint", "Datasheet")
                 from verify_embedded_fonts import subset_for
                 if attribute is not None and subset_for(objects.get(attribute.findtext('Text')), objects) is not None:
                     expected_hidden = True
@@ -227,6 +229,8 @@ def check_symbol_units(target, symbol, objects):
         attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
         expected_texts = []
         for attribute in attributes:
+            if attribute.findtext('Key') in common:
+                continue
             value = attribute.findtext("Value", "")
             text = objects.get(attribute.findtext('Text'))
             if text is None:
@@ -251,13 +255,13 @@ def check_symbol_units(target, symbol, objects):
     if len(parts) > 1:
         if set(keys) != set(required):
             raise ValueError("多部件父级只能保留四个标准属性")
-        defaults = {"Reference": "U", "Value": target[1], "Footprint": "", "Datasheet": ""}
+        defaults = {"Reference": "", "Value": target[1], "Footprint": "", "Datasheet": ""}
         if any(p[2] != canonical.get(p[1], defaults[p[1]]) for p in properties if p[1] in required):
             raise ValueError("父级必需属性未按源部件顺序取首值")
         for p in properties:
-            effects = children(p, "effects")
-            expected_hidden = non_component or p[1] in canonical or p[1] in ("Footprint", "Datasheet")
-            if bool(effects and "hide" in one(p, "effects")) != expected_hidden:
+            expected_hidden = (not visible(common[p[1]][0]) if p[1] in common else
+                               non_component or p[1] in canonical or p[1] in ("Reference", "Footprint", "Datasheet"))
+            if bool(children(p, "effects") and "hide" in one(p, "effects")) != expected_hidden:
                 raise ValueError("多部件父级属性隐藏策略与源投影或默认值不一致")
 
 
