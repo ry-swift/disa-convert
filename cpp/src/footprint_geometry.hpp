@@ -16,9 +16,14 @@ std::string stamp_or_stable_uuid(const std::optional<std::string>& uuid, std::st
                                  std::string_view kind, std::string_view id);
 std::optional<std::string> derived_stamp(const std::optional<std::string>& source_stamp,
                                          std::string_view suffix);
-const DisaRectangleRecord* legacy_centered_pad_rectangle(const DisaPadStackRecord& stack,
+struct LegacyPadNormalization {
+  const DisaRectangleRecord* rectangle = nullptr;
+  bool restore_circle = false;
+};
+LegacyPadNormalization legacy_pad_normalization(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaPadShapeRecord*>& shapes,
-    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles);
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
+    const std::unordered_map<std::string, const DisaCircleRecord*>& circles);
 std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& shape,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,

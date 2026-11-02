@@ -22,32 +22,6 @@ bool round_shape(std::string_view shape, Point2D size) {
 }
 }  // namespace
 
-const DisaRectangleRecord* legacy_centered_pad_rectangle(const DisaPadStackRecord& stack,
-    const std::unordered_map<std::string, const DisaPadShapeRecord*>& shapes,
-    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles) {
-  if (stack.drill || !stack.name.empty() || stack.pad_stack_type != "BlindBuriedVia") return nullptr;
-  const DisaRectangleRecord* shared = nullptr;
-  for (const auto& layer : stack.layer_pad_shapes) {
-    if (!layer.thermal_pad.empty() || !layer.anti_pad.empty()) return nullptr;
-    const auto shape = shapes.find(layer.regular_pad);
-    if (shape == shapes.end() || shape->second->shapes.size() != 1) return nullptr;
-    const auto rectangle = rectangles.find(shape->second->shapes.front());
-    if (rectangle == rectangles.end() || (shared && shared != rectangle->second)) return nullptr;
-    shared = rectangle->second;
-  }
-  if (!shared || shared->rotation != 0 || !std::isfinite(shared->width) || !std::isfinite(shared->height) ||
-      shared->width <= 0 || shared->height <= 0 ||
-      !std::isfinite(shared->position.x) || !std::isfinite(shared->position.y) ||
-      !std::all_of(shared->corners.begin(), shared->corners.end(),
-          [](auto corner) { return corner == DisaRectangleCorner::Sharp; })) return nullptr;
-  // 旧写法以正半宽、负半高表示居中；仅容许浮点舍入，不能吞掉真实偏心。
-  const auto scale = std::max({1.0, shared->width, shared->height,
-                              std::abs(shared->position.x), std::abs(shared->position.y)});
-  const auto tolerance = computed_endpoint_error_bound(scale);
-  return std::abs(shared->position.x - shared->width / 2) <= tolerance &&
-         std::abs(shared->position.y + shared->height / 2) <= tolerance ? shared : nullptr;
-}
-
 std::string_view drill_shape_name(FootprintDrillShape shape) {
   switch (shape) {
     case FootprintDrillShape::Circle: return "circle";

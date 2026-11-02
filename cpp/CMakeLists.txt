@@ -104,6 +104,7 @@ add_library(disa_converter_core STATIC
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
   src/footprint_pad_geometry.cpp
+  src/footprint_legacy_pad_geometry.cpp
   src/footprint_pad_layers.cpp
   src/footprint_thermal_geometry.cpp
   src/disa_face_geometry.cpp
@@ -266,6 +267,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-fidelity-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_legacy_pad_placement
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-pad-placement.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_legacy_through_pad
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-through-pad.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_graphic_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-graphic-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_outline_closure_readback
