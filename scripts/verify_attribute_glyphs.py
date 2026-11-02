@@ -9,7 +9,6 @@ def verify_attribute_glyphs(target, targets, owner, source, objects):
     parts, units = owner.findall('SubPart'), children(target, 'symbol')
     root_properties = [n for n in targets if n[0] == 'property']
     remaining = [n for n in targets if n[0] not in ('property', 'name', 'number')]
-    visible = source.findtext('ValueVisible', 'true').strip() not in ('false', '0')
     seen = 0
     label_seen = 0
     for index, unit in enumerate(units):
@@ -22,8 +21,6 @@ def verify_attribute_glyphs(target, targets, owner, source, objects):
                 if pin.findtext(field) == identity:
                     expected_labels[native] += 1
             uses += sum(r.text.strip() == identity for r in pin.findall('Attribute'))
-            if visible and source.findtext('Value', '') and pin.findtext('PinVisible', 'true').strip() not in ('false', '0'):
-                uses += sum(pin.findtext(field) == identity for field in ('PinName', 'PinNumber'))
         labels = [n for pin in children(unit, 'pin') for n in pin if isinstance(n, list) and n[0] in ('name', 'number')
                   and any(n is bound for bound in targets)]
         if Counter(n[0] for n in labels) != expected_labels:

@@ -92,7 +92,21 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
         if footprint and (_children(actual, 'textblk') or _children(_text_style(actual), 'line_spacing')):
             raise ValueError('内嵌字形不得重复应用数字字体排版')
         if actual[0] in ('name', 'number'):
-            return  # 引脚原生标签由符号级显示开关隐藏，逐单元检查负责核对该开关。
+            font = _text_style(actual)
+            _verify_color(font, role)
+            if actual_hidden or any(isinstance(n, list) and n[0] != 'font' for n in (effects[0][1:] if effects else [])) or any(
+                    isinstance(n, list) and n[0] not in ('size', 'color') for n in font[1:]):
+                raise ValueError('内嵌字形引脚标签必须使用默认字体和全局显隐')
+            size = float(text.findtext('FontSize')) if text.findtext('FontSize') is not None else None
+            if size is not None:
+                actual_size = _one(font, 'size')
+                if size < 0 or len(actual_size) != 3:
+                    raise ValueError('内嵌字形引脚标签字号非法')
+                for value in actual_size[1:]:
+                    _close(value, size, '引脚标签字号')
+            elif _children(font, 'size'):
+                raise ValueError('内嵌字形引脚标签新增了未声明字号')
+            return
         if not actual_hidden:
             raise ValueError('内嵌字形的原生文字必须隐藏')
         return  # 字体精确参数及实际字形由逐对象语义和面覆盖独立核验。
@@ -129,7 +143,10 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     actual_size = _children(font, "size")
     if size is not None:
         actual_size = _one(font, "size")
-        if size < 0 or (size == 0 and not actual_hidden) or len(actual_size) != 3:
+        # 引脚显隐由符号级开关承载；源明确隐藏的零字号仍保留原值。
+        hidden_label = actual[0] in ('name', 'number') and role is not None and all(
+            role.findtext(field, '').strip() in ('false', '0') for field in ('KeyVisible', 'ValueVisible'))
+        if size < 0 or (size == 0 and not (actual_hidden or hidden_label)) or len(actual_size) != 3:
             raise ValueError("文字字号或两维尺寸非法")
         _close(actual_size[1], size, "高度")
         _close(actual_size[2], size * width if width > 0 else size, "宽度")
@@ -246,11 +263,5 @@ def verify_symbol_font_thickness(target, symbol, objects):
                 for head, attribute in zip(("name", "number"), labels):
                     text = objects.get(attribute.findtext("Text")) if attribute is not None else None
                     _verify_text_style(_one(match, head), text, attribute, objects)
-                    hidden = attribute is not None and attribute.findtext("ValueVisible", "true").strip() in ("false", "0")
-                    value = attribute.findtext("Value", "") if attribute is not None else ""
-                    if head == "name":
-                        value = expected_pin_name(value)
-                    if text is not None and value and not hidden and source.findtext("PinVisible", "true").strip() not in ("false", "0"):
-                        graphic(text, value, attribute)
         if texts:
             raise ValueError("符号子件出现源中没有的额外文字")

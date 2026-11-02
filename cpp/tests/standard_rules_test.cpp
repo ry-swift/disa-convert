@@ -188,8 +188,9 @@ void pin_text_and_property_ownership() {
   require(std::any_of(lib.symbols[1].properties.begin(), lib.symbols[1].properties.end(),
       [](const auto& property) { return property.key == "OwnerB" && property.value == "B"; }), "独立符号属性不能被丢弃");
   const auto out = compact(serialize_gsym(lib));
-  require(out.find("(text \"LABEL\" (at 4 5 0)") != out.npos && out.find("(justify right top)") != out.npos,
-          "显式引脚标签位置和对齐不能丢弃");
+  require(out.find("(name \"LABEL\" (effects (font (size 1 1)) (justify right top))") != out.npos &&
+          out.find("(text \"LABEL\"") == out.npos, "标签值与样式必须归属引脚，不能复制独立 text");
+  require(has(convert(lossless), "PIN_LABEL_POSITION_APPROXIMATED"), "原生标签布局必须明确告警");
 }
 
 void footprint_semantics() {

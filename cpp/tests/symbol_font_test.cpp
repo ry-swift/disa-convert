@@ -54,7 +54,7 @@ void stroke_weights() {
   require_thickness(find(root, "property", "Note"), 0.2);
   require_thickness(find(root, "text", "TEXT"), 0.2);
   require_thickness(find(root, "name", "NAME"), 0.2);
-  require_thickness(find(root, "text", "NAME"), 0.2);
+  require(find(root, "text", "NAME") == nullptr, "引脚名称不得另存为独立文本");
   require(find(root, "face", "default") == nullptr, "内建默认字体不能作为缺失的 TrueType 字体名输出");
   const auto historical = convert(font_source("0.00983234", "default", "1.5"));
   require(historical.ok, "真实样本的小比例字重不应继续阻断");

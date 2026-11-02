@@ -73,9 +73,14 @@ DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package, std::size_t ma
           by_id(package.arcs), by_id(package.rectangles), by_id(package.beziers),
           by_id(package.elliptic_arcs), by_id(package.ngons), max_curve_segments};
 }
-std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps) {
+std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps,
+                                            bool pin_label = false) {
   if (text == nullptr) return std::nullopt;
-  if (text->glyphs) return TextEffects{{}, {}, {}, text->glyphs};
+  if (text->glyphs) {
+    if (!pin_label) return TextEffects{{}, {}, {}, text->glyphs};
+    // 引脚标签归属原生 name/number，不把已排版字形再绘成独立图形。
+    return detail::project_disa_text_effects(text->font_size, nullptr, text->font_size == 0.0);
+  }
   const auto found = maps.fonts.find(text->font_definition);
   return detail::project_disa_text_effects(text->font_size, found == maps.fonts.end() ? nullptr : found->second,
                                           text->font_size == 0.0);
@@ -144,7 +149,7 @@ PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pi
   pin.number = source_pin.number;
   if (const auto attribute = maps.attributes.find(source_pin.name_attribute_id); attribute != maps.attributes.end()) {
     const auto text = maps.texts.find(attribute->second->text);
-    pin.name_effects = text == maps.texts.end() ? std::nullopt : effects_from_text(text->second, maps);
+    pin.name_effects = text == maps.texts.end() ? std::nullopt : effects_from_text(text->second, maps, true);
     apply_text_color(pin.name_effects, attribute->second->fill_color);
     pin.name_at = text == maps.texts.end() ? std::nullopt : at_from_text(text->second);
     if (!attribute->second->value_visible) {
@@ -154,7 +159,7 @@ PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pi
   }
   if (const auto attribute = maps.attributes.find(source_pin.number_attribute_id); attribute != maps.attributes.end()) {
     const auto text = maps.texts.find(attribute->second->text);
-    pin.number_effects = text == maps.texts.end() ? std::nullopt : effects_from_text(text->second, maps);
+    pin.number_effects = text == maps.texts.end() ? std::nullopt : effects_from_text(text->second, maps, true);
     apply_text_color(pin.number_effects, attribute->second->fill_color);
     pin.number_at = text == maps.texts.end() ? std::nullopt : at_from_text(text->second);
     if (!attribute->second->value_visible) {

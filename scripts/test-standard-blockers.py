@@ -29,10 +29,6 @@ def variants():
     yield 'shape-mirror', symbol.replace('<Shape>l</Shape>', '<Shape>l</Shape><Mirror>true</Mirror>'), False
     yield 'symbol-key', symbol.replace('<Key>Pin Name</Key>', '<Key>Pin Name</Key><KeyVisible>true</KeyVisible>'), False
     yield 'footprint-key-and-value', footprint_attribute_source().replace('<KeyVisible> false </KeyVisible>', '<KeyVisible>true</KeyVisible>'), True
-    # 标准没有定义混合定位时未定位标签的坐标，不能凭目标默认布局补造。
-    mixed = symbol.replace('<Value>IN</Value>', '<Value>IN</Value><Text>t</Text>')
-    mixed = mixed.replace('</root>', '<Text2D><ID>t</ID><Text>IN</Text><FontSize>1</FontSize></Text2D><SymbolAttribute><ID>other</ID><Value>B</Value></SymbolAttribute><Pin><ID>p2</ID><ElectricalType>Input</ElectricalType><PinName>other</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength><Location><X>1</X><Y>1</Y></Location></Pin></root>')
-    yield 'mixed-label-position', mixed.replace('<Shapes>p</Shapes>', '<Shapes>p</Shapes><Shapes>p2</Shapes>'), False
     repeated = symbol.replace('</root>', '<SymbolAttribute><ID>a</ID><Key>X</Key><Value>A</Value></SymbolAttribute><SymbolAttribute><ID>b</ID><Key>X</Key><Value>B</Value></SymbolAttribute></root>')
     yield 'repeated-symbol-key', repeated.replace('<Shapes>sh</Shapes>', '<Shapes>sh</Shapes><Shapes>a</Shapes><Shapes>b</Shapes>'), False
     fonts = load('test-embedded-fonts')

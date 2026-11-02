@@ -17,7 +17,7 @@ fixture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixture)
 
 
-def source(fp=False, role='attribute', hidden=False, multi=False, transparent=False, mixed=False, dual=False):
+def source(fp=False, role='attribute', hidden=False, multi=False, transparent=False, mixed=False, dual=False, missing_style=False):
     raw = fixture.source(fp, hole=True, mirror=True, angle=.4, expansion=(-.1, .2, .1, -.1))
     kind = 'Footprint' if fp else 'Symbol'
     raw = raw.replace(f'{kind}Text>', f'{kind}Attribute>')
@@ -50,6 +50,8 @@ def source(fp=False, role='attribute', hidden=False, multi=False, transparent=Fa
         root.extend([text, attribute])
         ET.SubElement(root.find('Symbol/SubPart'), 'Shapes').text = 'other-attribute'
         raw = ET.tostring(root, encoding='unicode')
+    if missing_style:
+        raw = raw.replace('<FontSize>2</FontSize>', '').replace('<FillColor>224466FF</FillColor>', '')
     return raw
 
 
@@ -63,6 +65,7 @@ def main():
         cases += [dict(transparent=True)]
         cases += [dict(mixed=True), dict(mixed=True, multi=True)]
         cases += [dict(dual=True), dict(dual='overlap')]
+        cases += [dict(role='name', missing_style=True, hidden=hidden) for hidden in (False, True)]
         for options in cases:
             fp = options.get('fp', False)
             src, out = directory / ('a.dfoo' if fp else 'a.dsym'), directory / ('a.gftp' if fp else 'a.gsym')
@@ -70,14 +73,32 @@ def main():
             out.unlink(missing_ok=True)
             run = subprocess.run([str(cli), 'convert', '--input', str(src), '--output', str(out)], capture_output=True, encoding='utf-8')
             assert run.returncode == 0, (options, run.stdout)
+            report = json.loads(run.stdout)
+            native_label = not fp and options.get('role') in ('name', 'hidden-pin')
+            if native_label:
+                assert any(d['code'] == 'PIN_LABEL_FONT_APPROXIMATED' for d in report['diagnostics']) == (options['role'] == 'name')
             try: assert verify(out, [src])['ok']
             except ValueError as error: raise ValueError(f'{options}: {error}') from error
             passed += 1
             original = read_tree(out)
-            for mode in ('definition', 'ownership', 'value', 'show', 'geometry', 'pin-binding', 'color'):
+            if native_label:
+                assert not any(children(u, 'text') or children(u, 'polyline') for u in children(one(original, 'symbol'), 'symbol'))
+            for mode in ('definition', 'ownership', 'value', 'show', 'geometry', 'pin-binding', 'color', 'label-size', 'label-face', 'label-color'):
                 tree = copy.deepcopy(original)
                 owner = tree if fp else children(tree, 'symbol')[0]
-                if mode in ('definition', 'ownership', 'value') and fp:
+                if mode.startswith('label-'):
+                    if not native_label: continue
+                    pin = next(p for unit in children(owner, 'symbol') for p in children(unit, 'pin'))
+                    label = one(pin, 'name')
+                    if not children(label, 'effects'): label.append(['effects', ['font']])
+                    font = one(one(label, 'effects'), 'font')
+                    if mode == 'label-size':
+                        if children(font, 'size'): one(font, 'size')[1] = '99'
+                        else: font.append(['size', '99', '99'])
+                    elif mode == 'label-face': font.append(['face', 'WrongFont'])
+                    elif children(font, 'color'): one(font, 'color')[1] = '255'
+                    else: font.append(['color', '255', '0', '0', '1'])
+                elif mode in ('definition', 'ownership', 'value') and fp:
                     suffix = {'definition': '/EmbeddedFont/FontSubsetting/Width', 'ownership': '/Target', 'value': '/Value'}[mode]
                     prop = next(p for p in children(owner, 'property') if f'/{"Footprint" if fp else "Symbol"}Attribute/g/' in p[1] and p[1].endswith(suffix))
                     prop[2] = '-' if mode == 'ownership' else prop[2] + 'changed'

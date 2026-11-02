@@ -62,19 +62,25 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       }
     }
     for (const bool names : {true, false}) {
-      bool hidden = false, positioned = false, unpositioned = false;
+      bool hidden = false, visible = false, glyphs = false;
       for (const auto& pin : package.pins) {
         if (!pin.visible || (!symbol.subparts.empty() && pins.find(pin.id) == pins.end())) continue;
         if ((names ? pin.name : pin.number).empty()) continue;
         const auto attribute = maps.attributes.find(names ? pin.name_attribute_id : pin.number_attribute_id);
-        if (attribute != maps.attributes.end() && !attribute->second->value_visible) { hidden = true; continue; }
-        if (attribute != maps.attributes.end() && maps.texts.find(attribute->second->text) != maps.texts.end()) positioned = true;
-        else unpositioned = true;
+        if (attribute != maps.attributes.end() && !attribute->second->value_visible) hidden = true;
+        else visible = true;
+        if (attribute != maps.attributes.end()) {
+          const auto text = maps.texts.find(attribute->second->text);
+          glyphs = glyphs || (text != maps.texts.end() && text->second->glyphs);
+        }
       }
-      if (unpositioned && (hidden || positioned))
-        package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
-            "混合引脚标签布局或独立可见性不能用全局原生标签等价替代",
-            "$.Symbol." + symbol.id + (names ? ".PinName" : ".PinNumber")));
+      const auto path = "$.Symbol." + symbol.id + (names ? ".PinName" : ".PinNumber");
+      if (hidden && visible)
+        package.diagnostics.push_back({"warning", "PIN_LABEL_VISIBILITY_APPROXIMATED",
+            "同类引脚标签包含不同显隐，原生全局开关统一显示；部分源隐藏标签可能显示。", path});
+      if (glyphs)
+        package.diagnostics.push_back({"warning", "PIN_LABEL_FONT_APPROXIMATED",
+            "内嵌字形引脚标签保留属性值、字号和颜色，改用目标默认字体；源字形及排版效果未保留。", path});
     }
     if (symbol.subparts.size() <= 1) continue;
     std::unordered_map<std::string, std::string> values;

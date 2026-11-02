@@ -83,11 +83,7 @@ def main():
             for p in pins(tree):
                 assert one(p, 'name')[1] == expected and one(p, 'number')[1] == (original if shared else '~NUMBER~')
                 assert p[1] == 'input' and one(p, 'length')[1] == '2' and one(p, 'at')[1:] == ['4', '5', '0']
-            if mode == 'positioned' and original:
-                assert len(labels(tree)) == parts * (2 if shared else 1)
-                assert all(t[1] == expected for t in labels(tree) if not shared)
-            else:
-                assert not labels(tree)
+            assert not labels(tree), '引脚标签不得复制为独立 text'
             assert all(t[1] == '~RAW~' for u in units(tree) for t in children(u, 'text')
                        if one(t, 'at')[1:3] == ['3', '2'])
             verify(output, [input_path])
@@ -127,7 +123,7 @@ def main():
         for original, expected in (('~A1~/CS', '~{A1}/CS'), ('A5/~RST~', 'A5/~{RST}')):
             case = convert(original, expected, changed, parts=2)
             mutate(case, lambda t: one(pins(t)[0], 'name').__setitem__(1, original))
-            mutate(case, lambda t: labels(t)[0].__setitem__(1, original))
+            mutate(case, lambda t: units(t)[0].append(['text', expected, ['at', '1', '2', '0']]))
             mutate(case, lambda t: one(pins(t)[0], 'name').__setitem__(1, expected.replace('~{', '').replace('}', '')))
 
             def wrong_span(tree):

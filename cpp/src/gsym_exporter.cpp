@@ -176,7 +176,7 @@ void glyphs(std::vector<SExprNode>& items, const std::optional<TextEffects>& fx,
   }
 }
 
-SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_properties, bool positioned_names, bool positioned_numbers,
+SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_properties,
                std::size_t& glyph_budget) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   if (root_properties) for (const auto& entry : *root_properties)
@@ -221,19 +221,6 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
     glyphs(items, fx, glyph_budget);
   }
   for (const auto& entry : value.pins) items.push_back(pin(entry));
-  for (const auto& entry : value.pins) {
-    if (entry.hidden == true) continue;
-    const auto label = [&](const std::optional<std::string>& text, const std::optional<Placement2D>& at,
-                           const std::optional<TextEffects>& text_effects) {
-      if (!text || text->empty() || !at || (text_effects && text_effects->hidden == true)) return;
-      SymbolGraphic g;
-      g.kind = "text"; g.value = text; g.at = at; g.effects = text_effects;
-      items.push_back(graphic({{}, "text", std::move(g), {}, {}}));
-      glyphs(items, text_effects, glyph_budget);
-    };
-    if (positioned_names) label(entry.name, entry.name_at, entry.name_effects);
-    if (positioned_numbers) label(entry.number, entry.number_at, entry.number_effects);
-  }
   return list(std::move(items));
 }
 
@@ -254,8 +241,6 @@ SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::si
   }
   for (const auto& entry : value.units) {
     items.push_back(unit(entry, &entry == &value.units.front() ? &value.properties : nullptr,
-                        value.pin_names && value.pin_names->hidden == true,
-                        value.pin_numbers && value.pin_numbers->hidden == true,
                         glyph_budget));
   }
   auto node = list(std::move(items));

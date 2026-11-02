@@ -162,7 +162,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
             if (display && display->hidden == true) continue;
             if (has_visible_pin_label(symbol, names)) result.diagnostics.push_back({"warning", "PIN_LABEL_POSITION_APPROXIMATED",
                 symbol.name + (names ? ": 引脚名称" : ": 引脚编号") +
-                "缺少完整文本位置，统一采用原生标签；位置及逐引脚标签可见性可能近似。", "compatibility"});
+                "归属原生引脚标签，使用目标布局；源标签位置和旋转不单独投影。", "compatibility"});
           }
         }
         result.metrics.symbol_count += parsed.symbols.size();

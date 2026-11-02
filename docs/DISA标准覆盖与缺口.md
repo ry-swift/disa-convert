@@ -48,12 +48,13 @@ GSYM属性清理后的合同：只输出内建字段和可表达的真实业务�
 | --- | --- | --- |
 | SubPart.Mode、IsHomogeneous | 保留输入解析、唯一性校验及原生子件归属；模式/同质声明不再进入GSYM，告警省略 | `test-standard-structure.py`；SYMBOL_STRUCTURE_STATIC说明不承诺模式切换或自动互换 |
 | Pin.Attribute | 引用解析 → PinIR 附加属性 → 所属引脚的静态文字；附加元数据不再写入GSYM | 同上；不承诺目标编辑器的附加属性交互 |
+| Pin.PinName/PinNumber | 按SymbolAttribute引用写入原生name/number，不生成独立标签text/字形；全隐藏保留，混合显隐统一显示 | 采用目标布局、混合显隐和内嵌字体替代分别告警；属于目标兼容降级，非标准无损表达 |
 | NoneElectric、Mechanical | NoneElectric保留非器件标记，仅隐藏合成标签，用途原值省略；Mechanical继续由GFTP property保留 | SYMBOL_NON_ELECTRIC_STATIC与原DISA_PURPOSE_PRESERVED分别说明边界；不改源引脚类型 |
 | SymbolAttribute | 父级真实业务属性、子件/引脚静态文字与原生显隐保持；不再生成额外键值及归属语义property | 结构篡改回读；重复键、键的可视排版仍有缺口 |
 | FontSubsetting | `disa_font_geometry` 按 Text+FontDefinition 匹配并采样，`disa_font_boolean` 处理多面并集与反相；不可变共享字形进入 TextEffects | `test-embedded-fonts.py`，DSYM/DFOO 双路线 |
 | 字形目标表达 | 原文为隐藏原生文字；实际面写为 GSYM 实心 polyline 或已有 Fill 层的 GFTP 区域；每片绑定源文字 | `verify_embedded_fonts.py` 从源独立构造参考边界，使用独立条带覆盖比较，不复用生产投影 |
 
-内嵌字形适用于 **SymbolText、FootprintText、SymbolAttribute、FootprintAttribute，以及引脚名称、编号和附加属性**。SymbolAttribute.Value须与匹配Text2D.Text一致，不能用另一字符串的字形替代。已覆盖九种对齐、大小字号、镜像后旋转、洞、直线及已支持圆弧Stroke、Donut、多面重叠、正负扩展异或、透明颜色、完全抵消、重复引用与跨子件复用。原生引脚名称和编号仍保留电气值；可视字形保持所属属性和单元。反相矩形需保持有限正尺寸；退化或反向组合仍作为目标表达缺口阻断。支持非默认字距/行距、装饰线、完整合法字重等参数的前提是存在匹配的最终字形，不重复排版。GSYM保留原文和实际字形面，源参数元数据省略并告警；GFTP继续精确保留源参数。
+内嵌字形投影适用于 **SymbolText、FootprintText、独立SymbolAttribute、FootprintAttribute及引脚附加属性**。SymbolAttribute.Value须与匹配Text2D.Text一致，不能用另一字符串的字形替代。已覆盖九种对齐、大小字号、镜像后旋转、洞、直线及已支持圆弧Stroke、Donut、多面重叠、正负扩展异或、透明颜色、完全抵消、重复引用与跨子件复用。引脚名称和编号仅保留原生标签：内嵌字形改为默认字体，保留电气值、字号和属性色并以PIN_LABEL_FONT_APPROXIMATED告警，不输出第二套字形；共享同一Text2D的独立说明或属性仍按自身角色输出。反相矩形需保持有限正尺寸；退化或反向组合仍作为目标表达缺口阻断。其它文字支持非默认字距/行距、装饰线、完整合法字重等参数的前提是存在匹配的最终字形，不重复排版。GSYM保留原文和实际字形面，源参数元数据省略并告警；GFTP继续精确保留源参数。
 
 4001.22 §4.2.4 明确允许工具决定图案网格大小及间距。本项目六种样式使用世界原点对齐、间距 `max(1 mm, 4×FillLineWidth)`，与源闭合面求交；交叉条带先并集，分片不重叠，轮廓仅绘制一次。线宽、颜色、隐藏状态、样式原值及对象使用次数独立验收。
 

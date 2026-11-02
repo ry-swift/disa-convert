@@ -161,17 +161,16 @@ def check_symbol_units(target, symbol, objects):
     def visible(n):
         return n is None or n.findtext("ValueVisible", "true").strip() not in ("false", "0")
 
-    def positioned(field):
+    def all_hidden(field):
         labels = [label(p, field) for p in pins if p.findtext("PinVisible", "true").strip() not in ("false", "0")]
         labels = [(a, text) for a, text in labels if text]
-        return bool(labels) and all(not visible(a) or (a is not None and a.findtext("Text") in objects)
-                                    for a, _ in labels)
+        return bool(labels) and all(not visible(a) for a, _ in labels)
 
-    modes = {field: positioned(field) for field in ("PinName", "PinNumber")}
+    modes = {field: all_hidden(field) for field in ("PinName", "PinNumber")}
     for field, head in (("PinName", "pin_names"), ("PinNumber", "pin_numbers")):
         options = children(target, head)
         if bool(options and "hide" in options[0]) != modes[field]:
-            raise ValueError("引脚标签显示策略与源文本位置不一致")
+            raise ValueError("引脚标签全局显示策略与源显隐不一致")
 
     def pin_key(p, native=False):
         if native:
@@ -247,14 +246,6 @@ def check_symbol_units(target, symbol, objects):
                 from verify_embedded_fonts import subset_for
                 expected_texts.append(source_text(text, attribute.findtext('Value', ''), not visible(attribute) or subset_for(text, objects) is not None)
                                       if text is not None else (attribute.findtext('Value', ''), 0., 0., 0., not visible(attribute)))
-            if p.findtext("PinVisible", "true").strip() in ("false", "0"):
-                continue
-            for field in modes:
-                attribute, value = label(p, field)
-                if modes[field] and value and visible(attribute):
-                    from verify_embedded_fonts import subset_for
-                    text = objects[attribute.findtext('Text')]
-                    expected_texts.append(source_text(text, value, subset_for(text, objects) is not None))
         if Counter(expected_texts) != Counter(native_text(t) for t in children(unit, "text")):
             raise ValueError("逐单元文本、位置或可见性归属错误")
     if len(parts) > 1:

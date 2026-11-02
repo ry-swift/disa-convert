@@ -125,8 +125,9 @@ void positioned_pin_attributes_keep_independent_colors() {
       "<Pin><ID>pin</ID><PinName>name</PinName><PinNumber>number</PinNumber><PinLength>1</PinLength></Pin>"
       "<Symbol><ID>symbol</ID><Name>pin-colors</Name><SubPart><Name>1</Name><Shapes>pin</Shapes>"
       "</SubPart></Symbol></root>"));
-  require_color(find(root, "text", "PINNAME"), {209, 84, 8, 0.8});
-  require_color(find(root, "text", "42"), {10, 100, 242, 1});
+  require_color(find(root, "name", "PINNAME"), {209, 84, 8, 0.8});
+  require_color(find(root, "number", "42"), {10, 100, 242, 1});
+  require(find(root, "text") == nullptr, "颜色必须随引脚标签保存，不能复制独立文字");
   const auto* pin = find(root, "pin");
   require(pin && std::none_of(pin->items.begin(), pin->items.end(), [](const auto& item) {
     return item.is_atom() && item.value == "hide";

@@ -95,24 +95,22 @@ void project_subpart_properties(SymbolIR& symbol) {
 }
 
 void apply_pin_display_options(SymbolIR& symbol) {
-  const auto positioned = [&](bool names) {
+  const auto all_hidden = [&](bool names) {
     bool any = false;
     for (const auto& unit : symbol.units) for (const auto& pin : unit.pins) {
       if (pin.hidden == true) continue;
       const auto& text = names ? pin.name : pin.number;
-      const auto& at = names ? pin.name_at : pin.number_at;
       const auto& effects = names ? pin.name_effects : pin.number_effects;
       if (!text || text->empty()) continue;
       any = true;
-      if (effects && effects->hidden == true) continue;
-      // 标签必须完整定位，才能全局隐藏原生标签；混合位置不能输出两套文字。
-      if (!at) return false;
+      // 原生开关作用于整个符号；位置不能改变标签归属或源显隐。
+      if (!effects || effects->hidden != true) return false;
     }
     return any;
   };
   if (!symbol.pin_names) symbol.pin_names = PinDisplayOptions{};
-  symbol.pin_names->hidden = positioned(true);
-  symbol.pin_numbers = PinDisplayOptions{positioned(false), {}};
+  symbol.pin_names->hidden = all_hidden(true);
+  symbol.pin_numbers = PinDisplayOptions{all_hidden(false), {}};
 }
 
 void apply_required_symbol_properties(SymbolIR& symbol) {

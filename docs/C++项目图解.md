@@ -406,11 +406,11 @@ flowchart TD
 | Symbol.IsHomogeneous | 显式true/false仍解析，保留原生子件归属；声明元数据告警省略 | W；不承诺目标自动执行单元互换 |
 | Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射 | Ground/Terminator为C/T；不得降为Power/Passive；11种枚举识别不等于全部可转换 |
 | Pin.Attribute/PinColor/Depth | 附加属性保持所属引脚的静态文字，附加元数据、PinColor/Depth不写property | N/W；附加属性不能误当名称/编号，不承诺目标附加属性交互或引脚颜色行为 |
-| PinName/PinNumber/Text/ValueVisible | 定位完整时用独立文本，否则统一原生标签 | 混合定位或逐引脚可见性无法等价时阻断；全部未定位保留既有原生默认及告警 |
+| PinName/PinNumber/Text/ValueVisible | 按引用归属仅输出原生name/number，不追加独立text或字形；使用目标布局 | W；同类全隐藏保留，混合显隐统一显示；位置、显隐及内嵌字体替代分别告警，非DISA无损布局 |
 | SymbolAttribute键值与属性归属 | 父级真实业务属性、子件/引脚静态文字及原生显隐保持，不生成额外语义property | 按源角色和原生对象独立核对；独立子件可编辑交互未验证，键显示及重复键仍有缺口 |
 | 字体Align/Family/Italic/Weight/Width | 普通文字TextEffects子集，匹配字形使用实际面；源参数仅GFTP继续用property保留 | N/A/P/W子集；GSYM源参数告警省略，匹配字形不重复应用样式，无字形的部分字重仍阻断 |
 | CharSpace/LineSpace/Overline/Underline/Strikenout | 匹配时采用最终字形；GFTP保存精确参数，GSYM省略参数元数据 | A/P/W子集；无匹配字形的非中性值仍为C/T |
-| Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO原生镜像保持；匹配字形支持九对齐、镜像后旋转与上右下左正负扩展XOR | A/P子集；属性/引脚字形及无字形的GSYM镜像/反相仍未完成 |
+| Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO原生镜像保持；普通文字和业务/附加属性的匹配字形支持九对齐、镜像后旋转与上右下左正负扩展XOR | A/P/W子集；引脚名称/编号改用原生默认字体并告警，无字形的GSYM镜像/反相仍未完成 |
 | SymbolShape线色/线宽/可见性及None/Solid填充 | 原生stroke/fill | N；显式LineVisible=false不再被非透明线色覆盖；全隐藏图形先校验再省略 |
 | Phantom；斜线/网格等填充；FillLineWidth | Phantom映射为dash_dot_dot；六种图案使用FillLineWidth裁剪实际面，源样式/线宽元数据不写GSYM property | N/A/W；Phantom有PHANTOM_LINE_STYLE_UNVERIFIED告警，Genesis导入/显示未验证；不能降级为单点划线或Solid/default |
 | 各对象Depth、Tolerance/ZeroDomain | 类型明确的IR保持；GFTP原property保留精确值、顺序与Target，GSYM内部元数据告警省略 | P/W；Tolerance独立于HoleTolerance及0.001mm绘图误差，不因省略元数据宣称已实现目标层叠或容差行为 |

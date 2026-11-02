@@ -154,8 +154,8 @@ def main():
             except ValueError:
                 continue
             raise AssertionError("独立回读未发现子单元篡改")
-        convert(dual.replace("<Text>pn1t</Text>", ""), success=False)
-        convert(dual.replace("<Text>nn1t</Text>", ""), success=False)
+        convert(dual.replace("<Text>pn1t</Text>", ""))
+        convert(dual.replace("<Text>nn1t</Text>", ""))
 
         for missing in range(1, 4):
             xml = dual

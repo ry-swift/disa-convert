@@ -203,8 +203,6 @@ def verify_symbol_native(target, symbol, objects):
     # 父属性按原生字段顺序生成字形，必需字段0..3不能按源对象声明顺序猜测。
     root_uses.sort(key=lambda use: int(one(use.property, 'id')[1]))
     root_uses = [use for use in root_uses if not use.hidden]
-    modes = {field: bool(children(target, head) and 'hide' in one(target, head))
-             for field, head in (('PinName', 'pin_names'), ('PinNumber', 'pin_numbers'))}
     removed, budget = set(), [8000000]
     for index, unit in enumerate(units):
         refs = references[index] if len(parts) > 1 else references[0]
@@ -227,14 +225,6 @@ def verify_symbol_native(target, symbol, objects):
         for pin in local_pins:
             uses.extend(_text_use(objects[r.text.strip()], objects) for r in pin.findall('Attribute'))
         uses.extend(Use(pin, 'pin') for pin in local_pins)
-        for pin in local_pins:
-            if _invisible(pin, 'PinVisible'): continue
-            for field in ('PinName', 'PinNumber'):
-                attribute = objects.get(pin.findtext(field))
-                if not modes[field] or attribute is None or _invisible(attribute): continue
-                value = attribute.findtext('Value', '')
-                if field == 'PinName': value = expected_pin_name(value)
-                if value: uses.append(_text_use(attribute, objects, value))
         nodes = [n for n in unit[2:] if isinstance(n, list)]
         removed.update(_consume(nodes, uses, objects, budget))
     return [[n for n in item if id(n) not in removed] if isinstance(item, list) and item and item[0] == 'symbol'

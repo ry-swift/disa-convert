@@ -26,13 +26,6 @@ const SExprNode& one(const SExprNode& node, std::string_view head) {
 bool hidden(const SExprNode& node) {
   return std::any_of(node.items.begin(), node.items.end(), [](const auto& n) { return n.value == "hide"; });
 }
-std::size_t visible_texts(const SExprNode& unit, const std::string& value) {
-  const auto texts = children(unit, "text");
-  return std::count_if(texts.begin(), texts.end(), [&](const auto* text) {
-    const auto effects = children(*text, "effects");
-    return text->items[1].value == value && (effects.empty() || !hidden(*effects.front()));
-  });
-}
 void replace_field(std::string& value, const std::string& field, const std::string& replacement) {
   const auto at = value.find(field);
   require(at != value.npos, "夹具字段不存在");
@@ -79,7 +72,9 @@ void isolated_subparts() {
   require(result.ok && !diagnosed(result, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "等价双部件转换必须成功");
   const auto document = parse_s_expr_document(result.artifacts.front().content);
   const auto& symbol = one(document.expressions.front(), "symbol");
-  require(hidden(one(symbol, "pin_names")) && hidden(one(symbol, "pin_numbers")), "完整独立标签须隐藏原生标签");
+  require(!hidden(one(symbol, "pin_names")) && children(symbol, "pin_numbers").empty(),
+          "混合显隐统一采用原生显示，不按文本位置隐藏标签");
+  require(diagnosed(result, "PIN_LABEL_VISIBILITY_APPROXIMATED"), "混合显隐必须明确告警");
   std::set<std::string> keys;
   for (const auto* p : children(symbol, "property")) {
     require(!starts_with(p->items[1].value, "DISA.Semantics/"), "不得生成内部语义属性");
@@ -97,12 +92,12 @@ void isolated_subparts() {
           one(one(*units[1], "polyline"), "pts").items[1].items[1].value == "10", "A/B 图形必须独立归属");
   for (const auto* u : units)
     require(children(*u, "property").empty() && children(*u, "pin").size() == 2, "子单元只含自己的引脚与图形");
-  require(visible_texts(*units[0], "A1") == 1 && visible_texts(*units[0], "HIDDEN_A2") == 0 &&
-          visible_texts(*units[0], "1") == 1 && visible_texts(*units[0], "2") == 1 &&
-          visible_texts(*units[0], "B1") == 0, "A 标签与独立可见性必须保留");
-  require(visible_texts(*units[1], "B1") == 1 && visible_texts(*units[1], "11") == 0 &&
-          visible_texts(*units[1], "12") == 1 && visible_texts(*units[1], "A1") == 0,
-          "B 标签与独立可见性必须保留");
+  const auto a = children(*units[0], "pin"), b = children(*units[1], "pin");
+  require(one(*a[0], "name").items[1].value == "A1" && one(*a[1], "name").items[1].value == "HIDDEN_A2" &&
+          one(*b[0], "name").items[1].value == "B1" && one(*b[0], "number").items[1].value == "11",
+          "引脚标签和值必须保持原子件及原引脚归属");
+  for (const auto* u : units) for (const auto* t : children(*u, "text"))
+    require(hidden(one(*t, "effects")), "仅保留原隐藏子件属性，不添加引脚标签文字");
 }
 void property_boundaries() {
   for (const auto& visibility : {"", "true", "false"}) {
@@ -141,7 +136,7 @@ void text_angles() {
   const auto document = parse_s_expr_document(serialize_gsym(library));
   const auto& emitted = *children(one(document.expressions.front(), "symbol"), "symbol").front();
   const auto texts = children(emitted, "text");
-  for (const auto& entry : {std::pair{"SLANTED", "450"}, {"A1", "-900"}, {"1", "900"}}) {
+  for (const auto& entry : {std::pair{"SLANTED", "450"}}) {
     const auto* value = entry.first;
     const auto* angle = entry.second;
     const auto found = std::find_if(texts.begin(), texts.end(), [&](const auto* t) { return t->items[1].value == value; });
@@ -155,8 +150,8 @@ void label_boundaries() {
     auto xml = source();
     erase_field(xml, names ? "<Text>pn1t</Text>" : "<Text>nn1t</Text>");
     const auto result = convert(xml);
-    require(!result.ok && result.artifacts.empty() && diagnosed(result, "TARGET_SEMANTICS_UNCONFIRMED"),
-            "混合定位和独立隐藏不能丢失后成功");
+    require(result.ok && diagnosed(result, "PIN_LABEL_POSITION_APPROXIMATED") &&
+            diagnosed(result, "PIN_LABEL_VISIBILITY_APPROXIMATED"), "混合定位和显隐采用原生标签并明确告警");
   }
   auto native = source();
   for (const auto& id : {"pn2t", "nn3t"})

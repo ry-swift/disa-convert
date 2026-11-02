@@ -251,6 +251,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-blockers.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pin_name_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pin-name-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_pin_label_ownership
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pin-label-ownership.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_pad_approximation_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pad-approximation.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_polygon_pad_readback

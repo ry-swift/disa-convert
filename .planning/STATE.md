@@ -9,6 +9,8 @@ last_updated: "2026-11-02"
 
 ## Current Position
 
+- 2026-11-02：修复GSYM引脚标签归属，PinName/PinNumber按DISA引用仅输出原生name/number，移除独立text/字形；全隐藏保留，布局、混合显隐及内嵌字体按用户授权兼容并告警。fresh Release/Werror、99/99 CTest、schema/smoke、14 DSYM+BUSPCI、211字段与扫描/diff通过；新增归属11成功/44篡改，字形27成功/167篡改。标准NE555保留8引脚、额外text从16降0；15符号其它结构一致、14封装输出字节一致、29份受保护样本摘要未变。Genesis及其它目标平台未验；AOCI入口不可用待维护，无正式写入/CAS，既有Recovery未知；未暂存提交推送。见debug/resolved/gsym-pin-label-ownership.md。
+
 - 2026-11-02：完成261102-fiy封装属性键名单独显示修复。KeyVisible=true/ValueVisible=false及非空源Text2D支持user文字或内嵌字形，保留RefDes等别名与原布局，真实标准值仍隐藏；DSYM/双显/缺少文字继续阻断。fresh Release/Werror、95/95 CTest、schema/smoke、14 DSYM+BUSPCI、211字段核对及扫描/diff通过；新增15成功/8拒绝/30篡改检出，5份真实键显示文件回读通过，29份旧行为输出字节不变，21份受保护源摘要不变。Genesis/Windows包装程序未验，需重编译更新旧exe；AOCI入口不可用待维护，未提交推送。见quick/261102-fiy-dfoo/261102-fiy-SUMMARY.md。
 
 - 2026-11-02：完成261102-exm历史矩形焊盘定位回归修复，代码cbe2cac。仅无孔/空名/BlindBuriedVia/无负片/各层共用未旋转直角矩形且Position=(w/2,-h/2)的组合特征恢复原点，每源栈告警一次；标准偏心与孔保持。fresh Release/Werror、94/94 CTest、schema、smoke、14 DSYM+BUSPCI、扫描/diff通过；24定位边界用例和3篡改拒绝通过。三份真实样本50焊盘与原始坐标最大误差0，产物只改pad/at，19份受保护源摘要不变。Genesis未安装、导入未验；AOCI无工具且无项目配置，未进入正式写入/CAS，既有Recovery未确认，维护待办；未推送。见quick/261102-exm-legacy-pad-placement/261102-exm-SUMMARY.md。
@@ -122,4 +124,4 @@ last_updated: "2026-11-02"
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-11-02 - 完成261102-fiy封装键名显示修复；95/95 CTest及本地门禁通过，5真实源成功、29份旧输出不变，未提交推送。Genesis/Windows包装程序未验，AOCI工具不可用待维护；见quick/261102-fiy-dfoo/261102-fiy-SUMMARY.md。
+Last activity: 2026-11-02 - 完成GSYM引脚标签归属修复；99/99 CTest及全部本地门禁通过，标准NE555的16个额外text消除，电气信息与其它业务对象保持。Genesis/其它平台未验，AOCI待维护，未暂存提交推送；见debug/resolved/gsym-pin-label-ownership.md。
