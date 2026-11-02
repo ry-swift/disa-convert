@@ -37,6 +37,23 @@ int main() {
     if (!good.ok || good.content.find("(custom") == std::string::npos ||
         good.content.find("(gr_line") == std::string::npos)
       throw std::runtime_error("实心凹多边形必须成为原生custom");
+    auto sampled = sample();
+    sampled.footprints[0].pad_stacks[0].layer_shapes[0].approximation_error_mm = 0.0009;
+    if (!export_gftp(sampled).ok)
+      throw std::runtime_error("有界轮廓采样必须保留量化余量后允许导出");
+    for (const double error : {-0.0001, 0.000900001, std::numeric_limits<double>::infinity(),
+                               std::numeric_limits<double>::quiet_NaN()})
+      rejects([&](auto& f) { f.pad_stacks[0].layer_shapes[0].approximation_error_mm = error; });
+    auto offset = sample();
+    auto& offset_footprint = offset.footprints[0];
+    for (auto& point : offset_footprint.pad_stacks[0].layer_shapes[0].outline) point.x += 500;
+    offset_footprint.pads[0].at.rotation = 20.000049;
+    if (!export_gftp(offset).ok)
+      throw std::runtime_error("未叠加采样误差时此角度量化仍在1μm内");
+    offset_footprint.pad_stacks[0].layer_shapes[0].approximation_error_mm = 0.0009;
+    // 采样和远端轮廓的角度舍入各自合格，合计超预算仍必须拒绝。
+    if (export_gftp(offset).ok)
+      throw std::runtime_error("自定义焊盘不得遗漏采样与角度量化的合计误差");
     rejects([](auto& f) { f.pad_stacks[0].layer_shapes[0].outline.clear(); });
     rejects([](auto& f) { f.pad_stacks[0].layer_shapes[0].outline.back() = {1, 0}; });
     rejects([](auto& f) { f.pad_stacks[0].layer_shapes[0].outline[2] = {1, 3}; });

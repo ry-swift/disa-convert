@@ -82,7 +82,21 @@ LegacyPadNormalization legacy_pad_normalization(const DisaPadStackRecord& stack,
   const auto tolerance = computed_endpoint_error_bound(scale);
   if (std::abs(shared->position.x - shared->width / 2) > tolerance ||
       std::abs(shared->position.y + shared->height / 2) > tolerance) return {};
-  if (!stack.drill) return {shared, false};
+  if (!stack.drill) {
+    LegacyPadNormalization result{shared, false};
+    constexpr std::array<std::string_view, 3> names{"TopLayer", "TopSolderMaskLayer", "TopPasteMaskLayer"};
+    const bool unique_layers = stack.layer_pad_shapes.size() == names.size() &&
+        std::all_of(names.begin(), names.end(), [&](auto name) {
+          return std::count_if(stack.layer_pad_shapes.begin(), stack.layer_pad_shapes.end(),
+              [&](const auto& layer) { return layer.layer == name; }) == 1;
+        });
+    const auto shortest = std::min(shared->width, shared->height);
+    // 百分比只在完整历史三层组合中解释；普通缺省角的正尺寸仍保持原义。
+    if (unique_layers && std::isfinite(shared->chamfer_x) && shared->chamfer_x == shared->chamfer_y &&
+        shared->chamfer_x > shortest / 2 && shared->chamfer_x <= 100)
+      result.rounded_radius = shortest * (shared->chamfer_x / 200);
+    return result;
+  }
 
   // 通孔只识别完整历史七层原始声明，不能让合并消除重复层后误命中。
   constexpr std::array<std::string_view, 7> names{"TopLayer", "InnerLayer", "BottomLayer",

@@ -48,6 +48,8 @@ Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封�
 
 默认输入32 MiB，--max-bytes经ConversionRequest贯通XML；--max-curve-segments默认4096，可调1..1048576，Bezier每次采样另有8M工作预算。封装轮廓、区域分片和Keepin逐边身份/绑定复制共用跨封装128 MiB预检；总输出256 MiB，GFTP回读按实际输出预算。资源不足使用RESOURCE_LIMIT_EXCEEDED，量化损拓扑或整数网格面积无法精确核对使用TARGET_PRECISION_LIMIT；独立原parser的5 MiB默认不再成为生产链二次限制。
 
+历史百分比圆角仅在无孔、空名BlindBuriedVia、无负片、原始顶铜/顶阻焊/顶锡膏三层各一次且共用单一矩形时恢复；矩形须无旋转、四角类型缺省且Position=(Width/2,-Height/2)。ChamferX=ChamferY必须大于短边半长且不超过100，按半径=min(Width,Height)×ChamferX/200恢复居中圆角轮廓，输出已有custom/gr_line。采样上界0.0009mm与实例放置、角度及制造整数舍入合计不得超过0.001mm；不把一般圆角焊盘或孔纳入此规则，不扩大0.005mm的circle/oval近似合同。每源栈报告一次FOOTPRINT_LEGACY_PAD_SHAPE_NORMALIZED和FOOTPRINT_PAD_APPROXIMATED，原始记录与语义属性保持。与组合特征完全相同的刻意非圆角写法无法自动区分，因此必须告警。独立回读按解析圆角与完整凸轮廓核对，旧直角产物须重新转换；Genesis导入显示仍待验收。
+
 ## 构建
 
 需要 CMake 3.24+ 和支持 C++17 的编译器；核心、CLI 和测试统一使用 C++17 模式并关闭语言扩展。

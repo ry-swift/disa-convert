@@ -20,6 +20,7 @@ struct LegacyPadNormalization {
   const DisaRectangleRecord* rectangle = nullptr;
   bool restore_circle = false;
   std::optional<Point2D> common_shift = std::nullopt;
+  std::optional<double> rounded_radius = std::nullopt;
 };
 LegacyPadNormalization legacy_pad_normalization(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaPadShapeRecord*>& shapes,
@@ -31,7 +32,8 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
     const DisaSymbolMaps& curves,
     const DisaFootprintRecordSet& records,
-    std::vector<FootprintDiagnostic>& diagnostics, bool approximate_regular_pad = false);
+    std::vector<FootprintDiagnostic>& diagnostics, bool approximate_regular_pad = false,
+    std::optional<double> legacy_rounded_radius = std::nullopt);
 std::optional<FootprintPadShapeIR> project_drill_shape(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,

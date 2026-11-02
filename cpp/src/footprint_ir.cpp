@@ -178,7 +178,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
                 });
             if (thermal && polygon_only)
               return detail::project_thermal_pad_shape(*shape->second, records, curve_maps, diagnostics);
-            return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, records, diagnostics, approximate);
+            return project_pad_shape(*shape->second, rectangles, circles, strokes, curve_maps, records,
+                diagnostics, approximate, approximate ? legacy.rounded_radius : std::nullopt);
           }
           diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE", "焊盘形状引用不存在: " + reference,
                                          "$.PadStack." + stack->second->id));
@@ -281,6 +282,15 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
               "焊盘栈 " + stack->second->id + " 的矩形 " + legacy.rectangle->id +
                   " 缺少历史圆角类型声明，按完整通孔栈与半边长倒角特征恢复圆形；原始语义保留",
               "$.PadStack." + stack->second->id});
+        if (legacy.rounded_radius) {
+          const auto identity = "焊盘栈 " + stack->second->id + " 的矩形 " + legacy.rectangle->id;
+          diagnostics.push_back({"warning", "FOOTPRINT_LEGACY_PAD_SHAPE_NORMALIZED",
+              identity + " 按历史三层百分比恢复圆角半径" + std::to_string(*legacy.rounded_radius) +
+                  "mm，原始语义保留", "$.PadStack." + stack->second->id});
+          diagnostics.push_back({"warning", "FOOTPRINT_PAD_APPROXIMATED",
+              identity + " 以自定义焊盘保留圆角轮廓，采样误差不超过0.0009mm；" +
+                  "与放置量化合计不得超过0.001mm", "$.PadStack." + stack->second->id});
+        }
       }
       std::string pad_type = "smd";
       if (through_hole) pad_type = stack->second->drill->plated ? "thru_hole" : "np_thru_hole";

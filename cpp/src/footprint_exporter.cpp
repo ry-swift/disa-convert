@@ -53,8 +53,9 @@ bool has_unsupported_padstack(const FootprintPackageIR& package) {
   };
   const auto valid_approximation = [](const auto& shape) {
     return std::isfinite(shape.approximation_error_mm) && shape.approximation_error_mm >= 0 &&
-        shape.approximation_error_mm <= detail::kPadApproximationTolerance &&
-        (shape.approximation_error_mm == 0 || shape.shape == "circle" || shape.shape == "oval");
+        (shape.shape == "custom" ? shape.approximation_error_mm <= 0.0009 :
+         shape.approximation_error_mm <= detail::kPadApproximationTolerance &&
+         (shape.approximation_error_mm == 0 || shape.shape == "circle" || shape.shape == "oval"));
   };
   const auto copper_layer = [](std::string_view layer) {
     return layer == "F.Cu" || layer == "B.Cu" || layer == "*.Cu";

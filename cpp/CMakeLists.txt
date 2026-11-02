@@ -273,6 +273,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-smd-mask-placement.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_legacy_through_pad
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-through-pad.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_legacy_rounded_pad
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-rounded-pad.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_graphic_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-graphic-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_outline_closure_readback

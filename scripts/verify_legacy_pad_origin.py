@@ -104,6 +104,12 @@ def pad_source_shape(stack, geometry, objects, approximate_regular_pad):
     expected = source_shape(geometry, objects, approximate_regular_pad)
     legacy = legacy_rectangle(stack, objects) if approximate_regular_pad else None
     if legacy and legacy[0] is geometry:
+        width, height, x, y, _ = rectangle_parameters(geometry)
+        layers = [layer.findtext('Layer', '') for layer in stack.findall('LayerPadShape')]
+        if (stack.find('Drill') is None and len(layers) == 3 and
+                set(layers) == {'TopLayer', 'TopSolderMaskLayer', 'TopPasteMaskLayer'} and
+                x == y and min(width, height) / 2 < x <= 100):
+            return 'legacy_rounded_rectangle', (width, height, min(width, height) * x / 200), (0, 0), 0
         if legacy[1]:
             diameter = float(geometry.findtext('Width'))
             return 'circle', (diameter, diameter), (0, 0), 0

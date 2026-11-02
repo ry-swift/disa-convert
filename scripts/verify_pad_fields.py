@@ -3,6 +3,7 @@ import math
 from verify_rectangle_geometry import rectangle_parameters
 from verify_pad_layer_roles import merged_layer_roles
 from verify_legacy_pad_origin import pad_source_shape
+from verify_rounded_pad import compare_rounded
 
 COPPER = {"TopLayer": ("BEGIN LAYER",), "BottomLayer": ("END LAYER",),
           "InnerLayer": ("DEFAULT INTERNAL",),
@@ -186,9 +187,9 @@ def contour_error(actual_kind, actual_size, actual_angle, source_kind, source_si
             value += sum(weight * abs(x * math.cos(angle) + y * math.sin(angle)) for (x, y), weight in terms)
             maximum = max(maximum, abs(value))
     return maximum
-
-
 def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
+    if expected[0] == "legacy_rounded_rectangle":
+        return compare_rounded(actual, expected, target_at, source_at)
     if expected[0] == "thermal_custom":
         from verify_thermal_pad import compare_thermal
         return compare_thermal(actual, expected[1], target_at, source_at)
@@ -206,8 +207,6 @@ def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
     delta = tuple(target_at[axis] + target_shift[axis] - source_at[axis] - source_shift[axis] for axis in (0, 1))
     error = contour_error(actual_kind, actual_size, target_at[2] + actual_angle, kind, size, source_at[2] + angle, delta)
     close(error, 0, "制造整周轮廓最大误差", 0.005 if approximated else 0.001)
-
-
 def shape_child(node):
     shapes = [n for n in node if isinstance(n, list) and n and n[0] in ("circle", "rectangle", "square", "oval", "chamferedrect", "custom")]
     if len(shapes) != 1:

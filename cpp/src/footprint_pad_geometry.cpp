@@ -73,7 +73,8 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles,
     const std::unordered_map<std::string, const DisaStrokeRecord*>& strokes,
     const DisaSymbolMaps& curves, const DisaFootprintRecordSet& records,
-    std::vector<FootprintDiagnostic>& diagnostics, bool approximate_regular_pad) {
+    std::vector<FootprintDiagnostic>& diagnostics, bool approximate_regular_pad,
+    std::optional<double> legacy_rounded_radius) {
   const auto path = "$.PadShape." + shape.id;
   const auto fail = [&](std::string message) -> std::optional<FootprintPadShapeIR> {
     diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", std::move(message), path));
@@ -106,6 +107,20 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     if (const auto rectangle = rectangles.find(reference); rectangle != rectangles.end()) {
       const auto& r = *rectangle->second;
       validate_rectangle_chamfer(r);
+      if (approximate_regular_pad && legacy_rounded_radius) {
+        auto rounded = r;
+        rounded.position = {-r.width / 2, r.height / 2};
+        rounded.chamfer_x = rounded.chamfer_y = *legacy_rounded_radius;
+        rounded.corners.fill(DisaRectangleCorner::Elliptic);
+        FootprintPadShapeIR projected{};
+        projected.size = {r.width, r.height};
+        projected.shape = "custom";
+        projected.source_id = shape.id;
+        projected.outline = rectangle_outline(rounded, curves.max_curve_segments);
+        // 复用矩形采样的保守上界，与最终放置和量化共享1μm总预算。
+        projected.approximation_error_mm = 0.0009;
+        return projected;
+      }
       std::string native_shape = "rect";
       double chamfer_radius = 0;
       double approximation_error = 0;
@@ -310,7 +325,8 @@ void validate_native_pad_precision(const FootprintPadIR& pad, const FootprintPad
     return local;
   };
   for (const auto& layer : stack->layer_shapes) {
-    if (layer.regular_present && layer.shape == "custom") check_contour(layer.outline, 0);
+    if (layer.regular_present && layer.shape == "custom")
+      check_contour(layer.outline, layer.approximation_error_mm);
     else if (layer.regular_present)
       check(layer.shape, layer.size, layer.offset, layer.rotation, layer.chamfer_radius, layer.approximation_error_mm);
     for (const auto* negative : {&layer.thermal_pad, &layer.anti_pad})
