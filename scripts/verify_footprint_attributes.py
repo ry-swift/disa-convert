@@ -78,7 +78,7 @@ def verify_footprint_text_styles(tree, footprint, objects):
         for actual in defaults:
             if actual[2] != value:
                 raise ValueError('封装默认文字内容与默认合同不一致')
-            _verify_text_style(actual, None, None, objects, footprint=True)
+            _verify_text_style(actual, None, None, objects, hidden=True, footprint=True)
     if key_nodes:
         from verify_semantic_properties import semantic_property_prefix, _resolve_path
         prefix = semantic_property_prefix(objects.values(), footprint)

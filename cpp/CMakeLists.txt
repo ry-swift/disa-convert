@@ -269,6 +269,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-fidelity-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_legacy_pad_placement
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-pad-placement.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_legacy_smd_mask_placement
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-smd-mask-placement.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_legacy_through_pad
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-legacy-through-pad.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_graphic_readback

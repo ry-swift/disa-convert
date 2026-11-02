@@ -6,11 +6,62 @@
 #include <cmath>
 
 namespace disa_converter::detail {
+namespace {
+LegacyPadNormalization separate_mask_normalization(const DisaPadStackRecord& stack,
+    const std::unordered_map<std::string, const DisaPadShapeRecord*>& shapes,
+    const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles) {
+  if (stack.drill || stack.layer_pad_shapes.size() != 3) return {};
+  constexpr std::array<std::string_view, 3> names{"TopLayer", "TopSolderMaskLayer", "TopPasteMaskLayer"};
+  std::array<const DisaRectangleRecord*, 3> layers{};
+  for (const auto& layer : stack.layer_pad_shapes) {
+    if (!layer.thermal_pad.empty() || !layer.anti_pad.empty()) return {};
+    const auto name = std::find(names.begin(), names.end(), layer.layer);
+    if (name == names.end()) return {};
+    const auto index = static_cast<std::size_t>(name - names.begin());
+    if (layers[index]) return {};
+    const auto shape = shapes.find(layer.regular_pad);
+    if (shape == shapes.end() || shape->second->shapes.size() != 1) return {};
+    const auto rectangle = rectangles.find(shape->second->shapes.front());
+    if (rectangle == rectangles.end()) return {};
+    layers[index] = rectangle->second;
+  }
+  if (layers[0] != layers[2] || layers[0] == layers[1]) return {};
+  double scale = 1;
+  for (const auto* rectangle : {layers[0], layers[1]}) {
+    if (!rectangle || rectangle->rotation != 0 ||
+        !std::isfinite(rectangle->width) || !std::isfinite(rectangle->height) ||
+        rectangle->width <= 0 || rectangle->height <= 0 ||
+        !std::isfinite(rectangle->position.x) || !std::isfinite(rectangle->position.y) ||
+        !std::all_of(rectangle->corners.begin(), rectangle->corners.end(),
+            [](auto corner) { return corner == DisaRectangleCorner::Sharp; })) return {};
+    scale = std::max({scale, rectangle->width, rectangle->height,
+                      std::abs(rectangle->position.x), std::abs(rectangle->position.y)});
+  }
+  const auto& copper = *layers[0];
+  const auto& mask = *layers[1];
+  const auto tolerance = computed_endpoint_error_bound(scale);
+  const auto delta = mask.width - copper.width;
+  if (std::abs(copper.position.x - copper.width / 2) > tolerance ||
+      std::abs(copper.position.y + copper.height / 2) > tolerance ||
+      delta <= 0 || mask.height <= copper.height ||
+      std::abs((mask.height - copper.height) - delta) > tolerance ||
+      std::abs(mask.position.x - (copper.position.x - delta)) > tolerance ||
+      std::abs(mask.position.y - (copper.position.y - delta)) > tolerance) return {};
+  // 沿用矩形投影的中心算术共同重基准，不能分别归零而吞掉阻焊相对偏移。
+  const Point2D shift{(copper.position.x + (copper.position.x + copper.width)) / 2,
+                      (copper.position.y + (copper.position.y - copper.height)) / 2};
+  if (!std::isfinite(shift.x) || !std::isfinite(shift.y)) return {};
+  return {&copper, false, shift};
+}
+}  // namespace
+
 LegacyPadNormalization legacy_pad_normalization(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaPadShapeRecord*>& shapes,
     const std::unordered_map<std::string, const DisaRectangleRecord*>& rectangles,
     const std::unordered_map<std::string, const DisaCircleRecord*>& circles) {
   if (!stack.name.empty() || stack.pad_stack_type != "BlindBuriedVia") return {};
+  if (const auto separate_mask = separate_mask_normalization(stack, shapes, rectangles);
+      separate_mask.rectangle) return separate_mask;
   const DisaRectangleRecord* shared = nullptr;
   for (const auto& layer : stack.layer_pad_shapes) {
     if (!layer.thermal_pad.empty() || !layer.anti_pad.empty()) return {};

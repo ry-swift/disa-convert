@@ -186,7 +186,10 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         };
         auto regular = projection(layer_shape.regular_pad, true);
         if (regular && legacy.rectangle) {
-          regular->offset = {};
+          if (legacy.common_shift) {
+            regular->offset.x -= legacy.common_shift->x;
+            regular->offset.y -= legacy.common_shift->y;
+          } else regular->offset = {};
           if (legacy.restore_circle) {
             regular->shape = "circle";
             regular->size.y = regular->size.x;
@@ -269,7 +272,9 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       if (inserted && legacy.rectangle && normalized_stacks.emplace(stack->second->id, true).second) {
         diagnostics.push_back({"warning", "FOOTPRINT_LEGACY_PAD_ORIGIN_NORMALIZED",
             "焊盘栈 " + stack->second->id + " 的矩形 " + legacy.rectangle->id +
-                " 使用历史半宽/半高定位写法，局部中心恢复原点并保留实例位置与旋转",
+                (legacy.common_shift
+                    ? " 使用历史三层独立阻焊定位写法，按铜中心共同重基准，保留层间差、实例位置与旋转"
+                    : " 使用历史半宽/半高定位写法，局部中心恢复原点并保留实例位置与旋转"),
             "$.PadStack." + stack->second->id});
         if (legacy.restore_circle)
           diagnostics.push_back({"warning", "FOOTPRINT_LEGACY_PAD_SHAPE_NORMALIZED",

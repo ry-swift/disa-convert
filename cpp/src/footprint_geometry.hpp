@@ -19,6 +19,7 @@ std::optional<std::string> derived_stamp(const std::optional<std::string>& sourc
 struct LegacyPadNormalization {
   const DisaRectangleRecord* rectangle = nullptr;
   bool restore_circle = false;
+  std::optional<Point2D> common_shift = std::nullopt;
 };
 LegacyPadNormalization legacy_pad_normalization(const DisaPadStackRecord& stack,
     const std::unordered_map<std::string, const DisaPadShapeRecord*>& shapes,

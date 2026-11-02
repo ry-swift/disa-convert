@@ -82,6 +82,23 @@ def main():
             else:
                 raise AssertionError('独立回读未检出键名或隐藏值篡改')
 
+        for key in ('Footprint', 'Custom', 'Designator', 'Name', 'value'):
+            source, output = run('hidden-defaults-' + key,
+                                 fixture(key=key, key_visible='false', value_visible='false'))
+            texts = children(read_tree(output), 'fp_text')
+            assert all('hide' in node for node in texts), texts
+            for role in ('reference', 'value'):
+                tamper(source, output, lambda t, role=role:
+                       next(n for n in children(t, 'fp_text') if n[1] == role).remove('hide'))
+        root = fixture(); root.find('Footprint').remove(root.find('Footprint/Shapes'))
+        _, output = run('both-defaults-without-source', root)
+        assert all('hide' in node for node in children(read_tree(output), 'fp_text'))
+        for key in ('Designator', 'Name', 'value', 'Custom'):
+            _, output = run('visible-source-' + key, fixture(key=key, key_visible='false', value_visible='true'))
+            role = 'reference' if key == 'Designator' else 'value' if key in ('Name', 'value') else 'user'
+            visible = next(n for n in children(read_tree(output), 'fp_text') if n[1] == role)
+            assert visible[2] == 'RefDes' and 'hide' not in visible, visible
+
         for key in ('Designator', 'Name', 'value', 'Custom'):
             source, output = run(key, fixture(key=key))
             tree = read_tree(output)

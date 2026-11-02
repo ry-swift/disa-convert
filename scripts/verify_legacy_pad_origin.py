@@ -5,6 +5,49 @@ import sys
 from verify_rectangle_geometry import rectangle_parameters
 
 
+def separate_mask_shift(stack, objects):
+    if (stack.findtext('Name', '') or stack.findtext('PadStackType', '') != 'BlindBuriedVia' or
+            stack.find('Drill') is not None):
+        return None
+    entries = stack.findall('LayerPadShape')
+    names = [entry.findtext('Layer', '') for entry in entries]
+    if len(names) != 3 or set(names) != {'TopLayer', 'TopSolderMaskLayer', 'TopPasteMaskLayer'}:
+        return None
+    layers = {}
+    for entry, name in zip(entries, names):
+        if any((entry.findtext(role, '') or '').strip() for role in ('ThermalPad', 'AntiPad')):
+            return None
+        shape = objects.get((entry.findtext('RegularPad', '') or '').strip())
+        if shape is None or shape.tag != 'PadShape' or len(shape.findall('Shape')) != 1:
+            return None
+        rectangle = objects.get(shape.findtext('Shape', '').strip())
+        if rectangle is None or rectangle.tag != 'Rectangle':
+            return None
+        layers[name] = rectangle
+    copper, mask = layers['TopLayer'], layers['TopSolderMaskLayer']
+    if copper is not layers['TopPasteMaskLayer'] or copper is mask:
+        return None
+    dimensions = []
+    for rectangle in (copper, mask):
+        width, height, _, _, corners = rectangle_parameters(rectangle)
+        x, y = (float(rectangle.findtext('Position/' + axis, '0')) for axis in ('X', 'Y'))
+        if (not all(map(math.isfinite, (width, height, x, y))) or min(width, height) <= 0 or
+                any(corners) or float(rectangle.findtext('Rotation', '0')) != 0):
+            return None
+        dimensions.append((width, height, x, y))
+    width, height, x, y = dimensions[0]
+    mask_width, mask_height, mask_x, mask_y = dimensions[1]
+    tolerance = min(1e-7, 64 * sys.float_info.epsilon * max(1, *(abs(v) for row in dimensions for v in row)))
+    delta = mask_width - width
+    if (abs(x - width / 2) > tolerance or abs(y + height / 2) > tolerance or
+            delta <= 0 or mask_height <= height or abs(mask_height - height - delta) > tolerance or
+            abs(mask_x - (x - delta)) > tolerance or abs(mask_y - (y - delta)) > tolerance):
+        return None
+    # 独立回读按铜中心整体平移，各层之间的差值必须仍由原生偏移表达。
+    shift = x + width / 2, y - height / 2
+    return shift if all(map(math.isfinite, shift)) else None
+
+
 def legacy_rectangle(stack, objects):
     if stack.findtext('Name', '') or stack.findtext('PadStackType', '') != 'BlindBuriedVia':
         return None
@@ -65,4 +108,8 @@ def pad_source_shape(stack, geometry, objects, approximate_regular_pad):
             diameter = float(geometry.findtext('Width'))
             return 'circle', (diameter, diameter), (0, 0), 0
         return expected[0], expected[1], (0, 0), expected[3]
+    shift = separate_mask_shift(stack, objects) if approximate_regular_pad else None
+    if shift is not None:
+        center = expected[2][0] - shift[0], expected[2][1] - shift[1]
+        return expected[0], expected[1], center, expected[3]
     return expected

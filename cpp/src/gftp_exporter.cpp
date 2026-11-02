@@ -298,9 +298,12 @@ std::string serialize_gftp(const FootprintPackageIR& package, bool trailing_newl
   FootprintTextIR reference_text;
   FootprintTextIR value_text;
   reference_text.kind = "reference";
+  // 补齐原生标准字段不应凭空增加可见标签；真实来源属性会覆盖默认显隐。
+  reference_text.hidden = true;
   reference_text.value = footprint.reference.empty() ? "REF**" : footprint.reference;
   reference_text.layer = "F.SilkS";
   value_text.kind = "value";
+  value_text.hidden = true;
   value_text.value = footprint.value.empty() ? name : footprint.value;
   value_text.layer = "F.SilkS";
   const FootprintAttributeIR* reference_source = nullptr;

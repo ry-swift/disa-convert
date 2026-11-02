@@ -8,6 +8,8 @@ DSYM引脚名称、编号按PinName/PinNumber引用写入对应原生pin的name/
 
 DFOO属性仅键可见时（KeyVisible=true、ValueVisible=false），关联Text2D必须提供非空显示文字。原文字及位置、字体、旋转、镜像以user文字或匹配内嵌字形保留；RefDes等显示别名不替换为Key。选中的Designator/Name/value真实值分别保存为隐藏reference/value，重复属性的每份标签保持。可见键名仍受字号与目标精度门禁约束。键值同时显示、缺少源显示文字及DSYM键名显示继续明确拒绝，Genesis显示另行验收。
 
+DFOO未提供标准角色属性时，自动补齐的reference/value默认隐藏，避免在原点凭空显示REF**或封装名；真实来源属性仍按各自显隐、内容和样式输出。Footprint业务属性不改成Name/value角色。
+
 CLI成功表示输入通过校验且已支持的原生目标节点已生成。GSYM不再追加转换器生成的`DISA.Semantics`属性；保留真实业务属性（包括同名前缀）、原生图形/引脚及子件静态文字，省略的内部元数据以每源符号一条`GSYM_METADATA_NOT_EXPORTED`汇总类别与数量，不承诺全DISA语义无损。GFTP原语义属性合同保持。未知扩展、未完成投影、关键目标表达缺口、非法输入及安全/资源限制均阻断。允许有界绘图近似及下述5μm常规圆角焊盘近似，其它电气连接/制造语义不能用warning代替保真。stdout结构仍为2.0；不携带完整源模型或自定义载荷。全部45根对象及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
 Drawing继续静态图形、文字和属性投影，NoneElectric继续非器件输出；排除BOM/上板并仅隐藏合成Reference/Value，用途原值、Mode/IsHomogeneous、源字体参数及其它内部语义不再序列化为property。Netflag/Netport因原生网络/层次用途表达尚未证实，以`TARGET_SEMANTICS_UNCONFIRMED`阻断且不发布产物，不猜网络名或强改引脚类型。多子件属性保留各自静态文字及显隐，不承诺编辑联动；SymbolAttachment只保留已有占位图形，源载荷和布局元数据的省略须告警。旧产物从原XML重转，具体见[实际语料兼容与交付](../docs/实际语料兼容与交付.md)。
@@ -29,6 +31,8 @@ FootprintImage仅投影已取证的静态内嵌几何：单一Polygon2D Source�
 Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封装线及区域共用逐角直线/椭圆轮廓。原生焊盘支持四角等距chamferedrect，全部圆角严格等价circle/oval时优先精确归约。常规焊盘的四角均为Elliptic且ChamferX=ChamferY时，额外允许近似为同框circle/oval，形状偏差与位置、尺寸、角度量化合计不超过0.005mm，报告FOOTPRINT_PAD_APPROXIMATED；钻孔、热焊及隔离形状不启用近似。该数值是用户选定的工程容差，DISA标准未规定统一转换误差，源Tolerance原值保留。共轴形状允许各层及孔中心不同，使用已有offsetX/offsetY保存相对基准的局部偏移，实例放置旋转只应用一次；未近似对象仍共用0.001mm总预算，原共心输出路径保留。
 
 历史矩形焊盘自动兼容仅限无钻孔、空栈名、BlindBuriedVia、无热焊/隔离形状，且所有层共用同一个未旋转直角矩形、Position=(Width/2,-Height/2)的组合特征。匹配只容许浮点舍入误差，命中时仅将常规层局部中心恢复原点，保持Pad.Location/Rotation及各层尺寸，每源栈报告一次FOOTPRINT_LEGACY_PAD_ORIGIN_NORMALIZED；原XML不改。不匹配的真实偏心、钻孔及其它几何继续按标准投影。旧偏移产物需从原XML重新转换，文件级回读不代替目标软件导入验收。
+
+历史SMD另支持严格的三层独立阻焊写法：空名、BlindBuriedVia、无孔及负片，原始顶铜/顶阻焊/顶锡膏恰好各一次；铜与锡膏共用同一未旋转直角矩形，铜Position=(Width/2,-Height/2)。阻焊使用独立的未旋转直角矩形，宽高比铜各增加同一正值d，Position=铜Position-(d,d)，全部匹配仅容许机器舍入误差。按铜中心共同平移三层，保留尺寸、形状与层间偏移，沿用每栈一次原点规范化告警；不将阻焊单独归零、不恢复未声明的长圆形，也不按文件名识别。与这些组合特征完全相同的刻意偏心无法自动区分。截图SOIC-8的阻焊offsetX/offsetY仍为-12700/38100，源圆点与辅助层图形保持。
 
 历史通孔另按用户确认的严格特征兼容：在上述空名、类型、共用矩形、原点与无负片条件外，原始LayerPadShape必须恰好声明顶铜、内铜、底铜、顶底阻焊和顶底锡膏七层且各一次。唯一金属化圆孔的Circle2D圆心与DrillArray必须分别为零，正有限孔径小于铜面最小边长；矩形四角未声明且无局部旋转。只接受倒角尺寸双零的矩形，或宽高相等且ChamferX=ChamferY=Width/2的历史圆形，数值匹配仍只容许机器舍入。正常投影校验后恢复常规层中心，后者同时恢复circle并按源栈增加FOOTPRINT_LEGACY_PAD_SHAPE_NORMALIZED告警；孔、实例旋转和原始语义属性保持。与特征完全相同的故意偏心无法自动区分，此规则是有告警的历史兼容，不改变通用矩形的缺省角含义。回归直接核对各层铜孔几何并拒绝旧偏移及圆形改方形，不能仅以pad/at或源回读成功作为位置正确的依据。
 

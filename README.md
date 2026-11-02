@@ -44,6 +44,8 @@ disa-converter convert --input standard-smd.dfoo --format gftp-footprint \
 
 ## 2026-11-02 标准覆盖与保真边界
 
+GFTP自动补齐的reference/value默认隐藏，真实属性沿用源显隐；严格匹配历史三层独立阻焊写法时，以铜中心共同重基准并保留层间偏移，修复SOIC-8等样本的整体错位。识别边界见[C++兼容说明](cpp/README.md)，源图形和焊盘形状保持；旧产物须重新转换，Genesis显示另行验收。
+
 依据用户提供的 DISA 4001.1、4001.11、4001.21、4001.22、4001.23—2025 核对。识别基线为211字段、13组枚举、21个DSYM与24个DFOO根声明；这不代表全部可转换。[逐对象与字段组矩阵](docs/C++项目图解.md#9-disa-2025-标准覆盖基线)分别列出已实现、有界近似、本仓库未完成和目标表达待证明项。
 
 GSYM保留原生子件结构、引脚附加属性的静态文字及NoneElectric的非器件标记；Mode、IsHomogeneous、Depth、容差、源字体参数等内部信息不再写成属性，并明确告警。GFTP的Mechanical用途及原有元数据保留不变。匹配FontSubsetting的普通文字、业务属性及引脚附加属性可输出真实字形面，支持镜像、旋转、多面/洞及正负扩展反相；六种图案填充按标准允许的工具间距裁剪实际面，圆弧Stroke支持半周内开放圆弧和带内洞的整周子集。GSYM保留原文及实际图形，独立回读按源子件、角色和原生对象核对，不依赖生成的Target字段。DFOO属性KeyVisible=true且ValueVisible=false时，按非空Text2D原文显示键名，保留坐标、样式及RefDes等别名，真实标准属性值继续隐藏；键值同时显示、缺少显示文字及DSYM键名显示仍阻断。仍有合法标准功能缺口，见[标准覆盖说明](docs/DISA标准覆盖与缺口.md)及[211字段清单](docs/DISA逐字段覆盖清单.md)。

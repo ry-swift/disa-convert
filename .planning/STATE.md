@@ -7,9 +7,11 @@ last_updated: "2026-11-02"
 
 # Project State
 
-Last activity: 2026-11-02 - Completed quick task 261102-nup：Pin关键字段与video全样本验收；未提交，Genesis待验。
+Last activity: 2026-11-02 - Completed SOIC-8焊盘定位与默认文字显示修复；102/102 CTest，未提交，Genesis待验。
 
 ## Current Position
+
+- 2026-11-02：完成SOIC-8显示修复：严格三层独立阻焊历史模式按铜中心共同平移，保留形状及层间差；合成reference/value默认隐藏，真实属性显隐保持。fresh Release/Werror、102/102 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过。截图8焊盘锚点误差0；冻结1060输入1040生成/回读、20原有拒绝，184封装1350焊盘及873封装881默认标签为唯一原生变化，94成功GSYM字节不变。语料运行中新增2份DSYM单列，原1060摘要未变；原始批量命令因目录集合变化退出1，冻结快照另行完整核验通过。Genesis/Windows未验，AOCI无入口待维护；未提交推送。见debug/resolved/soic8-genesis-display.md。
 
 - 2026-11-02：完成261102-nup Pin关键字段与video全样本验收。ElectricalType/Location/PinLength/Rotation缺失明确拒绝，直接解析/CLI/独立回读一致，保留显式零长兼容；修正附件载荷省略告警。fresh Release/Werror、101/101 CTest、schema/smoke、原14DSYM+BUSPCI、211字段与diff通过。video 1060 XML中1040生成及回读通过、20原有Netflag/Netport拒绝，全部成功产物及扣除输出路径的stdout与基线一致；459原生参考语法/完整性通过。ZIP按用户要求排除，原业务资产摘要不变，新增1个系统元数据文件单列。Genesis及其他目标平台未验，AOCI待维护；无暂存提交推送。见quick/261102-nup-disa-video/261102-nup-SUMMARY.md。
 
