@@ -7,9 +7,11 @@ last_updated: "2026-11-03"
 
 # Project State
 
-Last activity: 2026-11-03 - Completed 261102-sgd：历史电位器圆角恢复与SIP9复验；103/103 CTest及本地门禁通过，18源摘要不变，Genesis/AOCI待验。
+Last activity: 2026-11-03 - Completed 261103-eo4：按DISA源语义保留多部件Reference；103/103 CTest及全部本地门禁通过，18源摘要不变，Genesis待验，AOCI收尾见摘要。
 
 ## Current Position
+
+- 2026-11-03：完成261103-eo4多部件Reference修复，业务提交9e37c3f；取消跨部件合并及D?A/D?B裁剪，父id0取首原值隐藏，各部件保留原文、坐标、样式及显隐，静态告警明确不随自动编号更新。Value、单部件、图形/引脚及字号保持。fresh Release/Werror、103/103 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过；Python36转换/38篡改/4IO通过。A0924严格AST仅修改Reference，另15份输出字节不变，18源摘要一致。Genesis/其它平台未验，动态编号另行实现；AOCI收尾证据见quick/261103-eo4-disa-reference/261103-eo4-SUMMARY.md，未推送。
 
 - 2026-11-03：完成261102-sgd历史三层SMD百分比圆角修复，严格组合识别后以custom恢复约0.25mm圆角，采样与量化合计不超过0.001mm；独立回读按解析整周轮廓和凸性检查。fresh Release/Werror、103/103 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过。电位器最大轮廓误差0.000770755mm，仅两个栈变化；SIP9产物字节保持，18源摘要不变。期间外部提交4d4c08e已保留，本任务未暂存/提交/推送，后续测试修正留在工作区。Genesis/其它平台未验；AOCI无工具及项目配置入口，无正式写入/CAS、既有Recovery未知，待维护。见quick/261102-sgd-sip9/261102-sgd-SUMMARY.md。
 
@@ -86,6 +88,7 @@ Last activity: 2026-11-03 - Completed 261102-sgd：历史电位器圆角恢复�
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261103-eo4 | 按DISA源语义保留多部件Reference并明确静态告警 | 2026-11-03 | 9e37c3f | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及18源摘要通过；Genesis待验，AOCI见摘要 | [261103-eo4-disa-reference](./quick/261103-eo4-disa-reference/) |
 | 261102-sgd | 恢复历史电位器圆角并复验SIP9 | 2026-11-03 | 外部4d4c08e；本任务未提交 | 103/103及全部本地门禁通过；电位器误差0.000771mm，SIP9字节不变，18源摘要不变；Genesis/AOCI待验 | [261102-sgd-sip9](./quick/261102-sgd-sip9/) |
 | 261102-r9v | 修复Symbol多part字段重复与空Reference，字号保持 | 2026-11-02 | f5b0291 | 102/102及全部本地门禁通过；A0924严格AST、17源摘要通过；Genesis未验、AOCI待维护 | [261102-r9v-symbol-part-reference](./quick/261102-r9v-symbol-part-reference/) |
 | 261102-nup | Pin关键字段校验、附件诊断与video全样本验收 | 2026-11-02 | 未提交 | 101/101；1060 XML中1040回读通过、20原有拒绝、零回退；459原生参考通过；Genesis待验、AOCI待维护 | [261102-nup-disa-video](./quick/261102-nup-disa-video/) |
