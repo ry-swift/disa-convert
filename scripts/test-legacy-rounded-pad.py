@@ -81,6 +81,26 @@ def analytic_checker_self_test():
     assert abs(rounded_contour_error(diamond, (2, 2, 1)) - (1 - math.sqrt(.5))) < 1e-12
     assert abs(rounded_contour_error([(x + .2, y) for x, y in square], (2, 2, 1)) -
                (math.hypot(1.2, 1) - 1)) < 1e-12
+    from verify_pad_fields import rotate
+    points = [(math.cos(i * 2 * math.pi / 128), math.sin(i * 2 * math.pi / 128)) for i in range(128)]
+    for angle in (0, .37, -math.pi / 2):
+        errors = [compare_rounded(polygon(order), ('legacy_rounded_rectangle', (2, 2, 1), (0, 0), 0),
+                                  (3.0001, 3.9999, angle), (3, 4, angle))
+                  for order in (points, list(reversed(points)))]
+        assert abs(errors[0] - errors[1]) < 1e-12 and errors[0] < .0005, errors
+        contour = [rotate((.8 * math.cos(i * 2 * math.pi / 17), .5 * math.sin(i * 2 * math.pi / 17)), angle)
+                   for i in range(17)]
+        contour = [(x + .13, y - .07) for x, y in contour]
+        exact = rounded_contour_error(contour, (2.3, 1.6, .2))
+        directions = [i * 2 * math.pi / 20000 for i in range(20000)]
+        directions += [math.atan2(a[0] - b[0], b[1] - a[1])
+                       for a, b in zip(contour, contour[1:] + contour[:1])]
+        sampled = 0
+        for a in directions:
+            x, y = math.cos(a), math.sin(a)
+            value = max(px * x + py * y for px, py in contour) - (.95 * abs(x) + .6 * abs(y) + .2)
+            sampled = max(sampled, abs(value))
+        assert -1e-12 <= exact - sampled < 1e-6, (exact, sampled)
 
 
 def main():
@@ -105,10 +125,6 @@ def main():
                 return
             assert result.returncode == 0 and status['ok'], status
             expected = len(root.findall('PadStack')) if rounded is None else rounded
-            for code in (SHAPE, APPROX):
-                warnings = [d for d in status['diagnostics'] if d['code'] == code]
-                assert len(warnings) == expected, (name, code, warnings)
-                assert all(d['severity'] == 'warning' and 'stack-' in d['message'] for d in warnings)
             assert len(status['outputFiles']) == outputs, status
             for path in map(Path, status['outputFiles']):
                 tree = read_tree(path)
@@ -124,6 +140,10 @@ def main():
                     for stack in stacks:
                         entries = shapes(stack)
                         assert len(entries) == 3 and all(s[0] == 'custom' for s in entries)
+            for code in (SHAPE, APPROX):
+                warnings = [d for d in status['diagnostics'] if d['code'] == code]
+                assert len(warnings) == expected, (name, code, warnings)
+                assert all(d['severity'] == 'warning' and 'stack-' in d['message'] for d in warnings)
             counts['passed'] += 1
             return source, Path(status['outputFiles'][0])
 
@@ -222,7 +242,7 @@ def main():
         run('explicit-rounded-outside-budget', root, rejected='TARGET_SEMANTICS_UNCONFIRMED')
         run('segment-budget', fixture(single=True), rejected='RESOURCE_LIMIT_EXCEEDED',
             options=('--max-curve-segments', '4'))
-        run('negative-percent', fixture(single=True, percent=-1), rejected='INVALID_DISA_FIELD_VALUE')
+        run('negative-percent', fixture(single=True, percent=-1), rejected='INVALID_DISA_GEOMETRY')
         print('legacy rounded pad passed: ' + json.dumps(counts))
 
 

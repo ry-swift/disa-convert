@@ -2,14 +2,16 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-11-02"
+last_updated: "2026-11-03"
 ---
 
 # Project State
 
-Last activity: 2026-11-02 - Completed 261102-r9v：Symbol公共字段去重与空Reference；f5b0291，102/102 CTest及本地门禁通过，字号保持，Genesis/AOCI待验。
+Last activity: 2026-11-03 - Completed 261102-sgd：历史电位器圆角恢复与SIP9复验；103/103 CTest及本地门禁通过，18源摘要不变，Genesis/AOCI待验。
 
 ## Current Position
+
+- 2026-11-03：完成261102-sgd历史三层SMD百分比圆角修复，严格组合识别后以custom恢复约0.25mm圆角，采样与量化合计不超过0.001mm；独立回读按解析整周轮廓和凸性检查。fresh Release/Werror、103/103 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过。电位器最大轮廓误差0.000770755mm，仅两个栈变化；SIP9产物字节保持，18源摘要不变。期间外部提交4d4c08e已保留，本任务未暂存/提交/推送，后续测试修正留在工作区。Genesis/其它平台未验；AOCI无工具及项目配置入口，无正式写入/CAS、既有Recovery未知，待维护。见quick/261102-sgd-sip9/261102-sgd-SUMMARY.md。
 
 - 2026-11-02：完成261102-r9v多part字段去重与空Reference，业务提交f5b0291。等价且字体/显隐一致的Reference/Value共用首部件字段，确认A/B等后缀后D?A/D?B还原D；缺字段、值/样式冲突及内嵌字形保留原路径和告警。缺省Reference为空隐藏字段，所有字号和上划线编码保持。fresh Release/Werror、102/102 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过。A0924严格AST只改获准公共字段，A/B各10引脚和普通U注释保持；14历史符号只改缺省Reference，BUSPCI字节不变，17源摘要未变。Genesis/其它平台未验；AOCI无工具及项目配置入口，本轮无正式写入/CAS，既有Recovery未核实，维护待办；未推送。见quick/261102-r9v-symbol-part-reference/261102-r9v-SUMMARY.md。
 
@@ -84,6 +86,7 @@ Last activity: 2026-11-02 - Completed 261102-r9v：Symbol公共字段去重与�
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261102-sgd | 恢复历史电位器圆角并复验SIP9 | 2026-11-03 | 外部4d4c08e；本任务未提交 | 103/103及全部本地门禁通过；电位器误差0.000771mm，SIP9字节不变，18源摘要不变；Genesis/AOCI待验 | [261102-sgd-sip9](./quick/261102-sgd-sip9/) |
 | 261102-r9v | 修复Symbol多part字段重复与空Reference，字号保持 | 2026-11-02 | f5b0291 | 102/102及全部本地门禁通过；A0924严格AST、17源摘要通过；Genesis未验、AOCI待维护 | [261102-r9v-symbol-part-reference](./quick/261102-r9v-symbol-part-reference/) |
 | 261102-nup | Pin关键字段校验、附件诊断与video全样本验收 | 2026-11-02 | 未提交 | 101/101；1060 XML中1040回读通过、20原有拒绝、零回退；459原生参考通过；Genesis待验、AOCI待维护 | [261102-nup-disa-video](./quick/261102-nup-disa-video/) |
 | 261102-fiy | 修复封装属性键名单独显示 | 2026-11-02 | 未提交 | fresh Release/Werror、95/95及本地门禁通过；5真实源成功，29份输出不变，源未改；Genesis/Windows未验、AOCI待维护 | [261102-fiy-dfoo](./quick/261102-fiy-dfoo/) |

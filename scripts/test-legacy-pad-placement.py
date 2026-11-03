@@ -110,7 +110,8 @@ def main():
         run('rounding-only', root, expected)
         root = fixture(); field(root.find('Rectangle'), 'ChamferX', 50); field(root.find('Rectangle'), 'ChamferY', 50)
         _, rounded_output = run('legacy-percent-chamfer', root, expected)
-        assert children(children(read_tree(rounded_output), 'gpadstack')[0], 'design_layer')[0][5][1][0] == 'custom'
+        copper = children(children(read_tree(rounded_output), 'gpadstack')[0], 'design_layer')[0]
+        assert one(copper, 'regularpad')[1][0] == 'custom'
         root = fixture(); field(root.find('Rectangle'), 'ChamferX', 101); field(root.find('Rectangle'), 'ChamferY', 101)
         run('inactive-nonpercent-chamfer', root, expected)
         root = fixture(); second = copy.deepcopy(root.find('Footprint')); second.find('ID').text = 'fp2'
