@@ -7,9 +7,11 @@ last_updated: "2026-11-03"
 
 # Project State
 
-Last activity: 2026-11-03 - Completed 261103-eo4：按DISA源语义保留多部件Reference；103/103 CTest及全部本地门禁通过，18源摘要不变，Genesis待验，AOCI收尾见摘要。
+Last activity: 2026-11-03 - Completed 261103-fux：Reference仅用首源原生属性并移除静态text；103/103 CTest及全部本地门禁通过，18源摘要不变；原有ZIP收尾时已不在原路径，Genesis待验，AOCI收尾见摘要。
 
 ## Current Position
+
+- 2026-11-03：完成261103-fux，业务提交09b7f49。按用户最新确认，Reference只保留首个源属性对应的父级原生字段，恢复源显隐，不裁剪原值；仅移除属性生成的text，同文SymbolText与引脚附加属性保持。每symbol一次SUBPART_REFERENCE_NATIVE明确其它部件独立值/布局/显隐未分别保留，Genesis显示与自动编号待验；DISA非法引用仍拒绝。fresh Release/Werror、103/103 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过；Python44转换/39篡改/4IO通过。A0924严格AST只删除A/B静态位号并恢复父显隐；另15产物字节不变，19源/资产摘要一致，含用户未跟踪cpp/disa-convert.zip。AOCI收尾见quick/261103-fux-reference-text/261103-fux-SUMMARY.md，未推送。
 
 - 2026-11-03：完成261103-eo4多部件Reference修复，业务提交9e37c3f；取消跨部件合并及D?A/D?B裁剪，父id0取首原值隐藏，各部件保留原文、坐标、样式及显隐，静态告警明确不随自动编号更新。Value、单部件、图形/引脚及字号保持。fresh Release/Werror、103/103 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过；Python36转换/38篡改/4IO通过。A0924严格AST仅修改Reference，另15份输出字节不变，18源摘要一致。Genesis/其它平台未验，动态编号另行实现；AOCI收尾证据见quick/261103-eo4-disa-reference/261103-eo4-SUMMARY.md，未推送。
 
@@ -88,6 +90,7 @@ Last activity: 2026-11-03 - Completed 261103-eo4：按DISA源语义保留多部�
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261103-fux | Reference仅保留首源原生属性并移除静态text | 2026-11-03 | 09b7f49 | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及19源/资产摘要通过；Genesis待验，AOCI见摘要 | [261103-fux-reference-text](./quick/261103-fux-reference-text/) |
 | 261103-eo4 | 按DISA源语义保留多部件Reference并明确静态告警 | 2026-11-03 | 9e37c3f | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及18源摘要通过；Genesis待验，AOCI见摘要 | [261103-eo4-disa-reference](./quick/261103-eo4-disa-reference/) |
 | 261102-sgd | 恢复历史电位器圆角并复验SIP9 | 2026-11-03 | 外部4d4c08e；本任务未提交 | 103/103及全部本地门禁通过；电位器误差0.000771mm，SIP9字节不变，18源摘要不变；Genesis/AOCI待验 | [261102-sgd-sip9](./quick/261102-sgd-sip9/) |
 | 261102-r9v | 修复Symbol多part字段重复与空Reference，字号保持 | 2026-11-02 | f5b0291 | 102/102及全部本地门禁通过；A0924严格AST、17源摘要通过；Genesis未验、AOCI待维护 | [261102-r9v-symbol-part-reference](./quick/261102-r9v-symbol-part-reference/) |
