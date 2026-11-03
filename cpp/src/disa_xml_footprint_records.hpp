@@ -2,8 +2,16 @@
 
 #include "disa_converter/footprint.hpp"
 #include "disa_xml_document.hpp"
+#include "disa_footprint_props.hpp"
 
 namespace disa_converter::detail {
+
+inline DisaFootprintRecord read_disa_footprint_record(const DisaXmlDocument& document, std::size_t node,
+                                                     const std::string& id, std::vector<std::string> pads,
+                                                     std::vector<std::string> shapes) {
+  return {id, disa_xml_text(document, node, "Name").value_or(id), std::move(pads), std::move(shapes),
+          read_footprint_props(document, node).package_height_max};
+}
 
 inline std::optional<std::string> footprint_xml_uuid(const DisaXmlDocument& document, std::size_t node) {
   for (const auto field : {"uuid", "UUID", "Uuid"}) {

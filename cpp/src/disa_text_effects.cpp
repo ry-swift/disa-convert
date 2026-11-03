@@ -30,6 +30,8 @@ bool numbered_footprint_font(std::string_view family) {
 
 bool stroke_font_weight(std::string_view family, double weight, bool footprint) {
   if (!std::isfinite(weight) || weight <= 0) return false;
+  // 标准的0～0.2只是常见比例；来源DEFAULT按描边字体处理，实际线粗仍受尺寸和精度门禁约束。
+  if (footprint && family == "DEFAULT") return true;
   return footprint && numbered_footprint_font(family) ? weight < 1 :
       (family.empty() || family == "default") && weight <= 0.2;
 }
@@ -63,7 +65,7 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
     }
     const auto& family = definition->font_family;
     const bool numbered = footprint && numbered_footprint_font(family);
-    if (!numbered && !family.empty() && family != "default") font.face = family;
+    if (!numbered && !(footprint && family == "DEFAULT") && !family.empty() && family != "default") font.face = family;
     if (numbered) {
       if (!size) throw std::invalid_argument("封装数字字体需要明确的 FontSize");
       const auto spacing = [&](std::optional<double> ratio) {
@@ -90,6 +92,7 @@ std::optional<TextEffects> project_disa_text_effects(std::optional<double> size,
       if (stroke_ratio) {
         if (!size) throw std::invalid_argument("描边字体的比例字重需要明确的正 FontSize");
         font.thickness = *size * weight;
+        if (*size > 0 && *font.thickness == 0) throw GeometryPrecisionLimit("字体线粗乘积下溢为零");
         validate_dimension(*font.thickness, hidden_dimensions);
       } else if (weight == 700) font.bold = true;
       else if (!std::isfinite(weight) || (weight != 0 && weight != 400))

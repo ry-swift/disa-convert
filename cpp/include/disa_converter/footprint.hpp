@@ -262,6 +262,7 @@ struct DisaFootprintRecord {
   std::string name;
   std::vector<std::string> pads;
   std::vector<std::string> shapes;
+  std::optional<std::string> package_height_max = {};
 };
 
 struct DisaFootprintImageRecord {

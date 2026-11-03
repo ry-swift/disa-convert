@@ -6,6 +6,7 @@
 #include "footprint_image_geometry.hpp"
 #include "disa_geometry.hpp"
 #include "footprint_attribute_projection.hpp"
+#include "disa_footprint_props.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -136,6 +137,8 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
     footprint.name = record.name.empty() ? record.id : record.name;
     footprint.value = footprint.name;
     footprint.reference = "REF**";
+    if (record.package_height_max)
+      footprint.properties.push_back({std::string(detail::kFootprintHeightProperty), *record.package_height_max});
     if (const auto semantics = records.semantic_properties.find(record.id); semantics != records.semantic_properties.end())
       footprint.semantics = semantics->second;
     std::unordered_map<std::string, std::size_t> stack_names;
@@ -335,7 +338,11 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         footprint.attributes.push_back({attr->second->id, attr->second->key, attr->second->value,
             text->layer, *text, attr->second->value_visible, attr->second->source_type, attr->second->key_visible});
         if (attr->second->key == "Designator") footprint.reference = attr->second->value;
-        else footprint.properties.push_back({attr->second->key, attr->second->value});
+        else if (record.package_height_max && attr->second->key == detail::kFootprintHeightProperty) {
+          if (attr->second->value != *record.package_height_max)
+            diagnostics.push_back(blocking("CONFLICTING_FOOTPRINT_PROPERTY",
+                "PACKAGE_HEIGHT_MAX 私有字段与同名业务属性值冲突", "$.Footprint." + record.id + ".props"));
+        } else footprint.properties.push_back({attr->second->key, attr->second->value});
       } else {
         diagnostics.push_back(blocking("MISSING_OBJECT_REFERENCE",
                                        "DFOO footprint references an unsupported or missing shape object: " + shape_ref,

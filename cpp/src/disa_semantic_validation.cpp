@@ -3,6 +3,7 @@
 #include "disa_standard.hpp"
 #include "disa_source_constraints.hpp"
 #include "disa_compatibility.hpp"
+#include "disa_footprint_props.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -191,11 +192,19 @@ SemanticDocument read_semantic_document(std::string_view source, bool footprint,
     for (const auto& diagnostic : validate_source_constraints(doc, node, owner, names))
       result.diagnostics.push_back({diagnostic.severity, diagnostic.code,
           diagnostic.message + " (" + diagnostic.path + ")", "parser"});
+    if (footprint && owner == "Footprint")
+      for (const auto& diagnostic : read_footprint_props(doc, node, names).diagnostics) {
+        if (diagnostic.severity != "blocking") continue;
+        reserve_diagnostic({diagnostic.message.size(), diagnostic.path.size(), 256U});
+        result.diagnostics.push_back({diagnostic.severity, diagnostic.code,
+            diagnostic.message + " (" + diagnostic.path + ")", "parser"});
+      }
     std::unordered_map<std::string, unsigned> counts;
     for (auto child : doc.nodes[node].children) {
       const auto& value_node = doc.nodes[child];
       const auto& value_name = names[child];
       if (value_node.type != DisaXmlNodeType::Element) continue;
+      if (footprint && owner == "Footprint" && standard[child] && value_name == "props") continue;
       const auto f = std::find_if(definitions->second.begin(), definitions->second.end(),
           [&](const auto& field) { return standard[child] && field.name == value_name; });
       if (f == definitions->second.end()) {

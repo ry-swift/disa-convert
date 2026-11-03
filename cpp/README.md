@@ -2,6 +2,8 @@
 
 生产树只执行 XML DSYM→GSYM 与 XML DFOO→GFTP。XML 格式只读，GSYM/GFTP 格式只写；`auto` 不接受 GSYM/GFTP 输入。
 
+DSYM单行文字允许有限非负LineSpace，按实际文字、属性值和引脚标签逐个判断，非零行距多行继续阻断；不把1当作默认行距。DFOO来源字体DEFAULT按比例字重生成线粗并告警替代，保留原有其他字体合同及数值/精度门禁。私有Footprint/props仅兼容PACKAGE_HEIGHT_MAX字符串，原值写入同名业务property并告警，不换单位或生成高度几何；其它扩展继续拒绝。详见[实际语料兼容与交付](../docs/实际语料兼容与交付.md)。
+
 Pin.ElectricalType、Location、PinLength、Rotation为本轮明确要求的必需字段；活动及未引用Pin均检查，缺失报MISSING_REQUIRED_DISA_FIELD，不补造Power或零值。直接解析、CLI和独立回读采用同一合同；显式零长度兼容保持，其他字段不因此全面收紧。
 
 DSYM引脚名称、编号按PinName/PinNumber引用写入对应原生pin的name/number，不另发独立text或字形面；说明文字、业务属性及引脚附加属性保持各自角色。同类标签全隐藏时使用全局hide，混合显隐统一原生显示并告警；布局及内嵌字体替代分别报告PIN_LABEL_POSITION_APPROXIMATED、PIN_LABEL_FONT_APPROXIMATED，混合显隐报告PIN_LABEL_VISIBILITY_APPROXIMATED。保留电气值和可表达样式，不承诺自由标签位置或逐引脚显隐无损；旧GSYM须从原XML重转，Genesis显示未验收。

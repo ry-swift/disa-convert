@@ -139,6 +139,28 @@ void hidden_stays_independent() {
   require(std::none_of(effects.items.begin(), effects.items.end(), [](const auto& item) { return item.is_atom() && item.value == "hide"; }),
           "GFTP 的隐藏状态不能改写为 effects.hide");
 }
+void source_default_stroke_font() {
+  for (const auto* weight : {"0.16666666666666666", "0.2499992062509327", "0.5", "1", "2", "700"}) {
+    const auto result = convert(source("<FontFamily>DEFAULT</FontFamily><Weight>" + std::string(weight) + "</Weight>"));
+    const auto tree = output(result);
+    const auto& font = child(child(footprint_text(tree), "effects"), "font");
+    number_is(child(font, "thickness"), 1, 2 * std::stod(weight));
+    require(!find(font, "face") && !find(font, "bold"), "DEFAULT必须按默认描边字体投影，不能猜成外部或TrueType字重");
+    require(std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+      return d.code == "FOOTPRINT_FONT_SUBSTITUTED" && d.severity == "warning";
+    }) == 1, "DEFAULT替代必须恰好告警一次");
+  }
+  for (const auto* weight : {"-0.1", "nan", "inf", "1e309", "1e-200"}) {
+    const auto result = convert(source("<FontFamily>DEFAULT</FontFamily><Weight>" + std::string(weight) + "</Weight>"));
+    require(!result.ok && result.artifacts.empty(), "DEFAULT不能绕过数值或线粗精度门禁");
+  }
+  const auto missing_size = convert(source("<FontFamily>DEFAULT</FontFamily><Weight>0.25</Weight>", ""));
+  require(!missing_size.ok && missing_size.artifacts.empty(), "比例字重必须有明确字号");
+  const auto underflow = convert(source("<FontFamily>DEFAULT</FontFamily><Weight>1e-200</Weight>", "1e-200", true));
+  require(!underflow.ok && underflow.artifacts.empty(), "隐藏文字线粗乘法下溢也必须阻断");
+  const auto symbol = convert(source("<FontFamily>DEFAULT</FontFamily><Weight>0.25</Weight>", "2", false, true), true);
+  require(!symbol.ok && symbol.artifacts.empty(), "来源封装字体兼容不得扩大到DSYM");
+}
 void six_place_font_dimensions() {
   const auto tree = output(convert(source("<Width>0.000001</Width>", "2.000001")));
   const auto& size = child(child(child(footprint_text(tree), "effects"), "font"), "size");
@@ -161,7 +183,7 @@ void invalid_styles_still_block() {
 }
 int main() {
   try { all_nine_alignments(); native_mirror_preserves_visible_and_hidden_text(); width_family_and_weights();
-        hidden_stays_independent(); six_place_font_dimensions(); invalid_styles_still_block(); }
+        hidden_stays_independent(); source_default_stroke_font(); six_place_font_dimensions(); invalid_styles_still_block(); }
   catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
   std::cout << "封装字体共享投影测试通过\n";
   return 0;

@@ -22,7 +22,7 @@ RULES = {
     'Polygon2D': ('未完成', '区域、字形面洞有界分解；普通焊盘仅直边无洞子集', 'test-fidelity-readback.py'),
     'Donut': ('未完成', '区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口', 'test-embedded-fonts.py'),
     'Stroke': ('未完成', '直线、正宽点、半周内圆弧及整周内洞偏移面；开放大弧/退化内偏移/Bezier/椭圆弧仍阻断', 'test-arc-stroke.py / test-standard-blockers.py'),
-    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；DFOO数字字体告警替代，比例字重及字宽/间距写原生文字块，非零行距多行仍阻断；内嵌字形不重复排版；GSYM规则保持，目标字体显示未验收', 'test-numbered-fonts.py / test-embedded-fonts.py'),
+    'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；DSYM单行有限非负行距不影响几何；DFOO数字字体保留原间距合同，来源DEFAULT按比例线粗告警替代；非零行距多行仍阻断，内嵌字形不重复排版，目标字体显示未验收', 'test-symbol-line-spacing.py / test-default-footprint-font.py / test-numbered-fonts.py / test-embedded-fonts.py'),
     'FontSubsetting': ('未完成', '按Text+FontDefinition匹配，属性值须一致；实际字形独立回读；GSYM源参数省略告警，GFTP保留参数及Target；复杂Stroke及其它填充层仍缺口', 'test-embedded-fonts.py / test-attribute-glyphs.py'),
     'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
     'Symbol': ('未完成', '保留原生符号、子件、业务属性和图形；内部元数据省略告警；Netflag/Netport及其它未支持的特殊连接用途阻断', 'test-standard-structure.py'),

@@ -36,6 +36,7 @@ def variants():
         value = 'true' if tag in ('Underline', 'Overline', 'Strikenout') else '523' if tag == 'Weight' else '.2'
         raw = fonts.source(styles=f'<{tag}>{value}</{tag}>')
         raw = raw.replace('<Text>字形 A</Text><FontDefinition>f</FontDefinition><Width>1.5</Width>', '<Text>unused</Text><FontDefinition>f</FontDefinition><Width>1.5</Width>')
+        if tag == 'LineSpace': raw = raw.replace('<Text>字形 A</Text>', '<Text>字形 A&#10;第二行</Text>')
         yield 'unmatched-font-' + tag, raw, False
     yield 'unmatched-text-mirror', fonts.source(mirror=True).replace('<Text>字形 A</Text><FontDefinition>f</FontDefinition><Width>1.5</Width>', '<Text>unused</Text><FontDefinition>f</FontDefinition><Width>1.5</Width>'), False
     yield 'inverted-degenerate', fonts.source(expansion=(-10, -10, -10, -10)), False

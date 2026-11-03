@@ -4,6 +4,7 @@
 #include "disa_source_constraints.hpp"
 #include "disa_compatibility.hpp"
 #include "disa_text_effects.hpp"
+#include "disa_footprint_props.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -123,6 +124,10 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
   auto out = member("Pin|SymbolAttachment", doc.nodes[node].name)
       ? validate_source_constraints(doc, node, doc.nodes[node].name)
                                           : validate_disa_tolerances(doc, node);
+  if (footprint && doc.nodes[node].name == "Footprint") {
+    const auto props = read_footprint_props(doc, node);
+    out.insert(out.end(), props.diagnostics.begin(), props.diagnostics.end());
+  }
   const auto id = disa_xml_text(doc, node, "ID").value_or("?");
   const auto family = disa_xml_text(doc, node, "FontFamily").value_or("");
   const bool numbered = footprint && !embedded_font && doc.nodes[node].name == "FontDefinition" &&
@@ -141,6 +146,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       if (doc.nodes[child].type != DisaXmlNodeType::Element) continue;
       const auto& name = doc.nodes[child].name;
       const auto count = ++counts[name];
+      if (footprint && owner == "Footprint" && name == "props") continue;
       auto field = std::find_if(std::begin(kStandardFields), std::end(kStandardFields), [&](const auto& f) {
         return f.owner == owner && f.name == name;
       });
@@ -250,6 +256,9 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
                  disa_xml_bool(doc, parent, "ValueVisible") == false) &&
                !(embedded_font && (owner == "FontDefinition" || (owner == "Text2D" && name == "Mirror"))) &&
                !(footprint && owner == "Text2D" && name == "Mirror") &&
+               // 行距只作用于相邻行；符号按每个实际文字消费者继续检查是否为单行。
+               !(!footprint && owner == "FontDefinition" && name == "LineSpace" &&
+                 disa_xml_number(doc, parent, name).value_or(-1) >= 0) &&
                !(numbered && owner == "FontDefinition" && member("CharSpace|LineSpace", name))) {
         const bool zero = field->type == "xs:boolean" ? disa_xml_bool(doc, parent, name) == false
                                                      : disa_xml_number(doc, parent, name) == 0.0;
@@ -264,15 +273,17 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       emit("INVALID_DISA_GEOMETRY", "二维数值必须同时给出 X 和 Y", parent);
   };
   check(node, doc.nodes[node].name);
-  if (numbered && std::none_of(out.begin(), out.end(), [](const auto& d) { return d.severity == "blocking"; })) {
+  const bool source_default = footprint && !embedded_font && doc.nodes[node].name == "FontDefinition" && family == "DEFAULT";
+  if ((numbered || source_default) && std::none_of(out.begin(), out.end(), [](const auto& d) { return d.severity == "blocking"; })) {
     const auto parameters = "FontFamily=" + family + ", Width=" + disa_xml_text(doc, node, "Width").value_or("0") +
         ", Weight=" + disa_xml_text(doc, node, "Weight").value_or("0") +
         ", CharSpace=" + disa_xml_text(doc, node, "CharSpace").value_or("0") +
         ", LineSpace=" + disa_xml_text(doc, node, "LineSpace").value_or("0");
+    const auto source_font = numbered ? "数字字体标识" : "来源内置字体 DEFAULT";
     out.push_back({"warning", "FOOTPRINT_FONT_SUBSTITUTED", "对象 " + id + ": " + parameters +
-        "；数字字体标识采用目标默认字体，保留尺寸与线粗，不承诺原字形一致", doc.nodes[node].path});
-    if (disa_xml_number(doc, node, "CharSpace").value_or(0) != 0 ||
-        disa_xml_number(doc, node, "LineSpace").value_or(0) != 0)
+        "；" + source_font + "采用目标默认字体，保留尺寸与线粗，不承诺原字形一致", doc.nodes[node].path});
+    if (numbered && (disa_xml_number(doc, node, "CharSpace").value_or(0) != 0 ||
+        disa_xml_number(doc, node, "LineSpace").value_or(0) != 0))
       out.push_back({"warning", "FOOTPRINT_TEXT_SPACING_UNVERIFIED", "对象 " + id + ": " + parameters +
           "；间距按比例乘字号写入原生文字块，目标软件显示尚未验证；非零行距仅支持单行", doc.nodes[node].path});
   }

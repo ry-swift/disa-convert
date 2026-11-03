@@ -32,6 +32,8 @@ def footprint_text_roles(footprint, objects):
 
 
 def verify_footprint_text_styles(tree, footprint, objects):
+    from verify_footprint_props import verify_footprint_props
+    verify_footprint_props(tree, footprint, objects)
     from verify_text_styles import _point, _verify_text_style
     from verify_numbered_fonts import read_text_blocks
     blocks = read_text_blocks(tree)

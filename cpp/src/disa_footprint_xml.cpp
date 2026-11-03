@@ -260,9 +260,8 @@ DisaFootprintPackage detail::parse_disa_footprint_package_document(DisaXmlDocume
       package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
     const auto node = object.node;
     const auto& id = object.id;
-    if (object.type == "Footprint") records.footprints.push_back(
-        {id, detail::disa_xml_text(*document, node, "Name").value_or(id),
-         child_texts(*document, node, "Pad"), child_texts(*document, node, "Shapes")});
+    if (object.type == "Footprint") records.footprints.push_back(detail::read_disa_footprint_record(
+        *document, node, id, child_texts(*document, node, "Pad"), child_texts(*document, node, "Shapes")));
     else if (object.type == "FootprintImage") records.images.push_back(
         detail::read_footprint_image_record(*document, node, id, detail::footprint_xml_uuid(*document, node)));
     else if (object.type == "Rectangle") records.rectangles.push_back(

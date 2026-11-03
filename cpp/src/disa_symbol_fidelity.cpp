@@ -6,17 +6,36 @@
 
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace disa_converter::detail {
 namespace {
 bool parent_property(std::string_view key) {
   return key == "Reference" || key == "Value" || key == "Footprint" || key == "Datasheet";
 }
+bool has_line_break(std::string_view value) {
+  return value.find_first_of("\r\n\v\f") != value.npos || value.find("\xc2\x85") != value.npos ||
+      value.find("\xe2\x80\xa8") != value.npos || value.find("\xe2\x80\xa9") != value.npos;
+}
 }  // namespace
 
 void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& maps) {
+  const auto check_spacing = [&](const DisaSymbolTextRecord& text, std::string_view value, std::string path) {
+    if (text.glyphs) return;
+    const auto font = maps.fonts.find(text.font_definition);
+    // DISA 4001.11 §5.2.1 的行距是行间附加空白，单行不产生此几何项。
+    if (font != maps.fonts.end() && font->second->line_space.value_or(0) > 0 && has_line_break(value))
+      package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
+          "非零 LineSpace 的多行文字尚无等价目标排版，不能按单行省略行距", std::move(path)));
+  };
+  std::unordered_set<std::string> graphic_texts;
+  for (const auto& shape : package.symbol_texts) graphic_texts.insert(shape.text);
+  for (const auto& symbol : package.symbols) for (const auto& part : symbol.subparts)
+    for (const auto& reference : part.shapes)
+      if (maps.texts.find(reference) != maps.texts.end()) graphic_texts.insert(reference);
   for (const auto& text : package.texts) {
     if (text.glyphs) continue;
+    if (graphic_texts.count(text.id)) check_spacing(text, text.text, "$.Text2D." + text.id);
     const auto font = maps.fonts.find(text.font_definition);
     try {
       (void)project_disa_text_effects(text.font_size, font == maps.fonts.end() ? nullptr : font->second,
@@ -30,6 +49,8 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   }
   for (const auto& attribute : package.attributes) {
     const auto text = maps.texts.find(attribute.text);
+    // 属性和引脚标签显示 Value，不能用共享 Text2D 的占位字符串判断行数。
+    if (text != maps.texts.end()) check_spacing(*text->second, attribute.value, "$.SymbolAttribute." + attribute.id);
     if (text != maps.texts.end() && text->second->glyphs && text->second->text != attribute.value)
       package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
           "属性值与内嵌字形文本不一致，不能以另一文本的字形代替显示", "$.SymbolAttribute." + attribute.id));

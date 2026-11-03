@@ -157,20 +157,21 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
         raise ValueError("源未声明的字号被改成了显式尺寸")
     family = definition.findtext("FontFamily", "") if definition is not None else ""
     numbered = footprint and numbered_family(family)
+    source_default = footprint and family == 'DEFAULT'
     if numbered and declared_size is None:
         raise ValueError('数字字体文字块缺少明确字号')
-    expected_face = family if family not in ("", "default") and not numbered else None
+    expected_face = family if family not in ("", "default") and not numbered and not source_default else None
     faces = _children(font, "face")
     if (faces and (len(faces) != 1 or faces[0] != ["face", expected_face])) or (not faces and expected_face):
         raise ValueError("文字字体名称被改变或使用了假默认字体")
     italic = definition is not None and definition.findtext("Italic", "false").strip() in ("true", "1")
     weight = float(definition.findtext("Weight", "0")) if definition is not None else 0
-    fractional = (family in ("", "default") and 0 < weight <= 0.2) or (numbered and 0 < weight < 1)
+    fractional = (family in ("", "default") and 0 < weight <= 0.2) or (numbered and 0 < weight < 1) or (source_default and weight > 0)
     if not math.isfinite(weight) or (weight not in (0, 400, 700) and not fractional):
         raise ValueError("源字体字重不在当前可投影范围")
     if fractional and declared_size is None:
         raise ValueError("描边字体字重比例缺少源字号")
-    if _flag(font, "italic") != italic or _flag(font, "bold") != (weight > 400):
+    if _flag(font, "italic") != italic or _flag(font, "bold") != (not fractional and weight > 400):
         raise ValueError("文字斜体或粗体被改变")
     align = definition.findtext("Align", "Center") if definition is not None else "Center"
     if align not in ("Center", "CenterLeft", "CenterRight", "TopLeft", "TopCenter", "TopRight", "BottomLeft", "BottomCenter", "BottomRight"):
@@ -183,6 +184,8 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     thickness = _children(font, "thickness")
     if fractional or footprint:
         expected = size * weight if fractional and size is not None else 0.15
+        if fractional and size is not None and size > 0 and expected == 0:
+            raise ValueError('源字体线粗乘积下溢为零')
         thickness = _one(font, "thickness")
         if len(thickness) != 2:
             raise ValueError("文字笔画线粗必须恰好有一个数值")
@@ -197,7 +200,12 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     elif _children(actual, 'textblk') or _children(font, 'line_spacing'):
         raise ValueError('非数字字体被增加了文字块或间距')
     if definition is not None:
-        if (not numbered and any(float(definition.findtext(field, "0")) != 0 for field in ("CharSpace", "LineSpace"))) or any(
+        line_space = float(definition.findtext('LineSpace', '0'))
+        value = role.findtext('Value', '') if role is not None and role.tag == 'SymbolAttribute' else text.findtext('Text', '')
+        # 行间附加空白只影响多行；属性和引脚标签以实际 Value 判断，不能借用占位文字。
+        single_line = not any(separator in value for separator in ('\r', '\n', '\v', '\f', '\x85', '\u2028', '\u2029'))
+        line_supported = line_space == 0 or (not footprint and math.isfinite(line_space) and line_space >= 0 and single_line)
+        if (not numbered and (float(definition.findtext('CharSpace', '0')) != 0 or not line_supported)) or any(
                 definition.findtext(field, "false").strip() not in ("false", "0") for field in ("Overline", "Strikenout", "Underline")):
             raise ValueError("源文字包含当前尚无等价投影的间距或装饰")
 
