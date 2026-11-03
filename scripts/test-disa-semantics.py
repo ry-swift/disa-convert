@@ -198,24 +198,64 @@ def main():
         def prop(parent, key):
             return next(p for p in children(parent, 'property') if p[1] == key)
 
-        common_source, common_outputs = convert(historical_dual.replace('<Value>B_VALUE</Value>', '<Value>A_VALUE</Value>'))
+        def reference_text(parent, index, value=None):
+            return next(t for t in children(children(parent, 'symbol')[index], 'text')
+                        if t[1] == (value if value is not None else ('D?A', 'D?B')[index]))
+
+        common_xml = historical_dual.replace('<Value>B_VALUE</Value>', '<Value>A_VALUE</Value>')
+        common_source, common_outputs = convert(common_xml)
         common_tree = read_tree(common_outputs[0])
         common_parent = children(common_tree, 'symbol')[0]
-        assert prop(common_parent, 'Reference')[2] == 'D'
+        assert prop(common_parent, 'Reference')[2] == 'D?A', '父位号必须保留首个源原值，不能裁剪成前缀'
+        assert one(prop(common_parent, 'Reference'), 'id')[1] == '0'
+        assert 'hide' in one(prop(common_parent, 'Reference'), 'effects')
         assert prop(common_parent, 'Value')[2] == 'A_VALUE'
-        assert all(t[1] not in ('D?A', 'D?B', 'A_VALUE')
+        assert all(t[1] != 'A_VALUE'
                    for u in children(common_parent, 'symbol') for t in children(u, 'text'))
-        reject_changed(common_tree, common_source, lambda p: prop(p, 'Reference').__setitem__(2, 'D?A'))
-        reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'effects').append('hide'))
+        for index, expected in enumerate(((2, 3, 900), (20, 30, 0))):
+            text = reference_text(common_parent, index)
+            assert tuple(map(float, one(text, 'at')[1:])) == expected
+            assert 'hide' not in one(text, 'effects')
+        reject_changed(common_tree, common_source, lambda p: prop(p, 'Reference').__setitem__(2, 'D'))
+        reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'effects').remove('hide'))
+        reject_changed(common_tree, common_source, lambda p: reference_text(p, 0).__setitem__(1, 'D'))
         reject_changed(common_tree, common_source, lambda p:
-                       one(one(one(prop(p, 'Reference'), 'effects'), 'font'), 'size').__setitem__(1, '2.4'))
+                       one(one(one(reference_text(p, 0), 'effects'), 'font'), 'size').__setitem__(1, '2.4'))
+        reject_changed(common_tree, common_source, lambda p: one(reference_text(p, 0), 'at').__setitem__(1, '99'))
+        reject_changed(common_tree, common_source, lambda p: one(reference_text(p, 0), 'effects').append('hide'))
+        reject_changed(common_tree, common_source,
+                       lambda p: children(p, 'symbol')[0].remove(reference_text(p, 0)))
+
+        def swap_references(parent):
+            units = children(parent, 'symbol')
+            a, b = reference_text(parent, 0), reference_text(parent, 1)
+            units[0].remove(a)
+            units[1].remove(b)
+            units[0].append(b)
+            units[1].append(a)
+        reject_changed(common_tree, common_source, swap_references)
         for key, value in (('Reference', 'D?A'), ('Value', 'A_VALUE')):
             def duplicate(parent):
+                if key == 'Reference':
+                    children(parent, 'symbol')[0].append(copy.deepcopy(reference_text(parent, 0)))
+                    return
                 original = prop(parent, key)
                 at = copy.deepcopy(one(original, 'at'))
                 at[3] = str(float(at[3]) * 10)
                 children(parent, 'symbol')[0].append(['text', value, at, copy.deepcopy(one(original, 'effects'))])
             reject_changed(common_tree, common_source, duplicate)
+        for value in ('', 'DATA', 'D?AX', 'D?A'):
+            xml = common_xml
+            for original in ('D?A', 'D?B'):
+                xml = xml.replace('<Value>' + original + '</Value>', '<Value>' + value + '</Value>')
+            _, outputs = convert(xml)
+            parent = children(read_tree(outputs[0]), 'symbol')[0]
+            assert prop(parent, 'Reference')[2] == value
+            assert 'hide' in one(prop(parent, 'Reference'), 'effects')
+            for index, expected_x in enumerate((2, 20)):
+                assert float(one(reference_text(parent, index, value), 'at')[1]) == expected_x
+        convert(common_xml.replace('<Name>A</Name>', '<Name>Logic</Name>')
+                .replace('<Name>B</Name>', '<Name>Power</Name>'))
         conflict_source, conflict_outputs = convert(historical_dual)
         conflict_tree = read_tree(conflict_outputs[0])
         def drop_conflict(parent):

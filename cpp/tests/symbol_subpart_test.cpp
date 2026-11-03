@@ -62,16 +62,24 @@ void common_fields() {
   auto xml = source(true);
   replace_field(xml, "<Value>B_VALUE</Value>", "<Value>A_VALUE</Value>");
   const auto model = to_symbol_library_ir(parse_disa_symbol_package_xml(xml)).symbols.front();
-  for (const auto& key : {"Reference", "Value"}) {
-    const auto p = std::find_if(model.properties.begin(), model.properties.end(),
-                              [&](const auto& v) { return v.key == key; });
-    require(p != model.properties.end() && p->hidden != true, "公共字段必须保留源可见性");
-    require(p->value == (std::string(key) == "Reference" ? "D" : "A_VALUE"), "公共字段值或位号前缀错误");
-    require(p->at->x == 2 && p->effects->font->size->x == (std::string(key) == "Reference" ? 1.2 : 1.5),
-            "公共字段必须保留首部件位置及原字号");
-    for (const auto& unit : model.units)
-      require(std::none_of(unit.properties.begin(), unit.properties.end(),
-                          [&](const auto& v) { return v.key == key; }), "公共字段不能再生成部件静态副本");
+  const auto& reference = model.properties.front();
+  require(reference.key == "Reference" && reference.value == "D?A" && reference.hidden == true,
+          "父位号必须保留首原值并隐藏，不能裁剪为公共前缀");
+  const auto value = std::find_if(model.properties.begin(), model.properties.end(),
+                                [](const auto& p) { return p.key == "Value"; });
+  require(value != model.properties.end() && value->value == "A_VALUE" && value->hidden != true &&
+          value->at->x == 2 && value->effects->font->size->x == 1.5, "Value公共字段行为必须保持");
+  for (std::size_t index = 0; index < model.units.size(); ++index) {
+    const auto& unit = model.units[index];
+    const auto p = std::find_if(unit.properties.begin(), unit.properties.end(),
+                              [](const auto& property) { return property.key == "Reference"; });
+    require(p != unit.properties.end() && p->value == (index == 0 ? "D?A" : "D?B") && p->hidden != true,
+            "Reference必须保留各自部件原值与显隐");
+    require(p->at->x == (index == 0 ? 2 : 20) && p->at->y == (index == 0 ? 3 : 30) &&
+            p->at->rotation == (index == 0 ? 90 : 0) && p->effects->font->size->x == 1.2,
+            "Reference必须保留各自位置、角度和字号");
+    require(std::none_of(unit.properties.begin(), unit.properties.end(),
+                        [](const auto& property) { return property.key == "Value"; }), "公共Value不得重复显示");
   }
   for (const auto& unit : model.units) for (const auto& pin : unit.pins)
     require(pin.name_effects->font->size->x == 1 && pin.number_effects->font->size->x == 1,
@@ -100,13 +108,22 @@ void common_field_boundaries() {
                         [](const auto& p) { return p.key == "Reference" && p.value == "D?A"; }),
             "回退必须保留部件原字段");
   }
-  for (const auto& value : {"", "DATA", "D?AX"}) {
+  for (const auto& value : {"", "DATA", "D?AX", "D?A"}) for (const bool hidden_b : {false, true}) {
     auto xml = base;
     for (const auto& original : {"D?A", "D?B"})
       replace_field(xml, "<Value>" + std::string(original) + "</Value>", "<Value>" + std::string(value) + "</Value>");
+    if (hidden_b) replace_field(xml, "<ID>refB</ID>", "<ID>refB</ID><ValueVisible>false</ValueVisible>");
     const auto model = to_symbol_library_ir(parse_disa_symbol_package_xml(xml)).symbols.front();
-    require(model.properties.front().value == value && model.properties.front().hidden != true,
-            "相同源位号不得截字、补U或改变显隐");
+    require(model.properties.front().value == value && model.properties.front().hidden == true,
+            "相同源位号的父副本必须原样保留并隐藏");
+    for (std::size_t index = 0; index < model.units.size(); ++index) {
+      const auto& properties = model.units[index].properties;
+      const auto p = std::find_if(properties.begin(), properties.end(),
+                                [](const auto& property) { return property.key == "Reference"; });
+      require(p != properties.end() && p->value == value && (p->hidden == true) == (index == 1 && hidden_b) &&
+              p->at->x == (index == 0 ? 2 : 20) && p->at->y == (index == 0 ? 3 : 30),
+              "相同源位号仍须保留各部件的原值、坐标和显隐");
+    }
   }
   auto package = parse_disa_symbol_package_xml(base);
   for (auto& text : package.texts) if (text.id == "refBt")
@@ -128,9 +145,12 @@ void isolated_subparts() {
   const auto model = to_symbol_library_ir(package).symbols.front();
   require(model.units.size() == 2 && model.units[0].source_name == "A" && model.units[1].source_name == "B",
           "源部件名称与顺序必须保留");
-  require(model.units[0].properties.empty() && model.units[1].properties.empty(), "相同隐藏公共属性不得保留静态副本");
+  for (const auto& unit : model.units)
+    require(unit.properties.size() == 1 && unit.properties.front().key == "Reference" &&
+            unit.properties.front().value == "D?A" && unit.properties.front().hidden == true,
+            "相同隐藏Reference仍须逐部件保留，Value继续共用");
   const auto result = convert(source());
-  require(result.ok && !diagnosed(result, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "等价双部件转换必须成功");
+  require(result.ok && diagnosed(result, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "相同Reference静态保留必须告警");
   const auto document = parse_s_expr_document(result.artifacts.front().content);
   const auto& symbol = one(document.expressions.front(), "symbol");
   require(!hidden(one(symbol, "pin_names")) && children(symbol, "pin_numbers").empty(),
@@ -158,7 +178,9 @@ void isolated_subparts() {
           one(*b[0], "name").items[1].value == "B1" && one(*b[0], "number").items[1].value == "11",
           "引脚标签和值必须保持原子件及原引脚归属");
   for (const auto* u : units) for (const auto* t : children(*u, "text"))
-    require(hidden(one(*t, "effects")), "仅保留原隐藏子件属性，不添加引脚标签文字");
+    require(t->items[1].value == "D?A" && hidden(one(*t, "effects")), "仅保留原隐藏位号，不添加引脚标签文字");
+  require(children(*units[0], "text").size() == 1 && children(*units[1], "text").size() == 1,
+          "每个部件必须恰好保留一份源Reference");
 }
 void property_boundaries() {
   for (const auto& visibility : {"", "true", "false"}) {
@@ -168,6 +190,13 @@ void property_boundaries() {
     const auto result = convert(xml);
     require(result.ok, "可见子件属性保留在各自子件，不再阻断库文件转换");
   }
+  auto missing_first = source(true);
+  erase_field(missing_first, "<Shapes>refA</Shapes>");
+  const auto inherited = to_symbol_library_ir(parse_disa_symbol_package_xml(missing_first)).symbols.front();
+  require(inherited.properties.front().value == "D?B" && inherited.properties.front().hidden == true &&
+          std::none_of(inherited.units.front().properties.begin(), inherited.units.front().properties.end(),
+                       [](const auto& p) { return p.key == "Reference"; }),
+          "首部件缺少位号时父字段取后续首原值，不能向缺失部件补位号");
   for (int missing = 1; missing <= 3; ++missing) {
     auto xml = source();
     if (missing & 1) for (const auto& id : {"refA", "refB"}) erase_field(xml, "<Shapes>" + std::string(id) + "</Shapes>");

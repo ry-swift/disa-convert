@@ -96,24 +96,14 @@ bool same_attribute_style(const DisaSymbolAttributeRecord& a, const DisaSymbolAt
          std::tie(g.align, g.font_family, g.italic, g.weight, g.width, g.char_space, g.line_space);
 }
 
-std::string unit_suffix(std::size_t index) {
-  std::string suffix;
-  do {
-    suffix.insert(suffix.begin(), static_cast<char>('A' + index % 26));
-    index /= 26;
-    if (index == 0) break;
-    --index;
-  } while (true);
-  return suffix;
-}
-
 }  // namespace
 
 std::unordered_map<std::string, std::string> common_subpart_properties(
     const DisaSymbolRecord& symbol, const DisaSymbolMaps& maps) {
   std::unordered_map<std::string, std::string> common;
   if (symbol.subparts.size() < 2) return common;
-  for (const auto& key : {"Reference", "Value"}) {
+  // DISA未定义位号后缀拆解规则；Reference始终保留各部件原值与显示位置。
+  for (const auto& key : {"Value"}) {
     std::vector<const DisaSymbolAttributeRecord*> attributes;
     for (const auto& part : symbol.subparts) {
       const DisaSymbolAttributeRecord* selected = nullptr;
@@ -132,21 +122,7 @@ std::unordered_map<std::string, std::string> common_subpart_properties(
     const auto& first = attributes.front()->value;
     if (std::all_of(attributes.begin(), attributes.end(), [&](const auto* a) { return a->value == first; })) {
       common.emplace(key, first);
-      continue;
     }
-    if (std::string_view(key) != "Reference") continue;
-    std::string prefix;
-    bool matches = true;
-    for (std::size_t i = 0; i < attributes.size(); ++i) {
-      const auto suffix = "?" + unit_suffix(i);
-      const auto& value = attributes[i]->value;
-      if (symbol.subparts[i].name != suffix.substr(1) || value.size() <= suffix.size() ||
-          value.compare(value.size() - suffix.size(), suffix.size(), suffix) != 0) { matches = false; break; }
-      const auto candidate = value.substr(0, value.size() - suffix.size());
-      if (i == 0) prefix = candidate;
-      else if (candidate != prefix) { matches = false; break; }
-    }
-    if (matches) common.emplace(key, std::move(prefix));
   }
   return common;
 }

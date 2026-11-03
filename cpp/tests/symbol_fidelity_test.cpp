@@ -116,13 +116,17 @@ void visibility_and_properties() {
       "<SubPart><Name>A</Name><Shapes>ref</Shapes></SubPart>"
       "<SubPart><Name>B</Name><Shapes>ref</Shapes></SubPart></Symbol>";
   const auto common = convert(root(attribute + symbol));
-  require(common.ok && !diagnosed(common, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
-          "相同隐藏标准属性保留各子件数据，无需额外的独立编辑告警");
+  require(common.ok && diagnosed(common, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
+          "相同隐藏Reference仍须逐子件保留并说明静态限制");
   auto visible = attribute;
   visible.replace(visible.find("false"), 5, "true");
   const auto static_text = convert(root(visible + symbol));
-  require(static_text.ok && !diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
-          "可共用的可见标准字段不再输出静态文字告警");
+  require(static_text.ok && diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
+          "相同可见Reference仍须逐子件保留并告警");
+  require(std::count_if(static_text.diagnostics.begin(), static_text.diagnostics.end(), [](const auto& d) {
+            return d.code == "SUBPART_ATTRIBUTE_TEXT_STATIC" &&
+                d.message.find("不随自动编号更新") != std::string::npos;
+          }) == 2, "每个部件的Reference告警必须明确自动编号限制");
 }
 }  // namespace
 int main() {

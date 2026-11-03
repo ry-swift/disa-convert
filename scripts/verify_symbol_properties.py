@@ -22,20 +22,13 @@ def _style(attribute, objects):
             *(number(definition, field) for field in ('Weight', 'Width', 'CharSpace', 'LineSpace')))
 
 
-def _suffix(index):
-    result = ''
-    while index >= 0:
-        result = chr(ord('A') + index % 26) + result
-        index = index // 26 - 1
-    return result
-
-
 def common_subpart_properties(symbol, objects):
     parts = symbol.findall('SubPart')
     if len(parts) < 2:
         return {}
     result = {}
-    for key in ('Reference', 'Value'):
+    # 位号按源部件保留，不能由相同字符串推断公共属性。
+    for key in ('Value',):
         groups = [[objects[ref.text.strip()] for ref in part.findall('Shapes')
                    if objects[ref.text.strip()].tag == 'SymbolAttribute' and
                    objects[ref.text.strip()].findtext('Key') == key] for part in parts]
@@ -48,12 +41,4 @@ def common_subpart_properties(symbol, objects):
         values = [attribute.findtext('Value', '') for attribute in attributes]
         if all(value == values[0] for value in values):
             result[key] = (attributes[0], values[0])
-        elif key == 'Reference':
-            suffixes = ['?' + _suffix(index) for index in range(len(parts))]
-            if all(part.findtext('Name', '1') == suffix[1:] and
-                   value.endswith(suffix) and len(value) > len(suffix)
-                   for part, value, suffix in zip(parts, values, suffixes)):
-                prefixes = [value[:-len(suffix)] for value, suffix in zip(values, suffixes)]
-                if len(set(prefixes)) == 1:
-                    result[key] = (attributes[0], prefixes[0])
     return result

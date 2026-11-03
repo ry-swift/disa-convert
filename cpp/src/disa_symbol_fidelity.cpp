@@ -97,7 +97,8 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       if (attribute.key == "Reference" || attribute.key == "Value" || !parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
         package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
-            "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key,
+            "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key +
+                (attribute.key == "Reference" ? "；此位号文字不随自动编号更新。" : ""),
             "$.Symbol." + symbol.id + ".SubPart." + subpart.name});
     }
   }
