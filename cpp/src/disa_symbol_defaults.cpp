@@ -102,7 +102,7 @@ std::unordered_map<std::string, std::string> common_subpart_properties(
     const DisaSymbolRecord& symbol, const DisaSymbolMaps& maps) {
   std::unordered_map<std::string, std::string> common;
   if (symbol.subparts.size() < 2) return common;
-  // DISA未定义位号后缀拆解规则；Reference始终保留各部件原值与显示位置。
+  // Reference只取首源原值，不参与等价合并或后缀推导。
   for (const auto& key : {"Value"}) {
     std::vector<const DisaSymbolAttributeRecord*> attributes;
     for (const auto& part : symbol.subparts) {
@@ -134,6 +134,7 @@ void project_subpart_properties(SymbolIR& symbol, const std::unordered_map<std::
       if ((property.key == "Reference" || property.key == "Value" || property.key == "Footprint" ||
            property.key == "Datasheet") && !has_property(symbol.properties, property.key)) {
         symbol.properties.push_back(property);
+        if (property.key == "Reference") continue;
         const auto shared = common.find(property.key);
         if (shared != common.end()) symbol.properties.back().value = shared->second;
         else symbol.properties.back().hidden = true;
@@ -142,7 +143,8 @@ void project_subpart_properties(SymbolIR& symbol, const std::unordered_map<std::
   }
   for (auto& unit : symbol.units)
     unit.properties.erase(std::remove_if(unit.properties.begin(), unit.properties.end(),
-        [&](const auto& property) { return common.find(property.key) != common.end(); }), unit.properties.end());
+        [&](const auto& property) { return property.key == "Reference" || common.find(property.key) != common.end(); }),
+        unit.properties.end());
 }
 
 void apply_pin_display_options(SymbolIR& symbol) {

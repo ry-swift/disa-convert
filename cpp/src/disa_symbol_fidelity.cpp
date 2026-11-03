@@ -86,21 +86,27 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
     if (symbol.subparts.size() <= 1) continue;
     const auto common = common_subpart_properties(symbol, maps);
     std::unordered_map<std::string, std::string> values;
+    bool has_reference = false;
     for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes) {
       if (pin_attributes.find(ref) != pin_attributes.end()) continue;
       const auto found = maps.attributes.find(ref);
       if (found == maps.attributes.end()) continue;
       const auto& attribute = *found->second;
+      if (attribute.key == "Reference") { has_reference = true; continue; }
       if (common.find(attribute.key) != common.end()) continue;
       const auto [previous, inserted] = values.emplace(attribute.key, attribute.value);
-      // 未合并的位号/值继续逐部件显示，字体、显隐或值差异不能被公共字段覆盖。
-      if (attribute.key == "Reference" || attribute.key == "Value" || !parent_property(attribute.key) || attribute.value_visible ||
+      // 未合并的其它属性继续逐部件显示，字体、显隐或值差异不能被公共字段覆盖。
+      if (attribute.key == "Value" || !parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
         package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
-            "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key +
-                (attribute.key == "Reference" ? "；此位号文字不随自动编号更新。" : ""),
+            "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key,
             "$.Symbol." + symbol.id + ".SubPart." + subpart.name});
     }
+    if (has_reference)
+      package.diagnostics.push_back({"warning", "SUBPART_REFERENCE_NATIVE",
+          "多部件Reference仅输出原生字段，由首个源Reference决定值、位置、样式和显隐；"
+          "其它部件独立位号、布局和显隐不再分别输出；目标显示和自动编号待验。",
+          "$.Symbol." + symbol.id});
   }
 }
 }  // namespace disa_converter::detail

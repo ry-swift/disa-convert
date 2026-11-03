@@ -116,17 +116,17 @@ void visibility_and_properties() {
       "<SubPart><Name>A</Name><Shapes>ref</Shapes></SubPart>"
       "<SubPart><Name>B</Name><Shapes>ref</Shapes></SubPart></Symbol>";
   const auto common = convert(root(attribute + symbol));
-  require(common.ok && diagnosed(common, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
-          "相同隐藏Reference仍须逐子件保留并说明静态限制");
+  require(common.ok && diagnosed(common, "SUBPART_REFERENCE_NATIVE") &&
+          !diagnosed(common, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "隐藏Reference也应报告原生首值选择");
   auto visible = attribute;
   visible.replace(visible.find("false"), 5, "true");
   const auto static_text = convert(root(visible + symbol));
-  require(static_text.ok && diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"),
-          "相同可见Reference仍须逐子件保留并告警");
+  require(static_text.ok && diagnosed(static_text, "SUBPART_REFERENCE_NATIVE") &&
+          !diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "原生Reference不再报告静态属性告警");
   require(std::count_if(static_text.diagnostics.begin(), static_text.diagnostics.end(), [](const auto& d) {
-            return d.code == "SUBPART_ATTRIBUTE_TEXT_STATIC" &&
-                d.message.find("不随自动编号更新") != std::string::npos;
-          }) == 2, "每个部件的Reference告警必须明确自动编号限制");
+            return d.code == "SUBPART_REFERENCE_NATIVE" && d.message.find("首个源") != std::string::npos &&
+                d.message.find("不再分别输出") != std::string::npos && d.message.find("自动编号待验") != std::string::npos;
+          }) == 1, "每个符号仅报告一次原生Reference选择及未验证的显示行为");
 }
 }  // namespace
 int main() {

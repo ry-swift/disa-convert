@@ -206,14 +206,15 @@ def verify_symbol_font_thickness(target, symbol, objects):
     """保留旧入口名，核对普通文字、属性及引脚标签的完整受支持字体样式。"""
     from verify_disa_semantics import symbol_parts
     from verify_pin_names import expected_pin_name
-    from verify_symbol_properties import common_subpart_properties
+    from verify_symbol_properties import projected_subpart_properties
     parts = symbol_parts(symbol, objects)
     references = [[objects[ref.text.strip()] for ref in part.findall("Shapes") if ref.text] for part in parts]
     units = _children(target, "symbol")
     pin_attributes = {p.findtext(field) for refs in references for p in refs if p.tag == "Pin"
                       for field in ("PinName", "PinNumber")}
+    pin_attributes.update(r.text.strip() for refs in references for p in refs if p.tag == 'Pin' for r in p.findall('Attribute'))
     properties = {p[1]: p for p in _children(target, "property")}
-    common = common_subpart_properties(symbol, objects)
+    projected = projected_subpart_properties(symbol, objects)
     checked_properties = set()
     for index, refs in enumerate(references):
         selected = [units[index]] if len(parts) > 1 else units
@@ -243,7 +244,7 @@ def verify_symbol_font_thickness(target, symbol, objects):
                 graphic(text, text.findtext("Text", ""), source if source.tag == "SymbolText" else None)
             elif source.tag == "SymbolAttribute" and source.findtext("ID") not in pin_attributes:
                 key = source.findtext("Key", "")
-                if len(parts) > 1 and key not in common:
+                if len(parts) > 1 and key not in projected:
                     graphic(objects.get(source.findtext('Text')), source.findtext('Value', ''), source,
                             source.findtext('ValueVisible', 'true').strip() in ('false', '0'))
                 if key in properties and key not in checked_properties:

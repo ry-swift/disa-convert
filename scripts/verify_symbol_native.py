@@ -9,7 +9,7 @@ from verify_semantic_properties import _hidden, _bind_text, _bind_geometry
 from verify_embedded_fonts import subset_for, verify_glyph_group
 from verify_symbol_fill import patterned, _verify_group
 from verify_text_styles import _verify_text_style
-from verify_symbol_properties import common_subpart_properties
+from verify_symbol_properties import projected_subpart_properties
 
 GRAPHICS = {'circle', 'rectangle', 'polyline', 'arc', 'bezier'}
 REQUIRED = ('Reference', 'Value', 'Footprint', 'Datasheet')
@@ -193,11 +193,13 @@ def verify_symbol_native(target, symbol, objects):
     pin_attributes = {pin.findtext(key) for pin in pins for key in ('PinName', 'PinNumber')}
     pin_attributes.update(r.text.strip() for pin in pins for r in pin.findall('Attribute'))
     properties = {p[1]: p for p in children(target, 'property')}
-    common = common_subpart_properties(symbol, objects)
-    for key, (source, value) in common.items():
+    projected = projected_subpart_properties(symbol, objects)
+    root_uses = []
+    for key, (source, value) in projected.items():
         use = _text_use(source, objects, value=value, prop=properties[key])
         _base(use.property, use, objects)
-    root_uses = []
+        if use.auxiliary:
+            root_uses.append(use)
     if len(parts) == 1:
         for source in objects.values():
             if source in references[0] and source.tag == 'SymbolAttribute' and source.findtext('ID') not in pin_attributes:
@@ -226,7 +228,7 @@ def verify_symbol_native(target, symbol, objects):
         if len(parts) > 1:
             uses.extend(_text_use(source, objects) for source in refs
                         if source.tag == 'SymbolAttribute' and source.findtext('ID') not in pin_attributes and
-                        source.findtext('Key') not in common)
+                        source.findtext('Key') not in projected)
         local_pins = [p for p in refs if p.tag == 'Pin'] if pins_here else []
         for pin in local_pins:
             uses.extend(_text_use(objects[r.text.strip()], objects) for r in pin.findall('Attribute'))

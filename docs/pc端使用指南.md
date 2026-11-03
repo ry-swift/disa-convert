@@ -50,7 +50,7 @@ JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或�
 
 DSYM引脚名兼容历史成对波浪号上划线约定：`~A1~/CS`输出为`~{A1}/CS`，`A5/~RST~`输出为`A5/~{RST}`，原生名称与定位标签保持一致。支持非空单字符、多字符和多段区间，报告`PIN_NAME_OVERLINE_COMPATIBILITY`；已有合法`~{…}`保持原样。不成对、空区间或混合/歧义语法整串保留并报告`PIN_NAME_OVERLINE_UNPARSED`，不会部分改写。该兼容规则不属于DISA标准字体属性，不用于编号、普通文字、属性或封装文本；`Overline=true`仍明确拒绝。源字符串保持，Genesis实际显示尚未验证，调用方应保留并检查告警。
 
-GSYM仅输出内建字段和可表达的真实业务属性，不再生成`DISA.Semantics/Version`、`Target`、`Depth`等内部属性。源中真实存在的同名前缀业务字段不会被删除；引脚标签进入引脚对象，多子件Reference逐部件保留原值及静态显示，父Reference取首原值并隐藏；可共用的Value仍输出一次公共原生字段，其它属性沿用对应子件静态文字。缺失Reference为空隐藏字段，不补U，显式源空值与所有字号保持。省略元数据时，每个源符号产生一条`GSYM_METADATA_NOT_EXPORTED`，汇总类别和数量；它不表示原生图形或引脚被删除，也不承诺完整DISA元数据无损。
+GSYM仅输出内建字段和可表达的真实业务属性，不再生成`DISA.Semantics/Version`、`Target`、`Depth`等内部属性。源中真实存在的同名前缀业务字段不会被删除；引脚标签进入引脚对象，多子件Reference仅输出父级原生属性，保留首个源值、位置、样式和显隐，不另生成Reference静态text；可共用的Value仍输出一次公共原生字段，其它属性沿用对应子件静态文字。缺失Reference为空隐藏字段，不补U，显式源空值与所有字号保持。省略元数据时，每个源符号产生一条`GSYM_METADATA_NOT_EXPORTED`，汇总类别和数量；它不表示原生图形或引脚被删除，也不承诺完整DISA元数据无损。
 
 Pin的ElectricalType、Location、PinLength、Rotation必须显式提供，包括未被符号引用的Pin。缺失时报MISSING_REQUIRED_DISA_FIELD，退出码为1，且不创建或覆盖输出；请修正源文件，不能依赖旧版补造的Power、原点、零长度或零旋转。显式零长度仍按已授权兼容保留并告警。附件占位框不包含原始附件内容，SYMBOL_ATTACHMENT_PLACEHOLDER不表示载荷已保存。
 
@@ -149,7 +149,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 
 成功表示输入通过校验且已支持的原生节点完成目标输出。GSYM允许省略已明确告警的内部元数据，包括模式/同质声明、Depth、容差、源字体参数及附件载荷；保留已有原生投影，不承诺这些信息可从产物恢复。未表达的关键电气连接和制造语义仍阻断，blocking阻止整批产物发布。GFTP保持原有语义属性合同。保留完整diagnostics，不能只看stderr；新增告警使用现有severity/code/message/category结构，stdout仍为2.0。区域、复合面焊盘、附件原生显示、内嵌字形等仍有缺口。FootprintImage静态子集及其它边界见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-2026-10-30起统一清理全部GSYM内部属性；此前依赖隐藏属性的用途/元数据消费方需要调整。旧GSYM应从原始XML重新转换，不支持把GSYM作为输入清洗，也不提供保留旧内部属性的开关。2026-11-03起多子件Reference不再合并或裁剪D?A/D?B，始终保留各部件原文、位置、样式和显隐，并报告`SUBPART_ATTRIBUTE_TEXT_STATIC`：静态文字不会随自动编号更新，也不承诺专用属性编辑联动。Value的公共字段策略保持。零长引脚及几何等默认兼容规则、全量交付与独立回读见[实际语料兼容与交付](实际语料兼容与交付.md)。
+2026-10-30起统一清理全部GSYM内部属性；此前依赖隐藏属性的用途/元数据消费方需要调整。旧GSYM应从原始XML重新转换，不支持把GSYM作为输入清洗，也不提供保留旧内部属性的开关。2026-11-03起多子件Reference仅保留首个源属性对应的原生字段，不裁剪D?A/D?B，不另生成Reference静态text。`SUBPART_REFERENCE_NATIVE`说明其它部件独立位号与布局未分别保留，Genesis多part显示及自动编号待验；独立同文注释与引脚附加属性不受影响。Value的公共字段策略保持。零长引脚及几何等默认兼容规则、全量交付与独立回读见[实际语料兼容与交付](实际语料兼容与交付.md)。
 
 2026-11-02起，引脚名称和编号只保留对应pin的name/number，不再附加独立标签text或字形。PIN_LABEL_POSITION_APPROXIMATED说明使用目标默认布局；PIN_LABEL_VISIBILITY_APPROXIMATED说明混合显隐统一显示，源中个别隐藏标签可能显示；PIN_LABEL_FONT_APPROXIMATED说明内嵌字体替换为默认字体。全隐藏标签保留全局隐藏，普通说明文字不删除，电气类型及连接信息保持。需要用更新后的程序从原XML重新生成；这些显示差异为目标兼容降级，Genesis实际效果另行验收。
 

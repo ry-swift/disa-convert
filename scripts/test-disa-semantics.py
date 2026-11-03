@@ -1,5 +1,6 @@
 """真实 CLI 验证原生输出、独立回读、失败不写盘与目录隔离。"""
 import copy
+import importlib.util
 import json
 import os
 import subprocess
@@ -198,47 +199,26 @@ def main():
         def prop(parent, key):
             return next(p for p in children(parent, 'property') if p[1] == key)
 
-        def reference_text(parent, index, value=None):
-            return next(t for t in children(children(parent, 'symbol')[index], 'text')
-                        if t[1] == (value if value is not None else ('D?A', 'D?B')[index]))
-
         common_xml = historical_dual.replace('<Value>B_VALUE</Value>', '<Value>A_VALUE</Value>')
         common_source, common_outputs = convert(common_xml)
         common_tree = read_tree(common_outputs[0])
         common_parent = children(common_tree, 'symbol')[0]
         assert prop(common_parent, 'Reference')[2] == 'D?A', '父位号必须保留首个源原值，不能裁剪成前缀'
         assert one(prop(common_parent, 'Reference'), 'id')[1] == '0'
-        assert 'hide' in one(prop(common_parent, 'Reference'), 'effects')
+        assert 'hide' not in one(prop(common_parent, 'Reference'), 'effects'), '父位号必须保持首个源属性可见性'
         assert prop(common_parent, 'Value')[2] == 'A_VALUE'
-        assert all(t[1] != 'A_VALUE'
+        assert all(t[1] not in ('D?A', 'D?B', 'A_VALUE')
                    for u in children(common_parent, 'symbol') for t in children(u, 'text'))
-        for index, expected in enumerate(((2, 3, 900), (20, 30, 0))):
-            text = reference_text(common_parent, index)
-            assert tuple(map(float, one(text, 'at')[1:])) == expected
-            assert 'hide' not in one(text, 'effects')
+        assert tuple(map(float, one(prop(common_parent, 'Reference'), 'at')[1:])) == (2, 3, 90)
         reject_changed(common_tree, common_source, lambda p: prop(p, 'Reference').__setitem__(2, 'D'))
-        reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'effects').remove('hide'))
-        reject_changed(common_tree, common_source, lambda p: reference_text(p, 0).__setitem__(1, 'D'))
+        reject_changed(common_tree, common_source, lambda p: prop(p, 'Reference').__setitem__(2, 'D?B'))
+        reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'effects').append('hide'))
         reject_changed(common_tree, common_source, lambda p:
-                       one(one(one(reference_text(p, 0), 'effects'), 'font'), 'size').__setitem__(1, '2.4'))
-        reject_changed(common_tree, common_source, lambda p: one(reference_text(p, 0), 'at').__setitem__(1, '99'))
-        reject_changed(common_tree, common_source, lambda p: one(reference_text(p, 0), 'effects').append('hide'))
-        reject_changed(common_tree, common_source,
-                       lambda p: children(p, 'symbol')[0].remove(reference_text(p, 0)))
-
-        def swap_references(parent):
-            units = children(parent, 'symbol')
-            a, b = reference_text(parent, 0), reference_text(parent, 1)
-            units[0].remove(a)
-            units[1].remove(b)
-            units[0].append(b)
-            units[1].append(a)
-        reject_changed(common_tree, common_source, swap_references)
+                       one(one(one(prop(p, 'Reference'), 'effects'), 'font'), 'size').__setitem__(1, '2.4'))
+        reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'at').__setitem__(1, '99'))
+        reject_changed(common_tree, common_source, lambda p: p.remove(prop(p, 'Reference')))
         for key, value in (('Reference', 'D?A'), ('Value', 'A_VALUE')):
             def duplicate(parent):
-                if key == 'Reference':
-                    children(parent, 'symbol')[0].append(copy.deepcopy(reference_text(parent, 0)))
-                    return
                 original = prop(parent, key)
                 at = copy.deepcopy(one(original, 'at'))
                 at[3] = str(float(at[3]) * 10)
@@ -251,11 +231,56 @@ def main():
             _, outputs = convert(xml)
             parent = children(read_tree(outputs[0]), 'symbol')[0]
             assert prop(parent, 'Reference')[2] == value
-            assert 'hide' in one(prop(parent, 'Reference'), 'effects')
-            for index, expected_x in enumerate((2, 20)):
-                assert float(one(reference_text(parent, index, value), 'at')[1]) == expected_x
+            assert 'hide' not in one(prop(parent, 'Reference'), 'effects')
+            assert not any(t[1] == value for u in children(parent, 'symbol') for t in children(u, 'text'))
         convert(common_xml.replace('<Name>A</Name>', '<Name>Logic</Name>')
                 .replace('<Name>B</Name>', '<Name>Power</Name>'))
+        _, later = convert(common_xml.replace('<Shapes>refA</Shapes>', ''))
+        later_reference = prop(children(read_tree(later[0]), 'symbol')[0], 'Reference')
+        assert later_reference[2] == 'D?B' and list(map(float, one(later_reference, 'at')[1:])) == [20, 30, 0]
+        convert(common_xml.replace('<ID>refA</ID>', '<ID>refA</ID><ValueVisible>false</ValueVisible>'))
+
+        # 同文注释和引脚附加属性有独立角色，不能因移除位号文字而被一起删除。
+        roles = common_xml.replace('<ID>refAt</ID>', '<ID>refAt</ID><Text>D?A</Text>')
+        roles = roles.replace('<ID>pn1</ID><Key>DifferentNameKey</Key>', '<ID>pn1</ID><Key>Reference</Key>')
+        roles = roles.replace('<Pin><ID>p1</ID>', '<Pin><ID>p1</ID><Attribute>attached</Attribute>')
+        roles = roles.replace('<Shapes>shapeA</Shapes>', '<Shapes>note</Shapes><Shapes>note2</Shapes><Shapes>shapeA</Shapes>')
+        roles = roles.replace('</root>', '<SymbolText><ID>note</ID><Text>refAt</Text></SymbolText>'
+                              '<SymbolText><ID>note2</ID><Text>refAt</Text></SymbolText>'
+                              '<SymbolAttribute><ID>attached</ID><Key>Reference</Key><Value>PIN_EXTRA</Value>'
+                              '<Text>refBt</Text></SymbolAttribute></root>')
+        roles_source, roles_outputs = convert(roles)
+        roles_tree = read_tree(roles_outputs[0])
+        roles_parent = children(roles_tree, 'symbol')[0]
+        assert prop(roles_parent, 'Reference')[2] == 'D?A'
+        texts = [t[1] for u in children(roles_parent, 'symbol') for t in children(u, 'text')]
+        assert texts.count('D?A') == 2 and texts.count('PIN_EXTRA') == 1
+        reject_changed(roles_tree, roles_source, lambda p: children(p, 'symbol')[0].remove(
+            next(t for t in children(children(p, 'symbol')[0], 'text') if t[1] == 'D?A')))
+        for identity in ('pn1', 'attached', 'refAt'):
+            convert(roles.replace('<Shapes>shapeA</Shapes>', f'<Shapes>{identity}</Shapes><Shapes>shapeA</Shapes>'), success=False)
+
+        spec = importlib.util.spec_from_file_location('attribute_fixture', REPO / 'scripts/test-attribute-glyphs.py')
+        glyph_fixture = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(glyph_fixture)
+        for hidden in (False, True):
+            glyph_source, glyph_outputs = convert(glyph_fixture.source(multi=True, hidden=hidden)
+                                                  .replace('<Key>Custom</Key>', '<Key>Reference</Key>'))
+            glyph_tree = read_tree(glyph_outputs[0])
+            glyph_parent = children(glyph_tree, 'symbol')[0]
+            glyph_units = children(glyph_parent, 'symbol')
+            assert prop(glyph_parent, 'Reference')[2] == '字形 A'
+            assert not any(children(u, 'text') for u in glyph_units)
+            assert bool(children(glyph_units[0], 'polyline')) != hidden and not children(glyph_units[1], 'polyline')
+            if not hidden:
+                reject_changed(glyph_tree, glyph_source, lambda p: children(p, 'symbol')[0].remove(
+                    children(children(p, 'symbol')[0], 'polyline')[0]))
+                def move_glyph(parent):
+                    units = children(parent, 'symbol')
+                    face = children(units[0], 'polyline')[0]
+                    units[0].remove(face)
+                    units[1].append(face)
+                reject_changed(glyph_tree, glyph_source, move_glyph)
         conflict_source, conflict_outputs = convert(historical_dual)
         conflict_tree = read_tree(conflict_outputs[0])
         def drop_conflict(parent):

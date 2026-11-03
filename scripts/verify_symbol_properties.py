@@ -1,4 +1,4 @@
-"""从源 XML 判定可以共用的部件字段，不依赖目标字段或转换器结果。"""
+"""从源 XML 独立选择父级字段，不依赖目标字段或转换器结果。"""
 from verify_embedded_fonts import subset_for
 
 
@@ -22,12 +22,20 @@ def _style(attribute, objects):
             *(number(definition, field) for field in ('Weight', 'Width', 'CharSpace', 'LineSpace')))
 
 
-def common_subpart_properties(symbol, objects):
+def projected_subpart_properties(symbol, objects):
     parts = symbol.findall('SubPart')
     if len(parts) < 2:
         return {}
     result = {}
-    # 位号按源部件保留，不能由相同字符串推断公共属性。
+    references = [objects[ref.text.strip()] for part in parts for ref in part.findall('Shapes')]
+    pins = [source for source in references if source.tag == 'Pin']
+    pin_attributes = {pin.findtext(key) for pin in pins for key in ('PinName', 'PinNumber')}
+    pin_attributes.update(ref.text.strip() for pin in pins for ref in pin.findall('Attribute'))
+    # 父位号取首个真正的子件属性；同名引脚标签或附加属性不参与选择。
+    reference = next((source for source in references if source.tag == 'SymbolAttribute' and
+                      source.findtext('ID') not in pin_attributes and source.findtext('Key') == 'Reference'), None)
+    if reference is not None:
+        result['Reference'] = (reference, reference.findtext('Value', ''))
     for key in ('Value',):
         groups = [[objects[ref.text.strip()] for ref in part.findall('Shapes')
                    if objects[ref.text.strip()].tag == 'SymbolAttribute' and
