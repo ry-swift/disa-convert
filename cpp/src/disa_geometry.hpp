@@ -39,10 +39,12 @@ Point2D rotate_translate(Point2D local, Point2D origin, double radians);
 std::array<Point2D, 4> rectangle_corners(Point2D origin, double width, double height, double radians);
 Point2D circle_point(Point2D center, double radius, double angle);
 std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, double end,
-                              std::size_t max_segments = kGeometryMaxSegments);
+                              std::size_t max_segments = kGeometryMaxSegments,
+                              double chord_error = 0.0009);
 std::vector<Point2D> sample_bezier(ArrayView<Point2D> controls,
                                  std::size_t max_segments = kGeometryMaxSegments,
-                                 std::size_t* remaining_work = nullptr);
+                                 std::size_t* remaining_work = nullptr,
+                                 double chord_error = 0.0009);
 void append_connected(std::vector<Point2D>& result, ArrayView<Point2D> segment,
                       std::size_t max_segments = kGeometryMaxSegments, bool source_zero_line = false,
                       std::optional<double> previous_computed_scale = std::nullopt,

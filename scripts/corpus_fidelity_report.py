@@ -38,7 +38,7 @@ def verified_facts(outputs, expected):
         facts["footprintsWithPads"] += bool(pads)
         facts["pads"] += len(pads)
         facts["padStacks"] += len(stacks)
-        facts["drills"] += sum(bool(children(named[children(pad, "padstack_name")[0][1]], "drill")) for pad in pads)
+        facts["drills"] += sum(len(children(named[children(pad, "padstack_name")[0][1]], "drill")) for pad in pads)
         regions = [prop for prop in children(tree, "property") if len(prop) >= 3 and re.search(r"/FootprintRegion/[^/]+/Target$", prop[1])]
         facts["regions"] += len(regions)
         parts += sum(len(prop[2].split(" ")) for prop in regions)

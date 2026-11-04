@@ -85,6 +85,7 @@ add_library(disa_converter_core STATIC
   src/disa_font_geometry.cpp
   src/disa_symbol_fill.cpp
   src/disa_stroke_face.cpp
+  src/disa_stroke_union.cpp
   src/disa_font_boolean.cpp
   src/disa_text_effects.cpp
   src/disa_semantic_validation.cpp
@@ -104,6 +105,7 @@ add_library(disa_converter_core STATIC
   src/disa_footprint_xml.cpp
   src/footprint_geometry.cpp
   src/footprint_pad_geometry.cpp
+  src/footprint_pad_outline.cpp
   src/footprint_legacy_pad_geometry.cpp
   src/footprint_pad_layers.cpp
   src/footprint_thermal_geometry.cpp
@@ -225,6 +227,13 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
 
   if(DISA_CONVERTER_CPP_BUILD_CLI)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from lxml import etree; assert etree.XMLSchema"
+      RESULT_VARIABLE DISA_CONVERTER_XSD_IMPORT_RESULT ERROR_VARIABLE DISA_CONVERTER_XSD_IMPORT_ERROR)
+    if(NOT DISA_CONVERTER_XSD_IMPORT_RESULT EQUAL 0)
+      message(FATAL_ERROR "Strict DISA conformance tests require Python lxml: ${DISA_CONVERTER_XSD_IMPORT_ERROR}")
+    endif()
+    add_test(NAME disa_converter_standard_conformance
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-conformance.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_standard_structure_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-standard-structure.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_embedded_fonts_readback
@@ -253,6 +262,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-footprint-legacy-circle-color.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_arc_stroke_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-arc-stroke.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_general_stroke_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-general-stroke.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_image_union_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-image-union.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_standard_blockers
@@ -265,6 +276,8 @@ if(DISA_CONVERTER_CPP_BUILD_TESTS)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-pad-approximation.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_polygon_pad_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-polygon-pad-readback.py" $<TARGET_FILE:disa-converter>)
+    add_test(NAME disa_converter_general_pad_readback
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-general-pad.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_compatibility_readback
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-compatibility-readback.py" $<TARGET_FILE:disa-converter>)
     add_test(NAME disa_converter_source_copy_repairs

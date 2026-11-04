@@ -123,7 +123,7 @@ def main():
         assert one(pin(zero[2]), 'length')[1] == '0'
         escaped = convert('escaped', symbol_source('escaped', name='供电 "A"\\B & <GND>', pin_name='V"CC\\ & 地',
                                                    explicit=True, collision=True))
-        props = children(symbol(escaped[2]), 'property')
+        props = [p for p in children(symbol(escaped[2]), 'property') if not p[1].startswith('DISA.Semantics__/')]
         assert {p[1] for p in props} == {'Reference', 'Value', 'Footprint', 'Datasheet',
                                        'DISA.Semantics', 'DISA.Semantics_/Note'}
         assert all(p[2] == '原值 "A"\\B & <C>' for p in props if p[1].startswith('DISA.Semantics'))

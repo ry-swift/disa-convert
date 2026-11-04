@@ -119,12 +119,24 @@ bool inside(Point2D p, const std::vector<Point2D>& ring, std::size_t& work) {
   }
   return result;
 }
-void separate(const std::vector<Point2D>& a, const std::vector<Point2D>& b, std::size_t& work) {
+void separate(const std::vector<Point2D>& a, const std::vector<Point2D>& b, std::size_t& work,
+              bool point_contacts = false) {
   DisaRingEdgeIndex index(b, work);
   for (std::size_t i = 1; i < a.size(); ++i) {
     consume(work);
     index.overlapping(a[i - 1], a[i], [&](Point2D first, Point2D second) {
-      if (touches(a[i - 1], a[i], first, second)) throw std::runtime_error("二维面内外环相交或接触");
+      if (!touches(a[i - 1], a[i], first, second)) return;
+      if (point_contacts) {
+        for (const auto p : {a[i - 1], a[i]}) for (const auto q : {first, second}) {
+          if (!same(p, q)) continue;
+          const auto u = same(p, a[i - 1]) ? a[i] : a[i - 1];
+          const auto v = same(q, first) ? second : first;
+          if (side(p, u, v) != 0 ||
+              (static_cast<long double>(u.x - p.x) * (v.x - p.x) +
+               static_cast<long double>(u.y - p.y) * (v.y - p.y)) <= 0) return;
+        }
+      }
+      throw std::runtime_error("二维面内外环相交或接触");
     });
   }
 }
@@ -141,7 +153,7 @@ void validate_relations(const DisaFaceGeometry& face, std::size_t& work) {
   }
   for (std::size_t i = 0; i < face.holes.size(); ++i) {
     const auto& hole = face.holes[i];
-    separate(face.outline, hole, work);
+    separate(face.outline, hole, work, face.point_contacts);
     if (!inside(hole.front(), face.outline, work)) throw std::runtime_error("二维面内洞必须完全位于外轮廓内");
     for (std::size_t j = 0; j < i; ++j) {
       consume(work);
@@ -201,8 +213,10 @@ DisaFaceGeometry sample_disa_face(const std::string& ref, const DisaFootprintRec
   validate_geometry_segments(max_segments);
   DisaFaceGeometry face;
   const auto stroke = std::find_if(records.strokes.begin(), records.strokes.end(), [&](const auto& item) { return item.id == ref; });
-  if (stroke != records.strokes.end() && maps.arcs.find(stroke->curve) != maps.arcs.end()) {
-    face = arc_stroke_face(*maps.arcs.at(stroke->curve), stroke->width, max_segments);
+  if (stroke != records.strokes.end() && maps.line_segments.find(stroke->curve) == maps.line_segments.end()) {
+    if (const auto arc = maps.arcs.find(stroke->curve); arc != maps.arcs.end()) {
+      face = arc_stroke_face(*arc->second, stroke->width, max_segments);
+    } else face = general_stroke_face(*stroke, maps, max_segments, work);
     validate_disa_face(face, work);
     return face;
   }
@@ -362,6 +376,7 @@ std::vector<std::vector<Point2D>> decompose_disa_face(const DisaFaceGeometry& fa
     pieces.push_back(std::move(piece));
   }
   DisaFaceGeometry split;
+  split.point_contacts = face.point_contacts;
   split.holes.resize(face.holes.size());
   for (auto& edge : edges) {
     edge.cuts.push_back(edge.b);

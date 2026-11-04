@@ -79,6 +79,7 @@ struct SemanticObject {
   std::optional<SemanticSymbolStructure> symbol_structure;
   std::vector<std::string> pin_attributes;
   std::vector<std::pair<std::string, std::string>> text_definition;
+  std::vector<std::pair<std::string, std::string>> text_layout;
 };
 
 struct SemanticProperties {

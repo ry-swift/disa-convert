@@ -11,7 +11,7 @@ namespace {
 constexpr double pi = 3.14159265358979323846;
 
 std::vector<Point2D> elliptic_arc_points(const DisaSymbolEllipticArcRecord& arc,
-                                        std::size_t max_segments) {
+                                        std::size_t max_segments, double chord_error) {
   validate_geometry_segments(max_segments);
   if (!std::isfinite(arc.radius_x) || !std::isfinite(arc.radius_y) ||
       arc.radius_x <= 0 || arc.radius_y <= 0)
@@ -26,7 +26,7 @@ std::vector<Point2D> elliptic_arc_points(const DisaSymbolEllipticArcRecord& arc,
   axis.x /= norm;
   axis.y /= norm;
   // 二阶导数范数不超过最大半径；弦误差界保留目标量化预算。
-  const auto required = std::ceil(std::abs(sweep) * std::sqrt(std::max(arc.radius_x, arc.radius_y) / (8 * 0.0009)));
+  const auto required = std::ceil(std::abs(sweep) * std::sqrt(std::max(arc.radius_x, arc.radius_y) / (8 * chord_error)));
   const bool full_circle = angles.full_circle;
   const std::size_t minimum = full_circle ? 4 : 1;
   if (!std::isfinite(required) || std::max(static_cast<double>(minimum), required) > static_cast<double>(max_segments))
@@ -163,8 +163,10 @@ std::vector<Point2D> ngon_points(const DisaSymbolNgonRecord& ngon, std::size_t m
 
 std::vector<Point2D> sample_symbol_curve(const std::string& reference, const DisaSymbolMaps& maps,
                                         std::size_t max_segments, std::size_t depth, std::size_t* shared_work,
-                                        bool* closed_seams_normalized) {
+                                        bool* closed_seams_normalized, double chord_error) {
   validate_geometry_segments(max_segments);
+  if (!std::isfinite(chord_error) || chord_error <= 0 || chord_error > 0.0009)
+    throw std::logic_error("曲线采样误差预算非法");
   std::size_t local_work = kGeometryMaxWork;
   auto& remaining_work = shared_work ? *shared_work : local_work;
   if (remaining_work == 0) throw GeometryResourceLimit("组合曲线超过共享计算工作量预算");
@@ -176,11 +178,11 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
     return {line->second->start, line->second->end};
   if (const auto arc = maps.arcs.find(reference); arc != maps.arcs.end())
     return sample_arc(arc->second->center, arc->second->radius, arc->second->start_angle,
-                       arc->second->end_angle, max_segments);
+                       arc->second->end_angle, max_segments, chord_error);
   if (const auto arc = maps.elliptic_arcs.find(reference); arc != maps.elliptic_arcs.end())
-    return elliptic_arc_points(*arc->second, max_segments);
+    return elliptic_arc_points(*arc->second, max_segments, chord_error);
   if (const auto bezier = maps.beziers.find(reference); bezier != maps.beziers.end())
-    return sample_bezier(bezier->second->points, max_segments, &remaining_work);
+    return sample_bezier(bezier->second->points, max_segments, &remaining_work, chord_error);
   if (const auto polycurve = maps.polycurves.find(reference); polycurve != maps.polycurves.end()) {
     std::vector<Point2D> points;
     CurveEndpoint previous;
@@ -190,7 +192,7 @@ std::vector<Point2D> sample_symbol_curve(const std::string& reference, const Dis
       const bool zero_line = line != maps.line_segments.end() &&
           line->second->start.x == line->second->end.x && line->second->start.y == line->second->end.y;
       const auto segment = sample_symbol_curve(child, maps, std::max<std::size_t>(1, max_segments - used),
-                                               depth + 1, &remaining_work, closed_seams_normalized);
+                                               depth + 1, &remaining_work, closed_seams_normalized, chord_error);
       // 单点递归结果只可能来自已核对的源零长Line链，不能按距离删除真实短边。
       const bool no_op = zero_line || segment.size() == 1;
       const auto start = curve_endpoint(child, maps, remaining_work, true, depth + 1);

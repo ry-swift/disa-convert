@@ -44,7 +44,7 @@ def _expected_fields(active, objects=None):
             fields['FillStyle'] = ('string', node.findtext('FillStyle'))
         if objects is not None:
             fields.update(embedded_fields(node, objects))
-        if (node.tag == "Symbol" and node.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric") or
+        if (node.tag == "Symbol" and node.find("Purpose") is not None or
                 node.tag == "Footprint" and node.findtext("Purpose") == "Mechanical"):
             fields["Purpose"] = ("string", _scalar(node, "Purpose"))
         for field in ("Depth", "PinColor", "FillLineWidth"):

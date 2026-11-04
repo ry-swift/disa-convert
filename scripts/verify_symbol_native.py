@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 
 from verify_pad_fields import children, one, close
 from verify_pin_names import expected_pin_name
-from verify_semantic_properties import _hidden, _bind_text, _bind_geometry
+from verify_semantic_properties import _hidden, _bind_text, _bind_geometry, semantic_property_prefix
 from verify_embedded_fonts import subset_for, verify_glyph_group
 from verify_symbol_fill import patterned, _verify_group
 from verify_text_styles import _verify_text_style
@@ -134,7 +134,7 @@ def _verify_auxiliary(use, group, objects):
         verify_glyph_group(group, use.source, objects, 1)
 
 
-def _consume(nodes, uses, objects, budget):
+def _consume(nodes, uses, objects, budget, bind):
     """轮廓/文字是边界，连续字形面以独立覆盖校验确定分组，拒绝未消费节点。"""
     cursor, removed = 0, set()
     for index, use in enumerate(uses):
@@ -149,6 +149,12 @@ def _consume(nodes, uses, objects, budget):
             cursor += 1
         if use.kind == 'frame':
             removed.add(id(base))
+        bind(use.source, base, 'SymbolAttachment' if use.kind == 'frame' else None)
+        if use.kind == 'pin':
+            for field, head in (('PinName', 'name'), ('PinNumber', 'number')):
+                attribute = objects.get(use.source.findtext(field))
+                if attribute is not None:
+                    bind(attribute, one(base, head))
         if not use.auxiliary:
             continue
         end = cursor
@@ -175,6 +181,8 @@ def _consume(nodes, uses, objects, budget):
             try: _verify_auxiliary(use, [base, *nodes[cursor:stop]], objects)
             except ValueError: continue
             removed.update(id(n) for n in nodes[cursor:stop])
+            for node in nodes[cursor:stop]:
+                bind(use.source, node)
             cursor = stop
             break
         else:
@@ -184,9 +192,23 @@ def _consume(nodes, uses, objects, budget):
     return removed
 
 
-def verify_symbol_native(target, symbol, objects):
+def verify_symbol_native(target, symbol, objects, source_root):
     from verify_disa_semantics import symbol_parts, check_symbol_units
-    check_symbol_units(target, symbol, objects)
+    check_symbol_units(target, symbol, objects, semantic_property_prefix(source_root, symbol))
+    paths = {}
+    pending = [(target, '$')]
+    while pending:
+        node, path = pending.pop()
+        paths[id(node)] = path
+        pending.extend((child, path + '/' + str(i)) for i, child in enumerate(node) if isinstance(child, list))
+    bindings = {}
+
+    def bind(source, node, kind=None):
+        identity = source.findtext('ID', '').strip()
+        stem = (kind or source.tag) + '/' + identity.replace('~', '~0').replace('/', '~1')
+        bindings.setdefault(stem, set()).add(paths[id(node)])
+
+    bind(symbol, target)
     parts, units = symbol_parts(symbol, objects), children(target, 'symbol')
     references = [[objects[r.text.strip()] for r in part.findall('Shapes')] for part in parts]
     pins = [n for refs in references for n in refs if n.tag == 'Pin']
@@ -194,10 +216,19 @@ def verify_symbol_native(target, symbol, objects):
     pin_attributes.update(r.text.strip() for pin in pins for r in pin.findall('Attribute'))
     properties = {p[1]: p for p in children(target, 'property')}
     projected = projected_subpart_properties(symbol, objects)
+    if len(parts) > 1:
+        selected = set()
+        for refs in references:
+            for source in refs:
+                key = source.findtext('Key')
+                if source.tag == 'SymbolAttribute' and source.findtext('ID') not in pin_attributes and key in REQUIRED and key not in selected:
+                    bind(source, properties[key])
+                    selected.add(key)
     root_uses = []
     for key, (source, value) in projected.items():
         use = _text_use(source, objects, value=value, prop=properties[key])
         _base(use.property, use, objects)
+        bind(source, use.property)
         if use.auxiliary:
             root_uses.append(use)
     if len(parts) == 1:
@@ -205,6 +236,7 @@ def verify_symbol_native(target, symbol, objects):
             if source in references[0] and source.tag == 'SymbolAttribute' and source.findtext('ID') not in pin_attributes:
                 use = _text_use(source, objects, prop=properties[source.findtext('Key')])
                 _base(use.property, use, objects)
+                bind(source, use.property)
                 if use.auxiliary:
                     root_uses.append(use)
     # 父属性按原生字段顺序生成字形，必需字段0..3不能按源对象声明顺序猜测。
@@ -212,6 +244,9 @@ def verify_symbol_native(target, symbol, objects):
     root_uses = [use for use in root_uses if not use.hidden]
     removed, budget = set(), [8000000]
     for index, unit in enumerate(units):
+        if symbol.findall('SubPart'):
+            part_index = index if len(parts) > 1 else 0
+            bindings.setdefault('SubPart/' + str(part_index), set()).add(paths[id(unit)])
         refs = references[index] if len(parts) > 1 else references[0]
         explicit = len(parts) > 1 or parts[0].findtext('Name', '1').startswith(target[1] + '_')
         shapes_here = explicit or unit[1] == target[1] + '_0_1'
@@ -234,6 +269,8 @@ def verify_symbol_native(target, symbol, objects):
             uses.extend(_text_use(objects[r.text.strip()], objects) for r in pin.findall('Attribute'))
         uses.extend(Use(pin, 'pin') for pin in local_pins)
         nodes = [n for n in unit[2:] if isinstance(n, list)]
-        removed.update(_consume(nodes, uses, objects, budget))
+        removed.update(_consume(nodes, uses, objects, budget, bind))
+    from verify_symbol_metadata import verify_symbol_metadata
+    verify_symbol_metadata(target, source_root, symbol, bindings)
     return [[n for n in item if id(n) not in removed] if isinstance(item, list) and item and item[0] == 'symbol'
             else item for item in target]

@@ -117,15 +117,17 @@ Point2D circle_point(Point2D center, double radius, double angle) {
   return rotate_translate({radius, 0}, center, angle);
 }
 std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, double end,
-                              std::size_t max_segments) {
+                              std::size_t max_segments, double chord_error) {
   validate_geometry_segments(max_segments);
+  if (!std::isfinite(chord_error) || chord_error <= 0 || chord_error > chord_budget)
+    throw std::logic_error("圆弧采样误差预算非法");
   finite(center);
   const auto angles = normalize_arc_angles(begin, end, radius, center);
   begin = angles.start;
   const auto sweep = angles.sweep;
   const bool full_circle = angles.full_circle;
   const std::size_t minimum = full_circle ? 4 : 2;
-  const double needed = std::ceil(std::abs(sweep) * std::sqrt(radius / (8 * chord_budget)));
+  const double needed = std::ceil(std::abs(sweep) * std::sqrt(radius / (8 * chord_error)));
   if (!std::isfinite(needed) || std::max(static_cast<double>(minimum), needed) > static_cast<double>(max_segments))
     throw GeometryResourceLimit("圆弧超过请求的曲线段数预算，无法满足 0.001 mm 精度");
   const auto count = std::max(minimum, static_cast<std::size_t>(needed));
@@ -142,8 +144,10 @@ std::vector<Point2D> sample_arc(Point2D center, double radius, double begin, dou
   return out;
 }
 std::vector<Point2D> sample_bezier(ArrayView<Point2D> controls, std::size_t max_segments,
-                                  std::size_t* shared_work) {
+                                  std::size_t* shared_work, double chord_error) {
   validate_geometry_segments(max_segments);
+  if (!std::isfinite(chord_error) || chord_error <= 0 || chord_error > chord_budget)
+    throw std::logic_error("Bezier采样误差预算非法");
   if (controls.size() < 2) throw std::runtime_error("贝塞尔曲线至少需要两个控制点");
   std::size_t local_work = kGeometryMaxWork;
   auto& remaining_work = shared_work ? *shared_work : local_work;
@@ -177,7 +181,7 @@ std::vector<Point2D> sample_bezier(ArrayView<Point2D> controls, std::size_t max_
       if (point.x != curve.front().x || point.y != curve.front().y) all_same = false;
     }
     // 仅靠弦距会吞掉小闭环或共线折返；沿弦控制点单调才可安全终止细分。
-    if (piece.minimum_splits == 0 && deviation <= chord_budget && (monotone || all_same)) { out.push_back(curve.back()); }
+    if (piece.minimum_splits == 0 && deviation <= chord_error && (monotone || all_same)) { out.push_back(curve.back()); }
     else {
       // de Casteljau 分割为二次工作量；先核算再分配，不能用控制点个数冒充格式限制。
       if (curve.size() > (2U * remaining_work) / (curve.size() - 1U))

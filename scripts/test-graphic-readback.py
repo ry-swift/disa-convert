@@ -225,6 +225,32 @@ def cli_tests(cli):
         source, output, tree = convert('keepin-only', line_source(geometry_cases()['rectangle'], keepin=True))
         mutate(source, output, tree, 'Keepin无源新增', extra)
         mutate(source, output, tree, 'Keepin线宽', lambda t: one(first(t), 'width').__setitem__(1, '0.1'))
+        # 不含圆弧的复合线与Bezier也必须经过完整回读，不能由has_arc开关遗漏。
+        for name, controls in (('quadratic', [(-1, 0), (0, 1), (1, 0)]),
+                               ('cubic', [(-1, 0), (-.5, 1), (.5, -1), (1, 0)]),
+                               ('polycurve', None)):
+            if controls is None:
+                geometry = ('<LineSegment2D><ID>l</ID><StartPoint><X>-1</X><Y>0</Y></StartPoint>'
+                            '<EndPoint><X>1</X><Y>0</Y></EndPoint></LineSegment2D>'
+                            '<Polycurve2D><ID>g</ID><Curve>l</Curve></Polycurve2D>')
+            else:
+                geometry = '<BezierCurve2D><ID>g</ID>' + ''.join(
+                    f'<ControlPoint><X>{x}</X><Y>{y}</Y></ControlPoint>' for x, y in controls) + '</BezierCurve2D>'
+            source, output = directory / (name + '.dsym'), directory / (name + '.gsym')
+            source.write_text(root(geometry + '<SymbolShape><ID>sh</ID><Shape>g</Shape>'
+                '<LineWidth>.1</LineWidth></SymbolShape><Symbol><ID>s</ID><Name>trace</Name>'
+                '<SubPart><Name>1</Name><Shapes>sh</Shapes></SubPart></Symbol>'), encoding='utf-8')
+            process = subprocess.run([str(cli), 'convert', '--input', str(source), '--output', str(output)],
+                                     capture_output=True, text=True, encoding='utf-8')
+            assert process.returncode == 0 and json.loads(process.stdout)['ok'], process.stdout
+            verify(output, [source])
+            tree = read_tree(output)
+            def move_vertex(value):
+                unit = children(children(value, 'symbol')[0], 'symbol')[0]
+                graphic = next(n for n in unit if isinstance(n, list) and n[0] in ('polyline', 'bezier'))
+                vertices = children(one(graphic, 'pts'), 'xy')
+                vertices[len(vertices) // 2][1] = str(float(vertices[len(vertices) // 2][1]) + .25)
+            mutate(source, output, tree, '非圆弧曲线顶点', move_vertex)
     return checks
 
 

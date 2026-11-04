@@ -38,7 +38,8 @@ bool is_linear_symbol_curve(const std::string& reference, const DisaSymbolMaps& 
 std::vector<Point2D> sample_symbol_curve(const std::string& reference, const DisaSymbolMaps& maps,
                                         std::size_t max_curve_segments, std::size_t depth = 0,
                                         std::size_t* remaining_work = nullptr,
-                                        bool* closed_seams_normalized = nullptr);
+                                        bool* closed_seams_normalized = nullptr,
+                                        double chord_error = 0.0009);
 std::vector<Point2D> ngon_points(const DisaSymbolNgonRecord& ngon, std::size_t max_curve_segments);
 std::optional<SymbolGraphic> graphic_from_symbol_shape(const DisaSymbolShapeRecord& source,
     const DisaSymbolMaps& maps, std::vector<DisaDiagnostic>* diagnostics, std::string path,

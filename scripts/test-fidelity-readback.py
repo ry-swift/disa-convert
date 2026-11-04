@@ -83,7 +83,7 @@ def metadata_mutations(output, source, rejected_tree):
             field(tree, suffix)[2] = value
         rejected_tree(output, source, mutate)
     if output.suffix == '.gsym':
-        assert not metadata(read_tree(output)), 'GSYM不得再生成内部语义属性'
+        assert metadata(read_tree(output)), 'GSYM必须实际保留源语义属性'
         def business_changed(tree):
             next(p for p in children(target(tree), 'property') if p[1] == 'DISA.Semantics')[2] = 'CHANGED'
         rejected_tree(output, source, business_changed)
@@ -99,7 +99,7 @@ def metadata_mutations(output, source, rejected_tree):
         def cross_root(tree):
             unit = children(target(tree), 'symbol')[0]
             unit.append(children(children(children(tree, 'symbol')[1], 'symbol')[0], 'polyline')[0])
-        return rejected_tree(output, source, cross_root)
+        rejected_tree(output, source, cross_root)
     assert metadata(read_tree(output)), '正例必须实际生成语义属性'
     alter('/Version', '2')
     alter('/Depth', '0.000000001')

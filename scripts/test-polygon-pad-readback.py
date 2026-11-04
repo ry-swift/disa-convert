@@ -90,7 +90,7 @@ def execute(cli, directory):
     run('holes', source().replace('<Outline>c0</Outline>', '<Hole>c1</Hole><Outline>c0</Outline>'), False)
     run('multiple-shapes', source().replace('<Shape>g0</Shape>', '<Shape>g0</Shape><Shape>g1</Shape>'), False)
     curved = source().replace('<Outline>c0</Outline>', '<Outline>circle</Outline>')
-    run('curved', curved.replace('</root>', '<Circle2D><ID>circle</ID><Radius>1</Radius></Circle2D></root>'), False)
+    run('curved', curved.replace('</root>', '<Circle2D><ID>circle</ID><Radius>1</Radius></Circle2D></root>'))
     for role in ('ThermalPad', 'AntiPad'):
         run(role, source().replace('<RegularPad>s0</RegularPad>', f'<RegularPad>s0</RegularPad><{role}>s0</{role}>'),
             role == 'ThermalPad')

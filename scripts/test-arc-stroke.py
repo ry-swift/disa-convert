@@ -1,6 +1,7 @@
 """弯曲Stroke面积验收覆盖双向、整周内洞、端帽、字体变换及未证实边界。"""
 import importlib.util
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -36,18 +37,22 @@ def main():
                 src.write_text(raw, encoding='utf-8'); out.unlink(missing_ok=True)
                 result = subprocess.run([str(cli), 'convert', '--input', str(src), '--output', str(out), *options], capture_output=True, encoding='utf-8')
                 return result, json.loads(result.stdout)
-            for begin, end in ((0, 1), (1, 0), (-1, 1), (2, -1), (0, 6.283185307179586), (0, -6.283185307179586)):
-                result, status = run(source(begin, end, role))
-                assert result.returncode == 0, status
+            cases = [(a, b, .2) for a, b in ((0, 1), (1, 0), (-1, 1), (2, -1),
+                     (0, 6.283185307179586), (0, -6.283185307179586), (0, 4), (4, 0))]
+            cases += [(0, 1, 2.1), (0, 4, 2.1), (0, 6.283185307179586, 2.1)]
+            cases += [(0, 5, 1.5), (5, 0, 1.5),
+                      (0, 5, 2 * math.sin(2.5)), (5, 0, 2 * math.sin(2.5)),
+                      (0, 6.28, .2), (6.28, 0, .2), (0, 1, 2), (0, 4, 2)]
+            for begin, end, width in cases:
+                result, status = run(source(begin, end, role, width))
+                assert result.returncode == 0, (role, begin, end, width, status)
                 assert verify(out, [src])['ok'], (role, begin, end)
                 passed += 1
-                src.write_text(source(begin, end, role, .4), encoding='utf-8')
+                src.write_text(source(begin, end, role, width * 1.7), encoding='utf-8')
                 try: verify(out, [src])
                 except ValueError: tampered += 1
                 else: raise AssertionError('未发现Stroke线宽改变')
-            for raw, options, code in ((source(0, 4, role), (), 'TARGET_SEMANTICS_UNCONFIRMED'),
-                                       (source(0, 1, role, 2.1), (), 'TARGET_SEMANTICS_UNCONFIRMED'),
-                                       (source(0, 1, role), ('--max-curve-segments', '2'), 'RESOURCE_LIMIT_EXCEEDED')):
+            for raw, options, code in ((source(0, 1, role), ('--max-curve-segments', '2'), 'RESOURCE_LIMIT_EXCEEDED'),):
                 result, status = run(raw, options)
                 assert result.returncode != 0 and not out.exists(), status
                 assert any(d['code'] == code and d['severity'] == 'blocking' for d in status['diagnostics']), status

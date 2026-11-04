@@ -116,14 +116,14 @@ def symbol_parts(symbol, objects):
     return [part]
 
 
-def check_symbol_units(target, symbol, objects):
+def check_symbol_units(target, symbol, objects, prefix):
     non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric")
     all_properties = children(target, "property")
     keys = [p[1] for p in all_properties]
     ids = [one(p, "id")[1] for p in all_properties]
     if len(set(keys)) != len(keys) or len(set(ids)) != len(ids):
         raise ValueError("父级属性键或编号重复")
-    properties = all_properties
+    properties = [p for p in all_properties if not p[1].startswith(prefix + '/')]
     keys = [p[1] for p in properties]
     required = ("Reference", "Value", "Footprint", "Datasheet")
     for ordinal, key in enumerate(required):
@@ -327,7 +327,7 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             from verify_drawing import drawing_objects, verify_symbol_purpose
             objects = drawing_objects(symbol, objects)
             from verify_symbol_native import verify_symbol_native
-            geometry_target = verify_symbol_native(target, symbol, objects)
+            geometry_target = verify_symbol_native(target, symbol, objects, root)
             verify_symbol_purpose(geometry_target, symbol, symbol_parts(symbol, objects), objects)
             from verify_chamfer_graphics import verify_symbol_chamfers
             verify_symbol_chamfers(geometry_target, symbol_parts(symbol, objects), objects)

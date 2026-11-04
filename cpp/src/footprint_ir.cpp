@@ -1,6 +1,7 @@
 #include "disa_converter/footprint.hpp"
 #include "footprint_geometry.hpp"
 #include "footprint_pad_layers.hpp"
+#include "footprint_pad_outline.hpp"
 #include "footprint_thermal_geometry.hpp"
 #include "footprint_region_geometry.hpp"
 #include "footprint_image_geometry.hpp"
@@ -222,7 +223,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         if (regular && (regular->size.x <= 0.0 || regular->size.y <= 0.0)) {
           if ((layer == "F.Paste" || layer == "B.Paste") &&
               regular->size.x >= 0 && regular->size.y >= 0) continue;
-          else diagnostics.push_back(blocking("INVALID_DISA_GEOMETRY", "焊盘尺寸必须大于零",
+          else diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "零面积常规焊盘尚无目标制造表达",
                                                 "$.PadShape." + layer_shape.regular_pad));
           continue;
         }
@@ -273,6 +274,16 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
       if (inserted) append_pad_stack(footprint, *stack->second, stack_name, *projected_shape, drill_size, *layers,
                                     std::move(layer_shapes), drill ? drill->offset : Point2D{},
                                     drill_shape, drill ? drill->rotation : 0);
+      if (inserted) {
+        try { detail::normalize_regular_pad_axes(footprint.pad_stacks.back(), records, curve_maps); }
+        catch (const detail::GeometryResourceLimit& error) {
+          diagnostics.push_back(blocking("RESOURCE_LIMIT_EXCEEDED", error.what(), "$.PadStack." + stack->second->id));
+        } catch (const detail::GeometryPrecisionLimit& error) {
+          diagnostics.push_back(blocking("TARGET_PRECISION_LIMIT", error.what(), "$.PadStack." + stack->second->id));
+        } catch (const std::exception& error) {
+          diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", error.what(), "$.PadStack." + stack->second->id));
+        }
+      }
       if (inserted && legacy.rectangle && normalized_stacks.emplace(stack->second->id, true).second) {
         diagnostics.push_back({"warning", "FOOTPRINT_LEGACY_PAD_ORIGIN_NORMALIZED",
             "焊盘栈 " + stack->second->id + " 的矩形 " + legacy.rectangle->id +

@@ -115,7 +115,9 @@ void check_contour(double rx, double ry, Point2D axis, bool omit_axis = false, b
 
 void circle_and_style() {
   const auto circle = convert(source_xml(3.0, 3.0, {}, point_xml("AxisX", {3.0, 4.0})));
-  require(circle.ok && circle.diagnostics.empty(), "Equal radii must convert without approximation warning");
+  require(circle.ok && std::none_of(circle.diagnostics.begin(), circle.diagnostics.end(), [](const auto& item) {
+    return item.code == "SYMBOL_ELLIPSE_APPROXIMATED";
+  }), "Equal radii must convert without approximation warning");
   const auto document = parse_s_expr_document(circle.artifacts.front().content);
   require(find(document.expressions.front(), "circle") && !find(document.expressions.front(), "polyline"),
           "Equal radii must remain a circle");

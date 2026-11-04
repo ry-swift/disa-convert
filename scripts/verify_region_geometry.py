@@ -249,6 +249,8 @@ def verify_coverage(outer, holes, targets, curved=False, curved_tolerance=0.001 
     source_index = EdgeIndex(source_edges)
     budget = [8000000]
     sources = [(PolygonProfiles([outside]), PolygonProfiles(inside)) for outside, inside in faces]
+    if union_sources and all(not inside for _, inside in faces):
+        sources = [(PolygonProfiles([outside for outside, _ in faces]), PolygonProfiles([]))]
     xor_profiles = PolygonProfiles([xor_ring] if xor_ring is not None else [])
     mask_profiles = PolygonProfiles(intersection_rings or [])
     target_profiles = PolygonProfiles(targets)
@@ -327,10 +329,11 @@ def verify_face(boundaries, polygon, objects, polygon_fill=False):
                         curved=True, curved_tolerance=0.001 - reference_error)
         return
     if polygon.tag == "Stroke":
-        from verify_stroke_face import stroke_rings
-        outer, holes = stroke_rings(polygon, objects, reference_error)
-        verify_coverage(outer, holes, [native_polygon(boundary) for boundary in boundaries],
-                        curved=True, curved_tolerance=0.001 - reference_error)
+        from verify_stroke_face import stroke_faces
+        faces = stroke_faces(polygon, objects, reference_error)
+        verify_coverage(faces[0][0], faces[0][1], [native_polygon(boundary) for boundary in boundaries],
+                        curved=True, curved_tolerance=0.001 - reference_error,
+                        source_faces=faces if len(faces) > 1 else None, union_sources=len(faces) > 1)
         return
     if polygon.tag != "Polygon2D":
         raise ValueError("独立回读尚未实现此二维面")

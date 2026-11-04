@@ -120,13 +120,13 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       if (attribute.key == "Value" || !parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
         package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
-            "子件属性按源位置和显隐保留为静态文字，不另存内部属性，专用编辑联动未实现: " + attribute.key,
+            "子件属性按源位置和显隐保留为静态文字，源信息由隐藏属性保存，专用编辑联动未实现: " + attribute.key,
             "$.Symbol." + symbol.id + ".SubPart." + subpart.name});
     }
     if (has_reference)
       package.diagnostics.push_back({"warning", "SUBPART_REFERENCE_NATIVE",
           "多部件Reference仅输出原生字段，由首个源Reference决定值、位置、样式和显隐；"
-          "其它部件独立位号、布局和显隐不再分别输出；目标显示和自动编号待验。",
+          "其它部件独立位号、布局和显隐仅保存在源信息属性中；目标显示和自动编号待验。",
           "$.Symbol." + symbol.id});
   }
 }

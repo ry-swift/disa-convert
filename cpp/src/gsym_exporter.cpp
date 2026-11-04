@@ -2,6 +2,7 @@
 #include "disa_converter/symbol.hpp"
 #include "disa_semantic_properties.hpp"
 #include "disa_geometry.hpp"
+#include "gsym_semantic_bindings.hpp"
 
 #include <cmath>
 #include <optional>
@@ -177,11 +178,17 @@ void glyphs(std::vector<SExprNode>& items, const std::optional<TextEffects>& fx,
 }
 
 SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_properties,
-               std::size_t& glyph_budget) {
+               std::size_t& glyph_budget, detail::GsymSemanticBindings& bindings,
+               const std::string& path) {
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
-  if (root_properties) for (const auto& entry : *root_properties)
+  if (value.source_subpart) bindings.add("SubPart", std::to_string(*value.source_subpart), path);
+  if (root_properties) for (const auto& entry : *root_properties) {
+    const auto begin = items.size();
     glyphs(items, entry.effects, glyph_budget, entry.hidden == true);
+    bindings.span("SymbolAttribute", entry.source_id, path, begin, items.size());
+  }
   for (const auto& entry : value.graphics) {
+    const auto begin = items.size();
     items.push_back(graphic(entry));
     const auto& pattern = entry.graphic.fill;
     if (pattern && pattern->polygons) for (const auto& polygon : *pattern->polygons) {
@@ -195,9 +202,11 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
       items.push_back(graphic({{}, "polyline", std::move(piece), {}, {}}));
     }
     glyphs(items, entry.graphic.effects, glyph_budget);
+    bindings.span(entry.source_type, entry.source_id, path, begin, items.size());
   }
   // 子单元只含图形；部件属性按源位置输出普通文本。
   for (const auto& entry : value.properties) {
+    const auto begin = items.size();
     SymbolGraphic text;
     text.kind = "text"; text.value = entry.value; text.at = entry.at.value_or(Placement2D{}); text.effects = entry.effects;
     if (entry.hidden == true) {
@@ -207,8 +216,10 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
     const auto fx = text.effects;
     items.push_back(graphic({{}, "text", std::move(text), {}, {}}));
     glyphs(items, fx, glyph_budget);
+    bindings.span("SymbolAttribute", entry.source_id, path, begin, items.size());
   }
   for (const auto& source_pin : value.pins) for (const auto& attribute : source_pin.attributes) {
+    const auto begin = items.size();
     SymbolGraphic text;
     text.kind = "text"; text.value = attribute.value; text.at = attribute.at.value_or(Placement2D{});
     text.effects = attribute.effects;
@@ -219,12 +230,28 @@ SExprNode unit(const SymbolUnitIR& value, const std::vector<PropertyIR>* root_pr
     const auto fx = text.effects;
     items.push_back(graphic({{}, "text", std::move(text), {}, {}}));
     glyphs(items, fx, glyph_budget);
+    bindings.span("SymbolAttribute", attribute.source_id, path, begin, items.size());
   }
-  for (const auto& entry : value.pins) items.push_back(pin(entry));
+  for (const auto& entry : value.pins) {
+    const auto pin_path = path + "/" + std::to_string(items.size());
+    items.push_back(pin(entry));
+    bindings.add("Pin", entry.source_id, pin_path);
+    const auto& native = items.back();
+    for (std::size_t index = 0; index < native.items.size(); ++index) {
+      const auto& child = native.items[index];
+      if (!child.is_list() || child.items.empty()) continue;
+      if (child.items.front().value == "name")
+        bindings.add("SymbolAttribute", entry.name_source_id, pin_path + "/" + std::to_string(index));
+      else if (child.items.front().value == "number")
+        bindings.add("SymbolAttribute", entry.number_source_id, pin_path + "/" + std::to_string(index));
+    }
+  }
   return list(std::move(items));
 }
 
-SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::size_t& glyph_budget) {
+SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::size_t& glyph_budget,
+                     std::size_t& binding_budget) {
+  detail::GsymSemanticBindings bindings(binding_budget);
   std::vector<SExprNode> items{symbol("symbol"), quoted(value.name)};
   if (value.pin_names) {
     std::vector<SExprNode> options{symbol("pin_names")};
@@ -237,13 +264,15 @@ SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::si
   items.push_back(list({symbol("in_bom"), symbol(non_component ? "no" : "yes")}));
   items.push_back(list({symbol("on_board"), symbol(non_component ? "no" : "yes")}));
   for (std::size_t index = 0; index < value.properties.size(); ++index) {
+    bindings.add("SymbolAttribute", value.properties[index].source_id, "$/" + std::to_string(items.size()));
     items.push_back(property(value.properties[index], index));
   }
   for (const auto& entry : value.units) {
     items.push_back(unit(entry, &entry == &value.units.front() ? &value.properties : nullptr,
-                        glyph_budget));
+                        glyph_budget, bindings, "$/" + std::to_string(items.size())));
   }
   auto node = list(std::move(items));
+  detail::append_semantic_properties(node, value.semantics, bindings.values, output_budget);
   detail::consume_native_output_budget(node, output_budget);
   return node;
 }
@@ -255,7 +284,9 @@ std::string serialize_gsym(const SymbolLibraryIR& library, bool trailing_newline
                               list({symbol("generator"), symbol("gsch_symbol_toolkit_cpp")})};
   std::size_t output_budget = 256U * 1024U * 1024U - 4096;
   std::size_t glyph_budget = 128U * 1024U * 1024U;
-  for (const auto& entry : library.symbols) root.push_back(symbol_node(entry, output_budget, glyph_budget));
+  std::size_t binding_budget = 128U * 1024U * 1024U;
+  for (const auto& entry : library.symbols)
+    root.push_back(symbol_node(entry, output_budget, glyph_budget, binding_budget));
   SExprPrintOptions options{};
   options.trailing_newline = trailing_newline;
   return print_s_expr_document({{list(std::move(root))}, {}}, options);

@@ -12,9 +12,9 @@ DFOO属性仅键可见时（KeyVisible=true、ValueVisible=false），关联Text
 
 DFOO未提供标准角色属性时，自动补齐的reference/value默认隐藏，避免在原点凭空显示REF**或封装名；真实来源属性仍按各自显隐、内容和样式输出。Footprint业务属性不改成Name/value角色。
 
-CLI成功表示输入通过校验且已支持的原生目标节点已生成。GSYM不再追加转换器生成的`DISA.Semantics`属性；保留真实业务属性（包括同名前缀）、原生图形/引脚及子件静态文字，省略的内部元数据以每源符号一条`GSYM_METADATA_NOT_EXPORTED`汇总类别与数量，不承诺全DISA语义无损。GFTP原语义属性合同保持。未知扩展、未完成投影、关键目标表达缺口、非法输入及安全/资源限制均阻断。允许有界绘图近似及下述5μm常规圆角焊盘近似，其它电气连接/制造语义不能用warning代替保真。stdout结构仍为2.0；不携带完整源模型或自定义载荷。全部45根对象及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
+CLI成功表示输入通过校验且已支持的原生目标节点已生成。GSYM恢复隐藏语义property以保存已承载的源信息、附件Source及真实Target绑定；内部前缀与真实业务属性隔离。`GSYM_METADATA_PRESERVED`按源符号汇总类别和数量，并说明信息保存不代表目标执行模式同步、附件渲染或其它专用行为。原生图形/引脚和子件静态文字保持既有投影，GFTP原合同保持。未知扩展、未完成投影、关键目标表达缺口、非法输入及安全/资源限制均阻断。允许有界绘图近似及下述5μm常规圆角焊盘近似，其它电气连接/制造语义不能用warning代替保真。stdout仍为2.0；不携带完整源XML或自定义容器。全部45根声明及字段组状态见[兼容矩阵](../docs/C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
-Drawing继续静态图形、文字和属性投影，NoneElectric继续非器件输出；排除BOM/上板并仅隐藏合成Reference/Value，用途原值、Mode/IsHomogeneous、源字体参数及其它内部语义不再序列化为property。Netflag/Netport因原生网络/层次用途表达尚未证实，以`TARGET_SEMANTICS_UNCONFIRMED`阻断且不发布产物，不猜网络名或强改引脚类型。多子件Reference仅保留编号0的父级原生属性，按源部件及Shapes顺序取首个原值、位置、样式和显隐；不生成Reference静态text，不推导前缀或后缀。每符号一次`SUBPART_REFERENCE_NATIVE`说明其它部件独立位号、布局及显隐未分别保留，目标端多part显示和自动编号待验。各部件值等价、字体及显隐一致的Value仍共用首部件原生字段；其它属性继续逐部件保留。缺失Reference为空隐藏字段，不补U；显式空值、所有字号及上划线编码不变。SymbolAttachment只保留已有占位图形，源载荷和布局元数据的省略须告警。非空`blob:`引用按兼容扩展接受，每个Source告警一次`ATTACHMENT_SOURCE_UNRESOLVED` warning；空引用、非法Data URL及资源/几何限制仍阻断，不读取外部附件。旧产物从原XML重转，具体见[实际语料兼容与交付](../docs/实际语料兼容与交付.md)。
+Drawing继续静态图形、文字和属性投影，NoneElectric继续非器件输出；排除BOM/上板并仅隐藏合成Reference/Value，用途原值、Mode/IsHomogeneous、源字体参数及其它已承载源信息写入隐藏property并绑定真实目标节点；属性保存不代表目标行为已实现。Netflag/Netport因原生网络/层次用途表达尚未证实，以`TARGET_SEMANTICS_UNCONFIRMED`阻断且不发布产物，不猜网络名或强改引脚类型。多子件Reference仅保留编号0的父级原生属性，按源部件及Shapes顺序取首个原值、位置、样式和显隐；不生成Reference静态text，不推导前缀或后缀。每符号一次`SUBPART_REFERENCE_NATIVE`说明其它部件独立位号、布局及显隐未分别保留，目标端多part显示和自动编号待验。各部件值等价、字体及显隐一致的Value仍共用首部件原生字段；其它属性继续逐部件保留。缺失Reference为空隐藏字段，不补U；显式空值、所有字号及上划线编码不变。SymbolAttachment保留占位图形，并保存Source及布局元数据；明确告警目标原生附件行为未实现。非空`blob:`引用按兼容扩展接受，每个Source告警一次`ATTACHMENT_SOURCE_UNRESOLVED` warning；空引用、非法Data URL及资源/几何限制仍阻断，不读取外部附件。旧产物从原XML重转，具体见[实际语料兼容与交付](../docs/实际语料兼容与交付.md)。
 
 未声明的字段和XML属性逐项报告`UNSUPPORTED_DISA_FIELD`，未知对象报告`UNSUPPORTED_DISA_OBJECT_TYPE`；消息包含所属类型、原始名称、可取得的对象ID和XML路径，属性路径以`/@属性名`结尾。例如：`标准未声明字段 FontDefinition/lineSpace（对象 ID=f1）；请核对名称及源文件所用标准版本。 ($.FontDefinition[0].lineSpace[0])`。扩展明细按源顺序排列，未知子树只报告入口，其内部XML安全检查仍完整执行；已知标量上的属性同样检查，命名空间声明不算扩展。每个源文件仍保留一条`DISA_EXTENSION_UNSUPPORTED`汇总。stdout 2.0的`severity/code/message/category`四字段不变，分类仍为`parser`；诊断条数及计数指标可能增加，调用方应按诊断码识别问题，不依赖固定条数或数组位置。扩展消息在复制长ID前执行256 MiB诊断预算预检，批量源诊断共用该预算；超限以`RESOURCE_LIMIT_EXCEEDED`拒绝，不截断标识后继续生成产物。
 
@@ -26,7 +26,7 @@ FootprintAttribute的非标准FillColor仅兼容不透明黑色000000FF（十六
 
 DFOO区域保留顶铜、顶锡膏、顶装配及顶底丝印五层Fill原生zone；PinSolderingLayer、DocumentLayer、ComponentBodyLayer、MultipleLayer、TopSolderMaskLayer、BottomSolderMaskLayer沿用现有 GFTP 语法生成保留源层名的实心fp_poly，不猜subclass编号。顶/底/全层Keepout保持。Polygon2D内洞和Donut区域分解为真实简单面，复核内外环拓扑及量化网格面积。Keepin保留全部中性边界，八种禁止选项及区域原类型/层用property保存。DFOO文本镜像仍使用fp_text直属mirror 1，GSYM镜像边界不变。曲线总误差不超过0.001mm（含舍入）；本轮不做工具软件消费验收。
 
-FootprintImage仅投影已取证的静态内嵌几何：单一Polygon2D Source、显式KeepRatio=false和Mirror=false，Rectangle Board须正尺寸、无旋转和活跃倒角，Source全局轮廓须与Board等框。复用区域分解与真实面洞，以源坐标输出，不再次按Board拟合；Depth、Layer及各分片Target归属保留。非等框、一般变换或不支持的Source仍阻断。
+FootprintImage仅投影已取证的静态内嵌几何：多个Polygon2D、Donut及已支持Stroke Source的真实面并集、显式KeepRatio=false和Mirror=false，Rectangle Board须正尺寸、无旋转和活跃倒角，Source全局轮廓须与Board等框。复用区域分解与真实面洞，以源坐标输出，不再次按Board拟合；Depth、Layer及各分片Target归属保留。非等框、一般变换或不支持的Source仍阻断。
 
 坐标、半径与字体尺寸共用六位量化并去尾零，打印、边界拓扑、孔关系及分解面积一致；角度仍四位，制造整数与符号文字十分之一度编码不变。符号、Drawing与封装共用源端点身份和计算来源；精确锚点优先，冲突拒绝，源零长Line及嵌套链不抹去锚点。计算接缝仅在各移动端自己的min(1e-7mm,64×epsilon×max(1,S))界内修正，位移计入原0.001mm总预算；固定1e-9不能作为吞掉精确接点或非零短边的依据。四个标准闭合层ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSolderingLayer的FootprintLine执行实例级闭合要求，界内微隙规范化报告FOOTPRINT_CLOSURE_NORMALIZED；普通开放图形、非整周圆弧身份及真实短边保护保持。椭圆、正宽高矩形和正多边形须保留二维拓扑，一般笔画仍可自交。Polygon2D外/内环按标准自动补边，源Tolerance字段不另行解释为吸附许可。六位网格面积保留整数溢出保护，不使用宽松面积误差掩盖丢孔。
 
@@ -40,7 +40,9 @@ Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封�
 
 热焊盘按用户授权兼容多个无洞直线/圆弧负片：保留每个独立闭环及片间连接桥，以custom零宽边界输出并告警Genesis未验。仅计算圆弧接点允许每端0.0001mm修正，局部保守误差0.00035mm，含最终放置量化共用0.001mm预算；片间净距、拓扑和工作预算继续校验。同层分条声明的互补角色合并，同角色异引用及全层/显式层冲突拒绝；纯负片内层以regularpad none告警保留，不补造正铜。
 
-常规复合/带洞焊盘、非共线Stroke、多孔阵列、一般圆角或切角孔、异形孔、真正非共轴角度等仍明确失败；直角矩形孔与长圆槽孔使用各自已取证的原生孔型，不用property几何描述替代实际对象。CLI生成结果与独立回读、工具软件验收分开记录，不把兼容转换成功标成Genesis消费已验证。
+常规单闭环焊盘新增一般圆角、逐角倒角、曲边Polygon及已支持的无洞Stroke轮廓，使用已有custom/gr_line并保留完整边界；不符合既有0.005mm圆角近似的形状改走真实轮廓，采样、放置、旋转和制造整数舍入合计不得超过0.001mm。常规非共轴层烘焙到共同栈坐标，孔和负片仍独立定轴，不改变原始物理孔。
+
+常规多Shape/带洞/多岛焊盘、多孔阵列、一般圆角或切角孔，以及孔/负片的非共轴角度冲突仍明确失败；直角矩形孔与长圆槽孔使用各自已取证的原生孔型，不用property几何描述替代实际对象。CLI生成结果与独立回读、工具软件验收分开记录，不把兼容转换成功标成Genesis消费已验证。
 
 `scripts/repair_disa_corpus.py`是独立的离线副本修复工具，不进入C++生产转换链。它保留原件及一一对应的摘要清单，仅精确展开满足条件的直角矩形曲线引用，或将零尺寸且四角缺省时未参与几何的负倒角规范化为0；不猜补零长度引脚、字号或真实坏拓扑。用法和审核产物见[PC端指南](../docs/pc端使用指南.md#9-离线源副本修复)。
 
@@ -53,6 +55,8 @@ Rectangle未声明角类型时保持直角，倒角尺寸缺省0；图形、封�
 历史百分比圆角仅在无孔、空名BlindBuriedVia、无负片、原始顶铜/顶阻焊/顶锡膏三层各一次且共用单一矩形时恢复；矩形须无旋转、四角类型缺省且Position=(Width/2,-Height/2)。ChamferX=ChamferY必须大于短边半长且不超过100，按半径=min(Width,Height)×ChamferX/200恢复居中圆角轮廓，输出已有custom/gr_line。采样上界0.0009mm与实例放置、角度及制造整数舍入合计不得超过0.001mm；不把一般圆角焊盘或孔纳入此规则，不扩大0.005mm的circle/oval近似合同。每源栈报告一次FOOTPRINT_LEGACY_PAD_SHAPE_NORMALIZED和FOOTPRINT_PAD_APPROXIMATED，原始记录与语义属性保持。与组合特征完全相同的刻意非圆角写法无法自动区分，因此必须告警。独立回读按解析圆角与完整凸轮廓核对，旧直角产物须重新转换；Genesis导入显示仍待验收。
 
 ## 构建
+
+严格标准样本位于`cpp/tests/fixtures/disa-2025/`，五份PDF摘要及测试XSD固定来源；现有最小夹具继续作为兼容回归。`scripts/test-standard-conformance.py <CLI> --report <临时JSON>`分别记录源合规、转换和独立回读，字段见证不等于业务支持。追加`--require-complete`时，已知合法缺口或Genesis待验均令完整门禁失败，不能据普通CTest通过宣称全标准已实现。
 
 需要 CMake 3.24+ 和支持 C++17 的编译器；核心、CLI 和测试统一使用 C++17 模式并关闭语言扩展。
 
@@ -74,7 +78,7 @@ ctest --test-dir build-strict --output-on-failure
 
 内部 core 只服务 CLI 和 CTest，不承诺稳定 SDK/ABI。发布前必须运行对应 Windows、UOS 或银河麒麟真实目标机 smoke。
 
-测试环境需要 Python 3 标准库以运行独立回读测试 `disa_converter_native_readback`；同时启用 CLI 和测试时，缺少 Python 会使 CMake 配置失败，防止遗漏回读。Python 不进入生产依赖。单独执行：`python ../scripts/test-disa-semantics.py <CLI路径>`。
+测试环境需要 Python 3 和 `lxml`，分别用于独立回读与保留官方命名空间的XSD校验；同时启用 CLI 和测试时，缺少任一依赖都会使 CMake 配置失败。两者不进入生产依赖。严格合规样本、已知未完成项和Genesis最终门禁见[符合性验收](../docs/DISA符合性验收.md)。单独执行独立回读：`python ../scripts/test-disa-semantics.py <CLI路径>`。
 
 性能验收使用优化前后同条件的 Release 程序，在仓库根执行：
 

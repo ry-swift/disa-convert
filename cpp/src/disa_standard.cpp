@@ -222,7 +222,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
       if ((owner == "SubPart" && name == "Mode") ||
           (owner == "Symbol" && name == "IsHomogeneous" && disa_xml_bool(doc, parent, name) == true))
         out.push_back({"warning", "SYMBOL_STRUCTURE_STATIC",
-            "对象 " + id + ": 子件按独立静态单元导出，模式及同质声明不再作为属性保存，未实现模式切换/同步编辑", doc.nodes[child].path});
+            "对象 " + id + ": 子件按独立静态单元导出，模式及同质声明由隐藏属性保留，未实现模式切换/同步编辑", doc.nodes[child].path});
       if (policy == "blocked" && !(embedded_font && owner == "Text2D" && name == "InvertedExpansion")) {
         emit("TARGET_SEMANTICS_UNCONFIRMED", "尚无等价目标表达: " + name, child);
       }
@@ -235,14 +235,14 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         if (owner == "Symbol" && name == "Purpose" && value == "Drawing") {
           // 仅承诺用户确认的静态绘图，不以BOM标记冒充原生模板用途。
           out.push_back({"warning", "DRAWING_STATIC_EXPORT", "对象 " + id +
-              ": Drawing按静态图形、文字与业务属性导出并排除BOM/上板；用途不另存属性，未实现目标软件原生模板行为",
+              ": Drawing按静态图形、文字与业务属性导出并排除BOM/上板；用途由隐藏属性保留，未实现目标软件原生模板行为",
               doc.nodes[child].path});
         } else if (owner == "Symbol" && name == "Purpose" && (value == "Netflag" || value == "Netport")) {
           emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value +
-              "尚无可证的原生网络连接表达；GSYM不再用内部属性保存用途，禁止降级为普通符号", child);
+              "尚无可证的原生网络连接表达；属性保留不能替代网络用途，禁止降级为普通符号", child);
         } else if (owner == "Symbol" && name == "Purpose" && value == "NoneElectric") {
           out.push_back({"warning", "SYMBOL_NON_ELECTRIC_STATIC", "对象 " + id +
-              ": 保留非电气图形并排除BOM/上板，用途不另存属性，目标软件专用行为未实现", doc.nodes[child].path});
+              ": 保留非电气图形并排除BOM/上板，用途由隐藏属性保留，目标软件专用行为未实现", doc.nodes[child].path});
         } else if (owner == "Footprint" && name == "Purpose" && value == "Mechanical") {
           out.push_back({"warning", "DISA_PURPOSE_PRESERVED", "对象 " + id +
               ": 保留非电气/机械用途及原始图元；目标软件用途行为未验证", doc.nodes[child].path});

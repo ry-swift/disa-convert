@@ -55,7 +55,7 @@ def main():
             original = read_tree(output)
             root = original if footprint else next(n for n in original if isinstance(n, list) and n[0] == 'symbol')
             if not footprint:
-                assert {p[1] for p in children(root, 'property')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
+                assert {p[1] for p in children(root, 'property') if not p[1].startswith('DISA.Semantics/')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
                 for mode in ('generated-property', 'pin-name'):
                     tree = copy.deepcopy(original)
                     owner = children(tree, 'symbol')[0]

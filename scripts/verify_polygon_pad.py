@@ -2,34 +2,28 @@
 import math
 
 
-def source_polygon(node, objects):
+def source_polygon(node, objects, allow_curves=False):
     from verify_region_geometry import source_outline, closed
     from verify_curve_topology import validate_target_ring
     if node.findall("Hole"):
-        raise ValueError("首版多边形焊盘不支持内洞")
+        raise ValueError("常规多边形焊盘尚无已验证的内洞表达")
     reference = node.findtext("Outline", "").strip()
-    budget = [8000000]
-
-    def linear(ref, depth=0):
-        budget[0] -= 1
-        if depth >= 128 or budget[0] < 0:
-            raise ValueError("多边形焊盘引用超过预算")
-        value = objects[ref]
-        if value.tag in ("LineSegment2D", "NGON"):
-            return
-        if value.tag == "Rectangle":
-            from verify_rectangle_geometry import rectangle_parameters
-            _, _, x, y, corners = rectangle_parameters(value)
-            if x and y and "Elliptic" in corners:
-                raise ValueError("首版不支持曲线边界")
-            return
-        if value.tag != "Polycurve2D":
-            raise ValueError("首版不支持曲线边界")
-        for child in value.findall("Curve"):
-            linear((child.text or "").strip(), depth + 1)
-
-    linear(reference)
-    points = closed(source_outline(reference, objects, explicit_closed=True))
+    if not allow_curves:
+        pending, visited = [reference], 0
+        while pending:
+            value = objects[pending.pop()]
+            visited += 1
+            if visited > 8000000:
+                raise ValueError('负片轮廓引用超过预算')
+            if value.tag == 'Polycurve2D':
+                pending.extend((r.text or '').strip() for r in value.findall('Curve'))
+            elif value.tag == 'Rectangle':
+                from verify_rectangle_geometry import rectangle_curved
+                if rectangle_curved(value):
+                    raise ValueError('曲边负片尚无已验证表达')
+            elif value.tag not in ('LineSegment2D', 'NGON'):
+                raise ValueError('曲边负片尚无已验证表达')
+    points = closed(source_outline(reference, objects, reference_error=0.000005, explicit_closed=True))
     validate_target_ring(points)
     return points
 
@@ -63,33 +57,61 @@ def native_polygon(node):
     return [(x + offset[0], y - offset[1]) for x, y in points]
 
 
+def expected_outline(expected):
+    from xml.etree.ElementTree import Element, SubElement
+    from verify_rectangle_geometry import rectangle_outline
+    from verify_pad_fields import rotate
+    kind, size, center, angle = expected
+    if kind == "custom":
+        points = size
+    elif kind in ("rectangle", "circle", "oval", "rounded_rectangle", "chamferedrect"):
+        width, height = size[:2]
+        node = Element('Rectangle')
+        for key, value in (('Width', width), ('Height', height)):
+            SubElement(node, key).text = str(value)
+        origin = SubElement(node, 'Position')
+        SubElement(origin, 'X').text = str(-width / 2)
+        SubElement(origin, 'Y').text = str(height / 2)
+        if kind != 'rectangle':
+            radius = size[2] if len(size) == 3 else min(width, height) / 2
+            for key in ('ChamferX', 'ChamferY'):
+                SubElement(node, key).text = str(radius)
+            for key in ('ChamferUL', 'ChamferUR', 'ChamferLR', 'ChamferLL'):
+                SubElement(node, key).text = 'LineSgement' if kind == 'chamferedrect' else 'Elliptic'
+        points = rectangle_outline(node, 0.000005)
+    else:
+        raise ValueError('常规焊盘缺少独立轮廓: ' + kind)
+    return [(center[0] + p[0], center[1] + p[1]) for p in (rotate(v, angle) for v in points)]
+
+
 def compare_polygon(actual, expected, target_at, source_at):
     from verify_pad_fields import rotate
-    if actual[0] != "custom" or expected[0] != "custom":
-        raise ValueError("多边形焊盘被替换为其他形状")
+    from verify_region_geometry import verify_coverage
+    if actual[0] != 'custom':
+        raise ValueError('多边形焊盘被替换为其他形状')
 
     def placed(points, at):
-        return [(at[0] + p[0], at[1] + p[1]) for p in (rotate(v, at[2]) for v in points[:-1])]
+        return [(at[0] + p[0], at[1] + p[1]) for p in (rotate(v, at[2]) for v in points)]
 
     target = placed(native_polygon(actual), target_at)
-    source = placed(expected[1], source_at)
-    if len(target) != len(source):
-        raise ValueError("多边形焊盘边数改变")
-    # 环起点和绕向可变；逐边对应限制整个凹多边形，不采用支撑函数的凸包等价。
-    budget = 8000000
-    for step in (1, -1):
-        for start, point in enumerate(target):
-            budget -= 1
-            if budget < 0:
-                raise ValueError("多边形回读超过工作预算")
-            if math.dist(point, source[0]) > 0.001:
-                continue
-            for i, value in enumerate(source):
-                budget -= 1
-                if budget < 0:
-                    raise ValueError("多边形回读超过工作预算")
-                if math.dist(target[(start + step * i) % len(target)], value) > 0.001:
-                    break
-            else:
-                return
-    raise ValueError("多边形焊盘完整边界或凹口与源不一致")
+    source = placed(expected_outline(expected), source_at)
+    # 独立细采样后比较完整差异条带；曲边分段数不同仍须保持凹口、边界和面覆盖。
+    verify_coverage(source, [], [target], curved=True, curved_tolerance=0.001 - 0.000005)
+
+
+def compare_stroke_polygon(actual, source, target_at, source_at):
+    from verify_pad_fields import rotate
+    from verify_stroke_face import stroke_faces
+    from verify_region_geometry import verify_coverage
+    if actual[0] != 'custom':
+        raise ValueError('弯曲Stroke焊盘被替换为其他形状')
+
+    def placed(points, at):
+        return [(at[0] + p[0], at[1] + p[1]) for p in (rotate(v, at[2]) for v in points)]
+
+    reference_error = .000025
+    faces = [(placed(outline, source_at), [placed(hole, source_at) for hole in holes])
+             for outline, holes in stroke_faces(*source, reference_error)]
+    target = placed(native_polygon(actual), target_at)
+    verify_coverage([], [], [target], curved=True, curved_tolerance=.001 - reference_error,
+                    source_faces=faces, union_sources=True)

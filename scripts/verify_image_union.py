@@ -16,8 +16,9 @@ def image_faces(image, objects):
             outer, inner = donut_rings(source, .000005)
             holes = [inner]
         elif source.tag == 'Stroke':
-            from verify_stroke_face import stroke_rings
-            outer, holes = stroke_rings(source, objects, .000005)
+            from verify_stroke_face import stroke_faces
+            faces.extend(stroke_faces(source, objects, .000005))
+            continue
         else:
             raise ValueError('图片Source必须为合法Face2D')
         faces.append((outer, holes))

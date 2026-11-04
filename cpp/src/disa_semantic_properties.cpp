@@ -56,7 +56,7 @@ bool has_values(const SemanticObject& object) {
   return object.depth || object.fill_line_width || object.fill_style || object.pin_color || !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
       object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose || object.attachment ||
-      object.symbol_structure || !object.pin_attributes.empty() || !object.text_definition.empty();
+      object.symbol_structure || !object.pin_attributes.empty() || !object.text_definition.empty() || !object.text_layout.empty();
 }
 void validate_path(const SExprNode& root, const std::string& path) {
   const auto* node = &root;
@@ -258,8 +258,10 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
         const auto source = ids.find(disa_xml_text(doc, node, "Text").value_or(""));
         if (source != ids.end() && embedded_fonts.matches(source->second))
           object.text_definition = embedded_fonts.definition(source->second);
+        if (!footprint && object.text_definition.empty()) read_symbol_text_layout(doc, node, ids, object);
         for (const auto& [key, value] : object.text_definition)
           consume(attachment_source_budget, key.size() + value.size());
+        for (const auto& [key, value] : object.text_layout) consume(attachment_source_budget, key.size() + value.size());
       }
       for (auto* color : {&object.pin_color, &object.footprint_attribute_color}) {
         if (!color->has_value()) continue;
@@ -288,8 +290,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
 }
 
 void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
-                               ArrayView<SemanticBinding> bindings) {
-  std::size_t output_budget = 256U * 1024U * 1024U;
+                               ArrayView<SemanticBinding> bindings, std::size_t output_budget) {
   consume_native_output_budget(target, output_budget);
   if (properties.objects.empty()) return;
   std::unordered_map<std::string, std::set<std::string>> targets_by_owner;
@@ -302,9 +303,14 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     if (!child.is_list() || child.items.size() < 3 || child.items[0].value != "property") continue;
     keys.insert(child.items[1].value);
   }
+  auto next_id = keys.size();
   const auto append = [&](const std::string& key, const std::string& value) {
     if (keys.find(key) != keys.end()) throw std::runtime_error("源业务属性与语义属性键冲突: " + key);
     std::vector<SExprNode> items{atom("property"), atom(key, true), atom(value, true)};
+    if (properties.root_type == "Symbol") {
+      items.push_back(list({atom("id"), atom(std::to_string(next_id++))}));
+      items.push_back(list({atom("effects"), atom("hide")}));
+    }
     target.items.push_back(list(std::move(items)));
   };
   const auto emit_all = [&](const auto& emit) {
@@ -317,6 +323,7 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     for (const auto& path : paths) { if (!targets.empty()) targets += ' '; targets += path; }
     emit(base + "Target", targets.empty() ? "-" : targets);
     for (const auto& [key, value] : object.text_definition) emit(base + "EmbeddedFont/" + key, value);
+    for (const auto& [key, value] : object.text_layout) emit(base + "TextLayout/" + key, value);
     emit_structure_semantics(object, [&](const auto& key, const auto& value) { emit(base + key, value); },
         [&](std::size_t index) {
           std::string result;
@@ -333,23 +340,8 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);
     if (object.footprint_attribute_color) emit(base + "FillColor", *object.footprint_attribute_color);
     if (object.purpose) emit(base + "Purpose", *object.purpose);
-    if (object.attachment) {
-      const auto& attachment = *object.attachment;
-      emit(base + "Source", attachment.source);
-      emit(base + "Board", attachment.board);
-      emit(base + "Mirror", attachment.mirror ? "true" : "false");
-      emit(base + "KeepRatio", attachment.keep_ratio ? "true" : "false");
-      emit(base + "Board/X", precise(attachment.x));
-      emit(base + "Board/Y", precise(attachment.y));
-      emit(base + "Board/Width", precise(attachment.width));
-      emit(base + "Board/Height", precise(attachment.height));
-      emit(base + "Board/Rotation", precise(attachment.rotation));
-      emit(base + "Board/ChamferX", precise(attachment.chamfer_x));
-      emit(base + "Board/ChamferY", precise(attachment.chamfer_y));
-      constexpr std::string_view corners[]{"ChamferUL", "ChamferUR", "ChamferLR", "ChamferLL"};
-      for (std::size_t index = 0; index < attachment.corners.size(); ++index)
-        emit(base + "Board/" + std::string(corners[index]), attachment.corners[index]);
-    }
+    if (object.attachment) emit_attachment_semantics(*object.attachment,
+        [&](const auto& key, const auto& value) { emit(base + key, value); }, precise);
     if (object.attribute_key) emit(base + "Key", *object.attribute_key);
     if (object.attribute_value) emit(base + "Value", *object.attribute_value);
     if (object.key_visible) emit(base + "KeyVisible", *object.key_visible ? "true" : "false");

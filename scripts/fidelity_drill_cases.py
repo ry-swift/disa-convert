@@ -36,6 +36,7 @@ def run_drill_cases(directory, convert, rejected_tree, cli):
              ('rectangle-quarter', 'rectangle', (0.4, 0.6), 0.35 + math.pi / 2, True),
              ('rectangle-negative', 'rectangle', (0.4, 0.6), 0.35 - math.pi / 2, False),
              ('rectangle-three-quarter', 'rectangle', (0.4, 0.6), 0.35 + 3 * math.pi / 2, True),
+             ('rectangle-unaligned', 'rectangle', (0.4, 0.6), 0.45, True),
              ('oval-horizontal', 'oval', (2.4384, 0.762), 0.35, True),
              ('oval-vertical', 'oval', (0.762, 2.9464), 0.35, False),
              ('oval-quarter', 'oval', (0.6604, 2.4384), 0.35 + math.pi / 2, True),
@@ -48,6 +49,17 @@ def run_drill_cases(directory, convert, rejected_tree, cli):
         expected_type = 0 if kind == 'circle' or size[0] == size[1] and kind == 'oval' else {'oval': 1, 'rectangle': 3}[kind]
         assert int(one(one(stack, 'drill'), 'type')[1]) == expected_type, '孔形必须进入真实原生drill.type'
         assert one(stack, 'type')[1] == ('through-pin' if expected_type == 0 else 'slot')
+        if name == 'rectangle-unaligned':
+            for index, (pad, rotation) in enumerate(zip(children(read_tree(output), 'pad'), (.6, -.4))):
+                at = one(pad, 'at')
+                shift = rotate((-.1, -.15), rotation)
+                assert math.dist(tuple(map(float, at[1:3])), (3 + index + shift[0], -4 - shift[1])) < .000001
+                assert abs(float(at[3]) - (rotation + angle) * 180 / math.pi) < .000051
+                for layer in children(stack, 'design_layer'):
+                    copper = one(layer, 'regularpad')[1]
+                    assert copper[0] == 'custom'
+                    compare_shapes(copper, ('rectangle', (5, 4), (.4, -.2), .35),
+                                   target_pad_at(pad), (3 + index, 4, rotation))
         def wrong_type(tree):
             one(one(children(tree, 'gpadstack')[0], 'drill'), 'type')[1] = str(3 if expected_type != 3 else 1)
         rejected_tree(output, source, wrong_type)
@@ -88,7 +100,6 @@ def run_drill_cases(directory, convert, rejected_tree, cli):
         rejected_tree(output, source, isolated_hole_angle)
     from fidelity_chamfer_cases import corner_fields
     for name, content in (
-        ('unaligned', drill_source('rectangle', (0.4, 0.6), angle=0.45)),
         ('partial-round', drill_source('rectangle', (0.4, 0.6)).replace('</Rectangle><PadShape>', corner_fields('0.1', '0.1', ('Elliptic',) * 4) + '</Rectangle><PadShape>')),
         ('cut-corners', drill_source('rectangle', (0.4, 0.6)).replace('</Rectangle><PadShape>', corner_fields('0.1', '0.1') + '</Rectangle><PadShape>'))):
         source = directory / ('drill-rejected-' + name + '.dfoo')

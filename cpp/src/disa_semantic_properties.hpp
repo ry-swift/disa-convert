@@ -17,5 +17,6 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
     const DisaXmlDocument& document, bool footprint);
 void consume_native_output_budget(const SExprNode& root, std::size_t& budget);
 void append_semantic_properties(SExprNode& target, const SemanticProperties& properties,
-                               ArrayView<SemanticBinding> bindings);
+                               ArrayView<SemanticBinding> bindings,
+                               std::size_t output_budget = 256U * 1024U * 1024U);
 }  // namespace disa_converter::detail

@@ -157,11 +157,8 @@ void straight_stroke_becomes_native_oval() {
   source.line_segments.push_back({"second", {2, 2}, {3, 2}});
   source.polycurves.push_back({"bent", {"segment", "second"}});
   source.strokes.front().curve = "bent";
-  std::vector<FootprintDiagnostic> diagnostics;
-  footprint_package_from_disa_records(source, diagnostics);
-  require(std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& item) {
-    return item.code == "TARGET_SEMANTICS_UNCONFIRMED";
-  }), "折线Stroke不能按单oval近似成功");
+  const auto bent = exported(project(source));
+  (void)child(child(child(child(bent, "gpadstack"), "design_layer"), "regularpad"), "custom");
 }
 void orthogonal_shapes_share_native_axes_without_losing_dimensions() {
   auto input = project(records());
@@ -357,11 +354,8 @@ void native_chamfer_and_exact_round_caps() {
     return d.severity == "warning" && d.code == "FOOTPRINT_PAD_APPROXIMATED";
   }), "5μm内常规圆角焊盘可近似为原生圆并明确告警");
   rectangle.chamfer_x = rectangle.chamfer_y = 0.48;
-  diagnostics.clear();
-  footprint_package_from_disa_records(source, diagnostics);
-  require(std::any_of(diagnostics.begin(), diagnostics.end(), [](const auto& d) {
-    return d.code == "TARGET_SEMANTICS_UNCONFIRMED";
-  }), "超出5μm的圆角焊盘仍须拒绝");
+  const auto outlined = exported(project(source));
+  (void)child(child(child(child(outlined, "gpadstack"), "design_layer"), "regularpad"), "custom");
 }
 }  // namespace
 int main() {

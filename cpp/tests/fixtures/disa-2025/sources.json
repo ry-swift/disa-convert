@@ -1,0 +1,83 @@
+{
+  "standardEdition": "T/DISA 4001—2025",
+  "namespace": "http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage",
+  "pdfs": [
+    {
+      "part": 1,
+      "file": "DISA-4001.1-2025.pdf",
+      "sha256": "a76dd9afd812f97dcc5be8a544bcb19ca1f748461f1286478a04a16446187c19"
+    },
+    {
+      "part": 11,
+      "file": "DISA-4001.11-2025.pdf",
+      "sha256": "4592c0c325ada58037f6dcf6ae89dad4a0f8f51e061c4ed1f74dcaf65e176ea1"
+    },
+    {
+      "part": 21,
+      "file": "DISA-4001.21-2025.pdf",
+      "sha256": "b0bad893c109710aeee68106e69d26ade63184acf263ddb7911c9bb7a544ee4f"
+    },
+    {
+      "part": 22,
+      "file": "DISA-4001.22-2025.pdf",
+      "sha256": "9094c4e632d77706fb22e9303863fe1521a41adb65c06fcb90a0196ecb1e317b"
+    },
+    {
+      "part": 23,
+      "file": "DISA-4001.23-2025.pdf",
+      "sha256": "e7ea9bb58cfe34f16c6f9cb5035f5fd6da6ed12889674a8bfbcb691b2c579b40"
+    }
+  ],
+  "schemas": [
+    {
+      "part": 11,
+      "file": "DISA-4001.11-2025.xsd",
+      "section": "§6.1",
+      "sha256": "feb4d7d1844145e40cb94673eeee85af5f9b12e3741eee4ec0921cc67bc1d2dc",
+      "extractedTextSha256": "52aef047e4a148e95004abac15600420d1abdc0efeb97be582fca3544b5c2a1a"
+    },
+    {
+      "part": 22,
+      "file": "DISA-4001.22-2025.xsd",
+      "section": "§6.1",
+      "sha256": "9188c035214614c02980dfa178bd4a6c3c2ec523b69f5b18e180c85f194002e0",
+      "extractedTextSha256": "e7c85592058dd9f94ef949093959dd20c9fe5851adfcc5f8ae354717839429f1"
+    },
+    {
+      "part": 23,
+      "file": "DISA-4001.23-2025.xsd",
+      "section": "§7.1",
+      "sha256": "895c891ba564b7f9ac67177f2f125fa92f4c577ded3c1636a6353c2c666560a2",
+      "extractedTextSha256": "815f4ebb0930b79a5378727326d048c646afdc5c6570fcb93c88da30cdf980dd"
+    }
+  ],
+  "extraction": [
+    "删除 PDF 页眉、页号、分页符和已知页标记",
+    "连接 XML 标签内部的排版折行",
+    "保留 schema header、命名空间、字段顺序、基数、类型、枚举及数值约束"
+  ],
+  "interpretations": [
+    {
+      "id": "namespace-year",
+      "basis": "4001.11/.22 §6.1、.23 §7.1",
+      "decision": "2025 标准原文使用含 2024 的命名空间，不替换年份。"
+    },
+    {
+      "id": "pad-shape-cardinality",
+      "basis": "4001.23 表12 与 §7.1",
+      "conflict": "正文 Shape 为 0..*；XSD 为 1..*。",
+      "decision": "严格正例至少一项；空 PadShape 作为标准解释待确认，不记成功。"
+    },
+    {
+      "id": "zero-pin-and-line-width",
+      "basis": "4001.22 §6.1 PinLength/LineWidth",
+      "conflict": "正式 XSD 要求大于零，历史兼容可能接受显式零值。",
+      "decision": "显式零值归历史兼容，不作为严格 XSD 正例。"
+    },
+    {
+      "id": "schema-vs-semantics",
+      "basis": "4001.11/.22/.23 正文与 XSD",
+      "decision": "XSD 通过不证明引用类型、几何拓扑或目标语义；继续独立语义和转换验证。"
+    }
+  ]
+}

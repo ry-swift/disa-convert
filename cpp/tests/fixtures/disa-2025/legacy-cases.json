@@ -1,0 +1,730 @@
+[
+  {
+    "id": "Ground",
+    "file": "legacy/Ground.dsym",
+    "footprint": false,
+    "role": "Pin.ElectricalType",
+    "clause": "4001.22 §4.2.8",
+    "limitation": "目标电气类型尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "da85f6873c81bb8e59d41b3b345157c0490281e3ab94baa6c1bf2f06993bfbff"
+  },
+  {
+    "id": "Terminator",
+    "file": "legacy/Terminator.dsym",
+    "footprint": false,
+    "role": "Pin.ElectricalType",
+    "clause": "4001.22 §4.2.8",
+    "limitation": "目标电气类型尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "14a2269d35ee02505add0d9909dc4e658f9d3165c84c6d71991cc187bbf8a460"
+  },
+  {
+    "id": "Block",
+    "file": "legacy/Block.dsym",
+    "footprint": false,
+    "role": "Symbol.Purpose",
+    "clause": "4001.22 §4.2.1",
+    "limitation": "目标原生用途与连接语义尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "c45a82221ee10d8cf920a34d7fdf5828771ac709253c4f766def6fa38bcaa700"
+  },
+  {
+    "id": "DifferentialPairs",
+    "file": "legacy/DifferentialPairs.dsym",
+    "footprint": false,
+    "role": "Symbol.Purpose",
+    "clause": "4001.22 §4.2.1",
+    "limitation": "目标原生用途与连接语义尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "a1df718f34ec24f29a2cf556a1dece4e9c7686afb34d89c45e6de4c4ceb799fb"
+  },
+  {
+    "id": "Netflag",
+    "file": "legacy/Netflag.dsym",
+    "footprint": false,
+    "role": "Symbol.Purpose",
+    "clause": "4001.22 §4.2.1",
+    "limitation": "目标原生用途与连接语义尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "1387e62d1eef038aca6a108532b8eab7b73380f5b9f294abb0027551843bdbc2"
+  },
+  {
+    "id": "Netport",
+    "file": "legacy/Netport.dsym",
+    "footprint": false,
+    "role": "Symbol.Purpose",
+    "clause": "4001.22 §4.2.1",
+    "limitation": "目标原生用途与连接语义尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "aa604ecc3ac66a4199bce17955f86657fb43f0870ff712c22083a1e6e8c75c84"
+  },
+  {
+    "id": "OffPageConnector",
+    "file": "legacy/OffPageConnector.dsym",
+    "footprint": false,
+    "role": "Symbol.Purpose",
+    "clause": "4001.22 §4.2.1",
+    "limitation": "目标原生用途与连接语义尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "ae7f8689937cbc921a6edecb5c744916f276dd3dc52b17761dc6c66eb52aba68"
+  },
+  {
+    "id": "Short",
+    "file": "legacy/Short.dsym",
+    "footprint": false,
+    "role": "Symbol.Purpose",
+    "clause": "4001.22 §4.2.1",
+    "limitation": "目标原生用途与连接语义尚未证实",
+    "explicitFixtureFields": [
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Text"
+    ],
+    "sourceSha256": "9f68716973ae978044c408e6829c3109a3ebf3b7ad28050cf34efb82557e712b"
+  },
+  {
+    "id": "shape-mirror",
+    "file": "legacy/shape-mirror.dsym",
+    "footprint": false,
+    "role": "SymbolShape.Mirror",
+    "clause": "4001.22 §4.2.4",
+    "limitation": "镜像基准及目标显示解释未闭合",
+    "explicitFixtureFields": [
+      "SymbolShape[sh].Depth",
+      "SymbolShape[sh].FillColor",
+      "SymbolShape[sh].FillLineWidth",
+      "SymbolShape[sh].FillVisible",
+      "SymbolShape[sh].LineColor",
+      "SymbolShape[sh].LineVisible",
+      "SymbolAttribute[name].Depth",
+      "SymbolAttribute[name].FillColor",
+      "SymbolAttribute[name].KeyVisible",
+      "SymbolAttribute[name].ValueVisible",
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Depth",
+      "SymbolAttribute[number].FillColor",
+      "SymbolAttribute[number].KeyVisible",
+      "SymbolAttribute[number].ValueVisible",
+      "SymbolAttribute[number].Text",
+      "Pin[p].Depth",
+      "Pin[p].PinColor",
+      "Pin[p].PinVisible",
+      "Pin[p].PinShape",
+      "Symbol[s].IsHomogeneous",
+      "Symbol[s].Purpose"
+    ],
+    "sourceSha256": "13ef3defa7e22652593da8260bd3bcb121733ccfa02f3999157d29759fff9f75"
+  },
+  {
+    "id": "symbol-key",
+    "file": "legacy/symbol-key.dsym",
+    "footprint": false,
+    "role": "SymbolAttribute",
+    "clause": "4001.22 §4.2.6",
+    "limitation": "键值显示布局或重复键归属尚未证实",
+    "explicitFixtureFields": [
+      "SymbolShape[sh].Depth",
+      "SymbolShape[sh].FillColor",
+      "SymbolShape[sh].FillLineWidth",
+      "SymbolShape[sh].FillVisible",
+      "SymbolShape[sh].LineColor",
+      "SymbolShape[sh].LineVisible",
+      "SymbolShape[sh].Mirror",
+      "SymbolAttribute[name].Depth",
+      "SymbolAttribute[name].FillColor",
+      "SymbolAttribute[name].ValueVisible",
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Depth",
+      "SymbolAttribute[number].FillColor",
+      "SymbolAttribute[number].KeyVisible",
+      "SymbolAttribute[number].ValueVisible",
+      "SymbolAttribute[number].Text",
+      "Pin[p].Depth",
+      "Pin[p].PinColor",
+      "Pin[p].PinVisible",
+      "Pin[p].PinShape",
+      "Symbol[s].IsHomogeneous",
+      "Symbol[s].Purpose"
+    ],
+    "sourceSha256": "583254ad2d368e4a1f7cbd2a22bc9cbb020ec026955bf94496f77042ca77b29f"
+  },
+  {
+    "id": "footprint-key-and-value",
+    "file": "legacy/footprint-key-and-value.dfoo",
+    "footprint": true,
+    "role": "FootprintAttribute",
+    "clause": "4001.23 §4.1.2.3",
+    "limitation": "键值同时可见的布局规则未闭合",
+    "explicitFixtureFields": [
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "Text2D[t1].Mirror",
+      "Text2D[t1].Rotation",
+      "FootprintAttribute[a1].Depth",
+      "Text2D[t2].Mirror",
+      "Text2D[t2].Rotation",
+      "FootprintAttribute[a2].Depth",
+      "FootprintAttribute[note].Depth",
+      "FootprintAttribute[note].KeyVisible",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "66a07afc6b07ff7fbbef6994c0febd2dfbf1ee91c74d9098540b3edc244fead6"
+  },
+  {
+    "id": "repeated-symbol-key",
+    "file": "legacy/repeated-symbol-key.dsym",
+    "footprint": false,
+    "role": "SymbolAttribute",
+    "clause": "4001.22 §4.2.6",
+    "limitation": "键值显示布局或重复键归属尚未证实",
+    "explicitFixtureFields": [
+      "SymbolShape[sh].Depth",
+      "SymbolShape[sh].FillColor",
+      "SymbolShape[sh].FillLineWidth",
+      "SymbolShape[sh].FillVisible",
+      "SymbolShape[sh].LineColor",
+      "SymbolShape[sh].LineVisible",
+      "SymbolShape[sh].Mirror",
+      "SymbolAttribute[name].Depth",
+      "SymbolAttribute[name].FillColor",
+      "SymbolAttribute[name].KeyVisible",
+      "SymbolAttribute[name].ValueVisible",
+      "SymbolAttribute[name].Text",
+      "SymbolAttribute[number].Depth",
+      "SymbolAttribute[number].FillColor",
+      "SymbolAttribute[number].KeyVisible",
+      "SymbolAttribute[number].ValueVisible",
+      "SymbolAttribute[number].Text",
+      "Pin[p].Depth",
+      "Pin[p].PinColor",
+      "Pin[p].PinVisible",
+      "Pin[p].PinShape",
+      "Symbol[s].IsHomogeneous",
+      "Symbol[s].Purpose",
+      "SymbolAttribute[a].Depth",
+      "SymbolAttribute[a].FillColor",
+      "SymbolAttribute[a].KeyVisible",
+      "SymbolAttribute[a].ValueVisible",
+      "SymbolAttribute[a].Text",
+      "SymbolAttribute[b].Depth",
+      "SymbolAttribute[b].FillColor",
+      "SymbolAttribute[b].KeyVisible",
+      "SymbolAttribute[b].ValueVisible",
+      "SymbolAttribute[b].Text"
+    ],
+    "sourceSha256": "95eb100be775325d5cce0a26c9af287e35633423e53ef8b7aaca7a9bea002e56"
+  },
+  {
+    "id": "unmatched-font-CharSpace",
+    "file": "legacy/unmatched-font-CharSpace.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "66c6bf8f26cc12e1f4ca1c0b13de2b1a748ff0cf3a0aad0faa522bff1ccd841b"
+  },
+  {
+    "id": "unmatched-font-LineSpace",
+    "file": "legacy/unmatched-font-LineSpace.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "972d9bc5d4a14c2141e2dd1ecf1f1a64fa160c59973eb56eede3a4c3eac208b2"
+  },
+  {
+    "id": "unmatched-font-Underline",
+    "file": "legacy/unmatched-font-Underline.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "33de6b210a79a14841966f1c39f2b6e455c096a2eacdd5e015d52987daa1d5c4"
+  },
+  {
+    "id": "unmatched-font-Overline",
+    "file": "legacy/unmatched-font-Overline.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "3150ed82f594f3353d0d8348cc27eb9f53739a9f64e33fabf64395930cbec4b8"
+  },
+  {
+    "id": "unmatched-font-Strikenout",
+    "file": "legacy/unmatched-font-Strikenout.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "893d127627fefb24bcfe16ad55760b4f800b013769e200b1c07e011beb3228da"
+  },
+  {
+    "id": "unmatched-font-Weight",
+    "file": "legacy/unmatched-font-Weight.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "d1ae8929a27554c84d4aeea5f8d8eb7ee00888d92914113e110a79f07fa26cb7"
+  },
+  {
+    "id": "unmatched-text-mirror",
+    "file": "legacy/unmatched-text-mirror.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "144a2b78a85f6c5fcc2c9bc71d0d6280b4594f56bc20635a27df77f63437b8f7"
+  },
+  {
+    "id": "inverted-degenerate",
+    "file": "legacy/inverted-degenerate.dsym",
+    "footprint": false,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "SymbolText[g].Depth",
+      "Symbol[root].IsHomogeneous",
+      "Symbol[root].Purpose"
+    ],
+    "sourceSha256": "bee1a86a80c1472ce32b843fd791d3afa5b2abdce47df21a42342a4a276c3f4a"
+  },
+  {
+    "id": "glyph-unmapped-layer",
+    "file": "legacy/glyph-unmapped-layer.dfoo",
+    "footprint": true,
+    "role": "Text2D/FontDefinition/FontSubsetting",
+    "clause": "4001.11 §5.2",
+    "limitation": "字体资源、反相边界或目标字形层仍有缺口",
+    "explicitFixtureFields": [
+      "Rectangle[r].Rotation",
+      "Rectangle[h].Rotation",
+      "Rectangle[r2].Rotation",
+      "FontDefinition[f].CharSpace",
+      "FontDefinition[f].FontFamily",
+      "FontDefinition[f].Italic",
+      "FontDefinition[f].LineSpace",
+      "FontDefinition[f].Overline",
+      "FontDefinition[f].Strikenout",
+      "FontDefinition[f].Underline",
+      "FontDefinition[f].Weight",
+      "FontDefinition[f].Width",
+      "FootprintText[g].Depth",
+      "Footprint[root].Purpose"
+    ],
+    "sourceSha256": "86cf94fbcf24e89209768313bfbb50055c1b24ef45674b09aa8ff5b9c7148e0b"
+  },
+  {
+    "id": "bezier-stroke",
+    "file": "legacy/bezier-stroke.dfoo",
+    "footprint": true,
+    "role": "Stroke/FootprintRegion",
+    "clause": "4001.11 §4.6 / 4001.23 §4.1.2.6",
+    "limitation": "一般曲线偏移面需要几何证明",
+    "explicitFixtureFields": [
+      "Rectangle[outer].Rotation",
+      "FootprintRegion[region].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "2b25e44cf483ade800196b12fb00b148f76ec0dbf0834c9cc5fd850a701303a7"
+  },
+  {
+    "id": "multi-shape-pad",
+    "file": "legacy/multi-shape-pad.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "87813435f3708d9c7b38b443c62db6d4b3e76265a2591182cdbac01e30aff55c"
+  },
+  {
+    "id": "noncoaxial-layer-pad",
+    "file": "legacy/noncoaxial-layer-pad.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "f69e9c4a8f4de291aeed64eda78429b1b55b79ca3fca5eb19ad55b2ac2c78649"
+  },
+  {
+    "id": "unmapped-pad-layer",
+    "file": "legacy/unmapped-pad-layer.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "bdf0a463737d5cecc166590ee35dec1c0010e4a095b85b39c63ba5e427f4c150"
+  },
+  {
+    "id": "hole-polygon-pad",
+    "file": "legacy/hole-polygon-pad.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "3622dd85a49fe435fb68a0f98a78697874ace67f8c14ce3ad1a9890457f0ec8e"
+  },
+  {
+    "id": "thermal-holed-shape",
+    "file": "legacy/thermal-holed-shape.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "8938fa980423680fe98dbe194501056d0a61f759f1a341078d3eaa8de7504070"
+  },
+  {
+    "id": "curve-polygon-pad",
+    "file": "legacy/curve-polygon-pad.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "a000c13be7541df51821dd2f7920fdad316147c1787682d46860da32e8f9ac57"
+  },
+  {
+    "id": "elliptic-pad-corners",
+    "file": "legacy/elliptic-pad-corners.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "39b9e0f490ee7ce9d9698d579401f79c000ed2ee7cda5be25e849ccf07c16f44"
+  },
+  {
+    "id": "asymmetric-pad-corners",
+    "file": "legacy/asymmetric-pad-corners.dfoo",
+    "footprint": true,
+    "role": "PadShape/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "制造轮廓、负片或层姿态表达需独立验证",
+    "explicitFixtureFields": [
+      "FootprintLine[line].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "67ed15a22369ae023b5d7e830f064facd8e1df658a0b5ab59ca3d7549e4a3c39"
+  },
+  {
+    "id": "multi-drill",
+    "file": "legacy/multi-drill.dfoo",
+    "footprint": true,
+    "role": "Drill",
+    "clause": "4001.23 §4.2.2.4",
+    "limitation": "多孔或一般圆角切角制造孔尚无目标证据",
+    "explicitFixtureFields": [
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "4fc534cdcfe72a950c2bc6a29d2e379bce1d6a201cda7ae1ab1818b030d7cef8"
+  },
+  {
+    "id": "Elliptic-hole",
+    "file": "legacy/Elliptic-hole.dfoo",
+    "footprint": true,
+    "role": "Drill",
+    "clause": "4001.23 §4.2.2.4",
+    "limitation": "多孔或一般圆角切角制造孔尚无目标证据",
+    "explicitFixtureFields": [
+      "Rectangle[hole].Rotation",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "c35051e38fdc7f17f0b3f714f0188dfa4eae2f30bc47da47f6f0bc02c77ce14e"
+  },
+  {
+    "id": "LineSgement-hole",
+    "file": "legacy/LineSgement-hole.dfoo",
+    "footprint": true,
+    "role": "Drill",
+    "clause": "4001.23 §4.2.2.4",
+    "limitation": "多孔或一般圆角切角制造孔尚无目标证据",
+    "explicitFixtureFields": [
+      "Rectangle[hole].Rotation",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "b1dfb6dbe5f77b5f7e42a37520bb76b27655830cddce835f1cfe3adb18c5071f"
+  },
+  {
+    "id": "mechanical-stack",
+    "file": "legacy/mechanical-stack.dfoo",
+    "footprint": true,
+    "role": "PadStack/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "全栈无正铜的制造表达尚无目标证据",
+    "explicitFixtureFields": [
+      "Footprint[fp].Purpose",
+      "PadStack.LayerPadShape: 声明空角色层，保留无正铜且满足至少一个层声明"
+    ],
+    "sourceSha256": "e693c2c0f86dd76f5f7249284949eea65116a4a4f7137641be03d65fdb46874f"
+  },
+  {
+    "id": "negative-stack",
+    "file": "legacy/negative-stack.dfoo",
+    "footprint": true,
+    "role": "PadStack/LayerPadShape",
+    "clause": "4001.23 §4.2.2",
+    "limitation": "全栈无正铜的制造表达尚无目标证据",
+    "explicitFixtureFields": [
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "cb1008e9967f63771342e93d47608fa03521be95f00e12124601b4824b53c083"
+  },
+  {
+    "id": "Fill-unmapped-layer",
+    "file": "legacy/Fill-unmapped-layer.dfoo",
+    "footprint": true,
+    "role": "FootprintRegion.Layer",
+    "clause": "4001.23 §4.1.2.6",
+    "limitation": "缺少对应目标区域层映射",
+    "explicitFixtureFields": [
+      "Rectangle[outer].Rotation",
+      "FootprintRegion[region].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "4abe5054d3f6153bcd8c220cb6914a5dc731e7c74f24a3e3432f844611e03a82"
+  },
+  {
+    "id": "Keepout-unmapped-layer",
+    "file": "legacy/Keepout-unmapped-layer.dfoo",
+    "footprint": true,
+    "role": "FootprintRegion.Layer",
+    "clause": "4001.23 §4.1.2.6",
+    "limitation": "缺少对应目标区域层映射",
+    "explicitFixtureFields": [
+      "Rectangle[outer].Rotation",
+      "FootprintRegion[region].Depth",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "82aaa5d1647f338a2e4c5581a9f677d286780f8492a4a3daf4766342d8d6e96b"
+  },
+  {
+    "id": "image-Mirror",
+    "file": "legacy/image-Mirror.dfoo",
+    "footprint": true,
+    "role": "FootprintImage",
+    "clause": "4001.23 §4.1.2.7",
+    "limitation": "图片拟合、镜像与Board变换约定未闭合",
+    "explicitFixtureFields": [
+      "测试标识符一致重命名: img/~1 → _strict_id5",
+      "测试标识符一致重命名: img/~1 → _strict_id5",
+      "Rectangle[board].Rotation",
+      "Rectangle[outer].Rotation",
+      "Rectangle[hole1].Rotation",
+      "Rectangle[hole2].Rotation",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "c50acd2c31d69acaca27c35bf33803172d854cdd0e3234f96a9181d438c8cfea"
+  },
+  {
+    "id": "image-KeepRatio",
+    "file": "legacy/image-KeepRatio.dfoo",
+    "footprint": true,
+    "role": "FootprintImage",
+    "clause": "4001.23 §4.1.2.7",
+    "limitation": "图片拟合、镜像与Board变换约定未闭合",
+    "explicitFixtureFields": [
+      "测试标识符一致重命名: img/~1 → _strict_id5",
+      "测试标识符一致重命名: img/~1 → _strict_id5",
+      "Rectangle[board].Rotation",
+      "Rectangle[outer].Rotation",
+      "Rectangle[hole1].Rotation",
+      "Rectangle[hole2].Rotation",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "df4a747c858886c0005a60871f0536c4c8a59c28e8367069e3753e2142f6f51c"
+  },
+  {
+    "id": "image-board-transform",
+    "file": "legacy/image-board-transform.dfoo",
+    "footprint": true,
+    "role": "FootprintImage",
+    "clause": "4001.23 §4.1.2.7",
+    "limitation": "图片拟合、镜像与Board变换约定未闭合",
+    "explicitFixtureFields": [
+      "测试标识符一致重命名: img/~1 → _strict_id5",
+      "测试标识符一致重命名: img/~1 → _strict_id5",
+      "Rectangle[outer].Rotation",
+      "Rectangle[hole1].Rotation",
+      "Rectangle[hole2].Rotation",
+      "Footprint[fp].Purpose"
+    ],
+    "sourceSha256": "516dffb7a78baff5972a5f4ffcfde223454175015ce3ed4ba8e8f0e52ff3e170"
+  }
+]

@@ -1,4 +1,5 @@
 #include "disa_converter/converter.hpp"
+#include "disa_converter/sexpr.hpp"
 #include "disa_converter/disa.hpp"
 
 #include <algorithm>
@@ -43,6 +44,17 @@ void refused(const std::string& xml, std::string_view code = "TARGET_SEMANTICS_U
   }), "应保留明确的源错误或目标表达缺口诊断");
 }
 void single_line() {
+  const auto native_only = [](const std::string& content) {
+    auto document = parse_s_expr_document(content);
+    for (auto& symbol : document.expressions.front().items) {
+      if (!symbol.is_list() || symbol.items.empty() || symbol.items.front().value != "symbol") continue;
+      symbol.items.erase(std::remove_if(symbol.items.begin(), symbol.items.end(), [](const auto& item) {
+        return item.is_list() && item.items.size() >= 3 && item.items[0].value == "property" &&
+            item.items[1].value.find("DISA.Semantics/") == 0;
+      }), symbol.items.end());
+    }
+    return print_s_expr_document(document);
+  };
   const auto baseline = convert(source("0"));
   require(baseline.ok, "零行距基线应成功");
   for (const auto* spacing : {"0", ".25", "1", "2", "1e300"}) {
@@ -53,7 +65,7 @@ void single_line() {
             "兼容不能把源行距改写为零");
     const auto result = convert(xml);
     require(result.ok && result.artifacts.size() == 1, "单行行距不能阻断转换");
-    require(result.artifacts[0].content == baseline.artifacts[0].content,
+    require(native_only(result.artifacts[0].content) == native_only(baseline.artifacts[0].content),
             "单行行距不得改变原生文字几何、属性或引脚");
   }
   require(convert(source("0", "FIRST&#10;SECOND")).ok, "已有零行距行为应保持");

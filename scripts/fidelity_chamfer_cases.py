@@ -1,7 +1,5 @@
 """倒角与微小层中心差的临时源、原生轮廓及篡改回归。"""
-import json
 import copy
-import subprocess
 from verify_pad_fields import children, one
 
 
@@ -112,11 +110,7 @@ def run_chamfer_cases(directory, convert, rejected_tree, cli):
         def missing_fragment(tree):
             tree.remove(children(tree, 'zone')[0])
         rejected_tree(output, source, missing_fragment)
-    source = directory / 'non-equivalent-round-corners.dfoo'
-    source.write_text(pad_source().replace('</Rectangle>', corner_fields('0.48', '0.48', ('Elliptic',) * 4) + '</Rectangle>', 1), encoding='utf-8')
-    target = directory / 'non-equivalent-round-corners.gftp'
-    result = subprocess.run([str(cli), 'convert', '--input', str(source), '--input-format', 'disa-xml-dfoo',
-                             '--output', str(target)], capture_output=True, text=True, encoding='utf-8')
-    document = json.loads(result.stdout)
-    assert result.returncode == 1 and not document['ok'] and not target.exists(), document
-    assert any(d['code'] == 'TARGET_SEMANTICS_UNCONFIRMED' for d in document['diagnostics']), document
+    source, output = make('general-round-corners', pad_source().replace(
+        '</Rectangle>', corner_fields('0.48', '0.48', ('Elliptic',) * 4) + '</Rectangle>', 1))
+    native = one(one(one(read_tree(output), 'gpadstack'), 'design_layer'), 'regularpad')[1]
+    assert native[0] == 'custom', '一般圆角必须保留完整轮廓，不能扩大5μm近似'

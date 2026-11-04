@@ -1,0 +1,660 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage" targetNamespace="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage" elementFormDefault="qualified">
+  <xs:simpleType name="BLOB">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="data:[\w-]+/[\w-]+(;base64)?,.*"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="RGBA">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[\da-fA-F]{8}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <!-- ==========Direction2D========== -->
+  <xs:complexType name="Direction2D">
+    <xs:sequence>
+      <xs:element name="X" type="xs:double"/>
+      <xs:element name="Y" type="xs:double"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- ==========EntRoot========== -->
+  <xs:complexType name="EntRoot">
+    <xs:sequence>
+      <xs:element name="ID" type="xs:ID"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- ==========Curve2D========== -->
+  <xs:complexType name="Curve2D">
+    <xs:complexContent>
+      <xs:extension base="EntRoot"/>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Position2D========== -->
+  <xs:complexType name="Position2D">
+    <xs:sequence>
+      <xs:element name="X" type="xs:double"/>
+      <xs:element name="Y" type="xs:double"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- ==========EllipticArc2D========== -->
+  <xs:complexType name="EllipticArc2D">
+    <xs:complexContent>
+      <xs:extension base="Curve2D">
+        <xs:sequence>
+          <xs:element name="AxisX" type="Direction2D"/>
+          <xs:element name="CenterPoint" type="Position2D"/>
+          <xs:element name="EndAngle">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="RadiusX">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="RadiusY">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="StartAngle">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========ZeroDomain========== -->
+  <xs:simpleType name="EnumToleranceType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="AngleTolerance"/>
+      <xs:enumeration value="OffsetTolerance"/>
+      <xs:enumeration value="IntersectionTolerance"/>
+      <xs:enumeration value="UserDefined"/>
+      <xs:enumeration value="DistanceTolerance"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="ZeroDomain">
+    <xs:sequence>
+      <xs:element name="IsZero" type="xs:boolean"/>
+      <xs:element name="LimitsValue" type="xs:double"/>
+      <xs:element name="ToleranceType" type="EnumToleranceType"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- ==========Loop2D========== -->
+  <xs:complexType name="Loop2D">
+    <xs:complexContent>
+      <xs:extension base="EntRoot"/>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Ellipse2D========== -->
+  <xs:complexType name="Ellipse2D">
+    <xs:complexContent>
+      <xs:extension base="Loop2D">
+        <xs:sequence>
+          <xs:element name="AxisX" type="Direction2D"/>
+          <xs:element name="CenterPoint" type="Position2D"/>
+          <xs:element name="RadiusX">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="RadiusY">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Arc2D========== -->
+  <xs:complexType name="Arc2D">
+    <xs:complexContent>
+      <xs:extension base="Curve2D">
+        <xs:sequence>
+          <xs:element name="CenterPoint" type="Position2D"/>
+          <xs:element name="EndAngle">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Radius">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="StartAngle">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Circle2D========== -->
+  <xs:complexType name="Circle2D">
+    <xs:complexContent>
+      <xs:extension base="Loop2D">
+        <xs:sequence>
+          <xs:element name="CenterPoint" type="Position2D"/>
+          <xs:element name="Radius">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========LineSegment2D========== -->
+  <xs:complexType name="LineSegment2D">
+    <xs:complexContent>
+      <xs:extension base="Curve2D">
+        <xs:sequence>
+          <xs:element name="EndPoint" type="Position2D"/>
+          <xs:element name="StartPoint" type="Position2D"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Vector2Dd========== -->
+  <xs:complexType name="Vector2Dd">
+    <xs:sequence>
+      <xs:element name="X" type="xs:double"/>
+      <xs:element name="Y" type="xs:double"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- ==========FontSubsetting========== -->
+  <xs:complexType name="FontSubsetting">
+    <xs:complexContent>
+      <xs:extension base="EntRoot">
+        <xs:sequence>
+          <xs:element name="FontDefinition" type="xs:IDREF"/>
+          <xs:element name="FontShape" minOccurs="1" maxOccurs="unbounded" type="xs:IDREF"/>
+          <xs:element name="Height">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Text" type="xs:string"/>
+          <xs:element name="Width">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Text2D========== -->
+  <xs:complexType name="Text2D">
+    <xs:complexContent>
+      <xs:extension base="EntRoot">
+        <xs:sequence>
+          <xs:element name="FontDefinition" type="xs:IDREF"/>
+          <xs:element name="FontSize">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="InvertedExpansion" minOccurs="0" maxOccurs="4" type="xs:double"/>
+          <xs:element name="Mirror" type="xs:boolean"/>
+          <xs:element name="OriginPoint" type="Position2D"/>
+          <xs:element name="Rotation" type="xs:double"/>
+          <xs:element name="Text" type="xs:string"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========FontDefinition========== -->
+  <xs:simpleType name="EnumTextAlign">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CenterRight"/>
+      <xs:enumeration value="TopLeft"/>
+      <xs:enumeration value="TopCenter"/>
+      <xs:enumeration value="BottomLeft"/>
+      <xs:enumeration value="TopRight"/>
+      <xs:enumeration value="BottomCenter"/>
+      <xs:enumeration value="BottomRight"/>
+      <xs:enumeration value="CenterLeft"/>
+      <xs:enumeration value="Center"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="FontDefinition">
+    <xs:complexContent>
+      <xs:extension base="EntRoot">
+        <xs:sequence>
+          <xs:element name="Align" type="EnumTextAlign"/>
+          <xs:element name="CharSpace" type="xs:double"/>
+          <xs:element name="FontFamily" type="xs:string"/>
+          <xs:element name="Italic" type="xs:boolean"/>
+          <xs:element name="LineSpace" type="xs:double"/>
+          <xs:element name="Overline" type="xs:boolean"/>
+          <xs:element name="Strikenout" type="xs:boolean"/>
+          <xs:element name="Underline" type="xs:boolean"/>
+          <xs:element name="Weight" type="xs:float"/>
+          <xs:element name="Width" minOccurs="0" maxOccurs="1" type="xs:float"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========SymbolBase========== -->
+  <xs:complexType name="SymbolBase">
+    <xs:complexContent>
+      <xs:extension base="EntRoot">
+        <xs:sequence>
+          <xs:element name="Depth" type="xs:double"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========SymbolText========== -->
+  <xs:complexType name="SymbolText">
+    <xs:complexContent>
+      <xs:extension base="SymbolBase">
+        <xs:sequence>
+          <xs:element name="FillColor" type="RGBA"/>
+          <xs:element name="Text" type="xs:IDREF"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========SymbolAttribute========== -->
+  <xs:complexType name="SymbolAttribute">
+    <xs:complexContent>
+      <xs:extension base="SymbolBase">
+        <xs:sequence>
+          <xs:element name="FillColor" type="RGBA"/>
+          <xs:element name="Key" type="xs:string"/>
+          <xs:element name="KeyVisible" type="xs:boolean"/>
+          <xs:element name="Text" type="xs:IDREF"/>
+          <xs:element name="Value" type="xs:string"/>
+          <xs:element name="ValueVisible" type="xs:boolean"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========SymbolShape========== -->
+  <xs:simpleType name="EnumLineStyle">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Phantom"/>
+      <xs:enumeration value="Dash"/>
+      <xs:enumeration value="Dot"/>
+      <xs:enumeration value="Solid"/>
+      <xs:enumeration value="DotDash"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="EnumFillStyle">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="None"/>
+      <xs:enumeration value="RightSlash"/>
+      <xs:enumeration value="Grid"/>
+      <xs:enumeration value="VerticalLine"/>
+      <xs:enumeration value="Solid"/>
+      <xs:enumeration value="DiagonalGrid"/>
+      <xs:enumeration value="TransverseLine"/>
+      <xs:enumeration value="LeftSlash"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="SymbolShape">
+    <xs:complexContent>
+      <xs:extension base="SymbolBase">
+        <xs:sequence>
+          <xs:element name="FillColor" type="RGBA"/>
+          <xs:element name="FillLineWidth">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="FillStyle" type="EnumFillStyle"/>
+          <xs:element name="FillVisible" type="xs:boolean"/>
+          <xs:element name="LineColor" type="RGBA"/>
+          <xs:element name="LineStyle" type="EnumLineStyle"/>
+          <xs:element name="LineVisible" type="xs:boolean"/>
+          <xs:element name="LineWidth">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Mirror" type="xs:boolean"/>
+          <xs:element name="Shape" type="xs:IDREF"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Pin========== -->
+  <xs:simpleType name="EnumElectricalType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="OpenEmitter"/>
+      <xs:enumeration value="Terminator"/>
+      <xs:enumeration value="Output"/>
+      <xs:enumeration value="Bidirectional"/>
+      <xs:enumeration value="Power"/>
+      <xs:enumeration value="Passive"/>
+      <xs:enumeration value="Undefined"/>
+      <xs:enumeration value="Ground"/>
+      <xs:enumeration value="OpenCollector"/>
+      <xs:enumeration value="ThreeState"/>
+      <xs:enumeration value="Input"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="EnumPinShape">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="ClockLow"/>
+      <xs:enumeration value="DotClock"/>
+      <xs:enumeration value="Dot"/>
+      <xs:enumeration value="Line"/>
+      <xs:enumeration value="InputLow"/>
+      <xs:enumeration value="Clock"/>
+      <xs:enumeration value="FallingEdgeClock"/>
+      <xs:enumeration value="OutputLow"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Pin">
+    <xs:complexContent>
+      <xs:extension base="SymbolBase">
+        <xs:sequence>
+          <xs:element name="Attribute" minOccurs="0" maxOccurs="unbounded" type="xs:IDREF"/>
+          <xs:element name="ElectricalType" type="EnumElectricalType"/>
+          <xs:element name="Location" type="Position2D"/>
+          <xs:element name="PinColor" type="RGBA"/>
+          <xs:element name="PinLength">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="PinName" type="xs:IDREF"/>
+          <xs:element name="PinNumber" type="xs:IDREF"/>
+          <xs:element name="PinShape" minOccurs="0" maxOccurs="1" type="EnumPinShape"/>
+          <xs:element name="PinVisible" type="xs:boolean"/>
+          <xs:element name="Rotation">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========SymbolAttachment========== -->
+  <xs:complexType name="SymbolAttachment">
+    <xs:complexContent>
+      <xs:extension base="SymbolBase">
+        <xs:sequence>
+          <xs:element name="Board" type="xs:IDREF"/>
+          <xs:element name="KeepRatio" type="xs:boolean"/>
+          <xs:element name="Mirror" type="xs:boolean"/>
+          <xs:element name="Source" type="BLOB"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========SubPart========== -->
+  <xs:complexType name="SubPart">
+    <xs:sequence>
+      <xs:element name="Mode" minOccurs="0" maxOccurs="1" type="xs:string"/>
+      <xs:element name="Name" type="xs:string"/>
+      <xs:element name="Shapes" minOccurs="0" maxOccurs="unbounded" type="xs:IDREF"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- ==========Symbol========== -->
+  <xs:simpleType name="EnumSymbolPurpose">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Drawing"/>
+      <xs:enumeration value="DifferentialPairs"/>
+      <xs:enumeration value="Component"/>
+      <xs:enumeration value="NoneElectric"/>
+      <xs:enumeration value="Netflag"/>
+      <xs:enumeration value="OffPageConnector"/>
+      <xs:enumeration value="Short"/>
+      <xs:enumeration value="Block"/>
+      <xs:enumeration value="Netport"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Symbol">
+    <xs:complexContent>
+      <xs:extension base="EntRoot">
+        <xs:sequence>
+          <xs:element name="IsHomogeneous" type="xs:boolean"/>
+          <xs:element name="Name" type="xs:string"/>
+          <xs:element name="Purpose" type="EnumSymbolPurpose"/>
+          <xs:element name="SubPart" minOccurs="1" maxOccurs="unbounded" type="SubPart"/>
+          <xs:element name="Tolerance" minOccurs="0" maxOccurs="unbounded" type="ZeroDomain"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Polycurve2D========== -->
+  <xs:complexType name="Polycurve2D">
+    <xs:complexContent>
+      <xs:extension base="Loop2D">
+        <xs:sequence>
+          <xs:element name="Curve" minOccurs="1" maxOccurs="unbounded" type="xs:IDREF"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========NGON========== -->
+  <xs:complexType name="NGON">
+    <xs:complexContent>
+      <xs:extension base="Loop2D">
+        <xs:sequence>
+          <xs:element name="CenterPoint" type="Position2D"/>
+          <xs:element name="IsCircumscribed" type="xs:boolean"/>
+          <xs:element name="Radius">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Rotation">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Sides">
+            <xs:simpleType>
+              <xs:restriction base="xs:integer">
+                <xs:minInclusive value="3"/>
+                <xs:maxInclusive value="100"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Stroke========== -->
+  <xs:complexType name="Stroke">
+    <xs:complexContent>
+      <xs:extension base="Loop2D">
+        <xs:sequence>
+          <xs:element name="Curve" type="xs:IDREF"/>
+          <xs:element name="Width" type="xs:double"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Rectangle========== -->
+  <xs:simpleType name="EnumChamferType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Elliptic"/>
+      <xs:enumeration value="LineSgement"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Rectangle">
+    <xs:complexContent>
+      <xs:extension base="Loop2D">
+        <xs:sequence>
+          <xs:element name="ChamferLL" minOccurs="0" maxOccurs="1" type="EnumChamferType"/>
+          <xs:element name="ChamferLR" minOccurs="0" maxOccurs="1" type="EnumChamferType"/>
+          <xs:element name="ChamferUL" minOccurs="0" maxOccurs="1" type="EnumChamferType"/>
+          <xs:element name="ChamferUR" minOccurs="0" maxOccurs="1" type="EnumChamferType"/>
+          <xs:element name="ChamferX" minOccurs="0" maxOccurs="1">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="ChamferY" minOccurs="0" maxOccurs="1">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Height">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Position" type="Position2D"/>
+          <xs:element name="Rotation">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="-6.283185307179586"/>
+                <xs:maxInclusive value="6.283185307179586"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="Width">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minInclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Face2D========== -->
+  <xs:complexType name="Face2D">
+    <xs:complexContent>
+      <xs:extension base="EntRoot"/>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Polygon2D========== -->
+  <xs:complexType name="Polygon2D">
+    <xs:complexContent>
+      <xs:extension base="Face2D">
+        <xs:sequence>
+          <xs:element name="Hole" minOccurs="0" maxOccurs="unbounded" type="xs:IDREF"/>
+          <xs:element name="Outline" type="xs:IDREF"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========Donut========== -->
+  <xs:complexType name="Donut">
+    <xs:complexContent>
+      <xs:extension base="Face2D">
+        <xs:sequence>
+          <xs:element name="CenterPoint" type="Position2D"/>
+          <xs:element name="InnerRadius">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+          <xs:element name="OuterRadius">
+            <xs:simpleType>
+              <xs:restriction base="xs:double">
+                <xs:minExclusive value="0"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========BezierCurve2D========== -->
+  <xs:complexType name="BezierCurve2D">
+    <xs:complexContent>
+      <xs:extension base="Curve2D">
+        <xs:sequence>
+          <xs:element name="ControlPoint" minOccurs="2" maxOccurs="unbounded" type="Position2D"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <!-- ==========root========== -->
+  <xs:complexType name="root">
+    <xs:choice maxOccurs="unbounded">
+      <xs:element name="Arc2D" type="Arc2D"/>
+      <xs:element name="BezierCurve2D" type="BezierCurve2D"/>
+      <xs:element name="Circle2D" type="Circle2D"/>
+      <xs:element name="Donut" type="Donut"/>
+      <xs:element name="Ellipse2D" type="Ellipse2D"/>
+      <xs:element name="EllipticArc2D" type="EllipticArc2D"/>
+      <xs:element name="FontDefinition" type="FontDefinition"/>
+      <xs:element name="FontSubsetting" type="FontSubsetting"/>
+      <xs:element name="LineSegment2D" type="LineSegment2D"/>
+      <xs:element name="NGON" type="NGON"/>
+      <xs:element name="Pin" type="Pin"/>
+      <xs:element name="Polycurve2D" type="Polycurve2D"/>
+      <xs:element name="Polygon2D" type="Polygon2D"/>
+      <xs:element name="Rectangle" type="Rectangle"/>
+      <xs:element name="Stroke" type="Stroke"/>
+      <xs:element name="Symbol" type="Symbol"/>
+      <xs:element name="SymbolAttachment" type="SymbolAttachment"/>
+      <xs:element name="SymbolAttribute" type="SymbolAttribute"/>
+      <xs:element name="SymbolShape" type="SymbolShape"/>
+      <xs:element name="SymbolText" type="SymbolText"/>
+      <xs:element name="Text2D" type="Text2D"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:element name="root" type="root"/>
+</xs:schema>

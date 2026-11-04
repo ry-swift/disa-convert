@@ -1,4 +1,4 @@
-"""残余合法功能必须明确阻断且不发布产物，不得归为非法源或悄悄降级。"""
+"""历史缺口回归：已实现能力必须成功回读，其余能力明确阻断且不发布产物。"""
 import importlib.util
 import json
 from pathlib import Path
@@ -11,8 +11,11 @@ sys.dont_write_bytecode = True
 from fidelity_manufacturing_cases import pad_source, region_source
 from fidelity_text_cases import footprint_attribute_source
 from fidelity_image_cases import image_source
+from verify_disa_semantics import verify
 
 REPO = Path(__file__).resolve().parent.parent
+SUPPORTED_CASES = {'noncoaxial-layer-pad', 'curve-polygon-pad',
+                   'elliptic-pad-corners', 'asymmetric-pad-corners', 'bezier-stroke'}
 
 
 def load(name):
@@ -95,11 +98,18 @@ def main():
             run = subprocess.run([str(cli), 'convert', '--input', str(src), '--output', str(out)], capture_output=True, encoding='utf-8')
             status = json.loads(run.stdout)
             codes = sorted({d['code'] for d in status['diagnostics'] if d['severity'] == 'blocking'})
-            assert run.returncode != 0 and not status['ok'] and not out.exists(), (name, status)
-            assert codes and not any(c.startswith('INVALID_') or c == 'MISSING_OBJECT_REFERENCE' for c in codes), (name, status)
-            rows.append(dict(case=name, blockingCodes=codes))
+            supported = name in SUPPORTED_CASES
+            if supported:
+                assert run.returncode == 0 and status['ok'] and out.is_file() and not codes, (name, status)
+                assert verify(out, [src])['ok'], name
+            else:
+                assert run.returncode != 0 and not status['ok'] and not out.exists(), (name, status)
+                assert codes and not any(c.startswith('INVALID_') or c == 'MISSING_OBJECT_REFERENCE' for c in codes), (name, status)
+            rows.append(dict(case=name, supported=supported, blockingCodes=codes))
     if len(sys.argv) > 2: Path(sys.argv[2]).write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(json.dumps(dict(legalBlocked=len(rows), artifactsPublished=0)))
+    supported = sum(row['supported'] for row in rows)
+    print(json.dumps(dict(legalSupported=supported, legalBlocked=len(rows) - supported,
+                         artifactsPublished=supported)))
 
 
 if __name__ == '__main__': main()

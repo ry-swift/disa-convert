@@ -31,7 +31,9 @@ def main():
             return process.returncode, json.loads(process.stdout)
 
         for payload, repeated in (('blob:missing', False), ('blob:missing', True),
-                                  ('data:image/png;base64,AA==', False)):
+                                  ('data:image/png;base64,AA==', False),
+                                  ('data:application/octet-stream;base64,AAECA/8=', False),
+                                  ('data:application/octet-stream;base64,AAEC\n A/8=', False)):
             raw = base.format(source=payload)
             if repeated:
                 raw = raw.replace('</Symbol>', '<SubPart><Name>2</Name><Shapes>a</Shapes></SubPart></Symbol>')
@@ -42,17 +44,17 @@ def main():
             assert all(d['severity'] == 'warning' and d['category'] == 'parser' and
                        '$.SymbolAttachment[0].Source[0]' in d['message'] and
                        '仅输出Board占位边框' in d['message'] and '无法恢复' in d['message'] for d in unresolved), result
-            assert any(d['code'] == 'GSYM_METADATA_NOT_EXPORTED' and 'Attachment=' in d['message']
+            assert any(d['code'] == 'GSYM_METADATA_PRESERVED' and 'Attachment=' in d['message']
                        for d in result['diagnostics']), result
             placeholders = [d for d in result['diagnostics'] if d['code'] == 'SYMBOL_ATTACHMENT_PLACEHOLDER']
             assert len(placeholders) == (2 if repeated else 1) and all(
                 d['severity'] == 'warning' and '仅输出Board占位边框' in d['message'] and
-                '附件载荷和布局元数据未写入GSYM' in d['message'] and '内容未渲染' in d['message']
+                '布局元数据由GSYM隐藏属性保留' in d['message'] and '内容未渲染' in d['message']
                 for d in placeholders), result
             original = read_tree(output)
             owner = children(original, 'symbol')[0]
-            assert {p[1] for p in children(owner, 'property')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
-            assert payload not in output.read_text(encoding='utf-8')
+            assert {p[1] for p in children(owner, 'property') if not p[1].startswith('DISA.Semantics/')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
+            assert next(p[2] for p in children(owner, 'property') if p[1].endswith('/SymbolAttachment/a/Source')) == payload
             for field in ('start', 'end'):
                 changed = copy.deepcopy(original)
                 unit = children(children(changed, 'symbol')[0], 'symbol')[0]
@@ -61,6 +63,15 @@ def main():
                 try: verify(output, [source])
                 except ValueError: pass
                 else: raise AssertionError('未检出附件占位框坐标/尺寸篡改')
+            for suffix in ('Source', 'Mirror', 'KeepRatio', 'Board', 'Board/Width', 'Target'):
+                changed = copy.deepcopy(original)
+                prop = next(p for p in children(children(changed, 'symbol')[0], 'property')
+                            if p[1] == 'DISA.Semantics/SymbolAttachment/a/' + suffix)
+                prop[2] += '-tampered'
+                output.write_text(expression(changed), encoding='utf-8')
+                try: verify(output, [source])
+                except ValueError: pass
+                else: raise AssertionError('未检出附件源内容/布局/归属篡改: ' + suffix)
             output.unlink()
 
         invalid = [(base.format(source=payload), code) for payload, code in (
@@ -124,8 +135,8 @@ def main():
             assert path.read_text(encoding='utf-8') == valid_blob
             assert sum(d['message'].startswith(path.name + ': ') and
                        '$.SymbolAttachment[0].Source[0]' in d['message'] for d in unresolved) == 1, result
-        assert 'blob:missing' not in output.read_text(encoding='utf-8')
-    print('附件blob/Data URL占位回读、逐源告警去重、六项几何篡改及十五项非法源写盘保护通过')
+        assert 'blob:missing' in output.read_text(encoding='utf-8')
+    print('附件blob/Data URL源信息与占位回读、逐源告警、源/布局/归属篡改及非法源写盘保护通过')
 
 
 if __name__ == '__main__':

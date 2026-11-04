@@ -1,6 +1,6 @@
 """从源几何独立核对焊盘全局轮廓；允许等价的栈锚点与局部角重基准。"""
 import math
-from verify_rectangle_geometry import rectangle_parameters
+from verify_pad_source import source_shape
 from verify_pad_layer_roles import merged_layer_roles
 from verify_legacy_pad_origin import pad_source_shape
 from verify_rounded_pad import compare_rounded
@@ -66,35 +66,6 @@ def straight_extent(reference, objects, depth=0, budget=None):
         raise ValueError("源Stroke不是共线组合")
     ordered = sorted(points, key=lambda p: (p[0] - start[0]) * axis[0] + (p[1] - start[1]) * axis[1])
     return ordered[0], ordered[-1]
-
-
-def source_shape(node, objects, approximate_regular_pad=False):
-    if node.tag == "Polygon2D":
-        from verify_polygon_pad import source_polygon
-        return "custom", source_polygon(node, objects), (0, 0), 0.0
-    if node.tag == "Circle2D":
-        diameter = float(node.findtext("Radius")) * 2
-        return "circle", (diameter, diameter), point(node, "CenterPoint"), 0.0
-    if node.tag == "Rectangle":
-        width, height, x, y, corners = rectangle_parameters(node)
-        angle = float(node.findtext("Rotation", "0"))
-        shift = rotate((width / 2, -height / 2), angle)
-        origin = point(node, "Position")
-        if x and y and any(corners):
-            if x == y and corners == ("LineSgement",) * 4:
-                return "chamferedrect", (width, height, x), (origin[0] + shift[0], origin[1] + shift[1]), angle
-            if x == y == min(width, height) / 2 and corners == ("Elliptic",) * 4:
-                return "circle" if width == height else "oval", (width, height), (origin[0] + shift[0], origin[1] + shift[1]), angle
-            if approximate_regular_pad and x == y and corners == ("Elliptic",) * 4:
-                return "rounded_rectangle", (width, height, x), (origin[0] + shift[0], origin[1] + shift[1]), angle
-            raise ValueError("独立回读尚未实现此原生倒角焊盘")
-        return "rectangle", (width, height), (origin[0] + shift[0], origin[1] + shift[1]), angle
-    if node.tag == "Stroke":
-        start, end = straight_extent(node.findtext("Curve", "").strip(), objects)
-        width = float(node.findtext("Width"))
-        length = math.dist(start, end)
-        return "oval", (length + width, width), ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2), math.atan2(end[1] - start[1], end[0] - start[0])
-    raise ValueError("独立回读尚未实现此焊盘几何: " + node.tag)
 
 
 def native_shape(node):
@@ -189,6 +160,9 @@ def contour_error(actual_kind, actual_size, actual_angle, source_kind, source_si
     return maximum
 
 def compare_shapes(actual, expected, target_at=(0, 0, 0), source_at=(0, 0, 0)):
+    if expected[0] == "stroke_custom":
+        from verify_polygon_pad import compare_stroke_polygon
+        return compare_stroke_polygon(actual, expected[1], target_at, source_at)
     if expected[0] == "legacy_rounded_rectangle":
         return compare_rounded(actual, expected, target_at, source_at)
     if expected[0] == "thermal_custom":
@@ -264,7 +238,7 @@ def layer_pairs(source_stack, native_stack, objects):
             else:
                 geometry = objects[(geometries[0].text or "").strip()]
                 expected = pad_source_shape(source_stack, geometry, objects, source_role == "RegularPad")
-            if expected[0] != "custom" and name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
+            if expected[0] not in ("custom", "stroke_custom") and name in ("TopPasteMaskLayer", "BottomPasteMaskLayer") and min(expected[1]) == 0:
                 empty_paste = True
                 continue
             expected_roles.add(target_role)

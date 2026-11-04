@@ -110,7 +110,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='disa-legacy-rounded-', dir='/tmp') as temporary:
         work = Path(temporary)
 
-        def run(name, root, rounded=None, rejected=None, options=(), outputs=1):
+        def run(name, root, rounded=None, rejected=None, options=(), outputs=1, legacy_warnings=None):
             source, output = work / (name + '.dfoo'), work / (name + '.gftp')
             source.write_text(ET.tostring(root, encoding='unicode'), encoding='utf-8')
             before = source.read_bytes()
@@ -142,7 +142,7 @@ def main():
                         assert len(entries) == 3 and all(s[0] == 'custom' for s in entries)
             for code in (SHAPE, APPROX):
                 warnings = [d for d in status['diagnostics'] if d['code'] == code]
-                assert len(warnings) == expected, (name, code, warnings)
+                assert len(warnings) == (expected if legacy_warnings is None else legacy_warnings), (name, code, warnings)
                 assert all(d['severity'] == 'warning' and 'stack-' in d['message'] for d in warnings)
             counts['passed'] += 1
             return source, Path(status['outputFiles'][0])
@@ -239,7 +239,7 @@ def main():
         root = fixture(single=True, percent=.25)
         for corner in ('ChamferUL', 'ChamferUR', 'ChamferLL', 'ChamferLR'):
             field(root.find('Rectangle'), corner, 'Elliptic')
-        run('explicit-rounded-outside-budget', root, rejected='TARGET_SEMANTICS_UNCONFIRMED')
+        run('explicit-rounded-outline', root, rounded=1, legacy_warnings=0)
         run('segment-budget', fixture(single=True), rejected='RESOURCE_LIMIT_EXCEEDED',
             options=('--max-curve-segments', '4'))
         run('negative-percent', fixture(single=True, percent=-1), rejected='INVALID_DISA_GEOMETRY')

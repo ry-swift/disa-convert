@@ -113,6 +113,9 @@ def main():
             ('unequal-radii', {'radius_y': 0.28}),
             ('one-sharp-corner', {'kinds': ('', 'Elliptic', 'Elliptic', 'Elliptic')}),
             ('mixed-corners', {'kinds': ('LineSgement', 'Elliptic', 'Elliptic', 'Elliptic')}),
+        ):
+            run(name, source(**edits), approximated=False)
+        for name, edits in (
             ('overlap', {'radius': 0.296}),
             ('negative', {'radius': -0.29}),
             ('nan-radius', {'radius': 'NaN'}),

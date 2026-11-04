@@ -3,6 +3,7 @@
 #include "disa_rectangle_geometry.hpp"
 #include "disa_face_geometry.hpp"
 #include "footprint_thermal_geometry.hpp"
+#include "footprint_pad_outline.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -89,7 +90,9 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
       if (!polygon->holes.empty()) return fail("多边形焊盘内洞尚无已验证的 GFTP 表达");
       std::size_t work = kGeometryMaxWork;
       if (curves.ngons.find(polygon->outline) == curves.ngons.end() && !is_linear_symbol_curve(polygon->outline, curves, work))
-        return fail("多边形焊盘首版仅支持直线边界");
+        return approximate_regular_pad ? std::optional<FootprintPadShapeIR>(
+            project_regular_pad_outline(shape.id, reference, records, curves)) :
+            fail("曲边负片焊盘尚无已验证的目标填充规则");
       auto face = sample_disa_face(reference, records, curves, curves.max_curve_segments, work);
       auto low = face.outline.front(), high = low;
       for (const auto point : face.outline) {
@@ -136,14 +139,21 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
           // 同框圆角矩形与长圆的支撑函数差在45度最大；5μm为用户选定工程容差。
           approximation_error = (std::min(r.width, r.height) / 2 - r.chamfer_x) * (std::sqrt(2.0) - 1);
           if (approximation_error > 0 && (!approximate_regular_pad ||
-              approximation_error > kPadApproximationTolerance))
-            return fail("此圆角焊盘不能精确归约，或形状近似误差超过0.005mm");
+              approximation_error > kPadApproximationTolerance)) {
+            if (approximate_regular_pad)
+              return project_regular_pad_outline(shape.id, reference, records, curves);
+            return fail("此孔或负片圆角不能精确归约为已取证的原生形状");
+          }
           native_shape = r.width == r.height ? "circle" : "oval";
           if (approximation_error > 0)
             diagnostics.push_back({"warning", "FOOTPRINT_PAD_APPROXIMATED",
                 "圆角矩形近似为原生" + native_shape + "，最大形状偏差约" +
                     std::to_string(approximation_error) + "mm；与放置量化合计不得超过0.005mm", path});
-        } else return fail("此倒角焊盘不能等价为已取证的原生切角或长圆形状");
+        } else {
+          if (approximate_regular_pad)
+            return project_regular_pad_outline(shape.id, reference, records, curves);
+          return fail("此孔或负片倒角不能等价为已取证的原生切角或长圆形状");
+        }
       }
       const auto corners = rectangle_corners(r.position, r.width, r.height, r.rotation);
       const auto quarter = std::round(r.rotation / half_pi);
@@ -166,7 +176,9 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     if (stroke == strokes.end()) return fail("焊盘面尚无已验证的 GFTP 原生形状映射");
     std::size_t work = kGeometryMaxWork;
     if (!is_linear_symbol_curve(stroke->second->curve, curves, work))
-      return fail("弯曲 Stroke 焊盘尚无原生等价形状");
+      return approximate_regular_pad ? std::optional<FootprintPadShapeIR>(
+          project_regular_pad_outline(shape.id, reference, records, curves)) :
+          fail("弯曲 Stroke 负片尚无已验证的原生形状");
     const auto points = sample_symbol_curve(stroke->second->curve, curves, curves.max_curve_segments, 0, &work);
     if (points.empty() || !std::isfinite(stroke->second->width) || stroke->second->width <= 0)
       return fail("Stroke 焊盘需要正笔画宽度与有效曲线");
@@ -183,7 +195,9 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     for (const auto point : points) {
       const Point2D delta{point.x - origin.x, point.y - origin.y};
       if (std::abs(delta.x * axis.y - delta.y * axis.x) > 1e-10)
-        return fail("非共线 Stroke 不能替换为原生 oval 焊盘");
+        return approximate_regular_pad ? std::optional<FootprintPadShapeIR>(
+            project_regular_pad_outline(shape.id, reference, records, curves)) :
+            fail("非共线 Stroke 负片不能替换为原生 oval 焊盘");
       const auto position = delta.x * axis.x + delta.y * axis.y;
       low = std::min(low, position);
       high = std::max(high, position);
@@ -192,6 +206,8 @@ std::optional<FootprintPadShapeIR> project_pad_shape(const DisaPadShapeRecord& s
     return FootprintPadShapeIR{{high - low + stroke->second->width, stroke->second->width},
         {origin.x + center * axis.x, origin.y + center * axis.y}, "oval", shape.id,
         std::atan2(axis.y, axis.x), 0, {}};
+  } catch (const GeometryUnsupported& error) {
+    diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", error.what(), path));
   } catch (const GeometryResourceLimit& error) {
     diagnostics.push_back(blocking("RESOURCE_LIMIT_EXCEEDED", error.what(), path));
   } catch (const GeometryPrecisionLimit& error) {

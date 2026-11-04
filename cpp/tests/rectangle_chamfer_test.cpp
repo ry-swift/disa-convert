@@ -55,11 +55,11 @@ void source_variants() {
       const auto nonzero = variant(source, kind, "0.29", "0.29");
       const auto result = convert(nonzero, footprint);
       const bool elliptic = std::string_view(kind) != "1" && std::string_view(kind) != "LineSgement";
-      if (footprint && elliptic) blocked(result, "TARGET_SEMANTICS_UNCONFIRMED");
-      else {
-        require(result.ok && result.artifacts.size() == 1, "有目标表达的倒角必须实际生成几何");
-        require(result.artifacts.front().content != baseline.artifacts.front().content, "活动倒角不得仍输出普通矩形");
-      }
+      require(result.ok && result.artifacts.size() == 1, "有目标表达的倒角必须实际生成几何");
+      require(result.artifacts.front().content != baseline.artifacts.front().content, "活动倒角不得仍输出普通矩形");
+      if (footprint && elliptic)
+        require(result.artifacts.front().content.find("(custom") != std::string::npos,
+                "一般圆角必须生成完整custom边界");
       const auto zero_source = variant(source, kind, "0", "0");
       const auto zero = convert(zero_source, footprint);
       require(zero.ok && zero.artifacts.size() == 1 &&

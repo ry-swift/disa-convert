@@ -3,8 +3,7 @@
 
 def structure_fields(node, boolean):
     fields = {}
-    if node.tag == 'Symbol' and (node.find('IsHomogeneous') is not None or
-                               any(p.find('Mode') is not None for p in node.findall('SubPart'))):
+    if node.tag == 'Symbol':
         if node.find('IsHomogeneous') is not None:
             fields['IsHomogeneous'] = ('string', boolean(node.findtext('IsHomogeneous', '').strip()))
         parts = node.findall('SubPart')

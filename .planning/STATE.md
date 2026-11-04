@@ -7,9 +7,11 @@ last_updated: "2026-11-03"
 
 # Project State
 
-Last activity: 2026-11-03 - Completed 261103-fux：Reference仅用首源原生属性并移除静态text；103/103 CTest及全部本地门禁通过，18源摘要不变；原有ZIP收尾时已不在原路径，Genesis待验，AOCI收尾见摘要。
+Last activity: 2026-11-03 - 261103-oie本地阶段完成：严格标准基线、一般Stroke、复杂常规焊盘和GSYM源信息保留；111/111 CTest通过，7154真实XML中6714生成并回读，零生成后回读失败。完整标准仍有61严格场景及Genesis证据待完成，AOCI待维护，未提交。
 
 ## Current Position
+
+- 2026-11-03：261103-oie按用户批准的保真优先方案完成本地阶段。393严格场景中332转换/回读通过、61已知未完成，211字段/45根声明/93合法枚举有执行见证；470个XSD反例和11个运行时安全反例通过。fresh Release/Werror、111/111 CTest、stdout/smoke、14DSYM/BUSPCI、48反馈XML及扫描/diff通过。去重7154真实XML中6714通过、433连接语义缺口、7非法源，生成后回读失败0；全部冻结输入摘要不变。GSYM恢复隐藏元数据和真实Target，但不承诺目标原生行为。Genesis/跨平台真机未验，AOCI入口不可用且未发起CAS/Recovery写入；未暂存/提交/推送。见quick/261103-oie-disa/261103-oie-SUMMARY.md。
 
 - 2026-11-03：完成261103-fux，业务提交09b7f49。按用户最新确认，Reference只保留首个源属性对应的父级原生字段，恢复源显隐，不裁剪原值；仅移除属性生成的text，同文SymbolText与引脚附加属性保持。每symbol一次SUBPART_REFERENCE_NATIVE明确其它部件独立值/布局/显隐未分别保留，Genesis显示与自动编号待验；DISA非法引用仍拒绝。fresh Release/Werror、103/103 CTest、schema/smoke、14DSYM+BUSPCI及扫描/diff通过；Python44转换/39篡改/4IO通过。A0924严格AST只删除A/B静态位号并恢复父显隐；另15产物字节不变，19源/资产摘要一致，含用户未跟踪cpp/disa-convert.zip。AOCI收尾见quick/261103-fux-reference-text/261103-fux-SUMMARY.md，未推送。
 
@@ -73,7 +75,7 @@ Last activity: 2026-11-03 - Completed 261103-fux：Reference仅用首源原生�
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
 - stdout: schemaVersion 2.0 JSON
-- Completeness: exit0表示当前已支持的原生目标投影成功；GSYM不生成内部语义属性，省略的源元数据按符号明确告警，不承诺全量无损。未表达的关键电气连接/制造语义仍阻断，Netflag/Netport不得降级；GFTP语义属性合同保持。尚有代码和目标表达缺口，不宣称任意DISA全面兼容
+- Completeness: exit0表示当前已支持的目标投影成功；GSYM/GFTP保存已承载源信息及真实Target，GSYM用隐藏property和GSYM_METADATA_PRESERVED说明行为边界。未表达的关键电气连接/制造语义仍阻断，Netflag/Netport不得降级。严格完整门禁还要求剩余能力、标准解释和Genesis证据闭合，不宣称任意DISA全面兼容
 - Budgets: 输入默认32MiB，--max-bytes贯通核心/XML；--max-curve-segments默认4096、范围1..1048576；Bezier每次采样8M工作量；总输出256MiB
 - Exit codes: 0/1/2/3
 
@@ -81,6 +83,7 @@ Last activity: 2026-11-03 - Completed 261103-fux：Reference仅用首源原生�
 
 | 任务 | 日期 | 状态 | 记录 |
 | --- | --- | --- | --- |
+| 261103-oie 严格标准基线与有依据能力补齐 | 2026-11-03 | 本地阶段完成：111/111、7154真实XML中6714回读；61严格场景及Genesis仍待完成；AOCI待维护，未提交 | [计划](./quick/261103-oie-disa/261103-oie-PLAN.md)、[摘要](./quick/261103-oie-disa/261103-oie-SUMMARY.md) |
 | 261029-cx5 继续处理661份 | 2026-10-29 | 6457/7082副本回读通过、原6421无回退；62/62及其他门禁通过；新增36、剩625；兼容/Genesis仍partial；AOCI待维护；未提交 | [计划](./quick/261029-cx5-661/261029-cx5-PLAN.md)、[摘要](./quick/261029-cx5-661/261029-cx5-SUMMARY.md) |
 | 261028-pk5 全量DISA保真推进 | 2026-10-29 | 6421/7082副本回读通过、原6381无回退；61/61及其他门禁通过；全量兼容/Genesis仍partial；AOCI待维护；未提交 | [计划](./quick/261028-pk5-disa/261028-pk5-PLAN.md)、[摘要](./quick/261028-pk5-disa/261028-pk5-SUMMARY.md) |
 | 261028-due 源校验、回读修复及全量复验 | 2026-10-28 | 门禁通过；兼容partial，原95仍有94未解；未提交 | [计划](./quick/261028-due-disa/261028-due-PLAN.md)、[摘要](./quick/261028-due-disa/261028-due-SUMMARY.md) |
@@ -134,7 +137,7 @@ Last activity: 2026-11-03 - Completed 261103-fux：Reference仅用首源原生�
 - 2026-10-14历史性能报告：`C:/Users/86177/AppData/Local/Temp/disa-perf-20261014-abc5f406/perf-final/report.json`，CLI SHA256 `221dcbb7bd5823ad67b77ad466b01bc94a200f97f9c7c822668de88f8e03c351`。4000独立栈、300椭圆的耗时/内存结论仅针对该程序及旧合同，不证明2026-10-27版本。Windows符号链接当时因权限1314跳过。
 - 历史语料验收记录：`C:/Users/86177/AppData/Local/Temp/disa-video-verified-8jc4h_kn/validation-report.json`，CLI SHA256 `6c495e5530c4836270407e76ebb4cbc11d1817a278fa456de1b2ae129a9d9107`；非本轮结果。
 
-- 输出没有完整源模型或源XML载荷；DISA.Semantics原生property合同现仅用于GFTP，外部编辑后需重建Target绑定。GSYM停止生成该内部属性，旧产物须从源XML重转；依赖旧GSYM元数据的消费方需要调整。148个目标格式样例只提供结构证据，Genesis界面和制造行为尚未验收。
+- 输出没有完整源XML载荷；GSYM/GFTP均保存已承载的源信息，外部编辑后需重建Target绑定。旧省略产物须从源XML重转。原生样例仅提供对应结构证据，Genesis界面、编辑和制造行为仍需实际验收。
 - 本轮必须原样执行14份DSYM/BUSPCI及扩展语料；规范保真门禁可能拒绝旧版有损成功样本，需保留精确诊断和源哈希，不能清洗源文件或沿用旧版全部成功声明。
 - Windows、UOS、银河麒麟不能用 macOS 开发证据代替真实目标机验证。
 - 历史规划资料只用于追溯，不得重新进入活动构建或发布路径。
@@ -143,4 +146,4 @@ Last activity: 2026-11-03 - Completed 261103-fux：Reference仅用首源原生�
 
 Drawing验证补充：2026-10-29已完成用户确认的静态导出范围，39份原始Drawing及两份真实图框回读通过，35份活动附件仍拒绝；合并Netflag后的64项CTest和其它规定门禁通过，159项冻结源码0漂移。详情见quick/261029-jpr-disa-symbol-purpose-drawing-gsym/261029-jpr-SUMMARY.md。保留Netflag记录及外部已暂存内容，本任务代理未stage/commit/push；原生模板与AOCI对齐未验证。
 
-Last activity: 2026-11-02 - 完成261102-r9v公共字段去重与空Reference；f5b0291，102/102 CTest及全部本地门禁通过，所有字号和上划线保持。Genesis/其它平台未验，AOCI待维护，未推送；见quick/261102-r9v-symbol-part-reference/261102-r9v-SUMMARY.md。
+Last activity: 2026-11-03 - 261103-oie本地阶段完成，源码/测试及真实语料证据见quick/261103-oie-disa/261103-oie-SUMMARY.md；完整标准门禁仍未通过，后续从严格报告的61项及Genesis取证继续，不重做已通过的本地验收。

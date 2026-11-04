@@ -146,6 +146,27 @@ void hole_rotation_quantization_keeps_the_total_error_budget() {
     return d.code == "TARGET_PRECISION_LIMIT";
   }), "非圆孔的角量化误差必须计入0.001mm总轮廓预算");
 }
+void noncoaxial_regular_copper_preserves_the_hole_frame() {
+  const auto target = exported(project(records({0.4, 0.6}, false, pi / 6)));
+  check_hole(target, 3, {0.4, 0.6});
+  const auto& at = child(child(target, "pad"), "at");
+  close(number(at, 3), 30, "非共轴栈须保留真实孔角度");
+  const auto angle = number(at, 3) * pi / 180;
+  const auto& copper = child(child(child(child(target, "gpadstack"), "design_layer"), "regularpad"), "custom");
+  std::size_t edges = 0;
+  for (const auto& item : copper.items) {
+    if (!item.is_list() || item.items.front().value != "gr_line") continue;
+    const auto& start = child(item, "start");
+    const auto x = number(start) / 1000000, y = -number(start, 2) / 1000000;
+    const Point2D global{number(at) + std::cos(angle) * x - std::sin(angle) * y,
+                         -number(at, 2) + std::sin(angle) * x + std::cos(angle) * y};
+    const bool corner = (std::abs(global.x - 1) < 0.001 || std::abs(global.x - 5) < 0.001) &&
+                        (std::abs(global.y - 2.5) < 0.001 || std::abs(global.y - 5.5) < 0.001);
+    require(corner, "铜轮廓必须保留源全局角点，不能跟随孔旋转");
+    ++edges;
+  }
+  require(edges == 4, "矩形铜面必须保留四条边");
+}
 void unsupported_hole_geometry_stays_blocked() {
   auto blocked = [](const DisaFootprintRecordSet& source, const std::string& label) {
     std::vector<FootprintDiagnostic> diagnostics;
@@ -160,8 +181,6 @@ void unsupported_hole_geometry_stays_blocked() {
   blocked(source, "一般圆角孔不能冒充直角矩形孔或长圆槽");
   source.rectangles.back().corners.fill(DisaRectangleCorner::LineSegment);
   blocked(source, "切角孔不能丢角后输出矩形孔");
-  source = records({0.4, 0.6}, false, pi / 6);
-  require(!export_gftp(project(source)).ok, "孔与铜真正非共轴时不能忽略孔旋转");
   source = records({0.4, 0.6});
   source.pad_stacks.front().drill->positions.push_back({1, 0});
   blocked(source, "多孔阵列仍须明确拒绝");
@@ -179,6 +198,7 @@ int main() {
     round_copper_does_not_constrain_hole_angle();
     fallback_pad_keeps_hole_shape_and_rotation();
     hole_rotation_quantization_keeps_the_total_error_budget();
+    noncoaxial_regular_copper_preserves_the_hole_frame();
     unsupported_hole_geometry_stays_blocked();
     return 0;
   } catch (const std::exception& error) {

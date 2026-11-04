@@ -144,13 +144,29 @@ def main():
             run('standard-' + key + value.strip(), root, normalized=False)
         for key, value in (('Position/X', 1.00001), ('Position/Y', -.50001), ('Rotation', .1)):
             root = fixture(); root.find('Rectangle/' + key).text = str(value)
-            run('copper-' + key.replace('/', '-'), root, normalized=False,
-                code='TARGET_SEMANTICS_UNCONFIRMED' if key == 'Rotation' else None)
+            centers = None
+            if key == 'Rotation':
+                # 源Position仍是左上角；不能因支持非共轴层而误套历史居中修复。
+                cx, cy = 1 + math.cos(.1) + .5 * math.sin(.1), -.5 + math.sin(.1) - .5 * math.cos(.1)
+                centers = {'1': (3 + cx, -4 - cy), '2': (8 - cy, -4 - cx), '3': (13 - cx, -4 + cy)}
+            _, changed = run('copper-' + key.replace('/', '-'), root, centers, normalized=False)
+            if key == 'Rotation':
+                native = read_tree(changed)
+                assert abs(float(one(children(native, 'pad')[0], 'at')[3]) - .1 * 180 / math.pi) < .000051
+                mask = next(n for n in children(one(native, 'gpadstack'), 'mask_layer')
+                            if one(n, 'type')[1] == 'mask_solder_top')
+                assert len(children(one(mask, 'custom'), 'gr_line')) == 4
         for key, value in (('Width', 2.20001), ('Height', 1.20001),
                            ('Position/X', .80001), ('Position/Y', -.70001), ('Rotation', .1)):
             root = fixture(); root.findall('Rectangle')[1].find(key).text = str(value)
-            run('mask-' + key.replace('/', '-'), root, normalized=False,
-                code='TARGET_SEMANTICS_UNCONFIRMED' if key == 'Rotation' else None)
+            centers = {'1': (5, -3), '2': (9, -6), '3': (11, -5)} if key == 'Rotation' else None
+            _, changed = run('mask-' + key.replace('/', '-'), root, centers, normalized=False)
+            if key == 'Rotation':
+                native = read_tree(changed)
+                assert float(one(children(native, 'pad')[0], 'at')[3]) == 0
+                mask = next(n for n in children(one(native, 'gpadstack'), 'mask_layer')
+                            if one(n, 'type')[1] == 'mask_solder_top')
+                assert len(children(one(mask, 'custom'), 'gr_line')) == 4
         for delta in (0, -.1):
             run('nonpositive-expansion-' + str(delta), fixture(delta=delta), normalized=False)
         for index in (0, 1):

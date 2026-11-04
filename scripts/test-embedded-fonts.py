@@ -86,7 +86,9 @@ def main():
                 else: raise AssertionError('未检出字形篡改: ' + key)
             variants = [source(fp, expansion=(0, 0, 0, 0)).replace('<Width>1.5</Width>', '<Width>1</Width>'),
                         source(fp, extra=True).replace('<X>1.2</X>', '<X>.7</X>'),
-                        source(fp).replace('<Shapes>g</Shapes>', '<Shapes>g</Shapes><Shapes>g</Shapes>')]
+                        source(fp).replace('<Shapes>g</Shapes>', '<Shapes>g</Shapes><Shapes>g</Shapes>'),
+                        source(fp, face='stroke').replace('<Curve>l</Curve>', '<Curve>c</Curve>').replace('</root>',
+                         '<Arc2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius><StartAngle>0</StartAngle><EndAngle>4</EndAngle></Arc2D></root>')]
             if not fp:
                 variants += [source().replace('224466FF', '22446600'),
                              source().replace('</SubPart>', '</SubPart><SubPart><Name>2</Name><Shapes>g</Shapes></SubPart>')]
@@ -115,9 +117,7 @@ def main():
                         (source(fp).replace('<Mirror>false</Mirror>', '<Mirror>false</Mirror><InvertedExpansion>-.1</InvertedExpansion>'), (), 'INVALID_DISA_CARDINALITY'),
                         (unmatched, (), 'TARGET_SEMANTICS_UNCONFIRMED'),
                         (source(fp, expansion=(-10, -10, -10, -10)), (), 'TARGET_SEMANTICS_UNCONFIRMED'),
-                        (source(fp, face='donut'), ('--max-curve-segments', '1'), 'RESOURCE_LIMIT_EXCEEDED'),
-                        (source(fp, face='stroke').replace('<Curve>l</Curve>', '<Curve>c</Curve>').replace('</root>',
-                         '<Arc2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius><StartAngle>0</StartAngle><EndAngle>4</EndAngle></Arc2D></root>'), (), 'TARGET_SEMANTICS_UNCONFIRMED')]
+                        (source(fp, face='donut'), ('--max-curve-segments', '1'), 'RESOURCE_LIMIT_EXCEEDED')]
             for raw, options, code in failures:
                 run, status, src, out = convert(raw, fp, options)
                 assert run.returncode != 0 and not status['ok'] and not out.exists(), status

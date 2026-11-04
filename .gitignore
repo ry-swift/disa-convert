@@ -107,6 +107,7 @@ docs/*
 !docs/实际语料兼容与交付.md
 !docs/DISA标准覆盖与缺口.md
 !docs/DISA逐字段覆盖清单.md
+!docs/DISA符合性验收.md
 
 # GSD 交付证据准入；其它 .planning 草稿继续忽略。
 !.planning/

@@ -153,8 +153,10 @@ def verify_glyph_group(targets, source, objects, uses=1):
             outer, hole = donut_rings(face, error=error)
             holes = [hole]
         elif face.tag == 'Stroke':
-            from verify_stroke_face import stroke_rings
-            outer, holes = stroke_rings(face, objects, error)
+            from verify_stroke_face import stroke_faces
+            faces.extend((transform(outer), [transform(h) for h in holes])
+                         for outer, holes in stroke_faces(face, objects, error))
+            continue
         else:
             raise ValueError('字形引用不是Face2D')
         faces.append((transform(outer), [transform(h) for h in holes]))

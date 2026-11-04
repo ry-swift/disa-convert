@@ -91,14 +91,8 @@ void semantic_output_is_bounded_before_ast_expansion() {
     request.input_name = kind == "Symbol" ? "large.dsym" : "large.dfoo";
     request.input_format = kind == "Symbol" ? "disa-xml-dsym" : "disa-xml-dfoo";
     const auto result = run_conversion(request, source);
-    if (kind == "Symbol") {
-      require(result.ok && result.artifacts.front().content.size() < 4096 &&
-          has_code(result, "GSYM_METADATA_NOT_EXPORTED"),
-          "GSYM不应展开长ID及重复容差，只输出一次省略告警");
-    } else {
-      require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
-              "GFTP长ID与重复容差仍须在分配巨量目标属性前拒绝");
-    }
+    require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
+            "长ID与重复容差须在分配巨量目标属性前拒绝");
   }
   const std::string circle =
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
@@ -150,14 +144,14 @@ void whitespace_identifiers_keep_each_reference_and_semantics() {
           node.items[1].value == key && node.items[2].value == value;
     });
   };
-  require(!property("DISA.Semantics/SymbolShape/sh1/Depth", "1") &&
-          !property("DISA.Semantics/SymbolShape/sh2/Depth", "2") &&
+  require(property("DISA.Semantics/SymbolShape/sh1/Depth", "1") &&
+          property("DISA.Semantics/SymbolShape/sh2/Depth", "2") &&
           std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& diagnostic) {
-            return diagnostic.code == "GSYM_METADATA_NOT_EXPORTED" &&
+            return diagnostic.code == "GSYM_METADATA_PRESERVED" &&
                 diagnostic.message.find("对象 s:") != std::string::npos &&
                 diagnostic.message.find("Depth=2") != std::string::npos;
           }) == 1,
-          "Depth不进入属性表且应按归一后的源根汇总一次");
+          "Depth须逐对象保留且按归一后的源根汇总一次");
 }
 
 void native_output_budget_without_metadata() {
@@ -171,6 +165,18 @@ void native_output_budget_without_metadata() {
   try { detail::consume_native_output_budget(root, remaining); }
   catch (const detail::GeometryResourceLimit&) { rejected = true; }
   require(rejected, "原生输出预算须跨符号累计");
+
+  auto target = root;
+  SemanticProperties metadata;
+  metadata.root_type = "Symbol"; metadata.root_id = "source";
+  SemanticObject object;
+  object.source_type = "Symbol"; object.source_id = "source"; object.depth = 1;
+  metadata.objects.push_back(std::move(object));
+  rejected = false;
+  try { detail::append_semantic_properties(target, metadata, {}, cost + 127); }
+  catch (const detail::GeometryResourceLimit&) { rejected = true; }
+  require(rejected && target.items.size() == root.items.size(),
+          "源信息必须使用跨根剩余预算，并在扩展AST前完整预检");
 
   SymbolLibraryIR library;
   library.symbols.emplace_back();

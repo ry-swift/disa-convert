@@ -9,6 +9,7 @@ struct DisaFaceGeometry {
   std::vector<std::vector<Point2D>> holes;
   bool approximated = false;
   bool seams_normalized = false;
+  bool point_contacts = false;  // 仅解析Stroke允许外环和内洞共享精确相切点。
 };
 
 DisaFaceGeometry sample_disa_face(const std::string& reference,

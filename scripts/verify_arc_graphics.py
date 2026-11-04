@@ -1,4 +1,4 @@
-"""独立核对符号圆弧及全部封装线的完整轨迹、方向和对象归属。"""
+"""独立核对全部符号图形与封装线的完整轨迹、方向和对象归属。"""
 import math
 from collections import Counter
 from verify_pad_fields import children, one, close, point
@@ -205,6 +205,17 @@ def _verify_symbol_graphic(target, reference, objects):
     if source.tag in NATURAL:
         _verify_natural_graphic(target, reference, source, objects)
         return
+    if target[0] == 'bezier':
+        actual = [tuple(float(v) for v in p[1:]) for p in children(one(target, 'pts'), 'xy')]
+        expected = [tuple(float(p.findtext(axis, '0')) for axis in ('X', 'Y'))
+                    for p in source.findall('ControlPoint')]
+        if source.tag != 'BezierCurve2D' or len(actual) != 4 or len(expected) != 4:
+            raise ValueError('原生Bezier必须对应源四控制点曲线')
+        # 同阶Bezier对控制点的凸组合不放大误差，逐点核对也能检出顺序和控制点篡改。
+        if any(len(a) != 2 or any(not math.isfinite(v) for v in a) or math.dist(a, b) > .0000011
+               for a, b in zip(actual, expected)):
+            raise ValueError('Bezier控制点坐标或顺序与源不一致')
+        return
     if target[0] == 'circle':
         if source.tag != 'Arc2D' or not exact_turn(float(source.findtext('StartAngle')),
                                                   float(source.findtext('EndAngle'))):
@@ -237,18 +248,14 @@ def _verify_symbol_graphic(target, reference, objects):
 
 def verify_symbol_arcs(target, parts, objects):
     from verify_semantic_properties import _hidden
-    from verify_compatibility import point_curve_center
     units = children(target, 'symbol')
     for index, part in enumerate(parts):
         shapes = [objects[(ref.text or '').strip()] for ref in part.findall('Shapes')]
         shapes = [source for source in shapes if source.tag == 'SymbolShape' and not _hidden(source)]
         for source in shapes:
             validate_source_curves((source.findtext('Shape') or '').strip(), objects)
-        active = [(source.findtext('Shape') or '').strip()
-                  if (_single_arc((source.findtext('Shape') or '').strip(), objects).tag in NATURAL or
-                      point_curve_center((source.findtext('Shape') or '').strip(), objects) is not None)
-                  else _geometry(source, objects) for source in shapes]
-        if not any(active) and not any(source.find("LineStyle") is not None for source in shapes):
+        active = [(source.findtext('Shape') or '').strip() for source in shapes]
+        if not active:
             continue
         selected = units if len(parts) == 1 else units[index:index + 1]
         native = [item for unit in selected for item in unit if isinstance(item, list) and item and item[0] in GRAPHICS]

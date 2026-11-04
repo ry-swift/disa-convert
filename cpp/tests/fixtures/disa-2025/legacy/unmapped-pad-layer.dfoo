@@ -1,0 +1,12 @@
+<root xmlns="http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage">
+  <Rectangle><ID>r</ID><Height>1</Height><Position><X>-1</X><Y>0.5</Y></Position><Rotation>0</Rotation><Width>2</Width></Rectangle>
+  <PadShape><ID>shape</ID><Shape>r</Shape></PadShape>
+  <PadStack><ID>stack</ID><LayerPadShape><Layer>MidLayer16</Layer><RegularPad>shape</RegularPad></LayerPadShape>
+  <Name>top-only</Name><PadStackType>SMDPad</PadStackType>
+    </PadStack>
+  <Pad><ID>p</ID><Location><X>3</X><Y>4</Y></Location><PadNumber>1</PadNumber><PadStack>stack</PadStack><Rotation>0</Rotation></Pad>
+  <LineSegment2D><ID>l</ID><EndPoint><X>2</X><Y>0</Y></EndPoint><StartPoint><X>0</X><Y>0</Y></StartPoint></LineSegment2D>
+  <Polycurve2D><ID>curve</ID><Curve>l</Curve></Polycurve2D>
+  <FootprintLine><ID>line</ID><Depth>0</Depth><Layer>TopSilkscreenLayer</Layer><LineWidth>0.1</LineWidth><Shape>curve</Shape></FootprintLine>
+  <Footprint><ID>fp</ID><Name>standard-smd</Name><Pad>p</Pad><Purpose>Component</Purpose><Shapes>line</Shapes></Footprint>
+</root>
