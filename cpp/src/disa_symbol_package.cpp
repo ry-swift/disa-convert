@@ -42,7 +42,7 @@ std::string gsym_electrical_type(std::string_view disa) {
   if (disa == "Passive") return "passive";
   if (disa == "OpenCollector") return "open_collector";
   if (disa == "OpenEmitter") return "open_emitter";
-  if (disa == "Power") return "power_in";
+  if (disa == "Power" || disa == "Ground") return "power_in";
   return "unspecified";
 }
 std::string gsym_pin_graphic_style(std::string_view shape) {

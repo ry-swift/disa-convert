@@ -10,7 +10,8 @@ from verify_text_styles import verify_symbol_font_thickness, verify_footprint_te
 def verify_pin_types(source_pins, target_pins, objects):
     electrical = {"Input": "input", "Output": "output", "Bidirectional": "bidirectional",
                   "ThreeState": "tri_state", "Passive": "passive", "Undefined": "unspecified",
-                  "Power": "power_in", "OpenCollector": "open_collector", "OpenEmitter": "open_emitter"}
+                  "Power": "power_in", "Ground": "power_in",
+                  "OpenCollector": "open_collector", "OpenEmitter": "open_emitter"}
     def source_key(pin):
         expected = electrical.get(pin.findtext("ElectricalType"))
         if expected is None:

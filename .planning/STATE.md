@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-11-03"
+last_updated: "2026-12-02"
 ---
 
 # Project State
 
-Last activity: 2026-11-03 - 261103-oie本地阶段完成：严格标准基线、一般Stroke、复杂常规焊盘和GSYM源信息保留；111/111 CTest通过，7154真实XML中6714生成并回读，零生成后回读失败。完整标准仍有61严格场景及Genesis证据待完成，AOCI待维护，未提交。
+Last activity: 2026-12-02 - 261202-j16普通元件可见Ground兼容导出，GPU123原件及独立回读通过，Genesis接网与ERC待验。
 
 ## Current Position
 
@@ -93,6 +93,7 @@ Last activity: 2026-11-03 - 261103-oie本地阶段完成：严格标准基线、
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261202-j16 | 普通元件的可见Ground兼容为power_in并保留源引脚类型 | 2026-12-02 | 本地交付 | GPU123原件与三类篡改验证、14 DSYM/BUSPCI通过；Genesis和AOCI状态见摘要 | [261202-j16-ground-pin-compatibility](./quick/261202-j16-ground-pin-compatibility/) |
 | 261103-fux | Reference仅保留首源原生属性并移除静态text | 2026-11-03 | 09b7f49 | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及19源/资产摘要通过；Genesis待验，AOCI见摘要 | [261103-fux-reference-text](./quick/261103-fux-reference-text/) |
 | 261103-eo4 | 按DISA源语义保留多部件Reference并明确静态告警 | 2026-11-03 | 9e37c3f | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及18源摘要通过；Genesis待验，AOCI见摘要 | [261103-eo4-disa-reference](./quick/261103-eo4-disa-reference/) |
 | 261102-sgd | 恢复历史电位器圆角并复验SIP9 | 2026-11-03 | 外部4d4c08e；本任务未提交 | 103/103及全部本地门禁通过；电位器误差0.000771mm，SIP9字节不变，18源摘要不变；Genesis/AOCI待验 | [261102-sgd-sip9](./quick/261102-sgd-sip9/) |

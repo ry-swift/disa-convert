@@ -4,6 +4,7 @@
 #include "disa_geometry.hpp"
 #include "disa_symbol_defaults.hpp"
 
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -64,8 +65,24 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   }
   for (const auto& symbol : package.symbols) {
     std::unordered_set<std::string> pins;
+    bool uses_ground = false;
     for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes)
-      if (maps.pins.find(ref) != maps.pins.end()) pins.insert(ref);
+      if (const auto pin = maps.pins.find(ref); pin != maps.pins.end()) {
+        pins.insert(ref);
+        uses_ground = uses_ground || pin->second->electrical_type == "Ground";
+      }
+    if (symbol.subparts.empty())
+      uses_ground = std::any_of(package.pins.begin(), package.pins.end(),
+                                [](const auto& pin) { return pin.electrical_type == "Ground"; });
+    if (uses_ground) {
+      const auto path = "$.Symbol." + symbol.id;
+      if (symbol.purpose.empty() || symbol.purpose == "Component")
+        package.diagnostics.push_back({"warning", "GSYM_GROUND_MAPPED_TO_POWER_IN",
+            "可见 Ground 引脚按 power_in 输出，原类型由隐藏属性保留，Genesis 接网和 ERC 待验", path});
+      else
+        package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
+            "特殊用途符号的 Ground 引脚无已证实映射", path));
+    }
     std::unordered_set<std::string> pin_attributes;
     for (const auto& id : pins) {
       pin_attributes.insert(maps.pins.at(id)->name_attribute_id);

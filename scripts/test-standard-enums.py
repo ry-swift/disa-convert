@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 from verify_disa_semantics import verify
 
 REPO = Path(__file__).resolve().parent.parent
-GAPS = {'EnumElectricalType': {'Ground', 'Terminator'},
+GAPS = {'EnumElectricalType': {'Terminator'},
         'EnumSymbolPurpose': {'DifferentialPairs', 'OffPageConnector', 'Short', 'Block', 'Netflag', 'Netport'}}
 
 
@@ -121,6 +121,9 @@ def main():
                     assert any(d['code'] == code for d in status['diagnostics']), (enum, value, status)
                 else:
                     assert run.returncode == 0 and status['ok'] and verify(output, [source])['ok'], (enum, value, status)
+                    if value == 'Ground':
+                        assert sum(d['severity'] == 'warning' and d['code'] == 'GSYM_GROUND_MAPPED_TO_POWER_IN'
+                                   for d in status['diagnostics']) == 1, status
                 results.append({'enum': enum, 'value': value, 'status': '非法源拒绝' if invalid else '未完成且明确阻断' if unsupported else '生成并独立回读通过'})
     if args.report: args.report.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({key: sum(r['status'] == key for r in results) for key in {r['status'] for r in results}}, ensure_ascii=False))

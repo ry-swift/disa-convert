@@ -26,14 +26,14 @@ std::string pin_fields(const std::string& changed = {}, const std::string& value
   }
   return result;
 }
-std::string pin_source(const std::string& fields, bool referenced = true) {
+std::string pin_source(const std::string& fields, bool referenced = true, const std::string& purpose = {}) {
   return "<root xmlns=\"" + std::string(kDisaSymbolPackageXmlNamespace) + "\">"
       "<SymbolAttribute><ID>name</ID><Key>Pin Name</Key><Value>P</Value></SymbolAttribute>"
       "<SymbolAttribute><ID>number</ID><Key>Pin Number</Key><Value>1</Value></SymbolAttribute>"
       "<Pin><ID>p</ID><PinName>name</PinName><PinNumber>number</PinNumber>" + fields + "</Pin>"
       "<Circle2D><ID>c</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint><Radius>1</Radius></Circle2D>"
       "<SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>"
-      "<Symbol><ID>s</ID><Name>pin-constraints</Name><SubPart><Name>1</Name><Shapes>" +
+      "<Symbol><ID>s</ID><Name>pin-constraints</Name>" + purpose + "<SubPart><Name>1</Name><Shapes>" +
       (referenced ? "p" : "sh") + "</Shapes></SubPart></Symbol></root>";
 }
 CliResult convert(const std::string& source) {
@@ -148,9 +148,30 @@ void valid_endpoints_and_unused_types() {
   for (const auto* type : {"Ground", "Terminator"}) {
     const auto source = pin_source(pin_fields("ElectricalType", type), false);
     const auto package = parse_disa_symbol_package_xml(source);
-    require(convert(source).ok && !has_blocking_disa_diagnostic(package) && package.pins.empty(),
+    const auto result = convert(source);
+    require(result.ok && !has_blocking_disa_diagnostic(package) && package.pins.empty(),
             "未引用合法类型只校验源合同，不要求目标映射");
+    require(std::none_of(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+      return d.code == "GSYM_GROUND_MAPPED_TO_POWER_IN";
+    }), "未引用的 Ground 不应产生转换告警");
     rejects(pin_fields("ElectricalType", type) + field("Rotation", "0"), "INVALID_DISA_CARDINALITY");
+  }
+}
+void ground_pin_scope() {
+  const auto visible_ground = pin_fields("ElectricalType", "Ground") + field("PinVisible", "true");
+  for (const auto& purpose : {std::string{}, field("Purpose", ""), field("Purpose", "Component")}) {
+    const auto result = convert(pin_source(visible_ground, true, purpose));
+    require(result.ok && result.artifacts.size() == 1, "普通元件的可见 Ground 必须可导出");
+    require(std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+      return d.severity == "warning" && d.code == "GSYM_GROUND_MAPPED_TO_POWER_IN";
+    }) == 1, "普通元件的 Ground 应产生一次兼容告警");
+  }
+  for (const auto& source : {pin_source(pin_fields("ElectricalType", "Ground") + field("PinVisible", "false")),
+                            pin_source(visible_ground, true, field("Purpose", "Drawing")),
+                            pin_source(pin_fields("ElectricalType", "Terminator"))}) {
+    const auto result = convert(source);
+    require(!result.ok && result.artifacts.empty() && has_blocking(result.diagnostics, "TARGET_SEMANTICS_UNCONFIRMED"),
+            "隐藏 Ground、特殊用途 Ground 和 Terminator 必须阻断");
   }
 }
 void rotation_limit_is_specific_to_pins() {
@@ -170,6 +191,7 @@ int main() {
     required_pin_fields();
     explicit_pin_bounds();
     valid_endpoints_and_unused_types();
+    ground_pin_scope();
     rotation_limit_is_specific_to_pins();
   } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

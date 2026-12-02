@@ -216,7 +216,7 @@ DisaSymbolPackage detail::parse_disa_symbol_package_document(DisaXmlDocument own
         object.type == "FontDefinition" && embedded_fonts.covers_font(object.node, active_texts);
     bool invalid = false;
     for (const auto& d : detail::validate_standard_object(*document, object.node, false, false, embedded)) {
-      // 未引用引脚只约束源合法性，Ground 等目标尚无映射的合法值无需投影。
+      // 未引用引脚只校验源合法性，无需目标映射。
       if (!is_active && d.code == "TARGET_SEMANTICS_UNCONFIRMED") continue;
       package.diagnostics.push_back({d.severity, d.code, d.message, d.path});
       invalid = invalid || d.severity == "blocking";

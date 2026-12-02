@@ -84,9 +84,9 @@ def self_test(cases):
     for case in cases:
         if case.expectation == 'pending' and not pending_patterns(case)[0]:
             raise AssertionError('未完成场景缺少独立原因合同: ' + case.identifier)
-    case = next(c for c in cases if c.identifier == 'enum/EnumElectricalType/Ground')
+    case = next(c for c in cases if c.identifier == 'enum/EnumElectricalType/Terminator')
     correct = {'code': 'TARGET_SEMANTICS_UNCONFIRMED',
-               'message': '对象 p: 引脚电气类型无已证实映射: Ground ($.Pin[0])'}
+               'message': '对象 p: 引脚电气类型无已证实映射: Terminator ($.Pin[0])'}
     unrelated = {'code': 'TARGET_SEMANTICS_UNCONFIRMED',
                  'message': '非中性字段尚无保真目标表达: Mirror ($.Text2D[0].Mirror[0])'}
     assert allowed_pending(case, [correct])

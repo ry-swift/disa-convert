@@ -27,7 +27,7 @@ RULES = {
     'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
     'Symbol': ('未完成', '保留原生符号、子件、业务属性和图形；源元数据以隐藏property保留并告警行为边界；Netflag/Netport及其它特殊连接用途仍阻断', 'test-standard-structure.py / test-gsym-metadata.py'),
     'SubPart': ('原生投影/属性保留', '保持单元顺序和图元归属；源名称、Mode和引用清单以property及Target保留，不承诺模式切换/互换', 'test-standard-structure.py'),
-    'Pin': ('未完成', '9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口', 'test-standard-enums.py / test-pin-name-readback.py'),
+    'Pin': ('未完成', '9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警', 'test-standard-enums.py / test-pin-name-readback.py'),
     'SymbolShape': ('未完成', '原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断', 'test-symbol-fill.py / test-standard-enums.py'),
     'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面，保留原文与颜色；源参数及Target保留，来源按源角色和原生节点独立核对', 'test-embedded-fonts.py / test-gsym-metadata.py'),
     'SymbolAttribute': ('未完成', '按角色投影并保存源键值/布局/归属；引脚名/编号只保留原生标签，内嵌字形退为默认字体并告警；键显示、重复键仍阻断', 'test-standard-structure.py / test-attribute-glyphs.py'),

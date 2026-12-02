@@ -9,7 +9,9 @@ from standard_schema import FIXTURES, parse_xml, schemas
 
 
 def classification(name):
-    if name in ('Ground', 'Terminator'):
+    if name == 'Ground':
+        return 'Pin.ElectricalType', '4001.22 §4.2.8', '可见Ground按power_in兼容，目标接网和ERC待验'
+    if name == 'Terminator':
         return 'Pin.ElectricalType', '4001.22 §4.2.8', '目标电气类型尚未证实'
     if name in ('Block', 'DifferentialPairs', 'Netflag', 'Netport', 'OffPageConnector', 'Short'):
         return 'Symbol.Purpose', '4001.22 §4.2.1', '目标原生用途与连接语义尚未证实'

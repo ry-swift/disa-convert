@@ -53,7 +53,8 @@ std::string text(const DisaXmlDocument& doc, std::size_t node) {
   return first == result.npos ? "" : result.substr(first, result.find_last_not_of(" \r\n\t") - first + 1);
 }
 bool has_values(const SemanticObject& object) {
-  return object.depth || object.fill_line_width || object.fill_style || object.pin_color || !object.tolerances.empty() ||
+  return object.depth || object.fill_line_width || object.fill_style || object.pin_color || object.ground_pin ||
+      !object.tolerances.empty() ||
       object.attribute_key || object.attribute_value || object.key_visible || object.value_visible ||
       object.pad_stack_type || object.drill || object.region || object.image_layer || object.purpose || object.attachment ||
       object.symbol_structure || !object.pin_attributes.empty() || !object.text_definition.empty() || !object.text_layout.empty();
@@ -167,6 +168,7 @@ std::unordered_map<std::string, SemanticProperties> collect_semantic_properties(
       object.depth = disa_xml_number(doc, node, "Depth");
       object.fill_line_width = disa_xml_number(doc, node, "FillLineWidth");
       object.pin_color = disa_xml_text(doc, node, "PinColor");
+      object.ground_pin = object.source_type == "Pin" && disa_xml_text(doc, node, "ElectricalType") == "Ground";
       object.tolerances = read_disa_tolerances(doc, node);
       if (object.source_type == "SymbolShape") {
         const auto style = disa_xml_text(doc, node, "FillStyle");
@@ -338,6 +340,7 @@ void append_semantic_properties(SExprNode& target, const SemanticProperties& pro
     if (object.fill_line_width) emit(base + "FillLineWidth", precise(*object.fill_line_width));
     if (object.fill_style) emit(base + "FillStyle", *object.fill_style);
     if (object.pin_color) emit(base + "PinColor", *object.pin_color);
+    if (object.ground_pin) emit(base + "ElectricalType", "Ground");
     if (object.footprint_attribute_color) emit(base + "FillColor", *object.footprint_attribute_color);
     if (object.purpose) emit(base + "Purpose", *object.purpose);
     if (object.attachment) emit_attachment_semantics(*object.attachment,

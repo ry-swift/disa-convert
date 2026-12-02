@@ -62,6 +62,7 @@ struct SemanticObject {
   std::optional<double> fill_line_width;
   std::optional<std::string> fill_style;
   std::optional<std::string> pin_color;
+  bool ground_pin = false;
   std::optional<std::string> footprint_attribute_color;
   std::vector<GeometryTolerance> tolerances;
   std::optional<std::string> attribute_key;

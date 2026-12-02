@@ -299,7 +299,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
   }
   if (!footprint && doc.nodes[node].name == "Pin") {
     const auto type = disa_xml_text(doc, node, "ElectricalType");
-    if (type == "Ground" || type == "Terminator")
+    if (type == "Terminator" || (type == "Ground" && !disa_xml_bool(doc, node, "PinVisible").value_or(true)))
       emit("TARGET_SEMANTICS_UNCONFIRMED", "引脚电气类型无已证实映射: " + *type, node);
   }
   if (footprint && doc.nodes[node].name == "PadStack") {

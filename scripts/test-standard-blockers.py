@@ -14,7 +14,7 @@ from fidelity_image_cases import image_source
 from verify_disa_semantics import verify
 
 REPO = Path(__file__).resolve().parent.parent
-SUPPORTED_CASES = {'noncoaxial-layer-pad', 'curve-polygon-pad',
+SUPPORTED_CASES = {'Ground', 'noncoaxial-layer-pad', 'curve-polygon-pad',
                    'elliptic-pad-corners', 'asymmetric-pad-corners', 'bezier-stroke'}
 
 
@@ -26,6 +26,7 @@ def load(name):
 
 def variants():
     enums = load('test-standard-enums')
+    yield 'Ground', *enums.specimen('EnumElectricalType', 'Ground')
     for enum, values in enums.GAPS.items():
         for value in sorted(values): yield value, *enums.specimen(enum, value)
     symbol = (REPO / 'cpp/tests/fixtures/standard-symbol.dsym').read_text(encoding='utf-8')

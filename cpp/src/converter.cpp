@@ -99,6 +99,7 @@ void report_preserved_symbol_metadata(const SymbolIR& symbol, std::string_view f
     count("FillLineWidth", object.fill_line_width.has_value());
     count("FillStyle", object.fill_style.has_value());
     count("PinColor", object.pin_color.has_value());
+    count("Pin.ElectricalType", object.ground_pin);
     count("Tolerance", object.tolerances.size() * 3);
     count("Attribute", object.attribute_key.has_value() + object.attribute_value.has_value() +
         object.key_visible.has_value() + object.value_visible.has_value());

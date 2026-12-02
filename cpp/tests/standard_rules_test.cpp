@@ -77,7 +77,7 @@ void coverage_and_unknown_fields() {
   blocked(convert(source), "DISA_EXTENSION_UNSUPPORTED");
   blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>invented</ElectricalType>"
       "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation></Pin>")), "INVALID_DISA_ENUM");
-  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>Ground</ElectricalType>"
+  blocked(convert(symbol("<Pin><ID>sh</ID><ElectricalType>Terminator</ElectricalType>"
       "<Location><X>0</X><Y>0</Y></Location><PinLength>0</PinLength><Rotation>0</Rotation></Pin>")), "TARGET_SEMANTICS_UNCONFIRMED");
   blocked(convert(symbol("<Polycurve2D><ID>c</ID><Curve>c</Curve></Polycurve2D><SymbolShape><ID>sh</ID><Shape>c</Shape></SymbolShape>")), "CYCLIC_DISA_REFERENCE");
   for (const auto& enumeration : detail::standard_enums()) {

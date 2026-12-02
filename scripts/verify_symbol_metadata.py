@@ -62,6 +62,11 @@ def verify_symbol_metadata(target, source_root, source_owner, bindings):
     for identity, source in active.items():
         extra = _layout(source, objects)
         extra.update(_attachment(source, objects))
+        if source.tag == 'Pin' and source.findtext('ElectricalType') == 'Ground':
+            if (source_owner.findtext('Purpose', '').strip() not in ('', 'Component') or
+                    source.findtext('PinVisible', 'true').strip() not in ('true', '1')):
+                raise ValueError('Ground 兼容导出仅适用于普通元件的可见引脚')
+            extra['ElectricalType'] = ('string', 'Ground')
         if extra:
             stem = source.tag + '/' + identity.replace('~', '~0').replace('/', '~1')
             owners[stem] = source

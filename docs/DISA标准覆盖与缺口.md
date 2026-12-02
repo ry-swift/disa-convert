@@ -73,7 +73,7 @@ Stroke按Curve2D的真实距离集投影：圆弧支持开放大弧、端帽交�
 | 类别 | 具体缺口 | 继续工作的依据 |
 | --- | --- | --- |
 | 文字 | 无匹配内嵌字形的高级排版、一般字重、GSYM镜像/反相；属性值与字形不匹配；未映射的字形填充层；退化或反向反相矩形 | 缺乏确定的字形、布局或目标填充表达，不能用近似系统字体替代 |
-| 符号连接 | Netflag、Netport、DifferentialPairs、OffPageConnector、Short、Block；Ground、Terminator | 缺少可证实的等价连接表达，TARGET_SEMANTICS_UNCONFIRMED阻断，不降级成普通符号或其它引脚类型 |
+| 符号连接 | Netflag、Netport、DifferentialPairs、OffPageConnector、Short、Block；Ground、Terminator | 普通元件可见Ground按power_in兼容并以隐藏属性保留源值与归属，接网和ERC待验。隐藏或特殊用途Ground、活动Terminator及所列特殊连接用途仍阻断 |
 | 显示与属性 | SymbolShape.Mirror；符号属性键显示、封装键值同时显示或缺少显示文字、重复符号属性键归属 | 这些合法组合仍阻断；引脚标签独立定位、混合显隐和内嵌字体则已按目标布局有损投影并告警，不能混记为拒绝，也不能记为显示保真 |
 | 几何与焊盘 | 零宽点图元、常规多Shape、带洞/多岛焊盘及孔/负片的非共轴冲突；一般Curve2D笔画、曲边、逐角轮廓与常规非共轴层已支持有界面投影，普通焊盘限单闭环custom | 热焊的无洞分离直线/圆弧轮廓另有兼容路径，保留所有片与连接桥；复杂负片和目标导入仍待验证 |
 | 钻孔与栈 | 多孔阵列、一般圆角/切角矩形孔、全栈无正铜的纯机械孔/纯负片栈、内洞/交叠热焊和复杂Anti形状及部分层映射 | 单层无正铜已告警兼容但不补铜；4001.23表16孔仍限Circle2D、Rectangle；不删孔、不以外接框替代 |

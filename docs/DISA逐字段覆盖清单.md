@@ -132,16 +132,16 @@
 | 23 | `PadStack.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 22 | `Pin.Attribute` | xs:IDREF | 0..unbounded / 未声明 | 静态文字/属性保留 | 附加属性按引脚归属投影文字；源键、引用及Target保留，但未实现目标附加属性交互 | `test-standard-structure.py / test-attribute-glyphs.py` |
 | 22 | `Pin.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 输入校验并写GSYM隐藏property及Target，以GSYM_METADATA_PRESERVED说明边界；不宣称层叠/颜色/编辑行为已实现 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Pin.ElectricalType` | OpenEmitter, Terminator, Output, Bidirectional, Power, Passive, Undefined, Ground, OpenCollector, ThreeState, Input | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-required-pin-fields.py / test-standard-enums.py` |
-| 22 | `Pin.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-standard-enums.py / test-pin-name-readback.py` |
-| 22 | `Pin.Location` | Position2D | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-required-pin-fields.py / test-standard-enums.py` |
+| 22 | `Pin.ElectricalType` | OpenEmitter, Terminator, Output, Bidirectional, Power, Passive, Undefined, Ground, OpenCollector, ThreeState, Input | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-required-pin-fields.py / test-standard-enums.py` |
+| 22 | `Pin.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-standard-enums.py / test-pin-name-readback.py` |
+| 22 | `Pin.Location` | Position2D | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-required-pin-fields.py / test-standard-enums.py` |
 | 22 | `Pin.PinColor` | RGBA | 1..1 / 未声明 | 属性保留 | 输入校验并写GSYM隐藏property及Target，以GSYM_METADATA_PRESERVED说明边界；不宣称层叠/颜色/编辑行为已实现 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Pin.PinLength` | xs:double | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-required-pin-fields.py / test-standard-enums.py` |
-| 22 | `Pin.PinName` | xs:IDREF | 1..1 / 未声明 | 未完成 | 9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-standard-enums.py / test-pin-name-readback.py` |
-| 22 | `Pin.PinNumber` | xs:IDREF | 1..1 / 未声明 | 未完成 | 9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-standard-enums.py / test-pin-name-readback.py` |
-| 22 | `Pin.PinShape` | ClockLow, DotClock, Dot, Line, InputLow, Clock, FallingEdgeClock, OutputLow | 0..1 / 未声明 | 未完成 | 9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-standard-enums.py / test-pin-name-readback.py` |
-| 22 | `Pin.PinVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-standard-enums.py / test-pin-name-readback.py` |
-| 22 | `Pin.Rotation` | xs:double | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种电气类型、8种图形及附加属性；名称/编号仅原生标签，布局及混合显隐近似告警；Ground/Terminator仍缺口 | `test-required-pin-fields.py / test-standard-enums.py` |
+| 22 | `Pin.PinLength` | xs:double | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-required-pin-fields.py / test-standard-enums.py` |
+| 22 | `Pin.PinName` | xs:IDREF | 1..1 / 未声明 | 未完成 | 9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-standard-enums.py / test-pin-name-readback.py` |
+| 22 | `Pin.PinNumber` | xs:IDREF | 1..1 / 未声明 | 未完成 | 9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-standard-enums.py / test-pin-name-readback.py` |
+| 22 | `Pin.PinShape` | ClockLow, DotClock, Dot, Line, InputLow, Clock, FallingEdgeClock, OutputLow | 0..1 / 未声明 | 未完成 | 9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-standard-enums.py / test-pin-name-readback.py` |
+| 22 | `Pin.PinVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-standard-enums.py / test-pin-name-readback.py` |
+| 22 | `Pin.Rotation` | xs:double | 1..1 / 未声明 | 未完成 | 显式必需，缺失阻断且不补默认值；9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警 | `test-required-pin-fields.py / test-standard-enums.py` |
 | 11/22/23 | `Polycurve2D.Curve` | xs:IDREF | 1..unbounded / 未声明 | 有界近似 | 按顺序连接曲线、验证端点及闭合；历史兼容单独告警 | `test-fidelity-readback.py` |
 | 11/22/23 | `Polycurve2D.ID` | xs:ID | 1..1 / 未声明 | 有界近似 | 按顺序连接曲线、验证端点及闭合；历史兼容单独告警 | `test-fidelity-readback.py` |
 | 11/22/23 | `Polygon2D.Hole` | xs:IDREF | 0..unbounded / 未声明 | 未完成 | 区域、字形面洞有界分解；普通焊盘支持直边或曲边单闭环，带洞/多岛仍缺口 | `test-general-pad.py / test-fidelity-readback.py` |

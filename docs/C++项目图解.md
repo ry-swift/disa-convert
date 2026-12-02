@@ -352,7 +352,7 @@ flowchart TD
 | FontSubsetting | A/W、C/T | 按Text+FontDefinition匹配，单位字号几何到真实填充面；源字形定义元数据及Target保留，一般Curve2D笔画已接入，目标层限制仍有缺口 |
 | LineSegment2D | N | 两点polyline，坐标保留 |
 | NGON | N | 新增中心/半径/旋转/内外接语义到闭合polyline；3..100整数边数 |
-| Pin | N/W、C/T | 位置、长度、标签、8种图形和9种电气类型；显式零长度保留并告警、旋转限正负2π；附加属性保留自身静态文字，PinColor/Depth及附加元数据隐藏property保留，Ground/Terminator仍阻断 |
+| Pin | N/W、C/T | 位置、长度、标签、8种图形和9种原生电气映射；普通元件可见Ground兼容为power_in并保留原值；显式零长度保留并告警、旋转限正负2π；PinColor/Depth及附加元数据以隐藏property保留 |
 | Polycurve2D | N/A | 有序直线、圆弧、Bezier和椭圆弧；Curve引用须符合标准Curve2D类型，连续性和总段数受限 |
 | Polygon2D | A、C/T | 普通文字内嵌字形支持面洞分解；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
 | Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
@@ -404,7 +404,7 @@ flowchart TD
 | SubPart.Name/Shapes/Mode | 内部记录与原生单元归属保持，源结构元数据及Target由隐藏property保留 | N/W；Name+Mode唯一性与Shapes顺序校验保持；SYMBOL_STRUCTURE_STATIC说明模式切换边界 |
 | Symbol/Footprint.Purpose | Component原生投影、Drawing静态与NoneElectric非器件输出；Mechanical沿GFTP property保留 | GSYM用途原值由隐藏property保留；Netflag/Netport与DifferentialPairs、OffPageConnector、Short、Block均为C/T，不改电气类型替代连接语义 |
 | Symbol.IsHomogeneous | 显式true/false仍解析，保留原生子件归属；声明元数据隐藏property保留 | W；不承诺目标自动执行单元互换 |
-| Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射 | Ground/Terminator为C/T；不得降为Power/Passive；11种枚举识别不等于全部可转换 |
+| Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射；普通元件可见Ground按power_in兼容 | 隐藏或特殊用途Ground、活动Terminator仍阻断；Ground源值和Target保留，Genesis接网和ERC待验 |
 | Pin.ElectricalType/Location/PinLength/Rotation必需性 | 活动及未引用Pin、直接解析、CLI与独立回读共同检查显式源字段 | 缺失报MISSING_REQUIRED_DISA_FIELD；空值、非法和重复分别拒绝，不补Power或零值；显式零长兼容保持 |
 | Pin.Attribute/PinColor/Depth | 附加属性保持所属引脚的静态文字，附加元数据、PinColor/Depth由隐藏property保留 | N/W；附加属性不能误当名称/编号，不承诺目标附加属性交互或引脚颜色行为 |
 | PinName/PinNumber/Text/ValueVisible | 按引用归属仅输出原生name/number，不追加独立text或字形；使用目标布局 | W；同类全隐藏保留，混合显隐统一显示；位置、显隐及内嵌字体替代分别告警，非DISA无损布局 |

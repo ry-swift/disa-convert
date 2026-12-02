@@ -5,7 +5,7 @@
     "footprint": false,
     "role": "Pin.ElectricalType",
     "clause": "4001.22 §4.2.8",
-    "limitation": "目标电气类型尚未证实",
+    "limitation": "可见Ground按power_in兼容，目标接网和ERC待验",
     "explicitFixtureFields": [
       "SymbolAttribute[name].Text",
       "SymbolAttribute[number].Text"

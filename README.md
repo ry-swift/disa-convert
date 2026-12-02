@@ -66,6 +66,8 @@ ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSoldering
 
 所有Pin（包括未引用对象）必须显式提供ElectricalType、Location、PinLength、Rotation；缺失以MISSING_REQUIRED_DISA_FIELD阻断，诊断定位对象及字段，不补造电源类型、原点或方向。空值、非法值和重复字段仍按各自源错误拒绝，独立回读采用相同必需字段合同。显式PinLength允许零并给出兼容告警，保留点连接；负值和非有限值拒绝。Pin.Rotation须在[-2π,2π]内。独立回读对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 
+普通元件引用的可见 `Ground` 引脚（含历史空用途）按 `power_in` 导出，原类型由带引脚 Target 绑定的隐藏属性保留。每个受影响符号报告一次 `GSYM_GROUND_MAPPED_TO_POWER_IN`。隐藏或特殊用途的 `Ground` 与活动 `Terminator` 仍阻断。Genesis 实际接网和 ERC 待验。
+
 FootprintImage支持静态内嵌几何子集：多个Polygon2D、Donut及已支持Stroke Source按实际面并集合并，显式Mirror=false和KeepRatio=false，正尺寸且无旋转/活跃倒角的Rectangle Board，并要求Source全局轮廓与Board等框。复用面洞分解，不重复缩放，保留Depth、Layer和Target归属；一般变换和真实坏拓扑继续阻断。SymbolAttachment沿用已有占位框投影；非空blob:引用缺失实际内容时以ATTACHMENT_SOURCE_UNRESOLVED告警继续，空引用及非法数据仍阻断。附件Source及布局元数据写入隐藏property并独立回读；占位框不代表目标已渲染附件，blob:仅有引用时仍无法恢复缺失内容。
 
 离线工具`scripts/repair_disa_corpus.py`保留原件并生成可审查的DISA副本，只执行有证据的等价规范化，输出原件/副本摘要、逐对象修改及未决清单；它不是生产CLI的XML输出功能。特殊连接Purpose、多孔及带洞/多岛焊盘等仍有缺口，不能宣称全量兼容；Genesis实际消费验收需要目标环境。

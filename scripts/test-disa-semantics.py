@@ -303,9 +303,20 @@ def main():
             reference = prop(children(read_tree(outputs[0]), 'symbol')[0], 'Reference')
             assert reference[2] == value and not children(reference, 'effects')
 
+        ground = symbol.replace("<ElectricalType>Input", "<ElectricalType>Ground")
+        ground_source, ground_outputs = convert(ground)
+        ground_tree = read_tree(ground_outputs[0])
+        ground_key = "DISA.Semantics/Pin/p/"
+        ground_parent = one(ground_tree, 'symbol')
+        assert prop(ground_parent, ground_key + 'ElectricalType')[2] == 'Ground'
+        reject_changed(ground_tree, ground_source, lambda p: p.remove(prop(p, ground_key + 'ElectricalType')))
+        reject_changed(ground_tree, ground_source, lambda p: prop(p, ground_key + 'Target').__setitem__(2, '$'))
+        reject_changed(ground_tree, ground_source, lambda p:
+                       next(pin for u in children(p, 'symbol') for pin in children(u, 'pin')).__setitem__(1, 'passive'))
+
         for bad in [symbol.replace("<ID>p</ID>", "<ID>s</ID>"),
                     symbol.replace("<Shapes>p</Shapes>", "<Shapes>missing</Shapes>"),
-                    symbol.replace("<ElectricalType>Input", "<ElectricalType>Ground"),
+                    ground.replace("</Pin>", "<PinVisible>false</PinVisible></Pin>"),
                     symbol.replace("<ElectricalType>Input", "<ElectricalType>invalid"),
                     symbol.replace("<PinLength>1", "<PinLength>bad"),
                     symbol.replace("</root>", ""), symbol + "junk",
@@ -327,7 +338,7 @@ def main():
         completed = subprocess.run([str(cli), "convert", "--input", str(batch), "--output", str(out)], capture_output=True)
         assert completed.returncode == 0
         verify(out, [batch / "a.dsym", batch / "b.dsym"])
-        (batch / "b.dsym").write_text(symbol.replace("<ElectricalType>Input", "<ElectricalType>Ground"), encoding="utf-8")
+        (batch / "b.dsym").write_text(symbol.replace("<ElectricalType>Input", "<ElectricalType>Terminator"), encoding="utf-8")
         before = out.read_bytes()
         completed = subprocess.run([str(cli), "convert", "--input", str(batch), "--output", str(out)], capture_output=True)
         assert completed.returncode != 0 and out.read_bytes() == before, "失败批次不能覆盖已有产物"
