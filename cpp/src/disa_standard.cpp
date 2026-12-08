@@ -235,7 +235,7 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
         if (owner == "Symbol" && name == "Purpose" && value == "Drawing") {
           // 仅承诺用户确认的静态绘图，不以BOM标记冒充原生模板用途。
           out.push_back({"warning", "DRAWING_STATIC_EXPORT", "对象 " + id +
-              ": Drawing按静态图形、文字与业务属性导出并排除BOM/上板，省略源用途字段",
+              ": Drawing导出四个标准字段、静态图形和可见属性文字，并排除BOM/上板，省略源用途字段",
               doc.nodes[child].path});
         } else if (owner == "Symbol" && name == "Purpose" && (value == "Netflag" || value == "Netport")) {
           emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value +

@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 from pathlib import Path
 from collections import Counter
 from verify_pin_names import expected_pin_name
-from verify_symbol_properties import projected_subpart_properties
+from verify_symbol_properties import STANDARD_FIELDS, symbol_fields, visible
 from verify_embedded_fonts import subset_for
 from xml.etree import ElementTree as ET
 
@@ -109,7 +109,7 @@ def symbol_parts(symbol, objects):
         return parts
     # 缺省部件按各类对象源序组成引用，裸 Text2D 不会自动成为图形。
     part = ET.Element("SubPart")
-    for kind in ("SymbolShape", "SymbolText", "Pin", "SymbolAttribute"):
+    for kind in ("SymbolShape", "SymbolText", "Pin", "SymbolAttribute", "SymbolAttachment"):
         for identity, obj in objects.items():
             if obj.tag == kind:
                 ET.SubElement(part, "Shapes").text = identity
@@ -117,17 +117,10 @@ def symbol_parts(symbol, objects):
 
 
 def check_symbol_units(target, symbol, objects):
-    non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric")
     properties = children(target, "property")
-    keys = [p[1] for p in properties]
-    ids = [one(p, "id")[1] for p in properties]
-    if len(set(keys)) != len(keys) or len(set(ids)) != len(ids):
-        raise ValueError("父级属性键或编号重复")
-    required = ("Reference", "Value", "Footprint", "Datasheet")
-    for ordinal, key in enumerate(required):
-        matched = [p for p in properties if p[1] == key]
-        if len(matched) != 1 or one(matched[0], "id")[1] != str(ordinal):
-            raise ValueError("父级必需属性缺失或编号错误")
+    if any(len(p) < 3 for p in properties) or tuple(p[1] for p in properties) != STANDARD_FIELDS or any(
+            one(p, "id") != ["id", str(i)] for i, p in enumerate(properties)):
+        raise ValueError("符号须依次包含四个标准属性，编号为0到3")
     parts = symbol_parts(symbol, objects)
     units = children(target, "symbol")
     if len(parts) > 1 and [u[1] for u in units] != [f"{target[1]}_{i + 1}_1" for i in range(len(parts))]:
@@ -135,6 +128,16 @@ def check_symbol_units(target, symbol, objects):
     if any(children(u, "property") for u in units):
         raise ValueError("子单元不能包含属性")
     references = [[objects[r.text.strip()] for r in part.findall("Shapes") if r.text] for part in parts]
+    fields, local_texts = symbol_fields(symbol, references, objects)
+    for p in properties:
+        source, value, hidden = fields[p[1]]
+        if p[2] != value:
+            raise ValueError("符号标准字段取值错误: " + p[1])
+        if (source is not None and value == source.findtext('Value', '') and
+                subset_for(objects.get(source.findtext('Text')), objects) is not None):
+            hidden = True
+        if bool(children(p, "effects") and "hide" in one(p, "effects")) != hidden:
+            raise ValueError("符号标准字段显隐错误: " + p[1])
     if len(parts) == 1:
         name = parts[0].findtext('Name', '1')
         if name.startswith(target[1] + '_'):
@@ -144,7 +147,7 @@ def check_symbol_units(target, symbol, objects):
             has_pins = any(n.tag == 'Pin' for n in references[0])
             has_graphics = any(n.tag not in ('Pin', 'SymbolAttribute') and
                                not (n.tag == 'SymbolShape' and _hidden(n)) for n in references[0])
-            expected_units = ([target[1] + '_0_1'] if has_graphics or not has_pins else [])
+            expected_units = ([target[1] + '_0_1'] if has_graphics or local_texts[0] or not has_pins else [])
             if has_pins: expected_units.append(target[1] + '_1_1')
         if [unit[1] for unit in units] != expected_units:
             raise ValueError('单部件原生单元名称、数量或顺序错误')
@@ -154,17 +157,12 @@ def check_symbol_units(target, symbol, objects):
            (purpose not in ("", "Component") or p.findtext("PinVisible", "true").strip() not in ("true", "1"))
            for p in pins):
         raise ValueError("Ground 兼容导出仅适用于普通元件的可见引脚")
-    pin_attributes = {p.findtext(field) for p in pins for field in ("PinName", "PinNumber")}
-    pin_attributes.update(r.text.strip() for p in pins for r in p.findall('Attribute'))
 
     def label(p, field):
         value = p.findtext(field, "")
         attribute = objects.get(value)
         value = attribute.findtext("Value", "") if attribute is not None else value
         return attribute, expected_pin_name(value) if field == "PinName" else value
-
-    def visible(n):
-        return n is None or n.findtext("ValueVisible", "true").strip() not in ("false", "0")
 
     def all_hidden(field):
         labels = [label(p, field) for p in pins if p.findtext("PinVisible", "true").strip() not in ("false", "0")]
@@ -199,13 +197,6 @@ def check_symbol_units(target, symbol, objects):
                 round(float(at[3]) / 10, 8), bool(effects and "hide" in effects[0]))
 
     # 单部件的公共图形/引脚拆分保持兼容；多部件逐单元核对，交换 A/B 也必须失败。
-    canonical, projected = {}, projected_subpart_properties(symbol, objects)
-    if len(parts) > 1:
-        for refs in references:
-            for attribute in refs:
-                if attribute.tag == 'SymbolAttribute' and attribute.findtext('ID') not in pin_attributes and attribute.findtext('Key') in required:
-                    canonical.setdefault(attribute.findtext('Key'), attribute.findtext('Value', ''))
-        canonical.update({key: value for key, (_, value) in projected.items()})
     for index, refs in enumerate(references):
         selected = [units[index]] if len(parts) > 1 else units
         source_pins = [r for r in refs if r.tag == "Pin"]
@@ -213,27 +204,10 @@ def check_symbol_units(target, symbol, objects):
         if Counter(pin_key(p) for p in source_pins) != Counter(pin_key(p, True) for p in native_pins):
             raise ValueError("逐单元引脚名称或编号归属错误")
         if len(parts) <= 1:
-            attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
-            expected = {"Reference": "", "Value": target[1], "Footprint": "", "Datasheet": ""}
-            source_properties = {a.findtext("Key", ""): a for a in attributes}
-            expected.update({key: a.findtext("Value", "") for key, a in source_properties.items()})
-            if set(keys) != set(expected) or any(p[2] != expected[p[1]] for p in properties):
-                raise ValueError("单部件属性键或值与源属性不一致")
-            for p in properties:
-                attribute = source_properties.get(p[1])
-                expected_hidden = not visible(attribute) if attribute is not None else non_component or p[1] in ("Reference", "Footprint", "Datasheet")
-                if attribute is not None and subset_for(objects.get(attribute.findtext('Text')), objects) is not None:
-                    expected_hidden = True
-                effects = children(p, "effects")
-                if bool(effects and "hide" in effects[0]) != expected_hidden:
-                    raise ValueError("单部件属性可见性与源属性或默认值不一致")
             continue
         unit = selected[0]
-        attributes = [r for r in refs if r.tag == "SymbolAttribute" and r.findtext("ID") not in pin_attributes]
         expected_texts = []
-        for attribute in attributes:
-            if attribute.findtext('Key') in projected:
-                continue
+        for attribute in local_texts[index]:
             value = attribute.findtext("Value", "")
             text = objects.get(attribute.findtext('Text'))
             if text is None:
@@ -252,20 +226,7 @@ def check_symbol_units(target, symbol, objects):
                                       if text is not None else (attribute.findtext('Value', ''), 0., 0., 0., not visible(attribute)))
         if Counter(expected_texts) != Counter(native_text(t) for t in children(unit, "text")):
             raise ValueError("逐单元文本、位置或可见性归属错误")
-    if len(parts) > 1:
-        if set(keys) != set(required):
-            raise ValueError("多部件父级只能保留四个标准属性")
-        defaults = {"Reference": "", "Value": target[1], "Footprint": "", "Datasheet": ""}
-        if any(p[2] != canonical.get(p[1], defaults[p[1]]) for p in properties if p[1] in required):
-            raise ValueError("父级必需属性未按源部件顺序取首值")
-        for p in properties:
-            attribute = projected.get(p[1], (None, ''))[0]
-            expected_hidden = ((not visible(attribute) or
-                                subset_for(objects.get(attribute.findtext('Text')), objects) is not None)
-                               if attribute is not None else
-                               non_component or p[1] in canonical or p[1] in ("Reference", "Footprint", "Datasheet"))
-            if bool(children(p, "effects") and "hide" in one(p, "effects")) != expected_hidden:
-                raise ValueError("多部件父级属性隐藏策略与源投影或默认值不一致")
+    return parts, references, fields, local_texts
 
 
 def validate_source_pins(root):
@@ -297,7 +258,7 @@ def validate_source_pins(root):
 
 def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SOURCE_BYTES) -> dict:
     from verify_fidelity_fields import (verify_keepout_fields, verify_padstack_fields,
-                                        verify_pin_types, verify_symbol_font_thickness, verify_semantic_properties,
+                                        verify_pin_types, verify_semantic_properties,
                                         verify_footprint_text_styles)
     _check_byte_budget(max_bytes)
     tree = read_tree(output)
@@ -345,7 +306,6 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             if len(numbers) == len(pins) and Counter(numbers) != Counter(one(p, "number")[1] for p in native_pins):
                 raise ValueError("源与目标引脚编号不一致")
             verify_pin_types(pins, native_pins, objects)
-            verify_symbol_font_thickness(target, symbol, objects)
     else:
         if len(roots) != 1:
             raise ValueError("每份 GFTP 应对应一份源文件")

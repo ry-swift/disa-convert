@@ -52,7 +52,7 @@ void stroke_weights() {
   require(result.ok && result.artifacts.size() == 1, "内建描边字体比例字重应可转换");
   const auto tree = parse_s_expr_document(result.artifacts[0].content);
   const auto& root = tree.expressions.front();
-  require_thickness(find(root, "property", "Note"), 0.2);
+  require_thickness(find(root, "text", "PROPERTY"), 0.2);
   require_thickness(find(root, "text", "TEXT"), 0.2);
   require_thickness(find(root, "name", "NAME"), 0.2);
   require(find(root, "text", "NAME") == nullptr, "引脚名称不得另存为独立文本");
@@ -60,11 +60,11 @@ void stroke_weights() {
   const auto historical = convert(font_source("0.00983234", "default", "1.5"));
   require(historical.ok, "真实样本的小比例字重不应继续阻断");
   const auto historical_tree = parse_s_expr_document(historical.artifacts[0].content);
-  require_thickness(find(historical_tree.expressions[0], "property", "Note"), 0.014749);
+  require_thickness(find(historical_tree.expressions[0], "text", "PROPERTY"), 0.014749);
   const auto fine = convert(font_source("0.1", "default", "0.00001"));
   require(fine.ok, "六位可表达的字体线粗不能沿用四位精度误拒绝");
   const auto fine_tree = parse_s_expr_document(fine.artifacts[0].content);
-  require_thickness(find(fine_tree.expressions[0], "property", "Note"), 0.000001);
+  require_thickness(find(fine_tree.expressions[0], "text", "PROPERTY"), 0.000001);
   const auto builtin = convert(font_source("0.2", "", "1"));
   require(builtin.ok, "空字体名的内建描边字体同样使用比例线粗");
 }

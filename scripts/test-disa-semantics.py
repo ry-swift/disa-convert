@@ -206,7 +206,7 @@ def main():
         assert prop(common_parent, 'Reference')[2] == 'D?A', '父位号必须保留首个源原值，不能裁剪成前缀'
         assert one(prop(common_parent, 'Reference'), 'id')[1] == '0'
         assert 'hide' not in one(prop(common_parent, 'Reference'), 'effects'), '父位号必须保持首个源属性可见性'
-        assert prop(common_parent, 'Value')[2] == 'A_VALUE'
+        assert prop(common_parent, 'Value')[2] == 'Dual'
         assert all(t[1] not in ('D?A', 'D?B', 'A_VALUE')
                    for u in children(common_parent, 'symbol') for t in children(u, 'text'))
         assert tuple(map(float, one(prop(common_parent, 'Reference'), 'at')[1:])) == (2, 3, 90)
@@ -217,7 +217,7 @@ def main():
                        one(one(one(prop(p, 'Reference'), 'effects'), 'font'), 'size').__setitem__(1, '2.4'))
         reject_changed(common_tree, common_source, lambda p: one(prop(p, 'Reference'), 'at').__setitem__(1, '99'))
         reject_changed(common_tree, common_source, lambda p: p.remove(prop(p, 'Reference')))
-        for key, value in (('Reference', 'D?A'), ('Value', 'A_VALUE')):
+        for key, value in (('Reference', 'D?A'), ('Value', 'Dual')):
             def duplicate(parent):
                 original = prop(parent, key)
                 at = copy.deepcopy(one(original, 'at'))

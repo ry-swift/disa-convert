@@ -408,7 +408,7 @@ flowchart TD
 | Pin.ElectricalType/Location/PinLength/Rotation必需性 | 活动及未引用Pin、直接解析、CLI与独立回读共同检查显式源字段 | 缺失报MISSING_REQUIRED_DISA_FIELD；空值、非法和重复分别拒绝，不补Power或零值；显式零长兼容保持 |
 | Pin.Attribute/PinColor/Depth | 附加属性保持所属引脚的静态文字，附加元数据及PinColor/Depth副本省略 | N/W；附加属性按源角色独立核对，目标附加属性交互和引脚颜色行为仍未实现 |
 | PinName/PinNumber/Text/ValueVisible | 按引用归属仅输出原生name/number，不追加独立text或字形；使用目标布局 | W；同类全隐藏保留，混合显隐统一显示；位置、显隐及内嵌字体替代分别告警，非DISA无损布局 |
-| SymbolAttribute键值与属性归属 | 父级真实业务属性、子件及引脚静态文字和原生显隐保持 | 按源角色和原生对象独立核对。独立子件可编辑交互未验证，键显示及重复键仍有缺口 |
+| SymbolAttribute键值与属性归属 | 父级固定四字段，额外可见属性按所属子件绘为静态文字，引脚标签按原生角色输出 | 按源角色和原生对象独立核对。独立子件可编辑交互未验证，键显示及重复键仍有缺口 |
 | 字体Align/Family/Italic/Weight/Width | 普通文字支持TextEffects子集，匹配字形使用实际面，GFTP保留已承载的源参数 | N/A/P/W子集；匹配字形直接使用已有面，无字形的部分字重仍阻断 |
 | CharSpace/LineSpace/Overline/Underline/Strikenout | 匹配时采用最终字形，GFTP保存精确参数 | A/P/W子集；无匹配字形的非中性值仍为C/T |
 | Text2D.Mirror/InvertedExpansion/FontSubsetting | DFOO原生镜像保持；普通文字和业务/附加属性的匹配字形支持九对齐、镜像后旋转与上右下左正负扩展XOR | A/P/W子集；引脚名称/编号改用原生默认字体并告警，无字形的GSYM镜像/反相仍未完成 |
@@ -486,7 +486,7 @@ GSYM根为gsch_symbol_lib，GFTP根为footprint；输出使用已有目标节点
 
 ## 11. 原生语义属性合同
 
-2026-12-08恢复清理GSYM内部属性。四个内建字段、真实业务属性及现有原生图形和引脚继续投影，多子件属性沿用既有静态文字规则。真实业务Key保持原字符串，即使名为`DISA.Semantics/Version`。每个有省略项的符号报告一条`GSYM_METADATA_NOT_EXPORTED`，汇总源字段类别和数量。旧GSYM应从原DSYM重新转换。
+GSYM 根属性依次为 `Reference`、`Value`、`Footprint`、`Datasheet`，编号 0–3。按部件及 Shapes 顺序选中当前符号首个非空 `SymbolName` 作为 `Value`，其余情况使用 `Symbol/Name`。其他可见属性值按原位置和样式输出为部件文字，隐藏的额外属性仅保存在源 XML。每个有省略项的符号报告一条`GSYM_METADATA_NOT_EXPORTED`，汇总源字段类别和数量。旧GSYM应从原DSYM重新转换。
 
 内部SemanticProperties服务解析、校验和省略诊断。GFTP按当前源根的显式IDREF闭包保留Depth、ZeroDomain、原PadStackType、钻孔公差与符号及区域规则，每个目标根保存自己的共享对象引用和容差。几何须落到真实原生对象。xs:ID/IDREF按标准token归一外围XML空白，重复引用逐项读取，业务Key/Value保持原字符串。两条路线都预检原生输出预算。
 

@@ -68,8 +68,8 @@ void common_fields() {
           "原生位号必须保留首原值、源显隐及样式，不能裁剪或强制隐藏");
   const auto value = std::find_if(model.properties.begin(), model.properties.end(),
                                 [](const auto& p) { return p.key == "Value"; });
-  require(value != model.properties.end() && value->value == "A_VALUE" && value->hidden != true &&
-          value->at->x == 2 && value->effects->font->size->x == 1.5, "Value公共字段行为必须保持");
+  require(value != model.properties.end() && value->value == "Dual" && value->hidden != true &&
+          value->at->x == 2 && value->effects->font->size->x == 1.5, "Value 应取符号名称并保持公共字段布局");
   for (const auto& unit : model.units) {
     require(std::none_of(unit.properties.begin(), unit.properties.end(),
                         [](const auto& property) { return property.key == "Reference" || property.key == "Value"; }),

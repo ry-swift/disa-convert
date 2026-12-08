@@ -125,7 +125,7 @@ void visibility_and_properties() {
           !diagnosed(static_text, "SUBPART_ATTRIBUTE_TEXT_STATIC"), "原生Reference不再报告静态属性告警");
   require(std::count_if(static_text.diagnostics.begin(), static_text.diagnostics.end(), [](const auto& d) {
             return d.code == "SUBPART_REFERENCE_NATIVE" && d.message.find("首个源") != std::string::npos &&
-                d.message.find("仅保存在源信息属性中") != std::string::npos && d.message.find("自动编号待验") != std::string::npos;
+                d.message.find("仅保存在源XML中") != std::string::npos && d.message.find("自动编号待验") != std::string::npos;
           }) == 1, "每个符号仅报告一次原生Reference选择及未验证的显示行为");
 }
 }  // namespace

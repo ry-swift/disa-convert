@@ -4,7 +4,7 @@ from verify_pin_names import expected_pin_name
 from verify_pad_fields import children, one, close, verify_padstack_fields, verify_pad_shape
 from verify_region_fields import verify_keepout_fields, _source_outline
 from verify_semantic_properties import semantic_property_prefix, verify_semantic_properties
-from verify_text_styles import verify_symbol_font_thickness, verify_footprint_text_styles
+from verify_text_styles import verify_footprint_text_styles
 
 
 def verify_pin_types(source_pins, target_pins, objects):

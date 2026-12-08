@@ -1,4 +1,4 @@
-"""GSYM仅保留原生字段；逐符号告警、特殊用途拒绝和同名业务属性回归。"""
+"""通过 CLI 和独立回读检查四个符号字段、名称来源和逐符号告警。"""
 import copy
 import json
 from pathlib import Path
@@ -11,15 +11,15 @@ sys.dont_write_bytecode = True
 from verify_disa_semantics import NS, children, one, read_tree, verify
 
 
-def symbol(identity, *, purpose='Component', keys=(), depth=True, tolerance=False):
+def symbol(identity, *, purpose='Component', attributes=(), depth=True, tolerance=False):
     result = (f'<Circle2D><ID>{identity}-circle</ID><CenterPoint><X>0</X><Y>0</Y></CenterPoint>'
               f'<Radius>1</Radius></Circle2D><SymbolShape><ID>{identity}-shape</ID>'
               f'<Shape>{identity}-circle</Shape>' + ('<Depth>2</Depth>' if depth else '') + '</SymbolShape>')
     refs = [identity + '-shape']
-    for index, key in enumerate(keys):
+    for index, (key, value) in enumerate(attributes):
         attr = identity + '-attribute-' + str(index)
         result += (f'<SymbolAttribute><ID>{attr}</ID><Key>{escape(key)}</Key>'
-                   f'<Value>{escape("业务 " + identity + " / ~ & value")}</Value>'
+                   f'<Value>{escape(value)}</Value>'
                    '<ValueVisible>false</ValueVisible></SymbolAttribute>')
         refs.append(attr)
     result += (f'<Symbol><ID>{identity}</ID><Name>{identity}</Name><Purpose>{purpose}</Purpose>'
@@ -75,7 +75,9 @@ def main():
 
         keys = ('Manufacturer', 'DISA.Semantics', 'DISA.Semantics/Version', 'DISA.Semantics/SymbolShape/business-shape/Depth',
                 'DISA.Semantics_/Note')
-        status, source, output = convert(symbol('business', keys=keys, tolerance=True) +
+        attributes = [(key, '业务 / ~ & value') for key in keys]
+        attributes += [('SymbolName', '型号 / ~ & A'), ('Value', '旧值')]
+        status, source, output = convert(symbol('business', attributes=attributes, tolerance=True) +
                                          symbol('other', tolerance=True))
         warnings = [d for d in status['diagnostics'] if d['code'] == 'GSYM_METADATA_NOT_EXPORTED']
         assert len(warnings) == 2 and all(d['severity'] == 'warning' for d in warnings), status
@@ -84,31 +86,54 @@ def main():
             assert len(scoped) == 1 and 'Depth=1' in scoped[0]['message'] and 'Tolerance=3' in scoped[0]['message'], warnings
         original = read_tree(output)
         first, second = children(original, 'symbol')
-        required = {'Reference', 'Value', 'Footprint', 'Datasheet'}
-        assert {p[1] for p in children(first, 'property')} == required | set(keys)
-        assert {p[1] for p in children(second, 'property')} == required
-        assert all(p[2] == '业务 business / ~ & value' and 'hide' in one(p, 'effects')
-                   for p in children(first, 'property') if p[1] in keys)
-        for mode in ('extra', 'shapes', 'wrong-value', 'cross-root', 'missing', 'visible', 'geometry'):
+        required = ['Reference', 'Value', 'Footprint', 'Datasheet']
+        for owner, expected in ((first, '型号 / ~ & A'), (second, 'other')):
+            props = children(owner, 'property')
+            assert [p[1] for p in props] == required
+            assert [one(p, 'id')[1] for p in props] == ['0', '1', '2', '3']
+            assert props[1][2] == expected
+            assert not any(children(u, 'text') for u in children(owner, 'symbol'))
+        for mode in ('extra', 'shapes', 'empty-value', 'cross-root', 'missing', 'visible', 'order', 'geometry'):
             changed = copy.deepcopy(original)
             owner = children(changed, 'symbol')[0]
-            version = next(p for p in children(owner, 'property') if p[1] == 'DISA.Semantics/Version')
+            value = next(p for p in children(owner, 'property') if p[1] == 'Value')
             if mode == 'extra':
-                owner.append(['property', 'DISA.Semantics__/Version', '1', ['id', '99'], ['effects', 'hide']])
+                owner.append(['property', 'SymbolName', value[2], ['id', '4'], ['effects', 'hide']])
             elif mode == 'shapes':
                 owner.append(['property', 'DISA.Semantics/Symbol/business/SubPart/0/Shapes/0',
                               'business-shape', ['id', '99'], ['effects', 'hide']])
-            elif mode == 'wrong-value':
-                version[2] = '1'
+            elif mode == 'empty-value':
+                value[2] = ''
             elif mode == 'cross-root':
-                children(changed, 'symbol')[1].append(copy.deepcopy(next(p for p in children(owner, 'property') if p[1] == 'Manufacturer')))
+                children(children(changed, 'symbol')[1], 'property')[1][2] = value[2]
             elif mode == 'missing':
-                owner.remove(version)
+                owner.remove(value)
             elif mode == 'visible':
-                one(version, 'effects').remove('hide')
+                one(value, 'effects').remove('hide')
+            elif mode == 'order':
+                props = children(owner, 'property')
+                first_index, second_index = map(owner.index, props[:2])
+                owner[first_index], owner[second_index] = owner[second_index], owner[first_index]
             else:
                 one(one(one(owner, 'symbol'), 'circle'), 'radius')[1] = '2'
             reject_changed(output, source, changed, mode)
+
+        # XML 对象声明顺序与部件引用顺序相反；空别名和引脚使用的 SymbolName 都不能抢占 Value。
+        def alias(identity, value):
+            return (f'<SymbolAttribute><ID>{identity}</ID><Key>SymbolName</Key><Value>{value}</Value>'
+                    '<ValueVisible>false</ValueVisible></SymbolAttribute>')
+
+        names = alias('last', '第三部件') + alias('first', '第二部件') + alias('empty', '')
+        pin = (alias('pn', 'PIN') + '<SymbolAttribute><ID>num</ID><Key>Number</Key><Value>1</Value></SymbolAttribute>'
+               '<Pin><ID>p</ID><PinName>pn</PinName><PinNumber>num</PinNumber><PinLength>1</PinLength>'
+               '<Location><X>0</X><Y>0</Y></Location><Rotation>0</Rotation><ElectricalType>Input</ElectricalType></Pin>')
+        parts = ('<SubPart><Name>A</Name><Shapes>p</Shapes><Shapes>empty</Shapes></SubPart>'
+                 '<SubPart><Name>B</Name><Shapes>first</Shapes></SubPart>'
+                 '<SubPart><Name>C</Name><Shapes>last</Shapes></SubPart>')
+        _, _, output = convert(names + pin + '<Symbol><ID>m</ID><Name>Multi</Name>' + parts + '</Symbol>')
+        assert children(one(read_tree(output), 'symbol'), 'property')[1][2] == '第二部件'
+        _, _, output = convert(pin + '<Symbol><ID>s</ID><Name>Implicit</Name></Symbol>')
+        assert children(one(read_tree(output), 'symbol'), 'property')[1][2] == 'Implicit'
 
         status, _, _ = convert('<Symbol><ID>neutral</ID><Name>neutral</Name></Symbol>')
         assert not any(d['code'] == 'GSYM_METADATA_NOT_EXPORTED' for d in status['diagnostics']), status
@@ -117,20 +142,28 @@ def main():
                   '<Text2D><ID>text</ID><FontDefinition>font</FontDefinition><FontSize>1.2500</FontSize>'
                   '<OriginPoint><X>2.375</X><Y>-1.25</Y></OriginPoint><Rotation>0.2</Rotation>'
                   '<Mirror>false</Mirror><Text>保留 &amp; Layout</Text></Text2D>'
-                  '<SymbolText><ID>label</ID><Text>text</Text></SymbolText>')
-        _, source, output = convert(layout + symbol('layout').replace('</SubPart>', '<Shapes>label</Shapes></SubPart>'))
+                  '<SymbolText><ID>label</ID><Text>text</Text></SymbolText>'
+                  '<SymbolAttribute><ID>designator</ID><Key>Designator</Key><Value>K?</Value>'
+                  '<Text>text</Text><ValueVisible>true</ValueVisible></SymbolAttribute>')
+        _, source, output = convert(layout + symbol('layout').replace(
+            '</SubPart>', '<Shapes>label</Shapes><Shapes>designator</Shapes></SubPart>'))
         original = read_tree(output)
-        for field in ('value', 'size', 'position', 'font'):
-            changed = copy.deepcopy(original)
-            text = one(one(one(changed, 'symbol'), 'symbol'), 'text')
-            if field == 'value':
-                text[1] += '-tampered'
-            elif field == 'position':
-                one(text, 'at')[1] = '9'
-            else:
-                font = one(one(text, 'effects'), 'font')
-                one(font, 'size' if field == 'size' else 'face')[1] = '9' if field == 'size' else 'Other'
-            reject_changed(output, source, changed, field)
+        def texts(tree):
+            return children(one(one(tree, 'symbol'), 'symbol'), 'text')
+
+        assert [t[1] for t in texts(original)] == ['保留 & Layout', 'K?']
+        for index in range(2):
+            for field in ('value', 'size', 'position', 'font'):
+                changed = copy.deepcopy(original)
+                text = texts(changed)[index]
+                if field == 'value':
+                    text[1] += '-tampered'
+                elif field == 'position':
+                    one(text, 'at')[1] = '9'
+                else:
+                    font = one(one(text, 'effects'), 'font')
+                    one(font, 'size' if field == 'size' else 'face')[1] = '9' if field == 'size' else 'Other'
+                reject_changed(output, source, changed, field)
         for purpose in ('Netflag', 'Netport'):
             convert(symbol('special', purpose=purpose), success=False)
             convert(symbol('ordinary') + symbol('special', purpose=purpose), success=False)

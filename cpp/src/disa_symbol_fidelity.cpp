@@ -11,9 +11,6 @@
 
 namespace disa_converter::detail {
 namespace {
-bool parent_property(std::string_view key) {
-  return key == "Reference" || key == "Value" || key == "Footprint" || key == "Datasheet";
-}
 bool has_line_break(std::string_view value) {
   return value.find_first_of("\r\n\v\f") != value.npos || value.find("\xc2\x85") != value.npos ||
       value.find("\xe2\x80\xa8") != value.npos || value.find("\xe2\x80\xa9") != value.npos;
@@ -22,7 +19,6 @@ bool has_line_break(std::string_view value) {
 
 void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& maps) {
   const auto check_spacing = [&](const DisaSymbolTextRecord& text, std::string_view value, std::string path) {
-    if (text.glyphs) return;
     const auto font = maps.fonts.find(text.font_definition);
     // DISA 4001.11 §5.2.1 的行距是行间附加空白，单行不产生此几何项。
     if (font != maps.fonts.end() && font->second->line_space.value_or(0) > 0 && has_line_break(value))
@@ -51,29 +47,25 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
   for (const auto& attribute : package.attributes) {
     const auto text = maps.texts.find(attribute.text);
     // 属性和引脚标签显示 Value，不能用共享 Text2D 的占位字符串判断行数。
-    if (text != maps.texts.end()) check_spacing(*text->second, attribute.value, "$.SymbolAttribute." + attribute.id);
+    if (text != maps.texts.end() && !text->second->glyphs)
+      check_spacing(*text->second, attribute.value, "$.SymbolAttribute." + attribute.id);
     if (text != maps.texts.end() && text->second->glyphs && text->second->text != attribute.value)
       package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
           "属性值与内嵌字形文本不一致，不能以另一文本的字形代替显示", "$.SymbolAttribute." + attribute.id));
   }
-  std::unordered_set<std::string> pin_attributes;
   for (const auto& pin : package.pins) {
-    pin_attributes.insert(pin.name_attribute_id);
-    pin_attributes.insert(pin.number_attribute_id);
     if (pin.name.find('~') != std::string::npos)
       (void)project_disa_pin_name(pin.name, &package.diagnostics, "$.Pin." + pin.id + ".PinName");
   }
   for (const auto& symbol : package.symbols) {
+    const auto subparts = symbol_subparts(symbol, package);
     std::unordered_set<std::string> pins;
     bool uses_ground = false;
-    for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes)
+    for (const auto& subpart : subparts) for (const auto& ref : subpart.shapes)
       if (const auto pin = maps.pins.find(ref); pin != maps.pins.end()) {
         pins.insert(ref);
         uses_ground = uses_ground || pin->second->electrical_type == "Ground";
       }
-    if (symbol.subparts.empty())
-      uses_ground = std::any_of(package.pins.begin(), package.pins.end(),
-                                [](const auto& pin) { return pin.electrical_type == "Ground"; });
     if (uses_ground) {
       const auto path = "$.Symbol." + symbol.id;
       if (symbol.purpose.empty() || symbol.purpose == "Component")
@@ -89,15 +81,29 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       pin_attributes.insert(maps.pins.at(id)->number_attribute_id);
       pin_attributes.insert(maps.pins.at(id)->attributes.begin(), maps.pins.at(id)->attributes.end());
     }
-    for (const auto& subpart : symbol.subparts) {
+    for (const auto& subpart : subparts) {
       std::unordered_set<std::string> keys;
       for (const auto& ref : subpart.shapes) {
         const auto attribute = maps.attributes.find(ref);
         if (attribute == maps.attributes.end()) continue;
+        // 隐式部件也枚举所有引脚标签；只有显式双重引用才构成角色冲突。
+        if (symbol.subparts.empty() && (pin_attributes.count(ref) || !parent_property(attribute->second->key))) continue;
         if (!keys.insert(attribute->second->key).second || pin_attributes.find(ref) != pin_attributes.end())
           package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
               "重复属性键或显式属性与引脚标签双重引用不能被静默去重",
               "$.Symbol." + symbol.id + ".SubPart." + subpart.name));
+      }
+    }
+    const auto common = common_subpart_properties(symbol, maps);
+    const auto selected = symbol_value(symbol, subparts, maps, pin_attributes);
+    if (selected.field && selected.value != selected.field->value) {
+      const auto text = maps.texts.find(selected.field->text);
+      if (text != maps.texts.end()) {
+        const auto path = "$.Symbol." + symbol.id + ".Value";
+        check_spacing(*text->second, selected.value, path);
+        if (text->second->glyphs && selected.field->value_visible && (subparts.size() == 1 || common.count("Value")))
+          package.diagnostics.push_back({"warning", "GSYM_VALUE_FONT_APPROXIMATED",
+              "Value取符号名称后保留源位置、字号和颜色，原文字的内嵌字形改用目标字体", path});
       }
     }
     for (const bool names : {true, false}) {
@@ -122,7 +128,6 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
             "内嵌字形引脚标签保留属性值、字号和颜色，改用目标默认字体；源字形及排版效果未保留。", path});
     }
     if (symbol.subparts.size() <= 1) continue;
-    const auto common = common_subpart_properties(symbol, maps);
     std::unordered_map<std::string, std::string> values;
     bool has_reference = false;
     for (const auto& subpart : symbol.subparts) for (const auto& ref : subpart.shapes) {
@@ -131,6 +136,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       if (found == maps.attributes.end()) continue;
       const auto& attribute = *found->second;
       if (attribute.key == "Reference") { has_reference = true; continue; }
+      if (!parent_property(attribute.key) && !attribute.value_visible) continue;
       if (common.find(attribute.key) != common.end()) continue;
       const auto [previous, inserted] = values.emplace(attribute.key, attribute.value);
       // 未合并的其它属性继续逐部件显示，字体、显隐或值差异不能被公共字段覆盖。
@@ -143,7 +149,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
     if (has_reference)
       package.diagnostics.push_back({"warning", "SUBPART_REFERENCE_NATIVE",
           "多部件Reference仅输出原生字段，由首个源Reference决定值、位置、样式和显隐；"
-          "其它部件独立位号、布局和显隐仅保存在源信息属性中；目标显示和自动编号待验。",
+          "其它部件独立位号、布局和显隐仅保存在源XML中；目标显示和自动编号待验。",
           "$.Symbol." + symbol.id});
   }
 }

@@ -166,11 +166,11 @@
 | 22 | `SubPart.Mode` | xs:string | 0..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `SubPart.Name` | xs:string | 1..1 / 未声明 | 原生投影/告警省略 | 保持单元顺序和图元归属，省略源名称、Mode和引用清单的内部属性副本。模式切换及互换未实现 | `test-standard-structure.py` |
 | 22 | `SubPart.Shapes` | xs:IDREF | 0..unbounded / 未声明 | 原生投影/告警省略 | 保持单元顺序和图元归属，省略源名称、Mode和引用清单的内部属性副本。模式切换及互换未实现 | `test-standard-structure.py` |
-| 22 | `Symbol.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、业务属性和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `Symbol.IsHomogeneous` | xs:boolean | 1..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Symbol.Name` | xs:string | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、业务属性和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Symbol.Purpose` | Drawing, DifferentialPairs, Component, NoneElectric, Netflag, OffPageConnector, Short, Block, Netport | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、业务属性和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Symbol.SubPart` | SubPart | 1..unbounded / 未声明 | 未完成 | 保留原生符号、子件、业务属性和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.Name` | xs:string | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.Purpose` | Drawing, DifferentialPairs, Component, NoneElectric, Netflag, OffPageConnector, Short, Block, Netport | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.SubPart` | SubPart | 1..unbounded / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `Symbol.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `SymbolAttachment.Board` | xs:IDREF | 1..1 / 未声明 | 静态占位/告警省略 | 用源Board生成占位框，省略附件Source及布局元数据。非空blob:引用告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py / test-gsym-metadata.py` |
 | 22 | `SymbolAttachment.Depth` | xs:double | 1..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
@@ -179,13 +179,13 @@
 | 22 | `SymbolAttachment.Mirror` | xs:boolean | 1..1 / 未声明 | 静态占位/告警省略 | 用源Board生成占位框，省略附件Source及布局元数据。非空blob:引用告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py / test-gsym-metadata.py` |
 | 22 | `SymbolAttachment.Source` | BLOB | 1..1 / 未声明 | 静态占位/告警省略 | 用源Board生成占位框，省略附件Source及布局元数据。非空blob:引用告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py / test-gsym-metadata.py` |
 | 22 | `SymbolAttribute.Depth` | xs:double | 1..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `SymbolAttribute.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
-| 22 | `SymbolAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
-| 22 | `SymbolAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
-| 22 | `SymbolAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
-| 22 | `SymbolAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
-| 22 | `SymbolAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
-| 22 | `SymbolAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | 按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.FillColor` | RGBA | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.ID` | xs:ID | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.Key` | xs:string | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.KeyVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.Text` | xs:IDREF | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.Value` | xs:string | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
+| 22 | `SymbolAttribute.ValueVisible` | xs:boolean | 1..1 / 未声明 | 未完成 | Value取非空SymbolName或Symbol/Name，额外可见属性在所属部件绘为静态文字。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断 | `test-standard-structure.py / test-attribute-glyphs.py` |
 | 22 | `SymbolBase.Depth` | xs:double | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 22 | `SymbolBase.ID` | xs:ID | 1..1 / 未声明 | 范围不适用 | 抽象基类不作为独立输入；字段继承到具体对象后按对应行验收 | `standard_rules_test.cpp` |
 | 22 | `SymbolShape.Depth` | xs:double | 1..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |

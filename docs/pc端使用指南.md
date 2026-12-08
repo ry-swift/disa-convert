@@ -50,7 +50,7 @@ JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或�
 
 DSYM引脚名兼容历史成对波浪号上划线约定：`~A1~/CS`输出为`~{A1}/CS`，`A5/~RST~`输出为`A5/~{RST}`，原生名称与定位标签保持一致。支持非空单字符、多字符和多段区间，报告`PIN_NAME_OVERLINE_COMPATIBILITY`；已有合法`~{…}`保持原样。不成对、空区间或混合/歧义语法整串保留并报告`PIN_NAME_OVERLINE_UNPARSED`，不会部分改写。该兼容规则不属于DISA标准字体属性，不用于编号、普通文字、属性或封装文本；`Overline=true`仍明确拒绝。源字符串保持，Genesis实际显示尚未验证，调用方应保留并检查告警。
 
-GSYM属性表只包含内建字段和可表达的真实业务属性。源中真实存在的同名前缀业务字段也保留，例如`DISA.Semantics/Version`。引脚标签进入引脚对象，多子件Reference仅输出父级原生属性，保留首个源值、位置、样式和显隐。可共用的Value仍输出一次公共原生字段，其它属性沿用对应子件静态文字。缺失Reference为空隐藏字段，显式源空值与所有字号保持。每个有省略项的符号产生一条`GSYM_METADATA_NOT_EXPORTED`，汇总省略字段的类别和数量。
+GSYM 属性表固定为 `Reference`、`Value`、`Footprint`、`Datasheet` 四行。`Value` 取 `SymbolName`，缺失或为空时取符号名称。比如 GPU123 的 `Value` 为 `GPU123`，源 Designator 的 `K?` 在原位置输出一次，源颜色的 alpha 值为 0（全透明）。引脚标签进入引脚对象，多子件Reference仅输出父级原生属性，保留首个源值、位置、样式和显隐。其它可见属性值按所属部件绘为静态文字，隐藏的额外属性请查原 XML。缺失Reference为空隐藏字段，显式源空值与所有字号保持。每个有省略项的符号产生一条`GSYM_METADATA_NOT_EXPORTED`，汇总省略字段的类别和数量。
 
 普通元件的可见Ground引脚按`power_in`导出，每个受影响符号报告一次`GSYM_GROUND_MAPPED_TO_POWER_IN`。原类型可查源XML。
 

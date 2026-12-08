@@ -83,6 +83,9 @@ def main():
             original = read_tree(out)
             if native_label:
                 assert not any(children(u, 'text') or children(u, 'polyline') for u in children(one(original, 'symbol'), 'symbol'))
+            omitted = not fp and options.get('role', 'attribute') == 'attribute' and options.get('hidden', False)
+            if omitted:
+                assert not any(children(u, 'text') or children(u, 'polyline') for u in children(one(original, 'symbol'), 'symbol'))
             for mode in ('definition', 'ownership', 'value', 'show', 'geometry', 'pin-binding', 'color', 'label-size', 'label-face', 'label-color'):
                 if mode == 'definition' and not fp:
                     continue
@@ -104,16 +107,19 @@ def main():
                     suffix = {'definition': '/EmbeddedFont/FontSubsetting/Width', 'ownership': '/Target', 'value': '/Value'}[mode]
                     prop = next(p for p in children(owner, 'property') if '/FootprintAttribute/g/' in p[1] and p[1].endswith(suffix))
                     prop[2] = '-' if mode == 'ownership' else prop[2] + 'changed'
+                elif omitted and mode in ('ownership', 'value'):
+                    if mode == 'value': continue
+                    children(owner, 'symbol')[0].append(['text', '字形 A', ['at', '0', '0', '0'], ['effects', 'hide']])
                 elif mode in ('ownership', 'value'):
                     pending = [owner]
                     while pending:
                         node = pending.pop()
-                        if node[0] in ('text', 'name') and node[1] == '字形 A' or node[0] == 'property' and node[1] == 'Custom':
+                        if node[0] in ('text', 'name') and node[1] == '字形 A':
                             break
                         pending.extend(n for n in node if isinstance(n, list))
                     else:
                         raise AssertionError(options)
-                    if mode == 'value': node[2 if node[0] == 'property' else 1] += 'changed'
+                    if mode == 'value': node[1] += 'changed'
                     else: children(owner, 'symbol')[0].append(copy.deepcopy(node))
                 elif mode == 'pin-binding':
                     if fp or options.get('role', 'attribute') in ('attribute', 'extra'): continue
@@ -140,6 +146,21 @@ def main():
                 try: verify(out, [src])
                 except ValueError: tampered += 1
                 else: raise AssertionError(f'未检出属性字形篡改 {options}/{mode}')
+        for hidden in (False, True):
+            raw = source(hidden=hidden).replace('<Key>Custom</Key>', '<Key>Value</Key>')
+            src, out = directory / 'value.dsym', directory / 'value.gsym'
+            src.write_text(raw, encoding='utf-8')
+            run = subprocess.run([str(cli), 'convert', '--input', str(src), '--output', str(out)],
+                                 capture_output=True, encoding='utf-8')
+            assert run.returncode == 0, run.stdout
+            warnings = [d['code'] for d in json.loads(run.stdout)['diagnostics']]
+            assert ('GSYM_VALUE_FONT_APPROXIMATED' in warnings) == (not hidden)
+            owner = one(read_tree(out), 'symbol')
+            prop = next(p for p in children(owner, 'property') if p[1] == 'Value')
+            assert prop[2] == 'glyph' and ('hide' in one(prop, 'effects')) == hidden
+            assert not any(children(u, 'polyline') for u in children(owner, 'symbol')), '不能绘制旧 Value 的字形'
+            assert verify(out, [src])['ok']
+            passed += 1
         print(json.dumps(dict(passed=passed, tamperingDetected=tampered)))
 
 

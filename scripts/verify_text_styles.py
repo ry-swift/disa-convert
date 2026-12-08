@@ -91,21 +91,24 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     if subset_for(text, objects) is not None:
         if footprint and (_children(actual, 'textblk') or _children(_text_style(actual), 'line_spacing')):
             raise ValueError('内嵌字形不得重复应用数字字体排版')
-        if actual[0] in ('name', 'number'):
+        renamed_value = (actual[:2] == ['property', 'Value'] and role is not None and
+                         actual[2] != role.findtext('Value', ''))
+        if actual[0] in ('name', 'number') or renamed_value:
             font = _text_style(actual)
             _verify_color(font, role)
-            if actual_hidden or any(isinstance(n, list) and n[0] != 'font' for n in (effects[0][1:] if effects else [])) or any(
-                    isinstance(n, list) and n[0] not in ('size', 'color') for n in font[1:]):
-                raise ValueError('内嵌字形引脚标签必须使用默认字体和全局显隐')
+            if (actual_hidden != (hidden if renamed_value else False) or
+                    any(isinstance(n, list) and n[0] != 'font' for n in (effects[0][1:] if effects else [])) or
+                    any(isinstance(n, list) and n[0] not in ('size', 'color') for n in font[1:])):
+                raise ValueError('内嵌字形替换后的原生文字字体或显隐错误')
             size = float(text.findtext('FontSize')) if text.findtext('FontSize') is not None else None
             if size is not None:
                 actual_size = _one(font, 'size')
                 if size < 0 or len(actual_size) != 3:
-                    raise ValueError('内嵌字形引脚标签字号非法')
+                    raise ValueError('内嵌字形替换后的原生文字字号非法')
                 for value in actual_size[1:]:
-                    _close(value, size, '引脚标签字号')
+                    _close(value, size, '原生字号')
             elif _children(font, 'size'):
-                raise ValueError('内嵌字形引脚标签新增了未声明字号')
+                raise ValueError('内嵌字形替换后的原生文字新增了未声明字号')
             return
         if not actual_hidden:
             raise ValueError('内嵌字形的原生文字必须隐藏')
@@ -202,77 +205,11 @@ def _verify_text_style(actual, text, role, objects, *, hidden=False, footprint=F
     if definition is not None:
         line_space = float(definition.findtext('LineSpace', '0'))
         value = role.findtext('Value', '') if role is not None and role.tag == 'SymbolAttribute' else text.findtext('Text', '')
+        if actual[:2] == ['property', 'Value']:
+            value = actual[2]
         # 行间附加空白只影响多行；属性和引脚标签以实际 Value 判断，不能借用占位文字。
         single_line = not any(separator in value for separator in ('\r', '\n', '\v', '\f', '\x85', '\u2028', '\u2029'))
         line_supported = line_space == 0 or (not footprint and math.isfinite(line_space) and line_space >= 0 and single_line)
         if (not numbered and (float(definition.findtext('CharSpace', '0')) != 0 or not line_supported)) or any(
                 definition.findtext(field, "false").strip() not in ("false", "0") for field in ("Overline", "Strikenout", "Underline")):
             raise ValueError("源文字包含当前尚无等价投影的间距或装饰")
-
-
-def verify_symbol_font_thickness(target, symbol, objects):
-    """保留旧入口名，核对普通文字、属性及引脚标签的完整受支持字体样式。"""
-    from verify_disa_semantics import symbol_parts
-    from verify_pin_names import expected_pin_name
-    from verify_symbol_properties import projected_subpart_properties
-    parts = symbol_parts(symbol, objects)
-    references = [[objects[ref.text.strip()] for ref in part.findall("Shapes") if ref.text] for part in parts]
-    units = _children(target, "symbol")
-    pin_attributes = {p.findtext(field) for refs in references for p in refs if p.tag == "Pin"
-                      for field in ("PinName", "PinNumber")}
-    pin_attributes.update(r.text.strip() for refs in references for p in refs if p.tag == 'Pin' for r in p.findall('Attribute'))
-    properties = {p[1]: p for p in _children(target, "property")}
-    projected = projected_subpart_properties(symbol, objects)
-    checked_properties = set()
-    for index, refs in enumerate(references):
-        selected = [units[index]] if len(parts) > 1 else units
-        texts = [text for unit in selected for text in _children(unit, "text")]
-        pins = [pin for unit in selected for pin in _children(unit, "pin")]
-
-        def graphic(text, value, role, hidden=False):
-            x, y = _point(text) if text is not None else (0, 0)
-            angle = float(text.findtext("Rotation", "0")) * 1800 / math.pi if text is not None else 0
-            def same(actual):
-                at = _one(actual, "at")
-                return actual[1] == value and len(at) == 4 and all(
-                    math.isclose(float(a), b, abs_tol=tolerance, rel_tol=0)
-                    for a, b, tolerance in zip(at[1:], (x, y, angle), (0.0000011, 0.0000011, 0.00011)))
-            for actual in [candidate for candidate in texts if same(candidate)]:
-                try:
-                    _verify_text_style(actual, text, role, objects, hidden=hidden)
-                except ValueError:
-                    continue
-                texts.remove(actual)
-                return
-            raise ValueError("源文字的位置、颜色或字体样式丢失")
-
-        for source in refs:
-            if source.tag in ("SymbolText", "Text2D"):
-                text = objects[source.findtext("Text")] if source.tag == "SymbolText" else source
-                graphic(text, text.findtext("Text", ""), source if source.tag == "SymbolText" else None)
-            elif source.tag == "SymbolAttribute" and source.findtext("ID") not in pin_attributes:
-                key = source.findtext("Key", "")
-                if len(parts) > 1 and key not in projected:
-                    graphic(objects.get(source.findtext('Text')), source.findtext('Value', ''), source,
-                            source.findtext('ValueVisible', 'true').strip() in ('false', '0'))
-                if key in properties and key not in checked_properties:
-                    _verify_text_style(properties[key], objects.get(source.findtext("Text")), source, objects, hidden=None)
-                    checked_properties.add(key)
-            elif source.tag == "Pin":
-                for reference in source.findall('Attribute'):
-                    attribute = objects[reference.text.strip()]
-                    graphic(objects.get(attribute.findtext('Text')), attribute.findtext('Value', ''), attribute,
-                            attribute.findtext('ValueVisible', 'true').strip() in ('false', '0'))
-                labels = [objects.get(source.findtext(field)) for field in ("PinName", "PinNumber")]
-                values = [a.findtext("Value", "") if a is not None else "" for a in labels]
-                values[0] = expected_pin_name(values[0])
-                match = next((p for p in pins if [_one(p, field)[1] for field in ("name", "number")] ==
-                              values), None)
-                if match is None:
-                    raise ValueError("源引脚标签与目标引脚归属不一致")
-                pins.remove(match)
-                for head, attribute in zip(("name", "number"), labels):
-                    text = objects.get(attribute.findtext("Text")) if attribute is not None else None
-                    _verify_text_style(_one(match, head), text, attribute, objects)
-        if texts:
-            raise ValueError("符号子件出现源中没有的额外文字")

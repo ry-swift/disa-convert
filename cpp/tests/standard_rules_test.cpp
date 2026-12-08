@@ -189,13 +189,13 @@ void pin_text_and_property_ownership() {
       "<SymbolAttribute><ID>a</ID><Key>Reference</Key><Value>U</Value><ValueVisible>false</ValueVisible></SymbolAttribute>");
   auto package = parse_disa_symbol_package_xml(lossless);
   require(!has_blocking_disa_diagnostic(package) && convert(lossless).ok,
-          "多部件共用隐藏标准属性及独立符号原生属性必须能无损转换");
+          "隐藏标准属性与另一个符号的可见业务文字必须能转换");
   auto lib = to_symbol_library_ir(package);
   require(lib.symbols.size() == 2 && lib.symbols[0].units.size() == 2, "归属检查前必须生成两个符号及两个部件");
   require(lib.symbols[0].units[0].name != lib.symbols[0].units[1].name, "多部件必须有不同的目标单元名");
-  for (const auto& property : lib.symbols[0].properties) require(property.key != "OwnerB", "属性不可跨符号泄漏");
-  require(std::any_of(lib.symbols[1].properties.begin(), lib.symbols[1].properties.end(),
-      [](const auto& property) { return property.key == "OwnerB" && property.value == "B"; }), "独立符号属性不能被丢弃");
+  for (const auto& unit : lib.symbols[0].units) require(unit.properties.empty(), "业务文字不可跨符号泄漏");
+  const auto& owned = lib.symbols[1].units.at(0).properties;
+  require(owned.size() == 1 && owned[0].key == "OwnerB" && owned[0].value == "B", "可见业务文字归属独立符号");
   const auto out = compact(serialize_gsym(lib));
   require(out.find("(name \"LABEL\" (effects (font (size 1 1)) (justify right top))") != out.npos &&
           out.find("(text \"LABEL\"") == out.npos, "标签值与样式必须归属引脚，不能复制独立 text");

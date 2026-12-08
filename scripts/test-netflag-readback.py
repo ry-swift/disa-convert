@@ -124,11 +124,11 @@ def main():
         escaped = convert('escaped', symbol_source('escaped', name='供电 "A"\\B & <GND>', pin_name='V"CC\\ & 地',
                                                    explicit=True, collision=True))
         props = children(symbol(escaped[2]), 'property')
-        assert {p[1] for p in props} == {'Reference', 'Value', 'Footprint', 'Datasheet',
-                                       'DISA.Semantics', 'DISA.Semantics_/Note'}
-        assert all(p[2] == '原值 "A"\\B & <C>' for p in props if p[1].startswith('DISA.Semantics'))
+        assert [p[1] for p in props] == ['Reference', 'Value', 'Footprint', 'Datasheet']
+        assert [t[1] for u in children(symbol(escaped[2]), 'symbol') for t in children(u, 'text')] == [
+            '原值 "A"\\B & <C>'] * 2
         assert one(pin(escaped[2]), 'name')[1] == 'V"CC\\ & 地'
-        assert next(p for p in props if p[1] == 'Value')[2] == 'VCC & GND'
+        assert next(p for p in props if p[1] == 'Value')[2] == '供电 "A"\\B & <GND>'
         for key in ('Reference', 'Value'):
             assert not any('hide' in e for e in children(next(p for p in props if p[1] == key), 'effects'))
             mutate(escaped, '显式' + key + '被隐藏', lambda tree, key=key: next(

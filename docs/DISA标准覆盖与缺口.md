@@ -4,7 +4,7 @@
 
 核对日期：2026-11-03。适用范围仅为 XML DSYM→GSYM、DFOO→GFTP。**目前仍有未完成项，不能宣称这五份标准在当前转换范围内已完整支持。** 已支持六种填充、属性及引脚附加属性字形、圆弧Stroke、静态多面图片，以及下述封装键名显示子集；引脚名称/编号仍采用目标原生标签。合法功能被明确拒绝仍属于未完成，不计入支持率。
 
-2026-12-08恢复GSYM内部属性清理，保留标准字段、真实同名前缀的业务字段及原生图形、文字和引脚。`GSYM_METADATA_NOT_EXPORTED`按源符号汇总省略的字段类别和数量。附件Source、源字体参数副本和对象引用等从原XML查询。旧GSYM须从原DSYM重新转换，GFTP继续沿用既有语义属性合同。严格XSD样本、覆盖矩阵与完成门槛见[符合性验收](DISA符合性验收.md)。
+GSYM 属性表只含 `Reference`、`Value`、`Footprint`、`Datasheet`。`Value` 取首个非空 `SymbolName`，否则取 `Symbol/Name`。可见额外属性值在所属部件中输出为静态文字。`GSYM_METADATA_NOT_EXPORTED`按源符号汇总省略的字段类别和数量。附件Source、源字体参数副本和对象引用等从原XML查询。旧GSYM须从原DSYM重新转换，GFTP继续沿用既有语义属性合同。严格XSD样本、覆盖矩阵与完成门槛见[符合性验收](DISA符合性验收.md)。
 
 ## 标准清单与判定方法
 
@@ -54,7 +54,7 @@
 | Pin.Attribute | 引用解析 → PinIR 附加属性 → 所属引脚的静态文字 | `test-standard-structure.py` 验证原生归属，目标编辑器的附加属性交互仍未实现 |
 | Pin.PinName/PinNumber | 按SymbolAttribute引用写入原生name/number，不生成独立标签text/字形；全隐藏保留，混合显隐统一显示 | 采用目标布局、混合显隐和内嵌字体替代分别告警；属于目标兼容降级，非标准无损表达 |
 | NoneElectric、Mechanical | NoneElectric保留非器件标记，仅隐藏合成标签。Mechanical继续由GFTP property保留 | SYMBOL_NON_ELECTRIC_STATIC与原DISA_PURPOSE_PRESERVED分别说明边界 |
-| SymbolAttribute | 父级真实业务属性、子件及引脚静态文字与原生显隐保持 | 结构篡改回读，重复键及键的可视排版仍有缺口 |
+| SymbolAttribute | 四个父级标准字段、可见额外属性的静态文字及引脚标签按各自源角色投影 | 结构篡改回读，重复键及键的可视排版仍有缺口 |
 | FontSubsetting | `disa_font_geometry` 按 Text+FontDefinition 匹配并采样，`disa_font_boolean` 处理多面并集与反相；不可变共享字形进入 TextEffects | `test-embedded-fonts.py`，DSYM/DFOO 双路线 |
 | 字形目标表达 | 原文为隐藏原生文字，实际面写为 GSYM 实心 polyline 或已有 Fill 层的 GFTP 区域 | `verify_embedded_fonts.py` 从源独立构造参考边界并用条带覆盖作比较 |
 

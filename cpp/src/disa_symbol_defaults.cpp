@@ -98,6 +98,38 @@ bool same_attribute_style(const DisaSymbolAttributeRecord& a, const DisaSymbolAt
 
 }  // namespace
 
+bool parent_property(std::string_view key) {
+  return key == "Reference" || key == "Value" || key == "Footprint" || key == "Datasheet";
+}
+
+// 无显式部件时，校验、字段选择和图元投影共享同一组源引用。
+std::vector<DisaSubPartRecord> symbol_subparts(const DisaSymbolRecord& symbol, const DisaSymbolPackage& package) {
+  if (!symbol.subparts.empty()) return symbol.subparts;
+  DisaSubPartRecord fallback{};
+  for (const auto& shape : package.symbol_shapes) fallback.shapes.push_back(shape.id);
+  for (const auto& text : package.symbol_texts) fallback.shapes.push_back(text.id);
+  for (const auto& pin : package.pins) fallback.shapes.push_back(pin.id);
+  for (const auto& attribute : package.attributes) fallback.shapes.push_back(attribute.id);
+  for (const auto& attachment : package.attachments) fallback.shapes.push_back(attachment.id);
+  return {std::move(fallback)};
+}
+
+SymbolValue symbol_value(const DisaSymbolRecord& symbol, const std::vector<DisaSubPartRecord>& subparts,
+                         const DisaSymbolMaps& maps, const std::unordered_set<std::string>& pin_attributes) {
+  const std::string* name = nullptr;
+  const DisaSymbolAttributeRecord* field = nullptr;
+  for (const auto& part : subparts) for (const auto& ref : part.shapes) {
+    const auto it = maps.attributes.find(ref);
+    if (it == maps.attributes.end() || pin_attributes.count(ref)) continue;
+    const auto& attr = *it->second;
+    if (!name && attr.key == "SymbolName" && !attr.value.empty()) name = &attr.value;
+    if (!field && attr.key == "Value") field = &attr;
+    if (name && field) return {*name, field};
+  }
+  const auto& fallback = symbol.name.empty() ? symbol.id : symbol.name;
+  return {name ? *name : fallback, field};
+}
+
 std::unordered_map<std::string, std::string> common_subpart_properties(
     const DisaSymbolRecord& symbol, const DisaSymbolMaps& maps) {
   std::unordered_map<std::string, std::string> common;
@@ -131,8 +163,7 @@ void project_subpart_properties(SymbolIR& symbol, const std::unordered_map<std::
   for (const auto& unit : symbol.units) {
     for (const auto& property : unit.properties) {
       // 同名必需属性按源部件及 Shapes 顺序取首值，不生成额外隐藏字段。
-      if ((property.key == "Reference" || property.key == "Value" || property.key == "Footprint" ||
-           property.key == "Datasheet") && !has_property(symbol.properties, property.key)) {
+      if (parent_property(property.key) && !has_property(symbol.properties, property.key)) {
         symbol.properties.push_back(property);
         if (property.key == "Reference") continue;
         const auto shared = common.find(property.key);
@@ -166,7 +197,7 @@ void apply_pin_display_options(SymbolIR& symbol) {
   symbol.pin_numbers = PinDisplayOptions{all_hidden(false), {}};
 }
 
-void apply_required_symbol_properties(SymbolIR& symbol) {
+void apply_required_symbol_properties(SymbolIR& symbol, const std::string& value) {
   const auto bounds = symbol_bounds(symbol);
   const double center = bounds.has ? (bounds.left + bounds.right) / 2.0 : 0.0;
   const double top = bounds.has ? bounds.top : 0.0;
@@ -174,24 +205,18 @@ void apply_required_symbol_properties(SymbolIR& symbol) {
   // 图框与网络标识不额外显示合成位号/名称；显式源属性保持原可见性。
   const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag" || symbol.purpose == "Netport" || symbol.purpose == "NoneElectric";
   std::vector<PropertyIR> required;
-  if (!has_property(symbol.properties, "Reference"))
-    required.push_back(default_property(symbol, "Reference", "", {center, top + 1.27, 0.0}, true, 1.27));
-  if (!has_property(symbol.properties, "Value"))
-    required.push_back(default_property(symbol, "Value", symbol.name, {center, bottom - 1.27, 0.0}, non_component, 1.778));
-  if (!has_property(symbol.properties, "Footprint"))
-    required.push_back(default_property(symbol, "Footprint", "", {}, true, 1.524));
-  if (!has_property(symbol.properties, "Datasheet"))
-    required.push_back(default_property(symbol, "Datasheet", "", {}, true, 1.524));
-  required.insert(required.end(), symbol.properties.begin(), symbol.properties.end());
-  // 必需属性固定占用 0～3；其余属性保持原顺序。
-  const auto rank = [](const PropertyIR& p) {
-    if (p.key == "Reference") return 0;
-    if (p.key == "Value") return 1;
-    if (p.key == "Footprint") return 2;
-    if (p.key == "Datasheet") return 3;
-    return 4;
+  const auto add = [&](std::string key, const std::string& fallback, Placement2D at, bool hidden, double size) {
+    const auto found = std::find_if(symbol.properties.begin(), symbol.properties.end(),
+                                    [&](const auto& p) { return p.key == key; });
+    if (found == symbol.properties.end())
+      required.push_back(default_property(symbol, std::move(key), fallback, at, hidden, size));
+    else required.push_back(std::move(*found));
   };
-  std::stable_sort(required.begin(), required.end(), [&](const auto& a, const auto& b) { return rank(a) < rank(b); });
+  // 四个父字段的顺序即目标编号。
+  add("Reference", "", {center, top + 1.27, 0.0}, true, 1.27);
+  add("Value", value, {center, bottom - 1.27, 0.0}, non_component, 1.778);
+  add("Footprint", "", {}, true, 1.524);
+  add("Datasheet", "", {}, true, 1.524);
   symbol.properties = std::move(required);
 }
 

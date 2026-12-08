@@ -75,6 +75,15 @@ void all_consumers() {
   // 未引用对象继续只做源合法性检查，不能因其它文字复用字体而扩大投影范围。
   shared.erase(shared.find("<Shapes>g2</Shapes>"), std::string("<Shapes>g2</Shapes>").size());
   require(convert(shared).ok, "未活动多行文字不应改变原有校验范围");
+
+  // 显示的新 Value 继承原字段的行距，即使 SymbolName 自身没有字体。
+  auto renamed = source("2");
+  const std::string note = "<Key>Note</Key>";
+  renamed.replace(renamed.find(note), note.size(), "<Key>Value</Key>");
+  renamed.insert(renamed.find("</root>"), "<SymbolAttribute><ID>alias</ID><Key>SymbolName</Key>"
+      "<Value>FIRST&#10;SECOND</Value><ValueVisible>false</ValueVisible></SymbolAttribute>");
+  renamed.insert(renamed.find("</SubPart>"), "<Shapes>alias</Shapes>");
+  refused(renamed);
 }
 void unchanged_boundaries() {
   refused(source("-.25"));

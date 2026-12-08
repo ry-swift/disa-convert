@@ -61,7 +61,7 @@ std::string source(std::string color = "11223380", bool multi_unit = false) {
       "<SymbolAttribute><ID>note</ID><Key>" + (multi_unit ? std::string("Reference") : std::string("Note")) +
       "</Key><Value>NOTE</Value><Text>shared</Text>" + (multi_unit ? "<ValueVisible>false</ValueVisible>" : "") +
       "<FillColor>" + color + "</FillColor></SymbolAttribute>"
-      "<SymbolAttribute><ID>hidden</ID><Key>Hidden</Key><Value>HIDDEN</Value><Text>shared</Text>"
+      "<SymbolAttribute><ID>hidden</ID><Key>Datasheet</Key><Value>HIDDEN</Value><Text>shared</Text>"
       "<ValueVisible>false</ValueVisible><FillColor>00000000</FillColor></SymbolAttribute>"
       "<Symbol><ID>symbol</ID><Name>colors</Name><SubPart><Name>1</Name>"
       "<Shapes>red</Shapes><Shapes>green</Shapes><Shapes>plain</Shapes><Shapes>note</Shapes>" +
@@ -89,8 +89,8 @@ void role_colors_do_not_modify_shared_text() {
   const auto root = output(convert(source()));
   const auto* symbol = find(root, "symbol", "colors");
   require(symbol != nullptr, "缺少转换后的符号");
-  require_color(find(*symbol, "property", "Note"), {17, 34, 51, 128.0 / 255.0});
-  const auto* hidden = find(*symbol, "property", "Hidden");
+  require_color(find(*symbol, "text", "NOTE"), {17, 34, 51, 128.0 / 255.0});
+  const auto* hidden = find(*symbol, "property", "Datasheet");
   require_color(hidden, {0, 0, 0, 0});
   const auto* hidden_effects = child(*hidden, "effects");
   require(hidden_effects && std::any_of(hidden_effects->items.begin(), hidden_effects->items.end(),
@@ -99,7 +99,8 @@ void role_colors_do_not_modify_shared_text() {
   std::vector<const SExprNode*> texts;
   for (const auto& unit : symbol->items) {
     if (!headed(unit, "symbol")) continue;
-    for (const auto& item : unit.items) if (headed(item, "text")) texts.push_back(&item);
+    for (const auto& item : unit.items)
+      if (headed(item, "text") && item.items.at(1).value == "SHARED") texts.push_back(&item);
   }
   require(texts.size() == 3, "角色复用测试应保留三个独立文字对象");
   require_color(texts[0], {255, 0, 0, 128.0 / 255.0});
@@ -137,21 +138,21 @@ void positioned_pin_attributes_keep_independent_colors() {
 void transparent_black_preserves_visibility_and_source_rgba() {
   const auto xml = source("00000000");
   const auto library = to_symbol_library_ir(parse_disa_symbol_package_xml(xml));
-  const auto& properties = library.symbols.at(0).properties;
+  const auto& properties = library.symbols.at(0).units.at(0).properties;
   const auto note = std::find_if(properties.begin(), properties.end(), [](const auto& property) {
     return property.key == "Note";
   });
   require(note != properties.end() && note->effects && note->effects->font &&
           note->effects->font->color == std::vector<double>({0, 0, 0, 0}), "IR 必须保留原始透明黑 RGBA");
   const auto root = output(convert(xml));
-  const auto* property = find(root, "property", "Note");
-  require_color(property, {0, 0, 0, 0});
-  const auto* effects = child(*property, "effects");
+  const auto* note_text = find(root, "text", "NOTE");
+  require_color(note_text, {0, 0, 0, 0});
+  const auto* effects = child(*note_text, "effects");
   require(effects && std::none_of(effects->items.begin(), effects->items.end(), [](const auto& item) {
     return item.is_atom() && item.value == "hide";
   }), "透明度不能改写独立的属性可见性");
   const auto opaque = output(convert(source("000000FF")));
-  require_color(find(opaque, "property", "Note"), {0, 0, 0, 1});
+  require_color(find(opaque, "text", "NOTE"), {0, 0, 0, 1});
 }
 void hidden_stroke_does_not_restore_theme_color() {
   const auto root = output(convert(

@@ -9,7 +9,6 @@ from verify_semantic_properties import _hidden, _bind_text, _bind_geometry
 from verify_embedded_fonts import subset_for, verify_glyph_group
 from verify_symbol_fill import patterned, _verify_group
 from verify_text_styles import _verify_text_style
-from verify_symbol_properties import projected_subpart_properties
 
 GRAPHICS = {'circle', 'rectangle', 'polyline', 'arc', 'bezier'}
 
@@ -36,9 +35,10 @@ def _text_use(source, objects, value=None, prop=None):
     text = _text(source, objects)
     if value is None:
         value = source.findtext('Value', '') if source.tag == 'SymbolAttribute' else text.findtext('Text', '')
+    use_glyphs = subset_for(text, objects) is not None and (prop is None or value == source.findtext('Value', ''))
     return Use(source, 'text' if prop is None else 'property', value,
                source.tag == 'SymbolAttribute' and _invisible(source), prop,
-               'glyph' if subset_for(text, objects) is not None else '')
+               'glyph' if use_glyphs else '')
 
 
 def _frame(source):
@@ -74,8 +74,11 @@ def _base(native, use, objects):
         for field, head in (('PinName', 'name'), ('PinNumber', 'number')):
             attribute = objects.get(source.findtext(field))
             value = attribute.findtext('Value', '') if attribute is not None else source.findtext(field, '')
-            if one(native, head)[1] != (expected_pin_name(value) if head == 'name' else value):
+            label = one(native, head)
+            if label[1] != (expected_pin_name(value) if head == 'name' else value):
                 raise ValueError('引脚标签归属错误')
+            text = objects.get(attribute.findtext('Text')) if attribute is not None else None
+            _verify_text_style(label, text, attribute, objects)
         position = one(native, 'at')[1:]
         expected = [float(source.findtext('Location/' + axis)) for axis in ('X', 'Y')]
         expected.append(float(source.findtext('Rotation')) * 180 / math.pi)
@@ -102,6 +105,8 @@ def _base(native, use, objects):
             expected.append(float(text.findtext('Rotation', '0')) * 180 / math.pi)
             for actual, value, tolerance in zip(at, expected, (.0000011, .0000011, .00011)):
                 close(actual, value, '属性位置', tolerance)
+        elif children(native, 'at'):
+            raise ValueError('源属性未指定位置，目标额外添加了坐标')
     else:
         if text is None:
             if native[1] != use.value or [float(v) for v in one(native, 'at')[1:]] != [0., 0., 0.]:
@@ -184,31 +189,19 @@ def _consume(nodes, uses, objects, budget):
 
 
 def verify_symbol_native(target, symbol, objects):
-    from verify_disa_semantics import symbol_parts, check_symbol_units
-    check_symbol_units(target, symbol, objects)
-    parts, units = symbol_parts(symbol, objects), children(target, 'symbol')
-    references = [[objects[r.text.strip()] for r in part.findall('Shapes')] for part in parts]
-    pins = [n for refs in references for n in refs if n.tag == 'Pin']
-    pin_attributes = {pin.findtext(key) for pin in pins for key in ('PinName', 'PinNumber')}
-    pin_attributes.update(r.text.strip() for pin in pins for r in pin.findall('Attribute'))
+    from verify_disa_semantics import check_symbol_units
+    parts, references, fields, local_texts = check_symbol_units(target, symbol, objects)
+    units = children(target, 'symbol')
     properties = {p[1]: p for p in children(target, 'property')}
-    projected = projected_subpart_properties(symbol, objects)
     root_uses = []
-    for key, (source, value) in projected.items():
+    for key, (source, value, hidden) in fields.items():
+        if source is None:
+            continue
         use = _text_use(source, objects, value=value, prop=properties[key])
+        use.hidden = hidden
         _base(use.property, use, objects)
-        if use.auxiliary:
+        if use.auxiliary and not hidden:
             root_uses.append(use)
-    if len(parts) == 1:
-        for source in objects.values():
-            if source in references[0] and source.tag == 'SymbolAttribute' and source.findtext('ID') not in pin_attributes:
-                use = _text_use(source, objects, prop=properties[source.findtext('Key')])
-                _base(use.property, use, objects)
-                if use.auxiliary:
-                    root_uses.append(use)
-    # 父属性按原生字段顺序生成字形，必需字段0..3不能按源对象声明顺序猜测。
-    root_uses.sort(key=lambda use: int(one(use.property, 'id')[1]))
-    root_uses = [use for use in root_uses if not use.hidden]
     removed, budget = set(), [8000000]
     for index, unit in enumerate(units):
         refs = references[index] if len(parts) > 1 else references[0]
@@ -224,10 +217,7 @@ def verify_symbol_native(target, symbol, objects):
                     uses.append(_text_use(source, objects))
                 elif source.tag == 'SymbolAttachment':
                     uses.append(Use(_frame(source), 'frame'))
-        if len(parts) > 1:
-            uses.extend(_text_use(source, objects) for source in refs
-                        if source.tag == 'SymbolAttribute' and source.findtext('ID') not in pin_attributes and
-                        source.findtext('Key') not in projected)
+            uses.extend(_text_use(source, objects) for source in local_texts[index if len(parts) > 1 else 0])
         local_pins = [p for p in refs if p.tag == 'Pin'] if pins_here else []
         for pin in local_pins:
             uses.extend(_text_use(objects[r.text.strip()], objects) for r in pin.findall('Attribute'))

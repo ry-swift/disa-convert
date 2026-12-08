@@ -68,12 +68,13 @@ def semantic_symbol_source():
 def symbol_mutations(output, source, rejected_tree):
     first, second = children(read_tree(output), 'symbol')
     standard = {'Reference', 'Value', 'Footprint', 'Datasheet'}
-    assert {p[1] for p in children(first, 'property')} == standard | {'DISA.Semantics', 'DISA.Semantics_/Note'}
+    assert {p[1] for p in children(first, 'property')} == standard
     assert {p[1] for p in children(second, 'property')} == standard
+    assert [t[1] for u in children(first, 'symbol') for t in children(u, 'text')] == ['BUSINESS0', 'BUSINESS1']
 
     def business_changed(tree):
         owner = children(tree, 'symbol')[0]
-        next(p for p in children(owner, 'property') if p[1] == 'DISA.Semantics')[2] = 'CHANGED'
+        next(t for u in children(owner, 'symbol') for t in children(u, 'text') if t[1] == 'BUSINESS0')[1] = 'CHANGED'
     rejected_tree(output, source, business_changed)
 
     def swapped_shapes(tree):
@@ -280,19 +281,17 @@ def main():
         rejected(output, source, r"\(thickness\s+0\.254\)", "")
         def style_nodes(tree):
             parent = one(tree, "symbol")
-            prop = next(p for p in children(parent, "property") if p[1] == "Note")
             texts = [t for unit in children(parent, "symbol") for t in children(unit, "text")]
             pin = next(p for unit in children(parent, "symbol") for p in children(unit, "pin"))
-            return [prop, *texts, one(pin, "name"), one(pin, "number")]
+            return [*texts, one(pin, "name"), one(pin, "number")]
         for index in range(len(style_nodes(read_tree(output)))):
             def changed_weight(tree, index=index):
                 font = one(one(style_nodes(tree)[index], "effects"), "font")
                 one(font, "thickness")[1] = "0.127"
             rejected_tree(output, source, changed_weight)
-            if index != 0:
-                def hidden_text(tree, index=index):
-                    one(style_nodes(tree)[index], "effects").append("hide")
-                rejected_tree(output, source, hidden_text)
+            def hidden_text(tree, index=index):
+                one(style_nodes(tree)[index], "effects").append("hide")
+            rejected_tree(output, source, hidden_text)
             node = style_nodes(read_tree(output))[index]
             font = one(one(node, "effects"), "font")
             if children(font, "color"):
@@ -304,9 +303,9 @@ def main():
                     color = one(one(one(style_nodes(tree)[index], "effects"), "font"), "color")
                     color[4] = "1" if color[4] != "1" else "0.5"
                 rejected_tree(output, source, changed_color)
-                if index == 0:
+                if node[:2] == ["text", "NOTE"]:
                     def invalid_transparent_rgb(tree):
-                        color = one(one(one(style_nodes(tree)[0], "effects"), "font"), "color")
+                        color = one(one(one(style_nodes(tree)[index], "effects"), "font"), "color")
                         color[1:4] = ["0.5", "-20", "1"]
                     rejected_tree(output, source, invalid_transparent_rgb)
             else:

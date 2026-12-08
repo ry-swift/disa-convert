@@ -179,7 +179,7 @@ void native_output_budget_without_metadata() {
   library.symbols.emplace_back();
   library.symbols.back().name = "bounded";
   PropertyIR property{};
-  property.key = "payload"; property.value = std::string(64U * 1024U * 1024U, '\x01');
+  property.key = "Datasheet"; property.value = std::string(64U * 1024U * 1024U, '\x01');
   library.symbols.back().properties.push_back(std::move(property));
   rejected = false;
   try { (void)serialize_gsym(library); }

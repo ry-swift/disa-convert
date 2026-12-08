@@ -2,7 +2,6 @@
 #include "disa_converter/core_contract.hpp"
 #include "disa_converter/disa.hpp"
 #include "disa_converter/footprint.hpp"
-#include "disa_converter/sexpr.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -53,25 +52,7 @@ std::string minimal_symbol(std::string objects, std::string shapes = {}) {
                   std::move(shapes) + "</SubPart></Symbol>");
 }
 
-bool has_native_hidden_property(const std::string& content, std::string_view key, std::string_view value) {
-  const auto parsed = disa_converter::parse_s_expr_document(content);
-  for (const auto& symbol : parsed.expressions.front().items) {
-    if (!symbol.is_list() || symbol.items.empty() || symbol.items.front().value != "symbol") continue;
-    for (const auto& property : symbol.items) {
-      if (!property.is_list() || property.items.size() < 3 || property.items[0].value != "property" ||
-          property.items[1].value != key || property.items[2].value != value) continue;
-      for (const auto& effects : property.items) {
-        if (!effects.is_list() || effects.items.empty() || effects.items.front().value != "effects") continue;
-        if (std::any_of(effects.items.begin(), effects.items.end(), [](const auto& item) {
-          return item.is_atom() && item.value == "hide";
-        })) return true;
-      }
-    }
-  }
-  return false;
-}
-
-void projects_ellipses_and_blocks_static_attributes() {
+void projects_ellipses_and_omits_hidden_custom_attributes() {
   const auto equal = minimal_symbol(
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
       "<RadiusY>3</RadiusY></Ellipse2D><SymbolShape><ID>sh</ID><Shape>e</Shape></SymbolShape>",
@@ -91,8 +72,9 @@ void projects_ellipses_and_blocks_static_attributes() {
   request.input_name = "static.dsym"; request.input_format = "disa-xml-dsym";
   const auto static_property = disa_converter::run_conversion(request, attributed);
   require(static_property.ok && static_property.artifacts.size() == 1 &&
-              has_native_hidden_property(static_property.artifacts.front().content, "Part Number", "ABC"),
-          "单部件属性已有原生可编辑表达，不应误作静态部件属性阻断");
+              static_property.artifacts.front().content.find("\"Part Number\"") == std::string::npos &&
+              static_property.artifacts.front().content.find("\"ABC\"") == std::string::npos,
+          "隐藏的额外属性仅保存在源文件中");
 
   const auto unequal = minimal_symbol(
       "<Ellipse2D><ID>e</ID><CenterPoint><X>1</X><Y>2</Y></CenterPoint><RadiusX>3</RadiusX>"
@@ -358,7 +340,7 @@ int main() {
     keeps_stdout_small();
     detects_xml_kind_from_suffix();
     rejects_oversized_input_before_format_detection();
-    projects_ellipses_and_blocks_static_attributes();
+    projects_ellipses_and_omits_hidden_custom_attributes();
     validates_only_declared_symbol_references();
     blocks_arbitrary_xml();
     blocks_unknown_or_invalid_active_semantics();

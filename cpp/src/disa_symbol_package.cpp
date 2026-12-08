@@ -19,6 +19,7 @@ namespace disa_converter {
 using detail::apply_required_symbol_properties;
 using detail::DisaSymbolMaps;
 using detail::graphic_from_symbol_shape;
+using detail::symbol_subparts;
 namespace {
 struct GraphicProjection {
   std::vector<std::optional<SymbolGraphic>> values;
@@ -74,11 +75,11 @@ DisaSymbolMaps maps_for_package(const DisaSymbolPackage& package, std::size_t ma
           by_id(package.elliptic_arcs), by_id(package.ngons), max_curve_segments};
 }
 std::optional<TextEffects> effects_from_text(const DisaSymbolTextRecord* text, const DisaSymbolMaps& maps,
-                                            bool pin_label = false) {
+                                            bool use_native_font = false) {
   if (text == nullptr) return std::nullopt;
   if (text->glyphs) {
-    if (!pin_label) return TextEffects{{}, {}, {}, text->glyphs};
-    // 引脚标签归属原生 name/number，不把已排版字形再绘成独立图形。
+    if (!use_native_font) return TextEffects{{}, {}, {}, text->glyphs};
+    // 目标自行排版的字段仅沿用字号，不能复用源文本已排版的字形面。
     return detail::project_disa_text_effects(text->font_size, nullptr, text->font_size == 0.0);
   }
   const auto found = maps.fonts.find(text->font_definition);
@@ -171,9 +172,6 @@ PinIR pin_from_record(const std::string& unit_id, const DisaPinRecord& source_pi
     pin.attributes.push_back(property_from_attribute(unit_id, *maps.attributes.at(reference), maps));
   return pin;
 }
-bool is_bare_disa_subpart_name(std::string_view name) {
-  return name.empty() || name == "1";
-}
 bool is_explicit_unit_name(std::string_view symbol_name, std::string_view subpart_name) {
   const std::string prefix = std::string(symbol_name) + "_";
   return subpart_name.rfind(prefix, 0) == 0;
@@ -211,47 +209,33 @@ void append_non_pin_shape(SymbolUnitIR& unit, const std::string& shape_ref, cons
                      maps.attachments.find(shape_ref) != maps.attachments.end() ? "SymbolAttachment" :
                      maps.symbol_texts.find(shape_ref) != maps.symbol_texts.end() ? "SymbolText" : "Text2D"});
 }
-void append_explicit_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
-                             const std::string& target_name, GraphicProjection* projection) {
-  auto unit = make_unit(symbol, target_name);
-  unit.source_name = source_subpart.name;
+void append_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
+                    bool multi, std::size_t index, const std::unordered_set<std::string>& pin_attributes,
+                    GraphicProjection* projection) {
+  const bool split = !multi && !is_explicit_unit_name(symbol.name, source_subpart.name);
+  const auto name = multi ? symbol.name + "_" + std::to_string(index + 1) + "_1" : source_subpart.name;
+  auto unit = make_unit(symbol, split ? common_unit_name(symbol) : name);
+  if (!split) unit.source_name = source_subpart.name;
+  SymbolUnitIR pins;
+  if (split) pins = make_unit(symbol, pin_unit_name(symbol));
   for (const auto& shape_ref : source_subpart.shapes) {
     if (const auto pin = maps.pins.find(shape_ref); pin != maps.pins.end()) {
-      unit.pins.push_back(pin_from_record(unit.id, *pin->second, maps));
+      auto& owner = split ? pins : unit;
+      owner.pins.push_back(pin_from_record(owner.id, *pin->second, maps));
       continue;
     }
     append_non_pin_shape(unit, shape_ref, maps, projection);
+    const auto found = maps.attributes.find(shape_ref);
+    if (found == maps.attributes.end() || pin_attributes.count(shape_ref)) continue;
+    const auto& attribute = *found->second;
+    if (!attribute.text.empty() && !maps.texts.count(attribute.text)) continue;
+    if (detail::parent_property(attribute.key) && !multi)
+      symbol.properties.push_back(property_from_attribute(symbol.id, attribute, maps));
+    else if (attribute.value_visible || detail::parent_property(attribute.key))
+      unit.properties.push_back(property_from_attribute(unit.id, attribute, maps));
   }
-  symbol.units.push_back(std::move(unit));
-}
-void append_synthesized_subpart(SymbolIR& symbol, const DisaSubPartRecord& source_subpart, const DisaSymbolMaps& maps,
-                                GraphicProjection* projection) {
-  auto graphics_unit = make_unit(symbol, common_unit_name(symbol));
-  auto pins_unit = make_unit(symbol, pin_unit_name(symbol));
-  for (const auto& shape_ref : source_subpart.shapes) {
-    if (const auto pin = maps.pins.find(shape_ref); pin != maps.pins.end()) {
-      pins_unit.pins.push_back(pin_from_record(pins_unit.id, *pin->second, maps));
-      continue;
-    }
-    append_non_pin_shape(graphics_unit, shape_ref, maps, projection);
-  }
-  if (!graphics_unit.graphics.empty() || pins_unit.pins.empty()) {
-    symbol.units.push_back(std::move(graphics_unit));
-  }
-  if (!pins_unit.pins.empty()) {
-    symbol.units.push_back(std::move(pins_unit));
-  }
-}
-// 校验和投影必须使用相同的缺省子部件，避免无 SubPart 时跳过错误诊断而丢图形。
-std::vector<DisaSubPartRecord> symbol_subparts(const DisaSymbolRecord& symbol, const DisaSymbolPackage& package) {
-  if (!symbol.subparts.empty()) return symbol.subparts;
-  DisaSubPartRecord fallback{};
-  for (const auto& shape : package.symbol_shapes) fallback.shapes.push_back(shape.id);
-  for (const auto& text : package.symbol_texts) fallback.shapes.push_back(text.id);
-  for (const auto& pin : package.pins) fallback.shapes.push_back(pin.id);
-  for (const auto& attribute : package.attributes) fallback.shapes.push_back(attribute.id);
-  for (const auto& attachment : package.attachments) fallback.shapes.push_back(attachment.id);
-  return {std::move(fallback)};
+  if (!unit.graphics.empty() || !unit.properties.empty() || pins.pins.empty()) symbol.units.push_back(std::move(unit));
+  if (!pins.pins.empty()) symbol.units.push_back(std::move(pins));
 }
 }  // namespace
 bool has_blocking_disa_diagnostic(const DisaSymbolPackage& package) {
@@ -316,7 +300,6 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
     if (const auto semantics = package.semantic_properties.find(source_symbol.id);
         semantics != package.semantic_properties.end()) symbol.semantics = semantics->second;
     symbol.pin_names = PinDisplayOptions{{}, 1.016};
-    std::unordered_set<std::string> owned_attributes;
     const auto subparts = symbol_subparts(source_symbol, package);
     // 属性可被别的符号的引脚复用；只能排除当前符号活动引脚占用的标签。
     std::unordered_set<std::string> pin_attributes;
@@ -338,36 +321,25 @@ SymbolLibraryIR project_package(const DisaSymbolPackage& package, const DisaSymb
       pin_attributes.insert(pin->second->number_attribute_id);
       pin_attributes.insert(pin->second->attributes.begin(), pin->second->attributes.end());
     }
-    for (const auto& subpart : subparts)
-      for (const auto& ref : subpart.shapes) if (maps.attributes.find(ref) != maps.attributes.end()) owned_attributes.insert(ref);
-    for (const auto& attribute : package.attributes) {
-      if (owned_attributes.find(attribute.id) == owned_attributes.end()) continue;
-      if (subparts.size() > 1 || pin_attributes.find(attribute.id) != pin_attributes.end()) continue;
-      if (!attribute.text.empty() && maps.texts.find(attribute.text) == maps.texts.end()) continue;
-      symbol.properties.push_back(property_from_attribute(symbol.id, attribute, maps));
-    }
+    const auto selected = detail::symbol_value(source_symbol, subparts, maps, pin_attributes);
     for (std::size_t index = 0; index < subparts.size(); ++index) {
       const auto& source_subpart = subparts[index];
       const auto first_unit = symbol.units.size();
-      if (subparts.size() > 1) {
-        append_explicit_subpart(symbol, source_subpart, maps, symbol.name + "_" + std::to_string(index + 1) + "_1", projection);
-        for (const auto& ref : source_subpart.shapes) {
-          const auto attribute = maps.attributes.find(ref);
-          if (attribute == maps.attributes.end() || pin_attributes.find(ref) != pin_attributes.end()) continue;
-          if (!attribute->second->text.empty() && maps.texts.find(attribute->second->text) == maps.texts.end()) continue;
-          symbol.units.back().properties.push_back(property_from_attribute(symbol.units.back().id, *attribute->second, maps));
-        }
-      } else if (!is_bare_disa_subpart_name(source_subpart.name) &&
-          is_explicit_unit_name(symbol.name, source_subpart.name)) {
-        append_explicit_subpart(symbol, source_subpart, maps, source_subpart.name, projection);
-      } else {
-        append_synthesized_subpart(symbol, source_subpart, maps, projection);
-      }
+      append_subpart(symbol, source_subpart, maps, subparts.size() > 1, index, pin_attributes, projection);
       if (!source_symbol.subparts.empty())
         for (auto unit = first_unit; unit < symbol.units.size(); ++unit) symbol.units[unit].source_subpart = index;
     }
     if (subparts.size() > 1) detail::project_subpart_properties(symbol, detail::common_subpart_properties(source_symbol, maps));
-    apply_required_symbol_properties(symbol);
+    apply_required_symbol_properties(symbol, selected.value);
+    auto& value = symbol.properties[1];
+    if (selected.field && value.value != selected.value) {
+      if (value.effects && value.effects->glyphs) {
+        // 旧字形只描绘源 Value；改名时改用原位置、字号与颜色的原生文字。
+        value.effects = effects_from_text(maps.texts.at(selected.field->text), maps, true);
+        apply_text_color(value.effects, selected.field->fill_color);
+      }
+      value.value = selected.value;
+    }
     detail::apply_pin_display_options(symbol);
     library.symbols.push_back(std::move(symbol));
   }

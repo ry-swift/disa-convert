@@ -162,9 +162,9 @@ def main():
         explicit = convert('explicit', symbol_source('explicit', explicit=True, collision=True, pin_length='1'),
                            code='DRAWING_STATIC_EXPORT')
         props = children(drawing(explicit[2]), 'property')
-        assert {p[1] for p in props} == {'Reference', 'Value', 'Footprint', 'Datasheet',
-                                       'DISA.Semantics', 'DISA.Semantics_/Note'}
-        assert [p[2] for p in props if p[1].startswith('DISA.Semantics')] == ['业务属性0', '业务属性1']
+        assert [p[1] for p in props] == ['Reference', 'Value', 'Footprint', 'Datasheet']
+        assert [t[1] for u in children(drawing(explicit[2]), 'symbol') for t in children(u, 'text')] == [
+            '图框 title', '业务属性0', '业务属性1']
         assert next(p for p in props if p[1] == 'Reference')[2] == '图框R'
         for key in ('Reference', 'Value'):
             assert not any('hide' in e for e in children(next(p for p in props if p[1] == key), 'effects'))
