@@ -4,7 +4,7 @@ import math
 from xml.etree import ElementTree as ET
 
 from verify_disa_semantics import check_symbol_units
-from verify_semantic_properties import _bind_geometry, semantic_property_prefix
+from verify_semantic_properties import _bind_geometry
 
 
 def run():
@@ -27,18 +27,17 @@ def run():
                          '<SubPart><Shapes>a</Shapes></SubPart><SubPart><Shapes>b</Shapes></SubPart></Symbol></root>')
     symbol = root.find('Symbol')
     objects = {node.findtext('ID'): node for node in root}
-    prefix = semantic_property_prefix(root, symbol)
     angle = str(math.floor(0.123456789 * 180 / math.pi * 10 * 10000 + 0.5) / 10000)
     target = ['symbol', 'S', *[['property', key, value, ['id', str(i)], ['effects'] + (['hide'] if i != 1 else [])]
                               for i, (key, value) in enumerate((('Reference', ''), ('Value', 'S'), ('Footprint', ''), ('Datasheet', '')))],
               ['symbol', 'S_1_1', ['text', 'A', ['at', '1.234568', '-2.345678', angle], ['effects']]],
               ['symbol', 'S_2_1', ['text', 'B', ['at', '-1.234568', '2.345678', '0'], ['effects']]]]
-    check_symbol_units(target, symbol, objects, prefix)
+    check_symbol_units(target, symbol, objects)
     objects['a'].find('OriginPoint/X').text = '0.0000004999999999999999'
     objects['a'].find('OriginPoint/Y').text = '-0.0000005'
     boundary = copy.deepcopy(target)
     boundary[-2][2][2] = ['at', '0', '-0.000001', angle]
-    check_symbol_units(boundary, symbol, objects, prefix)
+    check_symbol_units(boundary, symbol, objects)
     objects['a'].find('OriginPoint/X').text = '1.2345678'
     objects['a'].find('OriginPoint/Y').text = '-2.3456782'
     for field, value in ((1, 'WRONG'), (2, ['at', '1.234569', '-2.345678', angle]),
@@ -46,7 +45,7 @@ def run():
         changed = copy.deepcopy(target)
         changed[-2][2][field] = value
         try:
-            check_symbol_units(changed, symbol, objects, prefix)
+            check_symbol_units(changed, symbol, objects)
         except ValueError:
             pass
         else:
@@ -54,7 +53,7 @@ def run():
     changed = copy.deepcopy(target)
     changed[-2][2], changed[-1][2] = changed[-1][2], changed[-2][2]
     try:
-        check_symbol_units(changed, symbol, objects, prefix)
+        check_symbol_units(changed, symbol, objects)
     except ValueError:
         pass
     else:

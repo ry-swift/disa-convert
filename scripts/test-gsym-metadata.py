@@ -1,4 +1,4 @@
-"""GSYM隐藏属性保留源信息；逐根绑定、特殊用途拒绝和源键碰撞回归。"""
+"""GSYM仅保留原生字段；逐符号告警、特殊用途拒绝和同名业务属性回归。"""
 import copy
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ import tempfile
 from xml.sax.saxutils import escape
 
 sys.dont_write_bytecode = True
-from verify_disa_semantics import NS, children, read_tree, verify
+from verify_disa_semantics import NS, children, one, read_tree, verify
 
 
 def symbol(identity, *, purpose='Component', keys=(), depth=True, tolerance=False):
@@ -63,11 +63,21 @@ def main():
             assert len(paths) == 1 and verify(paths[0], [source])['ok'], status
             return status, source, paths[0]
 
-        keys = ('Manufacturer', 'DISA.Semantics', 'DISA.Semantics/Version', 'DISA.Semantics/Symbol/s/Depth',
+        def reject_changed(output, source, tree, description):
+            nonlocal mutations
+            output.write_text(expression(tree), encoding='utf-8')
+            try:
+                verify(output, [source])
+            except ValueError:
+                mutations += 1
+            else:
+                raise AssertionError('未检出篡改: ' + description)
+
+        keys = ('Manufacturer', 'DISA.Semantics', 'DISA.Semantics/Version', 'DISA.Semantics/SymbolShape/business-shape/Depth',
                 'DISA.Semantics_/Note')
         status, source, output = convert(symbol('business', keys=keys, tolerance=True) +
                                          symbol('other', tolerance=True))
-        warnings = [d for d in status['diagnostics'] if d['code'] == 'GSYM_METADATA_PRESERVED']
+        warnings = [d for d in status['diagnostics'] if d['code'] == 'GSYM_METADATA_NOT_EXPORTED']
         assert len(warnings) == 2 and all(d['severity'] == 'warning' for d in warnings), status
         for identity in ('business', 'other'):
             scoped = [d for d in warnings if f'对象 {identity}:' in d['message']]
@@ -75,31 +85,33 @@ def main():
         original = read_tree(output)
         first, second = children(original, 'symbol')
         required = {'Reference', 'Value', 'Footprint', 'Datasheet'}
-        assert {p[1] for p in children(first, 'property') if not p[1].startswith('DISA.Semantics__/')} == required | set(keys)
-        assert {p[1] for p in children(second, 'property') if not p[1].startswith('DISA.Semantics/')} == required
-        assert all(p[2] == '业务 business / ~ & value' for p in children(first, 'property') if p[1] in keys)
-        for mode in ('extra', 'wrong-value', 'cross-root', 'missing', 'visible', 'wrong-target', 'wrong-prefix'):
+        assert {p[1] for p in children(first, 'property')} == required | set(keys)
+        assert {p[1] for p in children(second, 'property')} == required
+        assert all(p[2] == '业务 business / ~ & value' and 'hide' in one(p, 'effects')
+                   for p in children(first, 'property') if p[1] in keys)
+        for mode in ('extra', 'shapes', 'wrong-value', 'cross-root', 'missing', 'visible', 'geometry'):
             changed = copy.deepcopy(original)
             owner = children(changed, 'symbol')[0]
+            version = next(p for p in children(owner, 'property') if p[1] == 'DISA.Semantics/Version')
             if mode == 'extra':
                 owner.append(['property', 'DISA.Semantics__/Version', '1', ['id', '99'], ['effects', 'hide']])
+            elif mode == 'shapes':
+                owner.append(['property', 'DISA.Semantics/Symbol/business/SubPart/0/Shapes/0',
+                              'business-shape', ['id', '99'], ['effects', 'hide']])
             elif mode == 'wrong-value':
-                next(p for p in children(owner, 'property') if p[1] == 'DISA.Semantics/Version')[2] = '1'
+                version[2] = '1'
             elif mode == 'cross-root':
                 children(changed, 'symbol')[1].append(copy.deepcopy(next(p for p in children(owner, 'property') if p[1] == 'Manufacturer')))
+            elif mode == 'missing':
+                owner.remove(version)
+            elif mode == 'visible':
+                one(version, 'effects').remove('hide')
             else:
-                prop = next(p for p in children(owner, 'property') if p[1].endswith('/SymbolShape/business-shape/Target'))
-                if mode == 'missing': owner.remove(prop)
-                elif mode == 'visible': prop[-1] = ['effects']
-                elif mode == 'wrong-target': prop[2] = '$'
-                else: prop[1] = prop[1].replace('DISA.Semantics__/', 'DISA.Semantics_/')
-            output.write_text(expression(changed), encoding='utf-8')
-            try: verify(output, [source])
-            except ValueError: mutations += 1
-            else: raise AssertionError('未检出业务属性污染: ' + mode)
+                one(one(one(owner, 'symbol'), 'circle'), 'radius')[1] = '2'
+            reject_changed(output, source, changed, mode)
 
-        status, _, _ = convert(symbol('neutral', depth=False))
-        assert any(d['code'] == 'GSYM_METADATA_PRESERVED' for d in status['diagnostics']), status
+        status, _, _ = convert('<Symbol><ID>neutral</ID><Name>neutral</Name></Symbol>')
+        assert not any(d['code'] == 'GSYM_METADATA_NOT_EXPORTED' for d in status['diagnostics']), status
         layout = ('<FontDefinition><ID>font</ID><FontFamily>Arial</FontFamily><Weight>400</Weight>'
                   '<Align>Center</Align><CharSpace>0</CharSpace><LineSpace>2</LineSpace></FontDefinition>'
                   '<Text2D><ID>text</ID><FontDefinition>font</FontDefinition><FontSize>1.2500</FontSize>'
@@ -108,16 +120,17 @@ def main():
                   '<SymbolText><ID>label</ID><Text>text</Text></SymbolText>')
         _, source, output = convert(layout + symbol('layout').replace('</SubPart>', '<Shapes>label</Shapes></SubPart>'))
         original = read_tree(output)
-        for suffix in ('Text2D/Text', 'Text2D/FontSize', 'Text2D/OriginPoint/X', 'Text2D/Mirror',
-                       'FontDefinition/FontFamily', 'FontDefinition/LineSpace'):
+        for field in ('value', 'size', 'position', 'font'):
             changed = copy.deepcopy(original)
-            prop = next(p for p in children(children(changed, 'symbol')[0], 'property')
-                        if p[1] == 'DISA.Semantics/SymbolText/label/TextLayout/' + suffix)
-            prop[2] += '-tampered'
-            output.write_text(expression(changed), encoding='utf-8')
-            try: verify(output, [source])
-            except ValueError: mutations += 1
-            else: raise AssertionError('未检出文字来源参数篡改: ' + suffix)
+            text = one(one(one(changed, 'symbol'), 'symbol'), 'text')
+            if field == 'value':
+                text[1] += '-tampered'
+            elif field == 'position':
+                one(text, 'at')[1] = '9'
+            else:
+                font = one(one(text, 'effects'), 'font')
+                one(font, 'size' if field == 'size' else 'face')[1] = '9' if field == 'size' else 'Other'
+            reject_changed(output, source, changed, field)
         for purpose in ('Netflag', 'Netport'):
             convert(symbol('special', purpose=purpose), success=False)
             convert(symbol('ordinary') + symbol('special', purpose=purpose), success=False)

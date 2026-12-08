@@ -5,11 +5,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 sys.dont_write_bytecode = True
-from verify_disa_semantics import read_tree, verify
-from verify_fidelity_fields import children, one, semantic_property_prefix, verify_semantic_properties
+from verify_disa_semantics import read_tree, verify, xml_root
+from verify_fidelity_fields import children, one, semantic_property_prefix
 from fidelity_text_cases import footprint_font_source, footprint_attribute_source
 from fidelity_readback_quantization_cases import run as quantization_cases
 
@@ -66,41 +65,42 @@ def semantic_symbol_source():
                 tolerance('UserDefined', 'false', '0.125') + '</Symbol>')
 
 
-def metadata_mutations(output, source, rejected_tree):
-    raw = ET.fromstring(source.read_text(encoding="utf-8"))
-    for element in raw.iter():
-        element.tag = element.tag.rsplit('}', 1)[-1]
-    owner = raw.find('Symbol') if output.suffix == '.gsym' else raw.find('Footprint')
-    prefix = semantic_property_prefix(raw, owner)
-    def target(tree):
-        return children(tree, 'symbol')[0] if tree[0] == 'gsch_symbol_lib' else tree
+def symbol_mutations(output, source, rejected_tree):
+    first, second = children(read_tree(output), 'symbol')
+    standard = {'Reference', 'Value', 'Footprint', 'Datasheet'}
+    assert {p[1] for p in children(first, 'property')} == standard | {'DISA.Semantics', 'DISA.Semantics_/Note'}
+    assert {p[1] for p in children(second, 'property')} == standard
+
+    def business_changed(tree):
+        owner = children(tree, 'symbol')[0]
+        next(p for p in children(owner, 'property') if p[1] == 'DISA.Semantics')[2] = 'CHANGED'
+    rejected_tree(output, source, business_changed)
+
+    def swapped_shapes(tree):
+        unit = children(children(tree, 'symbol')[0], 'symbol')[0]
+        a, b = children(unit, 'polyline')[:2]
+        ai, bi = unit.index(a), unit.index(b)
+        unit[ai], unit[bi] = b, a
+    rejected_tree(output, source, swapped_shapes)
+
+    def cross_root(tree):
+        a, b = children(tree, 'symbol')
+        children(a, 'symbol')[0].append(children(children(b, 'symbol')[0], 'polyline')[0])
+    rejected_tree(output, source, cross_root)
+
+
+def footprint_metadata_mutations(output, source, rejected_tree):
+    raw = xml_root(source)
+    prefix = semantic_property_prefix(raw, raw.find('Footprint'))
     def metadata(tree):
-        return [p for p in children(target(tree), 'property') if p[1].startswith(prefix + '/')]
+        return [p for p in children(tree, 'property') if p[1].startswith(prefix + '/')]
     def field(tree, suffix):
         return next(p for p in metadata(tree) if p[1].endswith(suffix))
     def alter(suffix, value):
         def mutate(tree):
             field(tree, suffix)[2] = value
         rejected_tree(output, source, mutate)
-    if output.suffix == '.gsym':
-        assert metadata(read_tree(output)), 'GSYM必须实际保留源语义属性'
-        def business_changed(tree):
-            next(p for p in children(target(tree), 'property') if p[1] == 'DISA.Semantics')[2] = 'CHANGED'
-        rejected_tree(output, source, business_changed)
-        def internal_added(tree):
-            target(tree).append(['property', prefix + '/Version', '1', ['id', '99'], ['effects', 'hide']])
-        rejected_tree(output, source, internal_added)
-        def swapped_shapes(tree):
-            unit = children(target(tree), 'symbol')[0]
-            a, b = children(unit, 'polyline')[:2]
-            ai, bi = unit.index(a), unit.index(b)
-            unit[ai], unit[bi] = b, a
-        rejected_tree(output, source, swapped_shapes)
-        def cross_root(tree):
-            unit = children(target(tree), 'symbol')[0]
-            unit.append(children(children(children(tree, 'symbol')[1], 'symbol')[0], 'polyline')[0])
-        rejected_tree(output, source, cross_root)
-    assert metadata(read_tree(output)), '正例必须实际生成语义属性'
+    assert metadata(read_tree(output)), 'GFTP正例必须实际生成语义属性'
     alter('/Version', '2')
     alter('/Depth', '0.000000001')
     alter('/Tolerance/0/Type', 'AngleTolerance')
@@ -111,10 +111,10 @@ def metadata_mutations(output, source, rejected_tree):
     alter('/Tolerance/0/Limit', '0')
     alter('/Tolerance/0/Limit', 'nan')
     def deleted(tree):
-        target(tree).remove(metadata(tree)[0])
+        tree.remove(metadata(tree)[0])
     rejected_tree(output, source, deleted)
     def duplicated(tree):
-        target(tree).append(metadata(tree)[0])
+        tree.append(metadata(tree)[0])
     rejected_tree(output, source, duplicated)
     def wrong_owner(tree):
         field(tree, '/Depth')[1] += '/WrongOwner'
@@ -373,7 +373,7 @@ def main():
         source = directory / 'semantics.dsym'
         source.write_text(semantic_symbol_source(), encoding='utf-8')
         output = convert(source, 'semantics.gsym', 'disa-xml-dsym')
-        metadata_mutations(output, source, rejected_tree)
+        symbol_mutations(output, source, rejected_tree)
         source = directory / 'semantics.dfoo'
         content = footprint.read_text(encoding='utf-8')
         content = content.replace('</FootprintLine>', '<Depth>7.125</Depth></FootprintLine>')
@@ -382,7 +382,7 @@ def main():
         content = content.replace('</Footprint>', tolerance() + '</Footprint>')
         source.write_text(content, encoding='utf-8')
         output = convert(source, 'semantics.gftp', 'disa-xml-dfoo')
-        metadata_mutations(output, source, rejected_tree)
+        footprint_metadata_mutations(output, source, rejected_tree)
         source = directory / 'zero-paste.dfoo'
         content = footprint.read_text(encoding='utf-8').replace('</PadStack>', '<LayerPadShape><Layer>TopPasteMaskLayer</Layer><RegularPad>paste</RegularPad></LayerPadShape></PadStack>', 1)
         content = content.replace('</root>', '<Rectangle><ID>zero</ID><Width>0</Width><Height>0</Height></Rectangle><PadShape><ID>paste</ID><Shape>zero</Shape>' + tolerance() + '</PadShape></root>')

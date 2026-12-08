@@ -88,8 +88,8 @@ bool has_visible_pin_label(const SymbolIR& symbol, bool names) {
   return false;
 }
 
-void report_preserved_symbol_metadata(const SymbolIR& symbol, std::string_view file_name,
-                                    CliResult& result, std::size_t& diagnostic_bytes) {
+void report_omitted_symbol_metadata(const SymbolIR& symbol, std::string_view file_name,
+                                   CliResult& result, std::size_t& diagnostic_bytes) {
   std::map<std::string_view, std::size_t> counts;
   const auto count = [&](std::string_view category, std::size_t amount) {
     if (amount != 0) counts[category] += amount;
@@ -122,8 +122,8 @@ void report_preserved_symbol_metadata(const SymbolIR& symbol, std::string_view f
     fields += std::string(category) + "=" + std::to_string(amount);
     total += amount;
   }
-  const std::string details = ": 将 " + std::to_string(total) + " 项源字段副本写入GSYM隐藏属性（" + fields +
-      "）；原值和源归属可回读，属性保留不代表目标执行模式同步、附件渲染或其它专用行为";
+  const std::string details = ": GSYM省略 " + std::to_string(total) + " 项源字段副本（" + fields +
+      "），保留原生符号投影。源字段详情以原DSYM为准";
   // 每根只汇总一次，先检查批量诊断预算，避免长ID随字段数重复展开。
   for (const auto bytes : {file_name.size(), symbol.semantics.root_id.size(), details.size(), std::size_t{256}}) {
     if (bytes > detail::kConversionOutputLimit - diagnostic_bytes)
@@ -133,7 +133,7 @@ void report_preserved_symbol_metadata(const SymbolIR& symbol, std::string_view f
   std::string message;
   if (!file_name.empty()) message = std::string(file_name) + ": ";
   message += "对象 " + symbol.semantics.root_id + details;
-  result.diagnostics.push_back({"warning", "GSYM_METADATA_PRESERVED", std::move(message), "compatibility"});
+  result.diagnostics.push_back({"warning", "GSYM_METADATA_NOT_EXPORTED", std::move(message), "compatibility"});
 }
 
 CliResult convert_symbol(const ConversionRequest& request, std::string_view source, std::string_view input_format,
@@ -162,7 +162,7 @@ CliResult convert_symbol(const ConversionRequest& request, std::string_view sour
           return;
         }
         for (const auto& symbol : parsed.symbols) {
-          report_preserved_symbol_metadata(symbol, file_name, result, diagnostic_bytes);
+          report_omitted_symbol_metadata(symbol, file_name, result, diagnostic_bytes);
           for (const bool names : {true, false}) {
             const auto& display = names ? symbol.pin_names : symbol.pin_numbers;
             if (display && display->hidden == true) continue;

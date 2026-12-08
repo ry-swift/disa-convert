@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-12-02"
+last_updated: "2026-12-08"
 ---
 
 # Project State
 
-Last activity: 2026-12-02 - 261202-j16普通元件可见Ground兼容导出，GPU123原件及独立回读通过，Genesis接网与ERC待验。
+Last activity: 2026-12-08 - 261208-k3j恢复全部GSYM内部属性清理，GPU123与A0924_1原生节点对比通过。
 
 ## Current Position
 
@@ -93,6 +93,7 @@ Last activity: 2026-12-02 - 261202-j16普通元件可见Ground兼容导出，GPU
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261208-k3j | 恢复GSYM内部属性清理，保留可见Ground的power_in映射 | 2026-12-08 | 本地交付 | GPU123及A0924_1原生节点一致，BUSPCI逐字节一致，Genesis待验 | [261208-k3j-gsym](./quick/261208-k3j-gsym/) |
 | 261202-j16 | 普通元件的可见Ground兼容为power_in并保留源引脚类型 | 2026-12-02 | 本地交付 | GPU123原件与三类篡改验证、14 DSYM/BUSPCI通过；Genesis和AOCI状态见摘要 | [261202-j16-ground-pin-compatibility](./quick/261202-j16-ground-pin-compatibility/) |
 | 261103-fux | Reference仅保留首源原生属性并移除静态text | 2026-11-03 | 09b7f49 | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及19源/资产摘要通过；Genesis待验，AOCI见摘要 | [261103-fux-reference-text](./quick/261103-fux-reference-text/) |
 | 261103-eo4 | 按DISA源语义保留多部件Reference并明确静态告警 | 2026-11-03 | 9e37c3f | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及18源摘要通过；Genesis待验，AOCI见摘要 | [261103-eo4-disa-reference](./quick/261103-eo4-disa-reference/) |

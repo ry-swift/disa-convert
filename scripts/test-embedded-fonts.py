@@ -61,6 +61,7 @@ def main():
             tree = read_tree(out)
             root = tree if fp else next(n for n in tree if isinstance(n, list) and n[0] == 'symbol')
             props = [p for p in root if isinstance(p, list) and p[0] == 'property' and '/EmbeddedFont/' in p[1]]
+            assert bool(props) == fp, '嵌入字形的源参数属性只由GFTP保留'
             for key in [p[1] for p in props] + ['remove', 'move', 'duplicate', 'layer']:
                 changed = copy.deepcopy(tree)
                 owner = changed if fp else next(n for n in changed if isinstance(n, list) and n[0] == 'symbol')

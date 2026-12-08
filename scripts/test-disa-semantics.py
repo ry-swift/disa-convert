@@ -306,13 +306,15 @@ def main():
         ground = symbol.replace("<ElectricalType>Input", "<ElectricalType>Ground")
         ground_source, ground_outputs = convert(ground)
         ground_tree = read_tree(ground_outputs[0])
-        ground_key = "DISA.Semantics/Pin/p/"
         ground_parent = one(ground_tree, 'symbol')
-        assert prop(ground_parent, ground_key + 'ElectricalType')[2] == 'Ground'
-        reject_changed(ground_tree, ground_source, lambda p: p.remove(prop(p, ground_key + 'ElectricalType')))
-        reject_changed(ground_tree, ground_source, lambda p: prop(p, ground_key + 'Target').__setitem__(2, '$'))
-        reject_changed(ground_tree, ground_source, lambda p:
-                       next(pin for u in children(p, 'symbol') for pin in children(u, 'pin')).__setitem__(1, 'passive'))
+
+        def ground_pin(parent):
+            return next(pin for u in children(parent, 'symbol') for pin in children(u, 'pin'))
+
+        assert {p[1] for p in children(ground_parent, 'property')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
+        assert ground_pin(ground_parent)[1] == 'power_in' and 'hide' not in ground_pin(ground_parent)
+        reject_changed(ground_tree, ground_source, lambda p: ground_pin(p).append('hide'))
+        reject_changed(ground_tree, ground_source, lambda p: ground_pin(p).__setitem__(1, 'passive'))
 
         for bad in [symbol.replace("<ID>p</ID>", "<ID>s</ID>"),
                     symbol.replace("<Shapes>p</Shapes>", "<Shapes>missing</Shapes>"),

@@ -161,7 +161,7 @@ def main():
 
         explicit = convert('explicit', symbol_source('explicit', explicit=True, collision=True, pin_length='1'),
                            code='DRAWING_STATIC_EXPORT')
-        props = [p for p in children(drawing(explicit[2]), 'property') if not p[1].startswith('DISA.Semantics__/')]
+        props = children(drawing(explicit[2]), 'property')
         assert {p[1] for p in props} == {'Reference', 'Value', 'Footprint', 'Datasheet',
                                        'DISA.Semantics', 'DISA.Semantics_/Note'}
         assert [p[2] for p in props if p[1].startswith('DISA.Semantics')] == ['业务属性0', '业务属性1']

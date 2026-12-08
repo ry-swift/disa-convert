@@ -8,7 +8,7 @@ import tempfile
 from xml.etree import ElementTree as ET
 
 sys.dont_write_bytecode = True
-from verify_disa_semantics import NS, verify, read_tree, children
+from verify_disa_semantics import NS, verify, read_tree
 
 
 def source(spacing='1', text='TEXT', property_value='PROPERTY', name='NAME', number='1',
@@ -62,10 +62,7 @@ def main():
             assert process.returncode == 0 and report['ok'], report
             assert verify(out, [src])['ok']
             passed += 1
-            native = read_tree(out)
-            for symbol in children(native, 'symbol'):
-                symbol[:] = [n for n in symbol if not (isinstance(n, list) and n and n[0] == 'property' and n[1].startswith('DISA.Semantics/'))]
-            return native
+            return read_tree(out)
 
         def refused(raw, code='TARGET_SEMANTICS_UNCONFIRMED'):
             nonlocal blocked

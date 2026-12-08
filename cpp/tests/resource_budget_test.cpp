@@ -91,8 +91,14 @@ void semantic_output_is_bounded_before_ast_expansion() {
     request.input_name = kind == "Symbol" ? "large.dsym" : "large.dfoo";
     request.input_format = kind == "Symbol" ? "disa-xml-dsym" : "disa-xml-dfoo";
     const auto result = run_conversion(request, source);
-    require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
-            "长ID与重复容差须在分配巨量目标属性前拒绝");
+    if (kind == "Symbol") {
+      require(result.ok && result.artifacts.size() == 1 && result.artifacts.front().content.size() < 4096 &&
+              has_code(result, "GSYM_METADATA_NOT_EXPORTED"),
+              "GSYM省略长ID和重复容差的副本后应成功，只输出小体积的原生符号");
+    } else {
+      require(!result.ok && result.artifacts.empty() && has_code(result, "RESOURCE_LIMIT_EXCEEDED"),
+              "GFTP长ID与重复容差须在分配巨量目标属性前拒绝");
+    }
   }
   const std::string circle =
       "<root xmlns=\"http://disa.org.cn/ECAD/STD/2024/XMLSchema/SymbolPackage\">"
@@ -136,22 +142,13 @@ void whitespace_identifiers_keep_each_reference_and_semantics() {
   const auto first_circle = output.find("(circle");
   require(first_circle != std::string::npos && output.find("(circle", first_circle + 1) != std::string::npos,
           "两个不同的重复引用必须各自投影为真实圆图元");
-  const auto parsed = parse_s_expr_document(output);
-  const auto& symbol = parsed.expressions.front().items.at(3);
-  const auto property = [&](std::string_view key, std::string_view value) {
-    return std::any_of(symbol.items.begin(), symbol.items.end(), [&](const auto& node) {
-      return node.is_list() && node.items.size() >= 3 && node.items[0].value == "property" &&
-          node.items[1].value == key && node.items[2].value == value;
-    });
-  };
-  require(property("DISA.Semantics/SymbolShape/sh1/Depth", "1") &&
-          property("DISA.Semantics/SymbolShape/sh2/Depth", "2") &&
+  require(output.find("DISA.Semantics/") == std::string::npos &&
           std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& diagnostic) {
-            return diagnostic.code == "GSYM_METADATA_PRESERVED" &&
+            return diagnostic.code == "GSYM_METADATA_NOT_EXPORTED" &&
                 diagnostic.message.find("对象 s:") != std::string::npos &&
                 diagnostic.message.find("Depth=2") != std::string::npos;
           }) == 1,
-          "Depth须逐对象保留且按归一后的源根汇总一次");
+          "Depth应按归一后的源根汇总省略一次");
 }
 
 void native_output_budget_without_metadata() {

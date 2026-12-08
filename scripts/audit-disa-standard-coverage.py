@@ -23,15 +23,15 @@ RULES = {
     'Donut': ('未完成', '区域和内嵌字形保留真实内洞；焊盘/负片等角色仍缺口', 'test-embedded-fonts.py'),
     'Stroke': ('未完成', 'Curve2D距离集支持直线、点、圆弧端帽相交/相切和内孔消失、Bezier与椭圆弧；用于字形/区域及无洞单闭环常规焊盘；复杂负片仍有目标表达缺口', 'test-general-stroke.py / test-arc-stroke.py / test-general-pad.py'),
     'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；DSYM单行有限非负行距不影响几何；DFOO数字字体保留原间距合同，来源DEFAULT按比例线粗告警替代；非零行距多行仍阻断，内嵌字形不重复排版，目标字体显示未验收', 'test-symbol-line-spacing.py / test-default-footprint-font.py / test-numbered-fonts.py / test-embedded-fonts.py'),
-    'FontSubsetting': ('未完成', '按Text+FontDefinition匹配，属性值须一致；实际字形含一般Curve2D笔画并独立回读；GSYM/GFTP保留源参数及Target，不重复排版；其它填充层仍缺口', 'test-embedded-fonts.py / test-general-stroke.py / test-attribute-glyphs.py'),
+    'FontSubsetting': ('未完成', '按Text+FontDefinition匹配，属性值须一致；实际字形含一般Curve2D笔画并独立回读；GFTP保留源参数及Target，GSYM省略元数据并告警；其它填充层仍有缺口', 'test-embedded-fonts.py / test-general-stroke.py / test-attribute-glyphs.py'),
     'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
-    'Symbol': ('未完成', '保留原生符号、子件、业务属性和图形；源元数据以隐藏property保留并告警行为边界；Netflag/Netport及其它特殊连接用途仍阻断', 'test-standard-structure.py / test-gsym-metadata.py'),
-    'SubPart': ('原生投影/属性保留', '保持单元顺序和图元归属；源名称、Mode和引用清单以property及Target保留，不承诺模式切换/互换', 'test-standard-structure.py'),
-    'Pin': ('未完成', '9种原生电气映射、8种图形及附加属性；普通元件可见Ground兼容为power_in并保留原值；隐藏/特殊用途Ground及Terminator阻断；标签布局及混合显隐近似告警', 'test-standard-enums.py / test-pin-name-readback.py'),
+    'Symbol': ('未完成', '保留原生符号、子件、业务属性和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断', 'test-standard-structure.py / test-gsym-metadata.py'),
+    'SubPart': ('原生投影/告警省略', '保持单元顺序和图元归属，省略源名称、Mode和引用清单的内部属性副本。模式切换及互换未实现', 'test-standard-structure.py'),
+    'Pin': ('未完成', '9种原生电气映射、8种图形及附加属性。普通元件可见Ground兼容为power_in并告警，原类型可查源XML。隐藏或特殊用途Ground及活动Terminator阻断，标签布局及混合显隐近似告警', 'test-standard-enums.py / test-pin-name-readback.py'),
     'SymbolShape': ('未完成', '原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断', 'test-symbol-fill.py / test-standard-enums.py'),
-    'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面，保留原文与颜色；源参数及Target保留，来源按源角色和原生节点独立核对', 'test-embedded-fonts.py / test-gsym-metadata.py'),
-    'SymbolAttribute': ('未完成', '按角色投影并保存源键值/布局/归属；引脚名/编号只保留原生标签，内嵌字形退为默认字体并告警；键显示、重复键仍阻断', 'test-standard-structure.py / test-attribute-glyphs.py'),
-    'SymbolAttachment': ('静态占位/属性保留', '保留占位框及附件Source/布局/Target；载荷可独立回读但未实现目标原生附件行为；非空blob:仅保存引用并告警内容缺失，空引用及非法数据仍阻断', 'test-attachment-readback.py / test-gsym-metadata.py'),
+    'SymbolText': ('原生支持/有界近似', '原生文字或实际内嵌填充面保留原文与颜色，省略原始参数副本。按源角色和原生节点独立核对', 'test-embedded-fonts.py / test-gsym-metadata.py'),
+    'SymbolAttribute': ('未完成', '按角色投影键值、布局和显隐，保留真实同名前缀业务属性。引脚名和编号输出原生标签，内嵌字形退为默认字体并告警。键显示、重复键仍阻断', 'test-standard-structure.py / test-attribute-glyphs.py'),
+    'SymbolAttachment': ('静态占位/告警省略', '用源Board生成占位框，省略附件Source及布局元数据。非空blob:引用告警兼容，空引用及非法数据仍阻断', 'test-attachment-readback.py / test-gsym-metadata.py'),
     'Footprint': ('原生支持/属性保留', '多封装根及顺序、名称、引用；Mechanical原用途property保留', 'test-standard-structure.py'),
     'Pad': ('原生支持', '实例位置/旋转/编号/栈引用；物理能力受PadShape/Drill约束', 'test-fidelity-readback.py'),
     'PadShape': ('未完成', '既有原生形状、逐角/曲边及已支持无洞Stroke单闭环custom；热焊无洞分离直线/圆弧多片告警兼容；常规多Shape、内洞/多岛及交叠负片仍缺口，目标导入未验', 'test-general-pad.py / test-thermal-pad-readback.py'),
@@ -44,7 +44,7 @@ RULES = {
     'FootprintAttribute': ('未完成', '键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断', 'test-footprint-key-visible.py / test-attribute-glyphs.py'),
     'FootprintRegion': ('未完成', 'Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断', 'test-standard-enums.py'),
     'FootprintImage': ('未完成', '等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据', 'test-image-union.py / test-fidelity-readback.py'),
-    'ZeroDomain': ('属性保留', 'GSYM/GFTP保留类型、IsZero、精确数值与重复顺序；属性不改变既有制造/采样误差界，也不代表目标执行容差规则', 'test-standard-enums.py / test-gsym-metadata.py'),
+    'ZeroDomain': ('属性保留/告警省略', 'GFTP保留类型、IsZero、精确数值与重复顺序，GSYM在输入校验后告警省略。制造及采样误差界沿用现有规则', 'test-standard-enums.py / test-gsym-metadata.py'),
 }
 ABSTRACT = {'EntRoot', 'Curve2D', 'Loop2D', 'Face2D', 'SymbolBase', 'FootprintBase'}
 POINTS = {'Direction2D', 'Position2D', 'Vector2Dd'}
@@ -57,11 +57,11 @@ def classify(owner, name):
     if owner == 'Pin' and name in ('ElectricalType', 'Location', 'PinLength', 'Rotation'):
         state, condition, _ = RULES[owner]
         return state, '显式必需，缺失阻断且不补默认值；' + condition, 'test-required-pin-fields.py / test-standard-enums.py'
-    if owner == 'SymbolShape' and name == 'FillLineWidth': return '有界近似/属性保留', '保留图案条带实际线宽，Solid按源实心面表达；原值由隐藏property保留', 'test-symbol-fill.py'
+    if owner == 'SymbolShape' and name == 'FillLineWidth': return '有界近似/告警省略', '保留图案条带实际线宽，Solid按源实心面表达，省略内部属性副本', 'test-symbol-fill.py'
     if owner == 'Pin' and name == 'Attribute':
-        return '静态文字/属性保留', '附加属性按引脚归属投影文字；源键、引用及Target保留，但未实现目标附加属性交互', 'test-standard-structure.py / test-attribute-glyphs.py'
+        return '静态文字/告警省略', '附加属性按引脚归属投影文字，省略源键和引用的内部属性副本。目标附加属性交互未实现', 'test-standard-structure.py / test-attribute-glyphs.py'
     if (owner.startswith('Symbol') or owner in ('Pin', 'SubPart')) and name in ('Depth', 'Tolerance', 'PinColor', 'IsHomogeneous', 'Mode'):
-        return '属性保留', '输入校验并写GSYM隐藏property及Target，以GSYM_METADATA_PRESERVED说明边界；不宣称层叠/颜色/编辑行为已实现', 'test-standard-structure.py / test-gsym-metadata.py'
+        return '告警省略', '输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点', 'test-standard-structure.py / test-gsym-metadata.py'
     if name in ('Depth', 'Tolerance', 'PinColor', 'IsHomogeneous', 'Mode', 'HoleTolerance') or owner == 'Pin' and name == 'Attribute':
         return '属性保留', '原值、顺序、对象归属及Target绑定；不推定消费端执行', 'test-standard-structure.py / test-fidelity-readback.py'
     if owner == 'Text2D' and name in ('Mirror', 'InvertedExpansion'):
@@ -116,7 +116,7 @@ def main():
     if roots != set(re.findall(r'\{(22|23), "([^"]+)"\}', runtime)) or len(roots) != 45:
         raise ValueError('XSD与运行时45根声明不一致')
     lines = ['# DISA 2025 逐字段覆盖清单', '',
-             '由 `scripts/audit-disa-standard-coverage.py` 生成；2026-11-03人工语义审查。211行与三份正式XSD交叉核对。', '',
+             '由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-08更新GSYM元数据输出范围。', '',
              '本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1不机械应用为历史输入门禁；严格样本另按完整XSD验证。正文/组合约束见[标准覆盖说明](DISA标准覆盖与缺口.md)，分层完成门槛见[符合性验收](DISA符合性验收.md)。', '',
              '| 标准部分 | 对象.字段 | 类型/枚举 | XSD最小..最大 / default | 状态 | 条件、组合与缺口 | 现有验证入口 |',
              '| --- | --- | --- | --- | --- | --- | --- |']

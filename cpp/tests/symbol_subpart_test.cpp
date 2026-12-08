@@ -1,7 +1,6 @@
 #include "disa_converter/converter.hpp"
 #include "disa_converter/disa.hpp"
 #include "disa_converter/sexpr.hpp"
-#include "disa_converter/string_utils.hpp"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -157,10 +156,6 @@ void isolated_subparts() {
   require(diagnosed(result, "PIN_LABEL_VISIBILITY_APPROXIMATED"), "混合显隐必须明确告警");
   std::set<std::string> keys;
   for (const auto* p : children(symbol, "property")) {
-    if (starts_with(p->items[1].value, "DISA.Semantics/")) {
-      require(hidden(one(*p, "effects")), "源信息属性须隐藏");
-      continue;
-    }
     require(keys.insert(p->items[1].value).second && hidden(one(*p, "effects")), "父属性必须唯一并隐藏");
     if (p->items[1].value == "Reference") {
       require(p->items[2].value == "D?A" && one(*p, "id").items[1].value == "0", "父位号值与编号必须保留");

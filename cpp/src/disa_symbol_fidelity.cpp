@@ -78,7 +78,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       const auto path = "$.Symbol." + symbol.id;
       if (symbol.purpose.empty() || symbol.purpose == "Component")
         package.diagnostics.push_back({"warning", "GSYM_GROUND_MAPPED_TO_POWER_IN",
-            "可见 Ground 引脚按 power_in 输出，原类型由隐藏属性保留，Genesis 接网和 ERC 待验", path});
+            "可见 Ground 引脚按 power_in 输出，源类型见原DSYM。Genesis 接网和 ERC 待验", path});
       else
         package.diagnostics.push_back(disa_blocking("TARGET_SEMANTICS_UNCONFIRMED",
             "特殊用途符号的 Ground 引脚无已证实映射", path));
@@ -137,7 +137,7 @@ void validate_symbol_fidelity(DisaSymbolPackage& package, const DisaSymbolMaps& 
       if (attribute.key == "Value" || !parent_property(attribute.key) || attribute.value_visible ||
           (!inserted && previous->second != attribute.value))
         package.diagnostics.push_back({"warning", "SUBPART_ATTRIBUTE_TEXT_STATIC",
-            "子件属性按源位置和显隐保留为静态文字，源信息由隐藏属性保存，专用编辑联动未实现: " + attribute.key,
+            "子件属性按源位置和显隐保留为静态文字，省略编辑联动所需的源属性结构: " + attribute.key,
             "$.Symbol." + symbol.id + ".SubPart." + subpart.name});
     }
     if (has_reference)

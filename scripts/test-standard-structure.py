@@ -53,9 +53,8 @@ def main():
             assert verify(output, [source])['ok'], i
             count += 1
             original = read_tree(output)
-            root = original if footprint else next(n for n in original if isinstance(n, list) and n[0] == 'symbol')
             if not footprint:
-                assert {p[1] for p in children(root, 'property') if not p[1].startswith('DISA.Semantics/')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
+                assert {p[1] for p in children(one(original, 'symbol'), 'property')} == {'Reference', 'Value', 'Footprint', 'Datasheet'}
                 for mode in ('generated-property', 'pin-name'):
                     tree = copy.deepcopy(original)
                     owner = children(tree, 'symbol')[0]
@@ -68,10 +67,12 @@ def main():
                     try: verify(output, [source])
                     except ValueError: mutations += 1
                     else: raise AssertionError('未检出结构篡改: ' + mode)
-            for prop in [n for n in root if isinstance(n, list) and n[0] == 'property' and n[1].startswith('DISA.Semantics/') and n[1] != 'DISA.Semantics/Version']:
+                continue
+            for prop in children(original, 'property'):
+                if not prop[1].startswith('DISA.Semantics/') or prop[1] == 'DISA.Semantics/Version':
+                    continue
                 tree = copy.deepcopy(original)
-                owner = tree if footprint else next(n for n in tree if isinstance(n, list) and n[0] == 'symbol')
-                changed = next(n for n in owner if isinstance(n, list) and n[0] == 'property' and n[1] == prop[1])
+                changed = next(n for n in children(tree, 'property') if n[1] == prop[1])
                 changed[2] += '-tampered'
                 output.write_text(expression(tree), encoding='utf-8')
                 try:

@@ -116,15 +116,13 @@ def symbol_parts(symbol, objects):
     return [part]
 
 
-def check_symbol_units(target, symbol, objects, prefix):
+def check_symbol_units(target, symbol, objects):
     non_component = symbol.findtext("Purpose") in ("Drawing", "Netflag", "Netport", "NoneElectric")
-    all_properties = children(target, "property")
-    keys = [p[1] for p in all_properties]
-    ids = [one(p, "id")[1] for p in all_properties]
+    properties = children(target, "property")
+    keys = [p[1] for p in properties]
+    ids = [one(p, "id")[1] for p in properties]
     if len(set(keys)) != len(keys) or len(set(ids)) != len(ids):
         raise ValueError("父级属性键或编号重复")
-    properties = [p for p in all_properties if not p[1].startswith(prefix + '/')]
-    keys = [p[1] for p in properties]
     required = ("Reference", "Value", "Footprint", "Datasheet")
     for ordinal, key in enumerate(required):
         matched = [p for p in properties if p[1] == key]
@@ -151,6 +149,11 @@ def check_symbol_units(target, symbol, objects, prefix):
         if [unit[1] for unit in units] != expected_units:
             raise ValueError('单部件原生单元名称、数量或顺序错误')
     pins = [p for refs in references for p in refs if p.tag == "Pin"]
+    purpose = symbol.findtext("Purpose", "").strip()
+    if any(p.findtext("ElectricalType") == "Ground" and
+           (purpose not in ("", "Component") or p.findtext("PinVisible", "true").strip() not in ("true", "1"))
+           for p in pins):
+        raise ValueError("Ground 兼容导出仅适用于普通元件的可见引脚")
     pin_attributes = {p.findtext(field) for p in pins for field in ("PinName", "PinNumber")}
     pin_attributes.update(r.text.strip() for p in pins for r in p.findall('Attribute'))
 
@@ -327,7 +330,7 @@ def verify(output: Path, sources: list[Path], *, max_bytes: int = DEFAULT_MAX_SO
             from verify_drawing import drawing_objects, verify_symbol_purpose
             objects = drawing_objects(symbol, objects)
             from verify_symbol_native import verify_symbol_native
-            geometry_target = verify_symbol_native(target, symbol, objects, root)
+            geometry_target = verify_symbol_native(target, symbol, objects)
             verify_symbol_purpose(geometry_target, symbol, symbol_parts(symbol, objects), objects)
             from verify_chamfer_graphics import verify_symbol_chamfers
             verify_symbol_chamfers(geometry_target, symbol_parts(symbol, objects), objects)

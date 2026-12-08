@@ -17,14 +17,13 @@ def tamper_check(output, source, role=''):
     primitive = None
     graphics = ('circle', 'arc', 'polyline', 'bezier', 'rectangle')
     glyph_role = role in ('FontSubsetting', 'SymbolText', 'FootprintText') and parse(source.read_bytes()).find('FontSubsetting') is not None
-    suffix = {'SubPart.Mode': '/SubPart/0/Mode', 'EnumDrillFigureType': '/Drill/Figure/Type',
+    suffix = {'EnumDrillFigureType': '/Drill/Figure/Type',
               'EnumPadStackType': '/PadStackType', 'EnumToleranceType': '/Tolerance/0/Type',
-              'EnumProhibitedOption': '/ProhibitedOption/0', 'EnumRegionType': '/RegionType'}.get(role)
-    if role == 'SymbolAttachment.Source':
-        identity = parse(source.read_bytes()).findtext('SymbolAttachment/ID')
-        suffix = '/SymbolAttachment/' + identity.replace('~', '~0').replace('/', '~1') + '/Source'
+              'EnumProhibitedOption': '/ProhibitedOption/0', 'EnumRegionType': '/RegionType'}.get(role) if tree[0] == 'footprint' else None
     if suffix:
         preferred = ('property',)
+    elif role == 'SymbolAttachment.Source':
+        preferred = ('rectangle',)
     elif role in ('EnumElectricalType', 'EnumPinShape', 'Pin.Location'):
         preferred = ('pin',)
     elif 'Drill' in role:
@@ -71,7 +70,7 @@ def tamper_check(output, source, role=''):
                     pending.extend(v for v in item if isinstance(v, list))
         mutation = 'glyph_group_position'
     elif primitive[0] == 'property':
-        primitive[2] = 'data:text/plain;base64,RVZJTA==' if role == 'SymbolAttachment.Source' else 'other-mode'
+        primitive[2] = 'other-mode'
         mutation = 'source_metadata/' + role
     elif primitive[0] == 'pin':
         primitive[1] = 'output' if primitive[1] != 'output' else 'input'

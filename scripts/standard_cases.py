@@ -137,9 +137,9 @@ def structure_cases():
     yield Case('structure/symbol/attributes-attachment', serialize(root), False,
                'SubPart/Pin.Attribute/SymbolAttachment', '4001.22 §4.2.2/4.2.7/4.2.8')
     yield Case('structure/symbol/attachment-payload', serialize(root), False,
-               'SymbolAttachment.Source', '4001.22 §4.2.7', limitation='源载荷保留不代表目标原生附件交互已实现')
+               'SymbolAttachment.Source', '4001.22 §4.2.7', limitation='仅投影Board占位框，附件载荷留在源XML')
     yield Case('structure/symbol/mode-metadata', serialize(root), False,
-               'SubPart.Mode', '4001.22 §4.2.2', limitation='模式信息保留不代表目标模式切换已实现')
+               'SubPart.Mode', '4001.22 §4.2.2', limitation='子件按静态单元投影，模式元数据告警省略')
     factory = load('fidelity_manufacturing_cases')
     root = parse(strict(factory.pad_source('circle', True), True))
     # 标准阵列中心使用无偏心孔形，避开正文未唯一规定的组合解释。

@@ -84,6 +84,8 @@ def main():
             if native_label:
                 assert not any(children(u, 'text') or children(u, 'polyline') for u in children(one(original, 'symbol'), 'symbol'))
             for mode in ('definition', 'ownership', 'value', 'show', 'geometry', 'pin-binding', 'color', 'label-size', 'label-face', 'label-color'):
+                if mode == 'definition' and not fp:
+                    continue
                 tree = copy.deepcopy(original)
                 owner = tree if fp else children(tree, 'symbol')[0]
                 if mode.startswith('label-'):
@@ -100,23 +102,19 @@ def main():
                     else: font.append(['color', '255', '0', '0', '1'])
                 elif mode in ('definition', 'ownership', 'value') and fp:
                     suffix = {'definition': '/EmbeddedFont/FontSubsetting/Width', 'ownership': '/Target', 'value': '/Value'}[mode]
-                    prop = next(p for p in children(owner, 'property') if f'/{"Footprint" if fp else "Symbol"}Attribute/g/' in p[1] and p[1].endswith(suffix))
+                    prop = next(p for p in children(owner, 'property') if '/FootprintAttribute/g/' in p[1] and p[1].endswith(suffix))
                     prop[2] = '-' if mode == 'ownership' else prop[2] + 'changed'
-                elif mode in ('definition', 'ownership', 'value'):
-                    if mode == 'definition':
-                        owner.append(['property', 'DISA.Semantics/SymbolAttribute/g/EmbeddedFont/Width', '9',
-                                      ['id', '99'], ['effects', 'hide']])
+                elif mode in ('ownership', 'value'):
+                    pending = [owner]
+                    while pending:
+                        node = pending.pop()
+                        if node[0] in ('text', 'name') and node[1] == '字形 A' or node[0] == 'property' and node[1] == 'Custom':
+                            break
+                        pending.extend(n for n in node if isinstance(n, list))
                     else:
-                        pending, text = [owner], None
-                        while pending:
-                            node = pending.pop()
-                            if node[0] in ('text', 'name') and node[1] == '字形 A' or node[0] == 'property' and node[1] == 'Custom':
-                                text = node
-                                break
-                            pending.extend(n for n in node if isinstance(n, list))
-                        assert text is not None, options
-                        if mode == 'value': text[2 if text[0] == 'property' else 1] += 'changed'
-                        else: children(owner, 'symbol')[0].append(copy.deepcopy(text))
+                        raise AssertionError(options)
+                    if mode == 'value': node[2 if node[0] == 'property' else 1] += 'changed'
+                    else: children(owner, 'symbol')[0].append(copy.deepcopy(node))
                 elif mode == 'pin-binding':
                     if fp or options.get('role', 'attribute') in ('attribute', 'extra'): continue
                     pin = next(p for unit in children(owner, 'symbol') for p in children(unit, 'pin'))
