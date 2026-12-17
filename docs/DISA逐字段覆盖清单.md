@@ -1,6 +1,6 @@
 # DISA 2025 逐字段覆盖清单
 
-由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-08更新GSYM元数据输出范围。
+由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-17更新网络标识和端口的用途导出规则。
 
 本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1不机械应用为历史输入门禁；严格样本另按完整XSD验证。正文/组合约束见[标准覆盖说明](DISA标准覆盖与缺口.md)，分层完成门槛见[符合性验收](DISA符合性验收.md)。
 
@@ -166,11 +166,11 @@
 | 22 | `SubPart.Mode` | xs:string | 0..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `SubPart.Name` | xs:string | 1..1 / 未声明 | 原生投影/告警省略 | 保持单元顺序和图元归属，省略源名称、Mode和引用清单的内部属性副本。模式切换及互换未实现 | `test-standard-structure.py` |
 | 22 | `SubPart.Shapes` | xs:IDREF | 0..unbounded / 未声明 | 原生投影/告警省略 | 保持单元顺序和图元归属，省略源名称、Mode和引用清单的内部属性副本。模式切换及互换未实现 | `test-standard-structure.py` |
-| 22 | `Symbol.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `Symbol.IsHomogeneous` | xs:boolean | 1..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Symbol.Name` | xs:string | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Symbol.Purpose` | Drawing, DifferentialPairs, Component, NoneElectric, Netflag, OffPageConnector, Short, Block, Netport | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
-| 22 | `Symbol.SubPart` | SubPart | 1..unbounded / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.Name` | xs:string | 1..1 / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据 | `test-standard-structure.py / test-gsym-metadata.py` |
+| 22 | `Symbol.Purpose` | Drawing, DifferentialPairs, Component, NoneElectric, Netflag, OffPageConnector, Short, Block, Netport | 1..1 / 未声明 | 未完成 | Netflag、Netport 追加隐藏的 Purpose（编号 4），排除 BOM 和上板，报告 GSYM_NETWORK_CONNECTION_UNVERIFIED。原生接网待验。DifferentialPairs、OffPageConnector、Short、Block 仍阻断 | `test-netflag-readback.py / test-standard-enums.py` |
+| 22 | `Symbol.SubPart` | SubPart | 1..unbounded / 未声明 | 未完成 | 保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `Symbol.Tolerance` | ZeroDomain | 0..unbounded / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |
 | 22 | `SymbolAttachment.Board` | xs:IDREF | 1..1 / 未声明 | 静态占位/告警省略 | 用源Board生成占位框，省略附件Source及布局元数据。非空blob:引用告警兼容，空引用及非法数据仍阻断 | `test-attachment-readback.py / test-gsym-metadata.py` |
 | 22 | `SymbolAttachment.Depth` | xs:double | 1..1 / 未声明 | 告警省略 | 输入校验保持，GSYM_METADATA_NOT_EXPORTED汇总省略的源字段，继续输出已有原生节点 | `test-standard-structure.py / test-gsym-metadata.py` |

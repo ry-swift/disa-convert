@@ -1,6 +1,7 @@
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
 #include "disa_semantic_properties.hpp"
+#include "disa_symbol_common.hpp"
 #include "disa_geometry.hpp"
 
 #include <cmath>
@@ -234,7 +235,7 @@ SExprNode symbol_node(const SymbolIR& value, std::size_t& output_budget, std::si
     items.push_back(list(std::move(options)));
   }
   if (value.pin_numbers && value.pin_numbers->hidden == true) items.push_back(list({symbol("pin_numbers"), symbol("hide")}));
-  const bool non_component = value.purpose == "Drawing" || value.purpose == "Netflag" || value.purpose == "Netport" || value.purpose == "NoneElectric";
+  const bool non_component = detail::is_non_component_purpose(value.purpose);
   items.push_back(list({symbol("in_bom"), symbol(non_component ? "no" : "yes")}));
   items.push_back(list({symbol("on_board"), symbol(non_component ? "no" : "yes")}));
   for (std::size_t index = 0; index < value.properties.size(); ++index)

@@ -13,7 +13,7 @@ from verify_disa_semantics import verify
 
 REPO = Path(__file__).resolve().parent.parent
 GAPS = {'EnumElectricalType': {'Terminator'},
-        'EnumSymbolPurpose': {'DifferentialPairs', 'OffPageConnector', 'Short', 'Block', 'Netflag', 'Netport'}}
+        'EnumSymbolPurpose': {'DifferentialPairs', 'OffPageConnector', 'Short', 'Block'}}
 
 
 def field(node, name, value):

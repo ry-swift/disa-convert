@@ -357,7 +357,7 @@ flowchart TD
 | Polygon2D | A、C/T | 普通文字内嵌字形支持面洞分解；不能直接作为22 §4.2.4的SymbolShape.Shape，面与环引用分开校验 |
 | Rectangle | N/A、C/T | 普通/旋转矩形、单轴退化线及逐角直线/椭圆倒角轮廓；未声明角保持直角；点图元仍待目标证据 |
 | Stroke | A、C/T | 内嵌字形支持直线、正宽点、一般圆弧、Bezier及椭圆弧的真实距离集；端帽交叠/相切及内孔消失有独立回读 |
-| Symbol | N/W、C/T | 保留多符号及子件、Drawing静态投影、NoneElectric非器件投影。模式和同质性等内部属性副本省略。Netflag/Netport及其它特殊连接用途阻断 |
+| Symbol | N/W、C/T | 保留多符号及子件、Drawing静态投影、NoneElectric非器件投影。模式和同质性等内部属性副本省略。Netflag/Netport 保存隐藏用途并告警，其余特殊连接用途阻断 |
 | SymbolAttachment | W、C/T | 输出Board占位框，Source及布局元数据留在源XML。非空blob:引用缺失内容时告警兼容，空引用及非法数据仍阻断 |
 | SymbolAttribute | N、C/T | 可表达的父级可编辑属性、键值和隐藏；独立子件可编辑属性、键显示及颜色等仍有门禁 |
 | SymbolShape | N/A/W、C/T | 已支持几何和线型及填充子集，FillLineWidth继续参与图案投影。省略Depth及FillLineWidth的内部属性副本，Mirror等边界见字段组矩阵 |
@@ -402,7 +402,7 @@ flowchart TD
 | 所有ID、引用、命名空间、已声明标量/枚举 | 安全XML树、全声明引用图、标准目录 | N；断链、错类型、循环、重复ID和未知扩展阻断，包括未被活动根引用的坏引用 |
 | Position2D/Direction2D/Vector2Dd | X/Y、方向归一化、矩形真实中心 | N；结构需同时给X/Y，禁止零方向；完整XSD必选项未全部硬启用 |
 | SubPart.Name/Shapes/Mode | 内部记录与原生单元归属保持，省略内部属性副本 | N/W；Name+Mode唯一性与Shapes顺序校验保持；SYMBOL_STRUCTURE_STATIC说明模式切换边界 |
-| Symbol/Footprint.Purpose | Component原生投影、Drawing静态与NoneElectric非器件输出。Mechanical沿GFTP property保留 | Netflag/Netport与DifferentialPairs、OffPageConnector、Short、Block均为C/T |
+| Symbol/Footprint.Purpose | Component原生投影、Drawing静态与NoneElectric非器件输出。Mechanical沿GFTP property保留 | Netflag/Netport 以隐藏属性保留用途，原生接网待验。DifferentialPairs、OffPageConnector、Short、Block 均为 C/T |
 | Symbol.IsHomogeneous | 显式true/false仍解析，保留原生子件归属，省略声明元数据 | W；目标自动互换未实现 |
 | Pin.ElectricalType/PinShape | 9种类型及8种引脚图形原生映射，普通元件可见Ground按power_in兼容并告警 | 隐藏或特殊用途Ground和活动Terminator仍阻断。Ground原类型可查源XML，Genesis接网和ERC待验 |
 | Pin.ElectricalType/Location/PinLength/Rotation必需性 | 活动及未引用Pin、直接解析、CLI与独立回读共同检查显式源字段 | 缺失报MISSING_REQUIRED_DISA_FIELD；空值、非法和重复分别拒绝，不补Power或零值；显式零长兼容保持 |
@@ -478,7 +478,7 @@ GSYM根为gsch_symbol_lib，GFTP根为footprint；输出使用已有目标节点
 
 - ok=true表示输入通过当前校验、已支持的原生节点生成且产物完成目标语法回读。可转换的字段和组合见下节合同及覆盖清单。
 - 明确分开源非法、目标表达未证实、本仓库代码未完成、资源不足、IO失败。任意blocking不发布部分artifact；IO失败仍可能留下已写文件，应使用调用方临时发布流程。
-- 仅允许已说明误差界且不改变拓扑的绘图近似；关键电气连接用途、区域规则、焊盘和孔制造语义不得以告警代替保真。Netflag/Netport没有原生用途表达时阻断，Drawing仅承诺静态绘图。
+- 仅允许已说明误差界且不改变拓扑的绘图近似；Netflag/Netport 采用文件级用途保留，Drawing 仅承诺静态绘图。其他特殊连接用途、区域规则、焊盘和孔制造语义缺少映射时仍阻断。
 - 完全隐藏图形先检查合法性再省略；None/关闭/全透明填充输出不带颜色的type none。LineVisible优先规则已经取代历史非透明线色覆盖规则。
 - GSYM直接投影原生字段，以GSYM_METADATA_NOT_EXPORTED汇总省略的源字段。GFTP语义property保存值与对象归属，外部工具的实际行为需单独验收。
 
@@ -486,7 +486,7 @@ GSYM根为gsch_symbol_lib，GFTP根为footprint；输出使用已有目标节点
 
 ## 11. 原生语义属性合同
 
-GSYM 根属性依次为 `Reference`、`Value`、`Footprint`、`Datasheet`，编号 0–3。按部件及 Shapes 顺序选中当前符号首个非空 `SymbolName` 作为 `Value`，其余情况使用 `Symbol/Name`。其他可见属性值按原位置和样式输出为部件文字，隐藏的额外属性仅保存在源 XML。每个有省略项的符号报告一条`GSYM_METADATA_NOT_EXPORTED`，汇总源字段类别和数量。旧GSYM应从原DSYM重新转换。
+GSYM 前四项根属性依次为 `Reference`、`Value`、`Footprint`、`Datasheet`，编号 0–3。按部件及 Shapes 顺序选中当前符号首个非空 `SymbolName` 作为 `Value`，其余情况使用 `Symbol/Name`。其他可见属性值按原位置和样式输出为部件文字，隐藏的额外属性仅保存在源 XML。每个有省略项的符号报告一条`GSYM_METADATA_NOT_EXPORTED`，汇总源字段类别和数量。旧GSYM应从原DSYM重新转换。
 
 内部SemanticProperties服务解析、校验和省略诊断。GFTP按当前源根的显式IDREF闭包保留Depth、ZeroDomain、原PadStackType、钻孔公差与符号及区域规则，每个目标根保存自己的共享对象引用和容差。几何须落到真实原生对象。xs:ID/IDREF按标准token归一外围XML空白，重复引用逐项读取，业务Key/Value保持原字符串。两条路线都预检原生输出预算。
 
@@ -494,7 +494,7 @@ GFTP语义property键以`DISA.Semantics`开头。如果当前根可达业务属�
 
 Drawing沿用2026-10-29确认的静态绘图范围。4001.22 §4.2.1表2将其定义为绘图模板信息容器。图形、文字和已支持的显式属性保持原投影。`in_bom=no`、`on_board=no`排除器件统计，仅合成的Reference/Value隐藏，显式源属性可见性保持。`DRAWING_STATIC_EXPORT`说明静态模板投影边界。NoneElectric保留非器件标记并报告`SYMBOL_NON_ELECTRIC_STATIC`，模式和同质声明以`SYMBOL_STRUCTURE_STATIC`说明静态子件边界。SymbolAttachment输出Board占位框，附件Source及布局元数据留在原XML。
 
-Netflag/Netport的旧属性保留成功合同已停止。4001.22 §4.2.1表2规定网络标识和层次端口用途；当前缺少已证实的原生目标表达，仅保存用途元数据不足以实现连接，仍必须以`TARGET_SEMANTICS_UNCONFIRMED`拒绝且不发布产物。不从`Ground-GND_6`截出`GND`、不将`Pin1`猜作网络名、不将Input强改Power；BOM/上板标记不能替代电气连接语义。
+4001.22 §4.2.1 表 2 定义了网络标识 `Netflag` 和层次端口 `Netport`。仅这两类符号在父级追加隐藏的 `Purpose`（编号 4），取本符号 `Symbol.Purpose` 原值。同名业务属性按原有文字规则处理。`in_bom` 和 `on_board` 均为 `no`，显式零长引脚仍保留连接点。每个符号报告一次 `GSYM_NETWORK_CONNECTION_UNVERIFIED`，已导出的用途从省略计数中扣除。网络名和作用域不从文件名或引脚名推断，`Input` 仍映射为 `input`。Genesis 原生接网、跨页连接和 ERC 须单独验证。
 
 | 字段后缀 | property值 | 语义与约束 |
 | --- | --- | --- |

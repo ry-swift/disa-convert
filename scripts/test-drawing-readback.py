@@ -177,7 +177,7 @@ def main():
         assert all(one(component, key)[1] == 'yes' for key in ('in_bom', 'on_board'))
         mutate(mixed, '跨根图形泄漏', lambda tree: children(children(tree, 'symbol')[1], 'symbol')[0].append(
             copy.deepcopy(children(children(drawing(tree), 'symbol')[0], 'rectangle')[0])))
-        convert('Netport', symbol_source('Netport', 'Netport'), success=False, code='TARGET_SEMANTICS_UNCONFIRMED')
+        convert('Netport', symbol_source('Netport', 'Netport'), code='GSYM_NETWORK_CONNECTION_UNVERIFIED')
         convert('zero-pin', symbol_source('zero', pin_length='0'), code='DISA_ZERO_LENGTH_PIN')
     print('Drawing 正例、混合根及篡改回读通过；拒绝篡改 ' + str(checks) + ' 项')
 

@@ -1,4 +1,4 @@
-"""通过 CLI 和独立回读检查四个符号字段、名称来源和逐符号告警。"""
+"""通过 CLI 和独立回读检查符号字段、名称来源和逐符号告警。"""
 import copy
 import json
 from pathlib import Path
@@ -165,8 +165,16 @@ def main():
                     one(font, 'size' if field == 'size' else 'face')[1] = '9' if field == 'size' else 'Other'
                 reject_changed(output, source, changed, field)
         for purpose in ('Netflag', 'Netport'):
-            convert(symbol('special', purpose=purpose), success=False)
-            convert(symbol('ordinary') + symbol('special', purpose=purpose), success=False)
+            network = symbol('special', purpose=purpose, attributes=[('Purpose', '业务值')])
+            status, _, output = convert(symbol('ordinary') + network)
+            ordinary, special = children(read_tree(output), 'symbol')
+            assert [p[1] for p in children(ordinary, 'property')] == required
+            assert [p[1] for p in children(special, 'property')] == required + ['Purpose']
+            assert children(special, 'property')[-1][2] == purpose
+            omissions = [d['message'] for d in status['diagnostics'] if d['code'] == 'GSYM_METADATA_NOT_EXPORTED']
+            assert any('对象 ordinary:' in m and 'Purpose=1' in m for m in omissions), omissions
+            assert any('对象 special:' in m and 'Depth=1' in m and 'Purpose=' not in m for m in omissions), omissions
+        convert(symbol('ordinary') + symbol('unsupported', purpose='Block'), success=False)
         for purpose, code in (('Drawing', 'DRAWING_STATIC_EXPORT'), ('NoneElectric', 'SYMBOL_NON_ELECTRIC_STATIC')):
             status, _, _ = convert(symbol('static', purpose=purpose))
             assert any(d['code'] == code for d in status['diagnostics']), status

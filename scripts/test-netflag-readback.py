@@ -1,4 +1,4 @@
-"""网络用途明确拒绝；普通符号继续覆盖引脚数据与独立篡改回读。"""
+"""网络用途、引脚投影、逐符号告警和独立篡改回读。"""
 import copy
 import json
 import math
@@ -30,7 +30,7 @@ def symbol_source(identity, name=None, purpose='NoneElectric', pin_name='Pin1', 
     for suffix, key, value in ([('ref', 'Reference', '#电源'), ('value', 'Value', 'VCC & GND')] if explicit else []):
         records += attribute(suffix, key, value, shown=True)
         refs.append(identity + '-' + suffix)
-    for index, key in enumerate(('DISA.Semantics', 'DISA.Semantics_/Note') if collision else ()):
+    for index, key in enumerate(('DISA.Semantics', 'DISA.Semantics_/Note', 'Purpose') if collision else ()):
         records += attribute('business' + str(index), key, '原值 "A"\\B & <C>', shown=True)
         refs.append(identity + '-business' + str(index))
     return records + ('<Symbol><ID>' + identity + '-s/~</ID><Name>' + escape(name or identity) +
@@ -71,6 +71,12 @@ def main():
                 return
             assert not any(d['code'] in ('NETFLAG_SEMANTICS_PRESERVED', 'NETPORT_SEMANTICS_PRESERVED')
                            for d in document['diagnostics']), document
+            warnings = [d for d in document['diagnostics'] if d['code'] == 'GSYM_NETWORK_CONNECTION_UNVERIFIED']
+            expected = [(i, p) for i, p in enumerate(purposes) if p in ('Netflag', 'Netport')]
+            assert len(warnings) == len(expected), document
+            for index, purpose in expected:
+                assert sum(d['severity'] == 'warning' and f'Purpose={purpose}' in d['message'] and
+                           f'$.Symbol[{index}].Purpose[0]' in d['message'] for d in warnings) == 1, document
             assert verify(output, [source])['ok']
             tree = read_tree(output)
             for index, purpose in enumerate(purposes):
@@ -126,7 +132,7 @@ def main():
         props = children(symbol(escaped[2]), 'property')
         assert [p[1] for p in props] == ['Reference', 'Value', 'Footprint', 'Datasheet']
         assert [t[1] for u in children(symbol(escaped[2]), 'symbol') for t in children(u, 'text')] == [
-            '原值 "A"\\B & <C>'] * 2
+            '原值 "A"\\B & <C>'] * 3
         assert one(pin(escaped[2]), 'name')[1] == 'V"CC\\ & 地'
         assert next(p for p in props if p[1] == 'Value')[2] == '供电 "A"\\B & <GND>'
         for key in ('Reference', 'Value'):
@@ -137,12 +143,39 @@ def main():
         mixed = convert('mixed', symbol_source('neutral') + symbol_source('component', purpose='Component') +
                         symbol_source('drawing', purpose='Drawing'), purposes=('NoneElectric', 'Component', 'Drawing'))
         mutate(mixed, '跨根引脚泄漏', lambda tree: children(symbol(tree, 1), 'symbol')[0].append(copy.deepcopy(pin(tree))))
+
+        def purpose_field(tree, index=0):
+            return children(symbol(tree, index), 'property')[4]
+
         for purpose in ('Netflag', 'Netport'):
-            convert(purpose, symbol_source(purpose, purpose=purpose), success=False)
-            convert(purpose + '-explicit', symbol_source(purpose, purpose=purpose, explicit=True, collision=True), success=False)
-            convert(purpose + '-mixed', symbol_source('component', purpose='Component') +
-                    symbol_source(purpose, purpose=purpose), success=False)
-    print('Netflag/Netport 六项阻断、混合用途及引脚回读通过；拒绝篡改 ' + str(checks) + ' 项')
+            case = convert(purpose, symbol_source(purpose, purpose=purpose), (purpose,))
+            prop = purpose_field(case[2])
+            assert prop[1:3] == ['Purpose', purpose] and one(prop, 'id') == ['id', '4']
+            assert 'hide' in one(prop, 'effects')
+            assert pin(case[2])[1] == 'input' and one(pin(case[2]), 'name')[1] == 'Pin1'
+            mutate(case, '删除用途', lambda tree: symbol(tree).remove(purpose_field(tree)))
+            mutate(case, '改写用途', lambda tree: purpose_field(tree).__setitem__(2, 'Component'))
+            mutate(case, '重复用途', lambda tree: symbol(tree).append(purpose_field(tree)))
+            mutate(case, '用途编号', lambda tree: one(purpose_field(tree), 'id').__setitem__(1, '5'))
+            mutate(case, '用途暴露', lambda tree: one(purpose_field(tree), 'effects').remove('hide'))
+            explicit = convert(purpose + '-explicit', symbol_source(
+                purpose, purpose=purpose, explicit=True, collision=True, pin_name=''), (purpose,))
+            assert one(pin(explicit[2]), 'name')[1] == ''
+            assert purpose_field(explicit[2])[2] == purpose
+            assert [t[1] for u in children(symbol(explicit[2]), 'symbol') for t in children(u, 'text')] == [
+                '原值 "A"\\B & <C>'] * 3
+
+        vbus = symbol_source('vbus', purpose='Netflag', pin_name='VBUS', electrical='Power')
+        mixed = convert('network-mixed', symbol_source('component', purpose='Component') +
+                        vbus.replace('<PinLength>1.75</PinLength>', '<PinLength>0</PinLength>') +
+                        symbol_source('port', purpose='Netport') + symbol_source('gnd', purpose='Netflag'),
+                        ('Component', 'Netflag', 'Netport', 'Netflag'))
+        native = pin(mixed[2], 1)
+        assert native[1] == 'power_in' and one(native, 'name')[1] == 'VBUS' and one(native, 'length')[1] == '0'
+        mutate(mixed, '普通符号误加用途', lambda tree: symbol(tree).append(purpose_field(tree, 1)))
+        mutate(mixed, '跨符号用途串用', lambda tree: purpose_field(tree, 2).__setitem__(2, purpose_field(tree, 1)[2]))
+        convert('unsupported-ground', symbol_source('ground', purpose='Netflag', electrical='Ground'), success=False)
+    print('Netflag/Netport、混合用途及引脚回读通过；拒绝篡改 ' + str(checks) + ' 项')
 
 
 if __name__ == '__main__':

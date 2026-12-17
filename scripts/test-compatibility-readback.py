@@ -49,7 +49,7 @@ def main():
         for value in ('-1', 'nan', 'inf'):
             convert(zero.replace('<PinLength>0', '<PinLength>' + value), success=False)
         convert(zero.replace('<Name>standard-symbol</Name>', '<Name>standard-symbol</Name><Purpose>Netport</Purpose>'),
-                code='TARGET_SEMANTICS_UNCONFIRMED', success=False)
+                code='GSYM_NETWORK_CONNECTION_UNVERIFIED')
         for raw, kind, endpoint in ((symbol, 'dsym', '1'), (footprint, 'dfoo', '2')):
             point = raw.replace(f'<EndPoint><X>{endpoint}</X>', '<EndPoint><X>0</X>')
             source, output, tree = convert(point, kind, 'DISA_POINT_STROKE')

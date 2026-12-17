@@ -28,7 +28,8 @@ def _style(attribute, objects):
 
 
 def symbol_fields(symbol, references, objects):
-    """直接按源部件与 Shapes 顺序确定四个字段及各部件保留的属性文字。"""
+    """按源符号用途、部件与 Shapes 顺序确定父字段和各部件保留的属性文字。"""
+    purpose = symbol.findtext('Purpose')
     pins = [source for refs in references for source in refs if source.tag == 'Pin']
     pin_attributes = {pin.findtext(key) for pin in pins for key in ('PinName', 'PinNumber')}
     pin_attributes.update(ref.text.strip() for pin in pins for ref in pin.findall('Attribute'))
@@ -55,11 +56,14 @@ def symbol_fields(symbol, references, objects):
         source = first.get(key)
         if source is None:
             value = ''
-            hidden = key != 'Value' or symbol.findtext('Purpose') in ('Drawing', 'Netflag', 'Netport', 'NoneElectric')
+            hidden = key != 'Value' or purpose in ('Drawing', 'Netflag', 'Netport', 'NoneElectric')
         else:
             value = source.findtext('Value', '')
             hidden = not visible(source) or key not in shared
         fields[key] = (source, name if key == 'Value' else value, hidden)
+    if purpose in ('Netflag', 'Netport'):
+        # 只认 Symbol.Purpose，同名业务属性仍按所属部件的文字规则处理。
+        fields['Purpose'] = (None, purpose, True)
     texts = [[a for a in part if a.findtext('Key') not in shared and
               (a.findtext('Key') in STANDARD_FIELDS or visible(a))] for part in parts]
     return fields, texts

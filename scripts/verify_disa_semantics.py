@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 from pathlib import Path
 from collections import Counter
 from verify_pin_names import expected_pin_name
-from verify_symbol_properties import STANDARD_FIELDS, symbol_fields, visible
+from verify_symbol_properties import symbol_fields, visible
 from verify_embedded_fonts import subset_for
 from xml.etree import ElementTree as ET
 
@@ -117,10 +117,6 @@ def symbol_parts(symbol, objects):
 
 
 def check_symbol_units(target, symbol, objects):
-    properties = children(target, "property")
-    if any(len(p) < 3 for p in properties) or tuple(p[1] for p in properties) != STANDARD_FIELDS or any(
-            one(p, "id") != ["id", str(i)] for i, p in enumerate(properties)):
-        raise ValueError("符号须依次包含四个标准属性，编号为0到3")
     parts = symbol_parts(symbol, objects)
     units = children(target, "symbol")
     if len(parts) > 1 and [u[1] for u in units] != [f"{target[1]}_{i + 1}_1" for i in range(len(parts))]:
@@ -129,15 +125,19 @@ def check_symbol_units(target, symbol, objects):
         raise ValueError("子单元不能包含属性")
     references = [[objects[r.text.strip()] for r in part.findall("Shapes") if r.text] for part in parts]
     fields, local_texts = symbol_fields(symbol, references, objects)
+    properties = children(target, "property")
+    if any(len(p) < 3 for p in properties) or tuple(p[1] for p in properties) != tuple(fields) or any(
+            one(p, "id") != ["id", str(i)] for i, p in enumerate(properties)):
+        raise ValueError("符号父级属性的名称、顺序或编号与源用途不符")
     for p in properties:
         source, value, hidden = fields[p[1]]
         if p[2] != value:
-            raise ValueError("符号标准字段取值错误: " + p[1])
+            raise ValueError("符号父级字段取值错误: " + p[1])
         if (source is not None and value == source.findtext('Value', '') and
                 subset_for(objects.get(source.findtext('Text')), objects) is not None):
             hidden = True
         if bool(children(p, "effects") and "hide" in one(p, "effects")) != hidden:
-            raise ValueError("符号标准字段显隐错误: " + p[1])
+            raise ValueError("符号父级字段显隐错误: " + p[1])
     if len(parts) == 1:
         name = parts[0].findtext('Name', '1')
         if name.startswith(target[1] + '_'):

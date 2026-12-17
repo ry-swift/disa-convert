@@ -1,4 +1,5 @@
 #include "disa_symbol_defaults.hpp"
+#include "disa_symbol_common.hpp"
 #include "disa_symbol_geometry.hpp"
 
 #include <algorithm>
@@ -203,7 +204,7 @@ void apply_required_symbol_properties(SymbolIR& symbol, const std::string& value
   const double top = bounds.has ? bounds.top : 0.0;
   const double bottom = bounds.has ? bounds.bottom : 0.0;
   // 图框与网络标识不额外显示合成位号/名称；显式源属性保持原可见性。
-  const bool non_component = symbol.purpose == "Drawing" || symbol.purpose == "Netflag" || symbol.purpose == "Netport" || symbol.purpose == "NoneElectric";
+  const bool non_component = is_non_component_purpose(symbol.purpose);
   std::vector<PropertyIR> required;
   const auto add = [&](std::string key, const std::string& fallback, Placement2D at, bool hidden, double size) {
     const auto found = std::find_if(symbol.properties.begin(), symbol.properties.end(),
@@ -217,6 +218,9 @@ void apply_required_symbol_properties(SymbolIR& symbol, const std::string& value
   add("Value", value, {center, bottom - 1.27, 0.0}, non_component, 1.778);
   add("Footprint", "", {}, true, 1.524);
   add("Datasheet", "", {}, true, 1.524);
+  // 用途取自符号本身，同名的业务属性仍按源部件处理。
+  if (is_network_purpose(symbol.purpose))
+    required.push_back(default_property(symbol, "Purpose", symbol.purpose, {}, true, 1.524));
   symbol.properties = std::move(required);
 }
 

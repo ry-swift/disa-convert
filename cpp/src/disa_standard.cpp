@@ -1,4 +1,5 @@
 #include "disa_standard.hpp"
+#include "disa_symbol_common.hpp"
 #include "disa_tolerance.hpp"
 #include "disa_rectangle_geometry.hpp"
 #include "disa_source_constraints.hpp"
@@ -237,9 +238,11 @@ std::vector<DisaXmlDiagnostic> validate_standard_object(const DisaXmlDocument& d
           out.push_back({"warning", "DRAWING_STATIC_EXPORT", "对象 " + id +
               ": Drawing导出四个标准字段、静态图形和可见属性文字，并排除BOM/上板，省略源用途字段",
               doc.nodes[child].path});
-        } else if (owner == "Symbol" && name == "Purpose" && (value == "Netflag" || value == "Netport")) {
-          emit("TARGET_SEMANTICS_UNCONFIRMED", "Purpose=" + value +
-              "尚无可证的原生网络连接表达；属性保留不能替代网络用途，禁止降级为普通符号", child);
+        } else if (owner == "Symbol" && name == "Purpose" && is_network_purpose(value)) {
+          out.push_back({"warning", "GSYM_NETWORK_CONNECTION_UNVERIFIED",
+              "对象 " + id + ": 已保留 Purpose=" + value +
+              " 属性及原始引脚信息。Genesis 原生网络连接行为尚未验证，请核对实际接网。",
+              doc.nodes[child].path});
         } else if (owner == "Symbol" && name == "Purpose" && value == "NoneElectric") {
           out.push_back({"warning", "SYMBOL_NON_ELECTRIC_STATIC", "对象 " + id +
               ": 保留非电气图形并排除BOM/上板，省略源用途字段", doc.nodes[child].path});

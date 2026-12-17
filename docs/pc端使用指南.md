@@ -50,7 +50,7 @@ JSON、GSYM 和 GFTP 均不能作为输入。不支持反向 XML、原理图或�
 
 DSYM引脚名兼容历史成对波浪号上划线约定：`~A1~/CS`输出为`~{A1}/CS`，`A5/~RST~`输出为`A5/~{RST}`，原生名称与定位标签保持一致。支持非空单字符、多字符和多段区间，报告`PIN_NAME_OVERLINE_COMPATIBILITY`；已有合法`~{…}`保持原样。不成对、空区间或混合/歧义语法整串保留并报告`PIN_NAME_OVERLINE_UNPARSED`，不会部分改写。该兼容规则不属于DISA标准字体属性，不用于编号、普通文字、属性或封装文本；`Overline=true`仍明确拒绝。源字符串保持，Genesis实际显示尚未验证，调用方应保留并检查告警。
 
-GSYM 属性表固定为 `Reference`、`Value`、`Footprint`、`Datasheet` 四行。`Value` 取 `SymbolName`，缺失或为空时取符号名称。比如 GPU123 的 `Value` 为 `GPU123`，源 Designator 的 `K?` 在原位置输出一次，源颜色的 alpha 值为 0（全透明）。引脚标签进入引脚对象，多子件Reference仅输出父级原生属性，保留首个源值、位置、样式和显隐。其它可见属性值按所属部件绘为静态文字，隐藏的额外属性请查原 XML。缺失Reference为空隐藏字段，显式源空值与所有字号保持。每个有省略项的符号产生一条`GSYM_METADATA_NOT_EXPORTED`，汇总省略字段的类别和数量。
+GSYM 属性表的前四行依次为 `Reference`、`Value`、`Footprint`、`Datasheet`。仅网络标识和层次端口增加第五行 `Purpose`。`Value` 取 `SymbolName`，缺失或为空时取符号名称。比如 GPU123 的 `Value` 为 `GPU123`，源 Designator 的 `K?` 在原位置输出一次，源颜色的 alpha 值为 0（全透明）。引脚标签进入引脚对象，多子件Reference仅输出父级原生属性，保留首个源值、位置、样式和显隐。其它可见属性值按所属部件绘为静态文字，隐藏的额外属性请查原 XML。缺失Reference为空隐藏字段，显式源空值与所有字号保持。每个有省略项的符号产生一条`GSYM_METADATA_NOT_EXPORTED`，汇总省略字段的类别和数量。
 
 普通元件的可见Ground引脚按`power_in`导出，每个受影响符号报告一次`GSYM_GROUND_MAPPED_TO_POWER_IN`。原类型可查源XML。
 
@@ -58,7 +58,9 @@ Pin的ElectricalType、Location、PinLength、Rotation必须显式提供，包�
 
 SymbolAttachment.Source仅有非空`blob:`引用时，无需修改源文件或增加参数：工具报告`ATTACHMENT_SOURCE_UNRESOLVED` warning，继续转换图框、文字和附件占位框；没有其它阻断时退出码为0。该告警不再表示整份转换失败，请按severity判断。工具不读取外部附件，也不能从引用还原图片；空引用、非法Data URL、错误Board及资源限制仍阻断，失败时不创建或覆盖产物。
 
-`Symbol.Purpose=Netflag/Netport`因缺少已证实的原生网络/层次用途表达，以`TARGET_SEMANTICS_UNCONFIRMED`拒绝且不发布产物。Drawing继续静态导出，NoneElectric继续非器件输出，均排除BOM/上板并仅隐藏合成Reference/Value；不保存用途元数据或推测网络名、作用域。显式零长引脚仍保留0并告警，负值或非有限值拒绝。
+`Netflag` 和 `Netport` 使用原命令转换。第五行 `Purpose` 的编号为 4，默认在画布上隐藏。以 `TinyTapeout_VBUS.xml.dsym` 为例，`Value` 为 `TinyTapeout_VBUS`，`Purpose` 为 `Netflag`，引脚名为 `VBUS`。成功时退出码为 0，调用方应显示每个网络符号的 `GSYM_NETWORK_CONNECTION_UNVERIFIED` 告警，并在 Genesis 核对实际接网、跨页连接和 ERC。
+
+这两类符号与 `Drawing`、`NoneElectric` 均排除 BOM 和上板，合成的 Reference 和 Value 默认隐藏。显式零长引脚保留 0 并告警，负值或非有限值拒绝。
 
 DFOO线、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续映射，其余保留大小写、空格及 `/`，不猜层用途。空白层和未知焊盘制造层阻断。区域规则尚无完整映射，不能因为其层名可编码就降级为轮廓成功。Genesis自定义层创建、显示和保存未验收。
 
@@ -149,7 +151,7 @@ stdout 始终是唯一一个 `schemaVersion: "2.0"` JSON document，完整 schem
 3. JSON 中 `ok=true` 且 `exitCode=0`，并且 `exitCode` 与进程退出码一致。
 4. 写盘模式下，`outputFiles` 中的每个目标都存在且非空；stdout artifact 模式下，则校验 `artifacts[].content` 非空。
 
-成功表示输入通过校验且已支持的原生节点完成目标输出。GSYM允许省略已明确告警的内部元数据，包括模式/同质声明、Depth、容差、源字体参数及附件载荷；保留已有原生投影，不承诺这些信息可从产物恢复。未表达的关键电气连接和制造语义仍阻断，blocking阻止整批产物发布。GFTP保持原有语义属性合同。保留完整diagnostics，不能只看stderr；新增告警使用现有severity/code/message/category结构，stdout仍为2.0。区域、复合面焊盘、附件原生显示、内嵌字形等仍有缺口。FootprintImage静态子集及其它边界见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
+成功表示输入通过校验且已支持的原生节点完成目标输出。GSYM允许省略已明确告警的内部元数据，包括模式/同质声明、Depth、容差、源字体参数及附件载荷；保留已有原生投影，不承诺这些信息可从产物恢复。网络用途按第 2 节的属性规则导出。其他阻断诊断仍阻止整批产物发布。GFTP保持原有语义属性合同。保留完整diagnostics，不能只看stderr；新增告警使用现有severity/code/message/category结构，stdout仍为2.0。区域、复合面焊盘、附件原生显示、内嵌字形等仍有缺口。FootprintImage静态子集及其它边界见[兼容矩阵与合同](C++项目图解.md#9-disa-2025-标准覆盖基线)。
 
 2026-12-08恢复清理全部GSYM内部属性。使用旧版隐藏属性的调用方应从原DSYM获取这些信息，旧GSYM从原DSYM重新转换。2026-11-03起多子件Reference仅保留首个源属性对应的原生字段，不裁剪D?A/D?B，不另生成Reference静态text。`SUBPART_REFERENCE_NATIVE`说明其它部件独立位号与布局未分别保留，Genesis多part显示及自动编号待验；独立同文注释与引脚附加属性不受影响。Value的公共字段策略保持。零长引脚及几何等默认兼容规则、全量交付与独立回读见[实际语料兼容与交付](实际语料兼容与交付.md)。
 

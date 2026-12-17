@@ -25,7 +25,7 @@ RULES = {
     'FontDefinition': ('未完成', '普通文本支持九对齐/部分字重；DSYM单行有限非负行距不影响几何；DFOO数字字体保留原间距合同，来源DEFAULT按比例线粗告警替代；非零行距多行仍阻断，内嵌字形不重复排版，目标字体显示未验收', 'test-symbol-line-spacing.py / test-default-footprint-font.py / test-numbered-fonts.py / test-embedded-fonts.py'),
     'FontSubsetting': ('未完成', '按Text+FontDefinition匹配，属性值须一致；实际字形含一般Curve2D笔画并独立回读；GFTP保留源参数及Target，GSYM省略元数据并告警；其它填充层仍有缺口', 'test-embedded-fonts.py / test-general-stroke.py / test-attribute-glyphs.py'),
     'Text2D': ('原生支持/有界近似', '文本/位置/旋转/字号；非默认能力见字段覆盖及匹配字形条件', 'test-embedded-fonts.py'),
-    'Symbol': ('未完成', '保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据。Netflag/Netport及其它特殊连接用途仍阻断', 'test-standard-structure.py / test-gsym-metadata.py'),
+    'Symbol': ('未完成', '保留原生符号、子件、四个标准字段和图形。GSYM_METADATA_NOT_EXPORTED汇总省略的元数据', 'test-standard-structure.py / test-gsym-metadata.py'),
     'SubPart': ('原生投影/告警省略', '保持单元顺序和图元归属，省略源名称、Mode和引用清单的内部属性副本。模式切换及互换未实现', 'test-standard-structure.py'),
     'Pin': ('未完成', '9种原生电气映射、8种图形及附加属性。普通元件可见Ground兼容为power_in并告警，原类型可查源XML。隐藏或特殊用途Ground及活动Terminator阻断，标签布局及混合显隐近似告警', 'test-standard-enums.py / test-pin-name-readback.py'),
     'SymbolShape': ('未完成', '原生线型和None/Solid；六种图案按允许的工具间距裁剪实心面，Mirror仍阻断', 'test-symbol-fill.py / test-standard-enums.py'),
@@ -54,6 +54,8 @@ def classify(owner, name):
     if owner in ABSTRACT: return '范围不适用', '抽象基类不作为独立输入；字段继承到具体对象后按对应行验收', 'standard_rules_test.cpp'
     if owner in POINTS: return '原生支持', '二维坐标/方向；有限数值与目标精度验证', 'test-fidelity-readback.py'
     if owner not in RULES: raise ValueError('新对象需要人工覆盖裁决: ' + owner)
+    if owner == 'Symbol' and name == 'Purpose':
+        return '未完成', 'Netflag、Netport 追加隐藏的 Purpose（编号 4），排除 BOM 和上板，报告 GSYM_NETWORK_CONNECTION_UNVERIFIED。原生接网待验。DifferentialPairs、OffPageConnector、Short、Block 仍阻断', 'test-netflag-readback.py / test-standard-enums.py'
     if owner == 'Pin' and name in ('ElectricalType', 'Location', 'PinLength', 'Rotation'):
         state, condition, _ = RULES[owner]
         return state, '显式必需，缺失阻断且不补默认值；' + condition, 'test-required-pin-fields.py / test-standard-enums.py'
@@ -116,7 +118,7 @@ def main():
     if roots != set(re.findall(r'\{(22|23), "([^"]+)"\}', runtime)) or len(roots) != 45:
         raise ValueError('XSD与运行时45根声明不一致')
     lines = ['# DISA 2025 逐字段覆盖清单', '',
-             '由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-08更新GSYM元数据输出范围。', '',
+             '由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-17更新网络标识和端口的用途导出规则。', '',
              '本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1不机械应用为历史输入门禁；严格样本另按完整XSD验证。正文/组合约束见[标准覆盖说明](DISA标准覆盖与缺口.md)，分层完成门槛见[符合性验收](DISA符合性验收.md)。', '',
              '| 标准部分 | 对象.字段 | 类型/枚举 | XSD最小..最大 / default | 状态 | 条件、组合与缺口 | 现有验证入口 |',
              '| --- | --- | --- | --- | --- | --- | --- |']

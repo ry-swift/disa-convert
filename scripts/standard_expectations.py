@@ -12,7 +12,7 @@ def pending_patterns(case):
     secondary = []
     if identifier.startswith('enum/EnumElectricalType/') or identifier in ('legacy/Ground', 'legacy/Terminator'):
         primary = [_at('引脚电气类型无已证实映射: ' + re.escape(name), 'Pin')]
-    elif identifier.startswith('enum/EnumSymbolPurpose/') or name in ('Block', 'DifferentialPairs', 'Netflag', 'Netport', 'OffPageConnector', 'Short'):
+    elif name in ('Block', 'DifferentialPairs', 'OffPageConnector', 'Short'):
         primary = [_at('Purpose', 'Symbol')]
     elif identifier == 'legacy/shape-mirror':
         primary = [_at('Mirror', 'SymbolShape')]

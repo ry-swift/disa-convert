@@ -45,8 +45,19 @@ void no_loss_is_success() {
             d.message.find("$.SymbolShape[0].LineStyle[0]") != std::string::npos;
       }) == 1, "Phantom须保留双点划线并明确目标显示未验证");
   blocked(graphic("<LineStyle>phantom</LineStyle>"), "INVALID_DISA_ENUM");
-  blocked(graphic("", "<Purpose>Netport</Purpose>"), "TARGET_SEMANTICS_UNCONFIRMED");
-  blocked(graphic("", "<Purpose>Netflag</Purpose>"), "TARGET_SEMANTICS_UNCONFIRMED");
+  for (const std::string purpose : {"Netflag", "Netport"}) {
+    const auto network = convert(graphic("", "<Purpose>" + purpose + "</Purpose>"));
+    require(network.ok && network.exit_code == 0 && network.artifacts.size() == 1 &&
+        std::count_if(network.diagnostics.begin(), network.diagnostics.end(), [&](const auto& d) {
+          return d.severity == "warning" && d.code == "GSYM_NETWORK_CONNECTION_UNVERIFIED" &&
+              d.message.find("对象 s:") != std::string::npos &&
+              d.message.find("Purpose=" + purpose) != std::string::npos &&
+              d.message.find("$.Symbol[0].Purpose[0]") != std::string::npos;
+        }) == 1, "网络用途须成功导出并定位接网未验证告警");
+    blocked(graphic("<Mirror>true</Mirror>", "<Purpose>" + purpose + "</Purpose>"),
+            "TARGET_SEMANTICS_UNCONFIRMED");
+  }
+  blocked(graphic("", "<Purpose>Short</Purpose>"), "TARGET_SEMANTICS_UNCONFIRMED");
   const auto drawing = convert(graphic("", "<Purpose>Drawing</Purpose>"));
   require(drawing.ok && drawing.artifacts.size() == 1 &&
       std::any_of(drawing.diagnostics.begin(), drawing.diagnostics.end(), [](const auto& diagnostic) {

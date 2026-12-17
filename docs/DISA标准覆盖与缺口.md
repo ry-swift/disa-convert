@@ -4,7 +4,7 @@
 
 核对日期：2026-11-03。适用范围仅为 XML DSYM→GSYM、DFOO→GFTP。**目前仍有未完成项，不能宣称这五份标准在当前转换范围内已完整支持。** 已支持六种填充、属性及引脚附加属性字形、圆弧Stroke、静态多面图片，以及下述封装键名显示子集；引脚名称/编号仍采用目标原生标签。合法功能被明确拒绝仍属于未完成，不计入支持率。
 
-GSYM 属性表只含 `Reference`、`Value`、`Footprint`、`Datasheet`。`Value` 取首个非空 `SymbolName`，否则取 `Symbol/Name`。可见额外属性值在所属部件中输出为静态文字。`GSYM_METADATA_NOT_EXPORTED`按源符号汇总省略的字段类别和数量。附件Source、源字体参数副本和对象引用等从原XML查询。旧GSYM须从原DSYM重新转换，GFTP继续沿用既有语义属性合同。严格XSD样本、覆盖矩阵与完成门槛见[符合性验收](DISA符合性验收.md)。
+GSYM 属性表前四项为 `Reference`、`Value`、`Footprint`、`Datasheet`。只有 `Netflag` 和 `Netport` 追加第五项隐藏属性 `Purpose`。`Value` 取首个非空 `SymbolName`，否则取 `Symbol/Name`。可见额外属性值在所属部件中输出为静态文字。`GSYM_METADATA_NOT_EXPORTED`按源符号汇总省略的字段类别和数量。附件Source、源字体参数副本和对象引用等从原XML查询。旧GSYM须从原DSYM重新转换，GFTP继续沿用既有语义属性合同。严格XSD样本、覆盖矩阵与完成门槛见[符合性验收](DISA符合性验收.md)。
 
 ## 标准清单与判定方法
 
@@ -66,14 +66,14 @@ Stroke按Curve2D的真实距离集投影：圆弧支持开放大弧、端帽交�
 
 曲线在字号缩放后采样，保留 0.001 mm 绘图误差界、段数和共享 8M 工作预算；分片共享交点后再变换，避免旋转量化产生接缝。字形共享数据及投影复制另有内存预算，GSYM原生节点与GFTP节点/语义属性均计入既有输出预算。**既有 0.005 mm 例外仅用于常规四角等半径圆角焊盘，未推广到孔、热焊或其它形状。**
 
-原有子件文字、Phantom以及直边无洞多边形焊盘保持原生投影。SymbolAttachment输出Board占位框，并从源XML独立核对其几何。Source、Mirror、KeepRatio等内部属性副本省略。2026-11-02起，非空`blob:`引用按用户确认的兼容扩展接受，以`ATTACHMENT_SOURCE_UNRESOLVED` warning明确内容缺失；空引用、非法内嵌数据及其它安全/几何限制继续阻断。4001.11规范性附录B.2规定data前缀及base64编码，4001.22 §4.2.7建议不支持的附件提供默认显示并允许另存；本兼容不宣称blob符合标准BLOB或完成附件原生支持。下文缺失附件阻断数量保留为历史批次结果。Netflag/Netport在缺少原生用途表达时明确拒绝。
+原有子件文字、Phantom以及直边无洞多边形焊盘保持原生投影。SymbolAttachment输出Board占位框，并从源XML独立核对其几何。Source、Mirror、KeepRatio等内部属性副本省略。2026-11-02起，非空`blob:`引用按用户确认的兼容扩展接受，以`ATTACHMENT_SOURCE_UNRESOLVED` warning明确内容缺失；空引用、非法内嵌数据及其它安全/几何限制继续阻断。4001.11规范性附录B.2规定data前缀及base64编码，4001.22 §4.2.7建议不支持的附件提供默认显示并允许另存；本兼容不宣称blob符合标准BLOB或完成附件原生支持。下文缺失附件阻断数量保留为历史批次结果。
 
 ## 尚未完成的合法功能
 
 | 类别 | 具体缺口 | 继续工作的依据 |
 | --- | --- | --- |
 | 文字 | 无匹配内嵌字形的高级排版、一般字重、GSYM镜像/反相；属性值与字形不匹配；未映射的字形填充层；退化或反向反相矩形 | 缺乏确定的字形、布局或目标填充表达，不能用近似系统字体替代 |
-| 符号连接 | Netflag、Netport、DifferentialPairs、OffPageConnector、Short、Block及部分Ground、Terminator | 普通元件可见Ground按power_in兼容并报告GSYM_GROUND_MAPPED_TO_POWER_IN，接网和ERC待验。隐藏或特殊用途Ground、活动Terminator及所列特殊连接用途仍阻断 |
+| 符号连接 | Netflag 和 Netport 的原生连接行为、其他特殊用途及部分引脚类型 | Netflag 和 Netport 保存用途并报告 GSYM_NETWORK_CONNECTION_UNVERIFIED。普通元件可见 Ground 按 power_in 兼容并报告 GSYM_GROUND_MAPPED_TO_POWER_IN。实际接网和 ERC 待验。DifferentialPairs、OffPageConnector、Short、Block、隐藏或特殊用途 Ground 和活动 Terminator 仍阻断 |
 | 显示与属性 | SymbolShape.Mirror；符号属性键显示、封装键值同时显示或缺少显示文字、重复符号属性键归属 | 这些合法组合仍阻断；引脚标签独立定位、混合显隐和内嵌字体则已按目标布局有损投影并告警，不能混记为拒绝，也不能记为显示保真 |
 | 几何与焊盘 | 零宽点图元、常规多Shape、带洞/多岛焊盘及孔/负片的非共轴冲突；一般Curve2D笔画、曲边、逐角轮廓与常规非共轴层已支持有界面投影，普通焊盘限单闭环custom | 热焊的无洞分离直线/圆弧轮廓另有兼容路径，保留所有片与连接桥；复杂负片和目标导入仍待验证 |
 | 钻孔与栈 | 多孔阵列、一般圆角/切角矩形孔、全栈无正铜的纯机械孔/纯负片栈、内洞/交叠热焊和复杂Anti形状及部分层映射 | 单层无正铜已告警兼容但不补铜；4001.23表16孔仍限Circle2D、Rectangle；不删孔、不以外接框替代 |

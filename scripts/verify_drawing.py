@@ -79,8 +79,6 @@ def _verify_style(native, source):
 
 def verify_symbol_purpose(target, symbol, parts, objects):
     purpose = symbol.findtext("Purpose")
-    if purpose in ("Netflag", "Netport"):
-        raise ValueError("目标没有已证实的原生网络或层次端口用途，不能接受降级产物")
     for key in ("in_bom", "on_board"):
         if one(target, key, 2)[1] != ("no" if purpose in ("Drawing", "Netflag", "Netport", "NoneElectric") else "yes"):
             raise ValueError("符号 BOM/上板开关与源用途不一致")

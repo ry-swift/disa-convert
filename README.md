@@ -17,7 +17,7 @@
 
 `auto` 只解析以上两条前向路线；GSYM/GFTP 不能作为输入。普通 `.xml` 与 stdin 必须显式指定 `disa-xml-dsym` 或 `disa-xml-dfoo`，JSON 仍不支持。
 
-成功表示输入通过当前校验，已支持的原生目标节点已生成。GSYM 属性表按顺序只含 `Reference`、`Value`、`Footprint`、`Datasheet`（编号 0–3）。`Value` 取该符号首个非空 `SymbolName`，缺失或为空时取 `Symbol/Name`。其余可见属性值按源位置绘制为所属部件的静态文字，隐藏的额外属性保存在原 XML 中。自动生成的内部属性全部省略，有省略项的符号各报告一次`GSYM_METADATA_NOT_EXPORTED`，汇总源字段类别和数量。旧GSYM可从原DSYM重新转换。GFTP沿用原语义属性合同。允许有误差界的绘图近似，以及四角等半径常规圆角焊盘在总误差不超过0.005mm时近似为原生长圆形或圆形，并报告`FOOTPRINT_PAD_APPROXIMATED`。电气连接、区域规则及其它焊盘和钻孔制造语义不能告警后丢弃。非法输入、关键目标表达缺口、安全或资源超限均阻断，失败不发布产物。输出不携带完整源XML或自定义容器。
+成功表示输入通过当前校验，已支持的原生目标节点已生成。GSYM 属性表的前四项依次为 `Reference`、`Value`、`Footprint`、`Datasheet`（编号 0–3）。仅 `Netflag` 和 `Netport` 追加隐藏的 `Purpose`（编号 4）。`Value` 取该符号首个非空 `SymbolName`，缺失或为空时取 `Symbol/Name`。其余可见属性值按源位置绘制为所属部件的静态文字，隐藏的额外属性保存在原 XML 中。自动生成的内部属性全部省略，有省略项的符号各报告一次`GSYM_METADATA_NOT_EXPORTED`，汇总源字段类别和数量。旧GSYM可从原DSYM重新转换。GFTP沿用原语义属性合同。允许有误差界的绘图近似，以及四角等半径常规圆角焊盘在总误差不超过0.005mm时近似为原生长圆形或圆形，并报告`FOOTPRINT_PAD_APPROXIMATED`。网络标识和端口按下述文件级规则导出，原生接网需在目标软件中核对。非法输入、关键目标表达缺口、安全或资源超限均阻断，失败不发布产物。输出不携带完整源XML或自定义容器。
 
 ## 构建
 
@@ -62,7 +62,7 @@ ComponentBodyLayer、ComponentOutlineLayer、ComponentCavityLayer、PinSoldering
 
 `Symbol.Purpose=Drawing`继续静态绘图导出，保留图形、文字和已支持属性，设置`in_bom=no`和`on_board=no`，仅隐藏合成的Reference/Value。`DRAWING_STATIC_EXPORT`说明模板行为边界，用途原值可查源XML。
 
-`Symbol.Purpose=Netflag/Netport`缺少已证实的原生用途表达，现以`TARGET_SEMANTICS_UNCONFIRMED`阻断且不发布产物；不能仅保存用途属性后降级成普通器件。不从符号名猜网络名或作用域，不将Input改为Power。旧版依赖内部属性的产物应从原XML重新转换；CLI参数与stdout schema 2.0不变。
+`Netflag`（网络标识）和 `Netport`（层次端口）默认按源 `Symbol.Purpose` 保存用途，沿用图形、引脚及连接点的投影规则，排除 BOM 和上板。每个相关符号报告一次 `GSYM_NETWORK_CONNECTION_UNVERIFIED`。请用原 DSYM 重新转换，并在 Genesis 核对网络名、作用域、跨页连接及 ERC。转换器不从符号名推测接网方式。
 
 所有Pin（包括未引用对象）必须显式提供ElectricalType、Location、PinLength、Rotation；缺失以MISSING_REQUIRED_DISA_FIELD阻断，诊断定位对象及字段，不补造电源类型、原点或方向。空值、非法值和重复字段仍按各自源错误拒绝，独立回读采用相同必需字段合同。显式PinLength允许零并给出兼容告警，保留点连接；负值和非有限值拒绝。Pin.Rotation须在[-2π,2π]内。独立回读对全部封装线核对图层、线宽、完整有向轨迹、开放/闭环身份及来源归属；区域扣除独立参考误差后验证连续覆盖差异，不能用离散抽样掩盖尖刺。
 

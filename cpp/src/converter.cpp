@@ -6,6 +6,7 @@
 #include "disa_converter/sexpr.hpp"
 #include "disa_converter/symbol.hpp"
 #include "disa_semantics.hpp"
+#include "disa_symbol_common.hpp"
 #include "disa_parse_internal.hpp"
 #include "disa_geometry.hpp"
 
@@ -104,7 +105,7 @@ void report_omitted_symbol_metadata(const SymbolIR& symbol, std::string_view fil
     count("Attribute", object.attribute_key.has_value() + object.attribute_value.has_value() +
         object.key_visible.has_value() + object.value_visible.has_value());
     count("Pin.Attribute", object.pin_attributes.size());
-    count("Purpose", object.purpose.has_value());
+    count("Purpose", object.purpose && !detail::is_network_purpose(*object.purpose));
     count("Attachment", object.attachment ? 15 : 0);
     count("EmbeddedFont", object.text_definition.size());
     count("TextLayout", object.text_layout.size());
