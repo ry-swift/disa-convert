@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-12-08"
+last_updated: "2026-12-17"
 ---
 
 # Project State
 
-Last activity: 2026-12-08 - 261208-k3j恢复全部GSYM内部属性清理，GPU123与A0924_1原生节点对比通过。
+Last activity: 2026-12-17 - 261217-m6p 默认导出 Netflag 和 Netport 的隐藏 Purpose，432 份网络符号通过独立回读。
 
 ## Current Position
 
@@ -75,7 +75,7 @@ Last activity: 2026-12-08 - 261208-k3j恢复全部GSYM内部属性清理，GPU12
 - Inputs: XML DSYM、XML DFOO
 - Outputs: GSYM、GFTP
 - stdout: schemaVersion 2.0 JSON
-- Completeness: exit0表示当前已支持的目标投影成功；GSYM/GFTP保存已承载源信息及真实Target，GSYM用隐藏property和GSYM_METADATA_PRESERVED说明行为边界。未表达的关键电气连接/制造语义仍阻断，Netflag/Netport不得降级。严格完整门禁还要求剩余能力、标准解释和Genesis证据闭合，不宣称任意DISA全面兼容
+- Completeness: exit0 表示文件投影成功。GSYM 使用四项标准属性，仅 Netflag 和 Netport 追加隐藏 Purpose（编号 4），每符号一次 GSYM_NETWORK_CONNECTION_UNVERIFIED。GSYM_METADATA_NOT_EXPORTED 汇总省略项。实际接网、跨页连接及 ERC 仍需 Genesis 验收。
 - Budgets: 输入默认32MiB，--max-bytes贯通核心/XML；--max-curve-segments默认4096、范围1..1048576；Bezier每次采样8M工作量；总输出256MiB
 - Exit codes: 0/1/2/3
 
@@ -93,6 +93,7 @@ Last activity: 2026-12-08 - 261208-k3j恢复全部GSYM内部属性清理，GPU12
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261217-m6p | Netflag、Netport 默认保存隐藏用途并提示核对接网 | 2026-12-17 | 9b38240 | 111 项 CTest、90 份 TinyTapeout、432 份网络符号及 14 DSYM/BUSPCI 通过，Genesis 与 Windows 实机待验 | [导出规则](../docs/pc端使用指南.md) |
 | 261208-k3j | 恢复GSYM内部属性清理，保留可见Ground的power_in映射 | 2026-12-08 | 本地交付 | GPU123及A0924_1原生节点一致，BUSPCI逐字节一致，Genesis待验 | [261208-k3j-gsym](./quick/261208-k3j-gsym/) |
 | 261202-j16 | 普通元件的可见Ground兼容为power_in并保留源引脚类型 | 2026-12-02 | 本地交付 | GPU123原件与三类篡改验证、14 DSYM/BUSPCI通过；Genesis和AOCI状态见摘要 | [261202-j16-ground-pin-compatibility](./quick/261202-j16-ground-pin-compatibility/) |
 | 261103-fux | Reference仅保留首源原生属性并移除静态text | 2026-11-03 | 09b7f49 | 103/103及全部本地门禁通过；A0924严格AST、15产物字节及19源/资产摘要通过；Genesis待验，AOCI见摘要 | [261103-fux-reference-text](./quick/261103-fux-reference-text/) |
