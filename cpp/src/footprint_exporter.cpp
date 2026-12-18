@@ -175,10 +175,7 @@ GftpExportResult export_gftp(const FootprintPackageIR& package, bool trailing_ne
       if (!supported_layer ||
           (keepout.region_type != "Fill" && keepout.region_type != "Keepout" && keepout.region_type != "Keepin") ||
           (keepout.shape != "Circle" && keepout.shape != "Polygon") ||
-          std::any_of(keepout.prohibited_options.begin(), keepout.prohibited_options.end(), [](const auto& option) {
-            return option != "Route" && option != "Via" && option != "Pad" && option != "Pour" &&
-                   option != "Text" && option != "Region" && option != "Outline" && option != "Image";
-          })) {
+          !std::all_of(keepout.prohibited_options.begin(), keepout.prohibited_options.end(), detail::supported_region_option)) {
         result.diagnostics.push_back(blocking("TARGET_SEMANTICS_UNCONFIRMED", "此区域层范围、类型、边界或规则尚无映射"));
         return result;
       }

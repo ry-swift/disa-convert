@@ -2,6 +2,7 @@
 #include "footprint_region_geometry.hpp"
 #include "footprint_geometry.hpp"
 #include "disa_geometry.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace disa_converter::detail {
@@ -77,9 +78,11 @@ SExprNode gftp_keepout_to_list(const FootprintKeepoutIR& keepout) {
     return list(std::move(items));
   }
   if (keepout.region_type != "Keepout") throw std::runtime_error("规则边界不能序列化为实心或相反规则区域");
-  std::vector<SExprNode> items{symbol_atom("keepout"), flag("tracks", prohibited("Route")),
-      flag("vias", prohibited("Via")), flag("pads", prohibited("Pad")),
-      flag("copperpour", prohibited("Pour")), flag("footprints", false), list(std::move(boundary))};
+  std::vector<SExprNode> items{symbol_atom("keepout")};
+  for (const auto& rule : kNativeKeepoutRules)
+    items.push_back(flag(rule.flag, prohibited(rule.option)));
+  items.push_back(flag("footprints", false));
+  items.push_back(list(std::move(boundary)));
   const bool top = keepout.layer == "TopLayer", bottom = keepout.layer == "BottomLayer";
   items.push_back(list({symbol_atom("subclass"), number_atom(19), number_atom(top ? 0 : bottom ? 127 : -3)}));
   items.push_back(list({symbol_atom("subclass_des"), string_atom("Route Keepout"),

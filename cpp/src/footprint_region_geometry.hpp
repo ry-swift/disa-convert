@@ -5,6 +5,19 @@
 #include <string_view>
 
 namespace disa_converter::detail {
+struct KeepoutRule {
+  const char* option;
+  const char* flag;
+};
+inline constexpr KeepoutRule kNativeKeepoutRules[]{
+    {"Route", "tracks"}, {"Via", "vias"}, {"Pad", "pads"}, {"Pour", "copperpour"}};
+
+bool supported_region_option(std::string_view option);
+inline bool uses_keepout_layer_alias(const DisaFootprintRegionRecord& region) {
+  return region.region_type == "Keepout" && region.layer == "KEEPOUT";
+}
+FootprintDiagnostic keepout_layer_warning(const DisaFootprintRegionRecord& region);
+
 struct FootprintFillLayer {
   int subclass_class = 0;
   int subclass_layer = 0;

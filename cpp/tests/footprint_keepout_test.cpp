@@ -59,13 +59,22 @@ void blocked(const CliResult& result, std::string_view code = "TARGET_SEMANTICS_
 void preserves_every_supported_rule_flag_and_layer_scope() {
   constexpr std::array source_flags{"Route", "Via", "Pad", "Pour"};
   constexpr std::array target_flags{"tracks", "vias", "pads", "copperpour"};
-  for (const auto* layer : {"TopLayer", "BottomLayer", "MultipleLayer"}) {
+  for (const auto* layer : {"TopLayer", "BottomLayer", "MultipleLayer", "KEEPOUT"}) {
+    const bool alias = std::string_view(layer) == "KEEPOUT";
     for (unsigned mask = 0; mask < 16; ++mask) {
       std::string options;
       for (unsigned i = 0; i < source_flags.size(); ++i)
         if (mask & (1U << i)) options += "<ProhibitedOption>" + std::string(source_flags[i]) + "</ProhibitedOption>";
       const auto result = convert(region(circle, layer, options));
+      if (alias && !mask) {
+        blocked(result);
+        continue;
+      }
       const auto target = output(result);
+      const auto warnings = std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+        return d.severity == "warning" && d.code == "FOOTPRINT_KEEPOUT_LAYER_COMPATIBILITY";
+      });
+      require(warnings == (alias ? 1 : 0), "仅 KEEPOUT 别名应报告一次兼容告警");
       const auto& keepout = child(target, "keepout");
       for (unsigned i = 0; i < target_flags.size(); ++i)
         require(child(keepout, target_flags[i]).items.at(1).value == ((mask & (1U << i)) ? "not_allowed" : "allowed"),
@@ -127,6 +136,53 @@ std::string semantic_value(const SExprNode& target, std::string_view suffix) {
     if (headed(item, "property") && item.items.size() == 3 && ends_with(item.items[1].value, suffix))
       return item.items[2].value;
   throw std::runtime_error("区域语义属性丢失");
+}
+
+void maps_only_explicit_keepout_aliases() {
+  const std::string route = "<ProhibitedOption>Route</ProhibitedOption>";
+  const std::string extra = "<ProhibitedOption>Region</ProhibitedOption>";
+  for (const auto* layer : {"Keepout", "keepout", "KEEPOUT ", " KEEPOUT", "KEEPOUT_1"})
+    blocked(convert(region(circle, layer, route)));
+  blocked(convert(region(circle, "KEEPOUT", extra)));
+  blocked(convert(region(circle, "KEEPOUT", extra + "<ProhibitedOption>Text</ProhibitedOption>")));
+  blocked(convert(region(circle, "KEEPOUT", route + "<ProhibitedOption>Unknown</ProhibitedOption>")), "INVALID_DISA_ENUM");
+  blocked(convert(region(lines({{{0, 0}}, {{2, 2}}, {{0, 2}}, {{2, 0}}}), "KEEPOUT", route)),
+          "INVALID_FOOTPRINT_GEOMETRY");
+  blocked(convert(region(circle, "KEEPOUT", {}, "Fill")));
+  const auto keepin = output(convert(region(circle, "KEEPOUT", route, "Keepin")));
+  require(child(child(keepin, "fp_line"), "layer").items[1].value == "KEEPOUT",
+          "同名 Keepin 仍须保留原层名和中性边界");
+
+  const auto hole = "<Circle2D><ID>hole</ID><CenterPoint><X>2</X><Y>3</Y></CenterPoint><Radius>0.2</Radius></Circle2D>";
+  auto source = region(circle + hole, "KEEPOUT", extra + route + extra + "<ProhibitedOption>Image</ProhibitedOption>",
+                       "Keepout", "<Hole>hole</Hole>");
+  source.insert(source.find("</root>"), "<Footprint><ID>f2</ID><Name>shared</Name><Purpose>Component</Purpose>"
+                                       "<Shapes>rule</Shapes></Footprint>");
+  const auto result = convert(source);
+  require(result.ok && result.artifacts.size() == 2, "多个封装共用禁布区应各自导出");
+  const auto warnings = std::count_if(result.diagnostics.begin(), result.diagnostics.end(), [](const auto& d) {
+    return d.severity == "warning" && d.code == "FOOTPRINT_KEEPOUT_LAYER_COMPATIBILITY" &&
+           d.message.find("$.FootprintRegion.rule") != std::string::npos &&
+           d.message.find("KEEPOUT") != std::string::npos && d.message.find("Route Keepout / All") != std::string::npos &&
+           d.message.find("Region、Image 仅保留为属性") != std::string::npos;
+  });
+  require(warnings == 1, "同一源区域被重复引用或拆片时仅告警一次并列出未映射限制");
+  for (const auto& artifact : result.artifacts) {
+    const auto target = parse_s_expr_document(artifact.content).expressions.front();
+    require(semantic_value(target, "/Layer") == "KEEPOUT" &&
+            semantic_value(target, "/ProhibitedOption/0") == "Region" &&
+            semantic_value(target, "/ProhibitedOption/1") == "Route" &&
+            semantic_value(target, "/ProhibitedOption/2") == "Region" &&
+            semantic_value(target, "/ProhibitedOption/3") == "Image", "须按源顺序保留原层及重复的禁止项");
+    unsigned pieces = 0;
+    for (const auto& node : target.items) if (headed(node, "keepout")) {
+      ++pieces;
+      require(child(node, "subclass_des").items[2].value == "All" &&
+              child(node, "tracks").items[1].value == "not_allowed" &&
+              child(node, "footprints").items[1].value == "allowed", "所有分片须保持全层范围和原规则");
+    }
+    require(pieces > 1, "有洞禁布区须保留多片几何");
+  }
 }
 
 void preserves_fill_keepin_holes_and_remaining_rules() {
@@ -227,6 +283,7 @@ void preserves_horizontal_font_alignment() {
 int main() {
   try {
     preserves_every_supported_rule_flag_and_layer_scope();
+    maps_only_explicit_keepout_aliases();
     supports_simple_polygon_and_convex_boundaries();
     preserves_fill_keepin_holes_and_remaining_rules();
     distinguishes_region_mutations_and_invalid_geometry();

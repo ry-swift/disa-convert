@@ -13,6 +13,7 @@
 #include <cmath>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 namespace disa_converter {
 namespace {
 constexpr double kPi = 3.14159265358979323846;
@@ -130,6 +131,7 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
   const auto polygons = by_id(records.polygons);
 
   FootprintPackageIR package;
+  std::unordered_set<std::string_view> warned_keepouts;
   std::unordered_map<std::string, bool> normalized_stacks;
   for (std::size_t footprint_index = 0; footprint_index < records.footprints.size(); ++footprint_index) {
     const auto& record = records.footprints[footprint_index];
@@ -332,6 +334,10 @@ FootprintPackageIR footprint_package_from_disa_records(const DisaFootprintRecord
         if (!layer.empty()) {
           auto projected = detail::project_footprint_regions(*region->second, records, curve_maps,
               footprint.name, diagnostics, max_curve_segments, projected_identity_bytes);
+          // 同一源区域可由多个封装引用，也可能因内洞拆片。
+          if (!projected.empty() && detail::uses_keepout_layer_alias(*region->second) &&
+              warned_keepouts.insert(region->second->id).second)
+            diagnostics.push_back(detail::keepout_layer_warning(*region->second));
           for (auto& item : projected) footprint.keepouts.push_back(std::move(item));
         }
       } else if (const auto image = images.find(shape_ref); image != images.end()) {

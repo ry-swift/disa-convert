@@ -7,6 +7,14 @@
 
 namespace disa_converter::detail {
 namespace {
+constexpr std::string_view kPropertyOnlyOptions[]{"Text", "Region", "Outline", "Image"};
+
+bool native_keepout_option(std::string_view option) {
+  for (const auto& rule : kNativeKeepoutRules)
+    if (option == rule.option) return true;
+  return false;
+}
+
 std::size_t identity_after_projection(const FootprintKeepoutIR& region, std::size_t pieces,
                                      std::size_t boundary_edges, std::size_t previous) {
   constexpr std::size_t limit = 128U * 1024U * 1024U;
@@ -32,6 +40,26 @@ std::size_t identity_after_projection(const FootprintKeepoutIR& region, std::siz
   return total;
 }
 }  // namespace
+bool supported_region_option(std::string_view option) {
+  for (const auto name : kPropertyOnlyOptions)
+    if (option == name) return true;
+  return native_keepout_option(option);
+}
+
+FootprintDiagnostic keepout_layer_warning(const DisaFootprintRegionRecord& region) {
+  const auto& options = region.prohibited_options;
+  std::string properties;
+  for (const auto name : kPropertyOnlyOptions) {
+    if (std::find(options.begin(), options.end(), name) == options.end()) continue;
+    if (!properties.empty()) properties += "、";
+    properties += name;
+  }
+  std::string message = "已将 KEEPOUT 映射到全层禁布区 Route Keepout / All。";
+  message += properties.empty() ? "所列禁止项均已写入原生规则。" : properties + " 仅保留为属性。";
+  message += "请在 Genesis 核对层范围和实际禁布效果";
+  return {"warning", "FOOTPRINT_KEEPOUT_LAYER_COMPATIBILITY", std::move(message), "$.FootprintRegion." + region.id};
+}
+
 const FootprintFillLayer* footprint_fill_layer(std::string_view source_layer) {
   struct Mapping { std::string_view source; FootprintFillLayer target; };
   // 丝印层身份来自原生图形样例，填充复用已有静态zone结构；尚不代表编辑器行为验收。
@@ -66,7 +94,11 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
   const auto* fill_layer = region.region_type == "Fill" ? footprint_fill_layer(region.layer) : nullptr;
   if (region.region_type == "Fill" && !fill_layer)
     return unsupported("此填充层尚无原生填充映射: " + region.layer);
-  if (region.region_type == "Keepout" && region.layer != "TopLayer" && region.layer != "BottomLayer" &&
+  // 仅归一化禁布区的目标范围，源层名与完整禁止项仍由原始 XML 的语义属性保存。
+  const bool alias = uses_keepout_layer_alias(region);
+  if (alias && std::none_of(region.prohibited_options.begin(), region.prohibited_options.end(), native_keepout_option))
+    return unsupported("KEEPOUT 缺少可执行的原生禁止项，至少需要 Route、Via、Pad 或 Pour 之一");
+  if (region.region_type == "Keepout" && !alias && region.layer != "TopLayer" && region.layer != "BottomLayer" &&
       region.layer != "MultipleLayer")
     return unsupported("此Keepout层范围尚无已校准的原生映射: " + region.layer);
   if (region.layer.empty()) return unsupported("区域图层不能为空");
@@ -74,15 +106,14 @@ std::vector<FootprintKeepoutIR> project_footprint_regions(const DisaFootprintReg
   prototype.id = region.id;
   prototype.source_stamp = stamp_or_stable_uuid(region.uuid, footprint_name,
       region.region_type == "Keepout" ? "keepout" : "region", region.id);
-  prototype.layer = region.layer;
+  prototype.layer = alias ? "MultipleLayer" : region.layer;
   prototype.prohibited_options = region.prohibited_options;
   prototype.region_type = region.region_type;
   try {
     if (region.region_type == "Fill" && !region.prohibited_options.empty())
       throw std::runtime_error("Fill区域不能携带禁止选项");
     for (const auto& option : region.prohibited_options)
-      if (option != "Route" && option != "Via" && option != "Pad" && option != "Pour" &&
-          option != "Text" && option != "Region" && option != "Outline" && option != "Image")
+      if (!supported_region_option(option))
         throw std::runtime_error("区域携带未声明的禁止选项: " + option);
     const auto polygon = std::find_if(records.polygons.begin(), records.polygons.end(),
         [&](const auto& item) { return item.id == region.shape; });
