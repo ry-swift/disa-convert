@@ -78,8 +78,16 @@ def verify_region_group(targets, region, objects):
         if targets:
             raise ValueError('零面积图形填充不能生成虚构面积')
         return
-    kind, layer = region.findtext("RegionType", "").strip(), region.findtext("Layer", "").strip()
-    options = [(node.text or "").strip() for node in region.findall("ProhibitedOption")]
+    kind, layer = region.findtext("RegionType", ""), region.findtext("Layer", "")
+    options = [node.text or "" for node in region.findall("ProhibitedOption")]
+    # 兼容层按源 XML 原值匹配，只有原生规则的预期范围改为全层。
+    if kind == "Keepout" and layer == "KEEPOUT":
+        if FLAGS.keys().isdisjoint(options):
+            raise ValueError("KEEPOUT 禁布区缺少可执行的原生禁止项")
+        layer = "MultipleLayer"
+    else:
+        kind, layer = kind.strip(), layer.strip()
+        options = [option.strip() for option in options]
     polygon = objects[region.findtext("Shape", "").strip()]
     if kind == "Keepin":
         verify_neutral_boundary(targets, polygon, objects, layer)
