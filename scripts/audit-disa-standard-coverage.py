@@ -42,7 +42,7 @@ RULES = {
     'FootprintLine': ('原生支持/有界近似', '原生或采样曲线，保留层、线宽及闭合身份', 'test-fidelity-readback.py'),
     'FootprintText': ('未完成', '原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口', 'test-embedded-fonts.py'),
     'FootprintAttribute': ('未完成', '键值与显隐保留；键单独显示按非空源文字输出user或内嵌字形，标准值隐藏；键值同时显示仍阻断', 'test-footprint-key-visible.py / test-attribute-glyphs.py'),
-    'FootprintRegion': ('未完成', 'Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断', 'test-standard-enums.py'),
+    'FootprintRegion': ('未完成', 'Fill十一层与面洞，Keepout顶/底/全层，KEEPOUT有原生禁止项时兼容全层并告警，Keepin及附加规则存属性，未映射的Fill/Keepout层阻断', 'test-standard-enums.py / test-fidelity-readback.py'),
     'FootprintImage': ('未完成', '等框静态多Source并集及Polygon/Donut/已支持Stroke；Mirror/KeepRatio/一般Board变换仍缺证据', 'test-image-union.py / test-fidelity-readback.py'),
     'ZeroDomain': ('属性保留/告警省略', 'GFTP保留类型、IsZero、精确数值与重复顺序，GSYM在输入校验后告警省略。制造及采样误差界沿用现有规则', 'test-standard-enums.py / test-gsym-metadata.py'),
 }
@@ -118,7 +118,7 @@ def main():
     if roots != set(re.findall(r'\{(22|23), "([^"]+)"\}', runtime)) or len(roots) != 45:
         raise ValueError('XSD与运行时45根声明不一致')
     lines = ['# DISA 2025 逐字段覆盖清单', '',
-             '由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-17更新网络标识和端口的用途导出规则。', '',
+             '由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-18更新封装禁布区的 KEEPOUT 层兼容规则。', '',
              '本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1不机械应用为历史输入门禁；严格样本另按完整XSD验证。正文/组合约束见[标准覆盖说明](DISA标准覆盖与缺口.md)，分层完成门槛见[符合性验收](DISA符合性验收.md)。', '',
              '| 标准部分 | 对象.字段 | 类型/枚举 | XSD最小..最大 / default | 状态 | 条件、组合与缺口 | 现有验证入口 |',
              '| --- | --- | --- | --- | --- | --- | --- |']

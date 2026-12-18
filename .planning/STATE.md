@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: disa-converter
 status: partial
-last_updated: "2026-12-17"
+last_updated: "2026-12-18"
 ---
 
 # Project State
 
-Last activity: 2026-12-17 - 261217-m6p 默认导出 Netflag 和 Netport 的隐藏 Purpose，432 份网络符号通过独立回读。
+Last activity: 2026-12-18 - 261218-oh3 兼容 DFOO 的 KEEPOUT 禁布层写法，原附件两处禁布区通过独立回读。
 
 ## Current Position
 
@@ -93,6 +93,7 @@ Last activity: 2026-12-17 - 261217-m6p 默认导出 Netflag 和 Netport 的隐�
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
+| 261218-oh3 | DFOO 带原生限制的 KEEPOUT 区域映射到全层并告警 | 2026-12-18 | 0bb68bd、b76b717 | 111 项 CTest、原附件、25 份既有禁布封装及 14 DSYM/BUSPCI 通过，Genesis 规则执行待验 | [兼容规则](../docs/实际语料兼容与交付.md#默认兼容规则) |
 | 261217-m6p | Netflag、Netport 默认保存隐藏用途并提示核对接网 | 2026-12-17 | 9b38240 | 111 项 CTest、90 份 TinyTapeout、432 份网络符号及 14 DSYM/BUSPCI 通过，Genesis 与 Windows 实机待验 | [导出规则](../docs/pc端使用指南.md) |
 | 261208-k3j | 恢复GSYM内部属性清理，保留可见Ground的power_in映射 | 2026-12-08 | 本地交付 | GPU123及A0924_1原生节点一致，BUSPCI逐字节一致，Genesis待验 | [261208-k3j-gsym](./quick/261208-k3j-gsym/) |
 | 261202-j16 | 普通元件的可见Ground兼容为power_in并保留源引脚类型 | 2026-12-02 | 本地交付 | GPU123原件与三类篡改验证、14 DSYM/BUSPCI通过；Genesis和AOCI状态见摘要 | [261202-j16-ground-pin-compatibility](./quick/261202-j16-ground-pin-compatibility/) |

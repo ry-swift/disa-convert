@@ -41,7 +41,7 @@ GSYM 属性表前四项为 `Reference`、`Value`、`Footprint`、`Datasheet`。�
 | SymbolShape.Shape | 遵守 4001.22 的图形引用类型；Face2D 字形成功不意味着 Polygon2D 可直接用于 SymbolShape |
 | Pad.PadStack、LayerPadShape 三角色 | 同源层的分条声明合并互补角色，同角色异引用拒绝；保持Regular/Thermal/Anti独立归属，不补造正铜；纯负片层及分片热焊按用户授权兼容并告警 |
 | Drill.HoleShape/DrillArray | 孔轮廓、每个位置及金属化必须等价；当前仅已取证单孔子集，合法多孔继续阻断 |
-| FootprintRegion.Shape/Layer | 面、洞、层及全部规则保持；Fill/Keepout 需要已知的真实目标层表达 |
+| FootprintRegion.Shape/Layer | 保留面、洞、原始层名和禁止项。Keepout 的 KEEPOUT 层按[项目兼容规则](实际语料兼容与交付.md#默认兼容规则)映射至全层并告警，其他未映射的 Fill/Keepout 层仍阻断 |
 | FootprintImage.Source/Board | Source 为 Face2D，Board 为 Rectangle；静态多源并集的等框子集已实现，一般比例/镜像变换仍未完成 |
 
 组合门禁覆盖源标量、枚举、引用和目标精度；资源超限另行分类。既有闭环微隙、点笔画、矩形历史别名等兼容规则及告警保持，不放宽为任意无效源修复。

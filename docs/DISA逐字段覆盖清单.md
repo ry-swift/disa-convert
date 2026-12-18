@@ -1,6 +1,6 @@
 # DISA 2025 逐字段覆盖清单
 
-由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-17更新网络标识和端口的用途导出规则。
+由 `scripts/audit-disa-standard-coverage.py` 生成。211行与三份正式XSD交叉核对，2026-12-18更新封装禁布区的 KEEPOUT 层兼容规则。
 
 本表记录实现子集与未完成项，不是211条全部成功声明。XSD缺省minOccurs=1不机械应用为历史输入门禁；严格样本另按完整XSD验证。正文/组合约束见[标准覆盖说明](DISA标准覆盖与缺口.md)，分层完成门槛见[符合性验收](DISA符合性验收.md)。
 
@@ -93,11 +93,11 @@
 | 23 | `FootprintLine.LineWidth` | xs:double | 1..1 / 未声明 | 原生支持/有界近似 | 原生或采样曲线，保留层、线宽及闭合身份 | `test-fidelity-readback.py` |
 | 23 | `FootprintLine.Shape` | xs:IDREF | 1..1 / 未声明 | 原生支持/有界近似 | 原生或采样曲线，保留层、线宽及闭合身份 | `test-fidelity-readback.py` |
 | 23 | `FootprintRegion.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
-| 23 | `FootprintRegion.ID` | xs:ID | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断 | `test-standard-enums.py` |
-| 23 | `FootprintRegion.Layer` | xs:string | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断 | `test-standard-enums.py` |
-| 23 | `FootprintRegion.ProhibitedOption` | Region, Route, Image, Via, Outline, Pour, Pad, Text | 0..unbounded / 未声明 | 未完成 | Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断 | `test-standard-enums.py` |
-| 23 | `FootprintRegion.RegionType` | Fill, Keepout, Keepin | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断 | `test-standard-enums.py` |
-| 23 | `FootprintRegion.Shape` | xs:IDREF | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout三层，Keepin及附加规则property；其它层仍阻断 | `test-standard-enums.py` |
+| 23 | `FootprintRegion.ID` | xs:ID | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout顶/底/全层，KEEPOUT有原生禁止项时兼容全层并告警，Keepin及附加规则存属性，未映射的Fill/Keepout层阻断 | `test-standard-enums.py / test-fidelity-readback.py` |
+| 23 | `FootprintRegion.Layer` | xs:string | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout顶/底/全层，KEEPOUT有原生禁止项时兼容全层并告警，Keepin及附加规则存属性，未映射的Fill/Keepout层阻断 | `test-standard-enums.py / test-fidelity-readback.py` |
+| 23 | `FootprintRegion.ProhibitedOption` | Region, Route, Image, Via, Outline, Pour, Pad, Text | 0..unbounded / 未声明 | 未完成 | Fill十一层与面洞，Keepout顶/底/全层，KEEPOUT有原生禁止项时兼容全层并告警，Keepin及附加规则存属性，未映射的Fill/Keepout层阻断 | `test-standard-enums.py / test-fidelity-readback.py` |
+| 23 | `FootprintRegion.RegionType` | Fill, Keepout, Keepin | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout顶/底/全层，KEEPOUT有原生禁止项时兼容全层并告警，Keepin及附加规则存属性，未映射的Fill/Keepout层阻断 | `test-standard-enums.py / test-fidelity-readback.py` |
+| 23 | `FootprintRegion.Shape` | xs:IDREF | 1..1 / 未声明 | 未完成 | Fill十一层与面洞，Keepout顶/底/全层，KEEPOUT有原生禁止项时兼容全层并告警，Keepin及附加规则存属性，未映射的Fill/Keepout层阻断 | `test-standard-enums.py / test-fidelity-readback.py` |
 | 23 | `FootprintText.Depth` | xs:double | 1..1 / 未声明 | 属性保留 | 原值、顺序、对象归属及Target绑定；不推定消费端执行 | `test-standard-structure.py / test-fidelity-readback.py` |
 | 23 | `FootprintText.ID` | xs:ID | 1..1 / 未声明 | 未完成 | 原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口 | `test-embedded-fonts.py` |
 | 23 | `FootprintText.Layer` | xs:string | 1..1 / 未声明 | 未完成 | 原生文字或已有Fill层的内嵌字形；高级系统排版及其它字形填充层仍缺口 | `test-embedded-fonts.py` |

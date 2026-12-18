@@ -64,6 +64,10 @@ SymbolAttachment.Source仅有非空`blob:`引用时，无需修改源文件或�
 
 DFOO线、文字和属性支持非空自定义层名，例如 `MECHANICAL13`、`MECHANICAL15`、`mechanical` 和 `Part RefDes/Silkscreen_Top`。既有标准层及内部兼容别名继续映射，其余保留大小写、空格及 `/`，不猜层用途。空白层和未知焊盘制造层阻断。区域规则尚无完整映射，不能因为其层名可编码就降级为轮廓成功。Genesis自定义层创建、显示和保存未验收。
 
+DFOO 禁布区同时写明 `RegionType=Keepout` 和 `Layer=KEEPOUT` 时，原命令会按 `Route Keepout / All` 导出，并对每个源区域报告一次 `FOOTPRINT_KEEPOUT_LAYER_COMPATIBILITY`。规则按源文件逐项设置，至少要有走线、过孔、焊盘或铺铜中的一项。例如只声明 `Route` 时只禁走线，单独声明 `Region` 时转换仍会失败。
+
+请按告警里的区域 ID 在 Genesis 上板核对信号层、独立平面层和实际禁布效果。原层名和全部选项保存在属性中，`Region`、`Text`、`Outline`、`Image` 没有对应的独立原生开关。此兼容规则按字段精确匹配，其他来源使用同样写法也会命中。
+
 ## 3. 调用示例
 
 唯一业务命令是 `convert`；另有 `--help`/`-h` 和 `--version`。带有标准后缀的文件或只含一种 DISA 文件的目录会自动识别输入、输出格式，常规调用只需 `-i` 和 `-o`。路径必须作为独立参数传入并对含空格的路径加引号，不要拼接成 shell 命令字符串。
